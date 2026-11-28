@@ -30,6 +30,9 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
   intercept ["memberships_changed", "friends_changed", "notification_settings_changed"]
 
+  # The shortest time between two typing signals passed on for one conversation.
+  @typing_gap_ms 1000
+
   # How long a channel's notification level is kept before asking again.
   @level_ttl_ms 60_000
 
@@ -68,6 +71,43 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   @impl true
   def handle_in("activity", %{"idle" => idle}, socket) when is_boolean(idle),
     do: {:reply, :ok, sync_presence(assign(socket, :idle, idle))}
+
+  # Someone is typing in one of their conversations (ADR 0022): passed on to
+  # the other members' own topics, never stored. Nothing while invisible, nor
+  # where the user may not write; at most one signal a second per conversation.
+  def handle_in("typing", %{"conversation_id" => id}, socket) when is_binary(id) do
+    profile = socket.assigns.profile
+    sent = socket.assigns[:typing_at] || %{}
+    now = System.monotonic_time(:millisecond)
+
+    cond do
+      is_nil(profile) or profile.status == "invisible" ->
+        {:reply, :ok, socket}
+
+      now - Map.get(sent, id, now - @typing_gap_ms) < @typing_gap_ms ->
+        {:reply, :ok, socket}
+
+      true ->
+        me = socket.assigns.user.id
+
+        case Social.typing_targets(socket.assigns.user, id) do
+          {:ok, members} ->
+            for member <- members,
+                member != me,
+                do:
+                  Events.to_user(member, "dm_typing", %{
+                    conversation_id: id,
+                    user_id: me,
+                    display_name: profile.display_name
+                  })
+
+            {:reply, :ok, assign(socket, :typing_at, Map.put(sent, id, now))}
+
+          _ ->
+            {:reply, {:error, %{reason: "not_found"}}, socket}
+        end
+    end
+  end
 
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{reason: "unknown"}}, socket}
 

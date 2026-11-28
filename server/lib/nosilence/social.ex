@@ -659,6 +659,16 @@ defmodule Nosilence.Social do
     )
   end
 
+  @doc """
+  Who should hear that the user is typing in a conversation: its members, if
+  the user may write there (ADR 0022). `{:ok, member_ids}` or an error.
+  """
+  def typing_targets(%User{} = user, conversation_id) do
+    with {:ok, c} <- member_of(user, conversation_id),
+         :ok <- may_still_write(user, c),
+         do: {:ok, member_ids_of(c.id)}
+  end
+
   @doc "True if the user is in the conversation."
   def member?(%User{} = user, conversation_id),
     do: match?({:ok, _}, member_of(user, conversation_id))

@@ -164,4 +164,32 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     _ = :sys.get_state(socket.channel_pid)
     refute Map.has_key?(NosilenceWeb.Gateway.Presence.list(topic), member_id)
   end
+
+  test "typing in a conversation reaches the other members (ADR 0022)", ctx do
+    alias Nosilence.Social
+
+    for {u, name} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
+        do: {:ok, _} = Social.set_username(u, name)
+
+    {:ok, :requested} = Social.request_friend(ctx.owner, "member")
+    :ok = Social.accept_friend(ctx.member, ctx.owner.id)
+    {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
+
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, "user:" <> ctx.member.id)
+    socket = join_own(ctx.owner)
+    _ = :sys.get_state(socket.channel_pid)
+
+    ref = push(socket, "typing", %{"conversation_id" => c.id})
+    assert_reply ref, :ok
+    owner_id = ctx.owner.id
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      event: "dm_typing",
+      payload: %{conversation_id: _, user_id: ^owner_id}
+    }
+
+    stranger_c = Ecto.UUID.generate()
+    ref = push(socket, "typing", %{"conversation_id" => stranger_c})
+    assert_reply ref, :error
+  end
 end

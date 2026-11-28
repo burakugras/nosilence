@@ -21,6 +21,9 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
   intercept ["member_removed", "community_deleted", "voice_left"]
 
+  # The shortest time between two typing signals passed on for one channel.
+  @typing_gap_ms 1000
+
   @impl true
   def join("community:" <> community_id, _params, socket) do
     case Communities.authorize(socket.assigns.user, community_id, :view) do
@@ -72,6 +75,38 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   # No input on this app for a while (or back again).
   def handle_in("activity", %{"idle" => idle}, socket) when is_boolean(idle),
     do: {:reply, :ok, sync_presence(assign(socket, :idle, idle))}
+
+  # Someone is typing in a text channel of this community (ADR 0022): passed on
+  # to the others on the topic, never stored. Nothing while invisible; at most
+  # one signal a second per channel.
+  def handle_in("typing", %{"channel_id" => channel_id}, socket) when is_binary(channel_id) do
+    profile = socket.assigns[:profile]
+    sent = socket.assigns[:typing_at] || %{}
+    now = System.monotonic_time(:millisecond)
+
+    cond do
+      is_nil(profile) or profile.status == "invisible" ->
+        {:reply, :ok, socket}
+
+      now - Map.get(sent, channel_id, now - @typing_gap_ms) < @typing_gap_ms ->
+        {:reply, :ok, socket}
+
+      true ->
+        case Communities.authorize_channel(socket.assigns.user, channel_id, :send_message) do
+          {:ok, %{kind: "text", community_id: cid}, _} when cid == socket.assigns.community_id ->
+            broadcast_from(socket, "typing", %{
+              channel_id: channel_id,
+              user_id: socket.assigns.user.id,
+              display_name: profile.display_name
+            })
+
+            {:reply, :ok, assign(socket, :typing_at, Map.put(sent, channel_id, now))}
+
+          _ ->
+            {:reply, {:error, %{reason: "not_found"}}, socket}
+        end
+    end
+  end
 
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{reason: "unknown"}}, socket}
 

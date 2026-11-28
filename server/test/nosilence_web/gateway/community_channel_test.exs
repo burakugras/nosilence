@@ -215,4 +215,37 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
       assert_broadcast "presence_diff", %{joins: %{^member_id => %{metas: [%{status: "online"}]}}}
     end
   end
+
+  describe "typing (ADR 0022)" do
+    test "passed on to the others, at most once a second, not while invisible", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      _ = :sys.get_state(socket.channel_pid)
+      ch = ctx.text_channel.id
+      member_id = ctx.member.id
+
+      ref = push(socket, "typing", %{"channel_id" => ch})
+      assert_reply ref, :ok
+      assert_broadcast "typing", %{channel_id: ^ch, user_id: ^member_id, display_name: "Member"}
+
+      ref = push(socket, "typing", %{"channel_id" => ch})
+      assert_reply ref, :ok
+      refute_broadcast "typing", %{}
+
+      # A voice channel, or one of another community: refused.
+      ref = push(socket, "typing", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :error
+
+      member = Nosilence.Repo.get!(Nosilence.Accounts.User, member_id)
+      {:ok, _} = Nosilence.Profiles.set_status(member, %{"status" => "invisible"})
+      _ = :sys.get_state(socket.channel_pid)
+
+      :sys.replace_state(socket.channel_pid, fn s ->
+        put_in(s.assigns[:typing_at], %{})
+      end)
+
+      ref = push(socket, "typing", %{"channel_id" => ch})
+      assert_reply ref, :ok
+      refute_broadcast "typing", %{}
+    end
+  end
 end

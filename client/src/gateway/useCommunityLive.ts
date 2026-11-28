@@ -16,6 +16,8 @@ export type CommunityLive = {
   /** Increases on every (re)join; components reload what they may have missed. */
   generation: number
   setVoiceChannel: (channelId: string | null) => void
+  /** The user is typing in one of the community's text channels (ADR 0022). */
+  typing: (channelId: string) => void
   subscribe: (handler: Handler) => () => void
 }
 
@@ -54,6 +56,10 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     connection.current?.setVoiceChannel(id)
   }, [])
 
+  const typing = useCallback((id: string) => {
+    connection.current?.typing?.(id)
+  }, [])
+
   const subscribe = useCallback((handler: Handler) => {
     handlers.current.add(handler)
     return () => {
@@ -61,5 +67,5 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     }
   }, [])
 
-  return { online, synced, generation, setVoiceChannel, subscribe }
+  return { online, synced, generation, setVoiceChannel, typing, subscribe }
 }

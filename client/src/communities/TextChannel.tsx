@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mayShowTyping } from '../typing/typingSetting'
+import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
 import { useBlocked } from '../social/blockedStore'
 import {
   useCallback,
@@ -126,6 +128,8 @@ type Props = {
   canMentionEveryone?: boolean
   /** Writing is not possible here: why, shown instead of the composer. */
   closed?: string
+  /** Tells the others the user is typing (ADR 0022); throttled here. */
+  onTyping?: () => void
 }
 
 export function TextChannel({
@@ -145,11 +149,16 @@ export function TextChannel({
   people = [],
   canMentionEveryone = false,
   closed,
+  onTyping,
 }: Props) {
   const [history, setHistory] = useState<History>()
   const [text, setText] = useState('')
   // The @word being typed and the highlighted suggestion (ADR 0017).
   const [typing, setTyping] = useState<{ start: number; query: string; index: number } | null>(null)
+  // Others typing here, and the user's own signal (ADR 0022).
+  const typers = useTyping(channel.id).filter((p) => p.id !== currentUserId)
+  const typingNow = typingText(typers.map((p) => p.name))
+  const [signal] = useState(() => typingSignal(mayShowTyping))
   const composer = useRef<HTMLTextAreaElement>(null)
   // The message being answered (ADR 0021), shown above the composer.
   const [replyTo, setReplyTo] = useState<Message | null>(null)
@@ -329,7 +338,10 @@ export function TextChannel({
   useEffect(
     () =>
       subscribe((event) => {
+        if (event.type === 'typing' && event.channel_id === channel.id)
+          noteTyping(channel.id, event.user_id, event.display_name)
         if (event.type === 'message_created' && event.message.channel_id === channel.id) {
+          if (event.message.author) stopTyping(channel.id, event.message.author.id)
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
@@ -497,6 +509,7 @@ export function TextChannel({
       scrollToEnd.current = true
       update((ms) => merge(ms, [sentMessage]))
       setSent((n) => n + 1)
+      signal.reset()
       setText('')
       setReplyTo(null)
       setMessage(undefined)
@@ -528,6 +541,7 @@ export function TextChannel({
   /** Follows the @word before the caret. */
   function onComposerChange(value: string, caret: number) {
     setText(value)
+    if (value.trim() && onTyping) signal.typed(onTyping)
     const found = typingMention(value, caret)
     setTyping(found && { ...found, index: 0 })
   }
@@ -825,6 +839,19 @@ export function TextChannel({
           fast, a refused send): floating, so nothing below or around it moves.
           The composer's border turns red while there is one (Burak's choice). */}
       <div className="composer-area">
+        {/* Who else is typing: floating at the top left, so nothing moves (ADR 0022). */}
+        <p className="typing-indicator" aria-live="polite">
+          {typingNow && !closed && (
+            <>
+              <span className="typing-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="text">{typingNow}</span>
+            </>
+          )}
+        </p>
         {problem && (
           <p className="composer-error" role="alert">
             {problem}
