@@ -120,7 +120,11 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     await act(async () => {
       fireEvent.keyDown(box, { key: 'Enter' })
     })
-    expect(api.send).toHaveBeenCalledWith('t1', 'hey @cem', { mentions: ['c'], mention: null })
+    expect(api.send).toHaveBeenCalledWith('t1', 'hey @cem', {
+      mentions: ['c'],
+      mention: null,
+      reply_to: null,
+    })
   })
 
   it('people the user blocked are not suggested, and their mentions do not stand out (ADR 0019)', async () => {
@@ -156,5 +160,59 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     )
     expect(await screen.findByRole('note')).toHaveTextContent('You cannot send messages')
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('a reply shows the original above it; Reply sends it, Escape gives up (ADR 0021)', async () => {
+    const original = message({
+      id: 'm1',
+      text: 'Akşam oyuna geliyor musun?',
+      mentions: [],
+      reactions: [],
+    })
+    const reply = message({
+      id: 'm2',
+      seq: 2,
+      text: 'Geliyorum',
+      author: { id: 'a', display_name: 'Ayşe' },
+      mentions: [],
+      reactions: [],
+      reply_to: {
+        id: 'm1',
+        author: { id: 'c', display_name: 'Cem' },
+        text: 'Akşam oyuna geliyor musun?',
+      },
+    })
+    const gone = message({
+      id: 'm3',
+      seq: 3,
+      mentions: [],
+      reactions: [],
+      reply_to: { id: 'x', deleted: true },
+    })
+    const { api } = setup([original, reply, gone])
+
+    expect(
+      await screen.findByRole('button', { name: /^Reply to Cem: Akşam oyuna/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Original message was deleted')).toBeInTheDocument()
+
+    const rows = screen.getAllByRole('button', { name: 'Reply' })
+    fireEvent.click(rows[0])
+    expect(screen.getByText('Replying to')).toHaveTextContent('Replying to Cem')
+    const box = screen.getByRole('textbox', { name: 'Message #general' })
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(screen.queryByText('Replying to')).toBeNull()
+
+    fireEvent.click(rows[0])
+    fireEvent.change(box, { target: { value: 'tamam', selectionStart: 5 } })
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' })
+    })
+    expect(api.send).toHaveBeenCalledWith('t1', 'tamam', {
+      mentions: [],
+      mention: null,
+      reply_to: 'm1',
+    })
+    expect(screen.queryByText('Replying to')).toBeNull()
   })
 })

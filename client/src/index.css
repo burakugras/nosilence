@@ -2318,3 +2318,109 @@ button.side-header:hover {
   line-height: 1.4;
   box-shadow: var(--shadow);
 }
+
+/* ---- Replies (ADR 0021) -------------------------------------------------- */
+/* The quote of the original, above the reply: a curved line from the avatar
+   column, a small picture, the name and the first line. */
+.reply-quote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The curve starts above the author's picture (pushed down to the name line,
+   below the quote) and bends right into the quote. */
+.reply-quote::before {
+  content: '';
+  position: absolute;
+  left: -32px;
+  top: calc(50% - 1px);
+  width: 26px;
+  height: 14px;
+  border-left: 2px solid var(--border);
+  border-top: 2px solid var(--border);
+  border-top-left-radius: 6px;
+}
+
+.messages li.has-reply .gutter {
+  padding-top: 24px;
+}
+
+.reply-quote:hover .text,
+.reply-quote:hover strong {
+  color: var(--text);
+}
+
+.reply-quote strong {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.reply-quote .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-quote.deleted {
+  font-style: italic;
+  cursor: default;
+}
+
+/* The bar above the composer while replying; the two read as one box. */
+.reply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: 2px var(--space-1) 2px var(--space-3);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.reply-bar strong {
+  color: var(--text);
+}
+
+.reply-bar + .composer {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.reply-bar .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+/* The original lights up for a moment after a click on its quote. */
+@keyframes reply-flash {
+  0%,
+  40% {
+    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.messages li.flash {
+  animation: reply-flash 1.6s ease-out;
+}

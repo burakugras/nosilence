@@ -65,5 +65,5 @@ defmodule NosilenceWeb.MessageController do
          do: json(conn, reactors)
   end
 
-  defp mentions(params), do: Map.take(params, ["mentions", "mention"])
+  defp mentions(params), do: Map.take(params, ["mentions", "mention", "reply_to"])
 end

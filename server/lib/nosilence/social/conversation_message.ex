@@ -16,6 +16,9 @@ defmodule Nosilence.Social.ConversationMessage do
     field :seq, :integer, read_after_writes: true
     field :edited_at, :utc_datetime_usec
     field :edit_count, :integer, default: 0
+    # The message this one answers (ADR 0021), and its preview for the app.
+    field :reply_to_id, :binary_id
+    field :reply_preview, :map, virtual: true
     field :mentions, {:array, :binary_id}, default: []
     belongs_to :conversation, Nosilence.Social.Conversation
     belongs_to :author, Nosilence.Accounts.User
