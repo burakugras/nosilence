@@ -147,4 +147,21 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "blocked hello")
     refute_push "notify", %{text: "blocked hello"}
   end
+
+  test "online in every community while the app is open, whatever page is shown", ctx do
+    # Only the user's own topic: no community page open.
+    socket = join_own(ctx.member)
+    _ = :sys.get_state(socket.channel_pid)
+    topic = "community:" <> ctx.community.id
+    member_id = ctx.member.id
+
+    assert %{^member_id => %{metas: [%{status: "online", voice_channel_id: nil}]}} =
+             NosilenceWeb.Gateway.Presence.list(topic)
+
+    # Invisible: gone from every community.
+    member = Nosilence.Repo.get!(Nosilence.Accounts.User, member_id)
+    {:ok, _} = Nosilence.Profiles.set_status(member, %{"status" => "invisible"})
+    _ = :sys.get_state(socket.channel_pid)
+    refute Map.has_key?(NosilenceWeb.Gateway.Presence.list(topic), member_id)
+  end
 end

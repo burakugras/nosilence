@@ -41,7 +41,7 @@ defmodule Nosilence.Messaging do
             preload: :author
         )
 
-      messages = rows |> Enum.take(size) |> Enum.reverse()
+      messages = rows |> Enum.take(size) |> Enum.reverse() |> with_reply_previews(Message)
 
       {:ok,
        %{
@@ -63,7 +63,10 @@ defmodule Nosilence.Messaging do
     with {:ok, channel, membership} <- text_channel(user, channel_id, :send_message),
          {:ok, text} <- validate_text(text),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, mentions),
+         {:ok, original} <- reply_target(Message, :channel_id, channel.id, mentions),
          :ok <- message_allowed(user) do
+      ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
+
       # `log: false`: the query log would print the content as a parameter.
       message =
         Repo.insert!(
@@ -72,11 +75,13 @@ defmodule Nosilence.Messaging do
             author_id: user.id,
             content: text,
             mentions: ids,
-            mention_scope: scope
+            mention_scope: scope,
+            reply_to_id: original && original.id
           },
           log: false
         )
         |> Map.put(:author, user)
+        |> with_reply_preview(original)
 
       Events.broadcast(channel.community_id, "message_created", to_payload(message))
       Nosilence.Metrics.count("messages")
@@ -452,9 +457,118 @@ defmodule Nosilence.Messaging do
       author: m.author && author(m.author),
       mentions: m.mentions,
       mention: m.mention_scope,
+      reply_to: reply_preview(m),
       reactions: reactions,
       inserted_at: m.inserted_at
     }
+  end
+
+  ## Replies (ADR 0021)
+
+  @reply_snippet 120
+
+  @doc """
+  The message `params["reply_to"]` names, which must be in the same place
+  (`field` = `value`, the channel or the conversation): `{:ok, message}`,
+  `{:ok, nil}` when there is none, or an error.
+  """
+  def reply_target(schema, field, value, params) do
+    case params do
+      %{"reply_to" => id} when is_binary(id) ->
+        with {:ok, id} <- Ecto.UUID.cast(id),
+             %{} = original <-
+               Repo.one(from m in schema, where: m.id == ^id and field(m, ^field) == ^value) do
+          {:ok, original}
+        else
+          _ -> {:error, {:invalid, "reply_to"}}
+        end
+
+      %{"reply_to" => nil} ->
+        {:ok, nil}
+
+      %{"reply_to" => _} ->
+        {:error, {:invalid, "reply_to"}}
+
+      _ ->
+        {:ok, nil}
+    end
+  end
+
+  @doc """
+  A reply notifies the author of the original (Burak's choice): their id joins
+  the mentions, unless it is the user, they are no longer there, or they
+  blocked the user (dropped without a trace, as any mention).
+  """
+  def notify_replied(ids, nil, _user, _still_there?), do: ids
+
+  def notify_replied(ids, original, user, still_there?) do
+    author = original.author_id
+
+    cond do
+      is_nil(author) or author == user.id or author in ids -> ids
+      not still_there?.(author) -> ids
+      Nosilence.Social.blocking([author], user.id) != [] -> ids
+      true -> ids ++ [author]
+    end
+  end
+
+  defp member_of_community?(community_id, user_id),
+    do:
+      Repo.exists?(
+        from m in Membership, where: m.community_id == ^community_id and m.user_id == ^user_id
+      )
+
+  @doc "Sets the reply previews of a list of messages with one query (`schema`: their kind)."
+  def with_reply_previews(messages, schema) do
+    ids = messages |> Enum.map(& &1.reply_to_id) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    originals =
+      if ids == [],
+        do: %{},
+        else:
+          Map.new(Repo.all(from m in schema, where: m.id in ^ids, preload: :author), &{&1.id, &1})
+
+    Enum.map(messages, fn m ->
+      if m.reply_to_id,
+        do: with_reply_preview(m, Map.get(originals, m.reply_to_id, :deleted)),
+        else: m
+    end)
+  end
+
+  @doc "Sets the reply preview of one message from its original (or `:deleted`)."
+  def with_reply_preview(message, nil), do: message
+
+  def with_reply_preview(message, :deleted),
+    do: %{message | reply_preview: %{id: message.reply_to_id, deleted: true}}
+
+  def with_reply_preview(message, original) do
+    original = Repo.preload(original, :author)
+
+    %{
+      message
+      | reply_preview: %{
+          id: original.id,
+          author: original.author && author(original.author),
+          # One line in the app: the start of the text is enough.
+          text: String.slice(original.content, 0, @reply_snippet)
+        }
+    }
+  end
+
+  @doc false
+  def to_payload_reply(m), do: reply_preview(m)
+
+  defp reply_preview(%{reply_to_id: nil}), do: nil
+  defp reply_preview(%{reply_preview: %{} = preview}), do: preview
+  # Not prepared (an edited message, for one): look the original up.
+  defp reply_preview(%{reply_to_id: id} = m) do
+    schema =
+      if Map.has_key?(m, :channel_id), do: Message, else: Nosilence.Social.ConversationMessage
+
+    case Repo.one(from o in schema, where: o.id == ^id) do
+      nil -> %{id: id, deleted: true}
+      original -> with_reply_preview(m, original).reply_preview
+    end
   end
 
   @doc """

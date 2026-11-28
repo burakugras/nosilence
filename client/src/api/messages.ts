@@ -9,7 +9,20 @@ export type Reaction = { emoji: string; count: number; me: boolean }
  * "everyone" or "here" (moderators and the owner). The server never reads the
  * text for them.
  */
-export type Mentions = { mentions?: string[]; mention?: 'everyone' | 'here' | null }
+export type Mentions = {
+  mentions?: string[]
+  mention?: 'everyone' | 'here' | null
+  /** The message this one answers (ADR 0021). */
+  reply_to?: string | null
+}
+
+/** What a reply shows of the message it answers; `deleted` once that is gone. */
+export type ReplyPreview = {
+  id: string
+  author?: { id: string; display_name: string; avatar?: number | null } | null
+  text?: string
+  deleted?: boolean
+}
 
 export type Message = {
   id: string
@@ -21,6 +34,8 @@ export type Message = {
   author: { id: string; display_name: string; avatar?: number | null } | null
   mentions?: string[]
   mention?: 'everyone' | 'here' | null
+  /** The message this one answers, if any. */
+  reply_to?: ReplyPreview | null
   /** Null or missing in live events: keep the reactions already shown. */
   reactions?: Reaction[] | null
   inserted_at: string

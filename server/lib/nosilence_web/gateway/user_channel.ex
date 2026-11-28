@@ -13,6 +13,10 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     follow, so the status reaches nobody else. Invisible people are not
     tracked. `friends_presence` sends everything on join, `friend_presence` one
     friend's change.
+  - Online in every community: the connection is also tracked on each of the
+    user's community topics, so they show online there while the app is open,
+    whichever page they are on (before, only while that community's page was
+    open). The community page's own entry adds the voice channel.
   """
   use Phoenix.Channel
 
@@ -38,7 +42,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
        socket
        |> assign(communities: MapSet.new(), names: %{}, levels: %{}, friends: MapSet.new())
        |> assign(:blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
-       |> assign(profile: nil, idle: false, tracked: false)
+       |> assign(profile: nil, idle: false, tracked: MapSet.new())
        |> follow()}
     else
       {:error, %{reason: "not_found"}}
@@ -148,7 +152,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     for id <- MapSet.difference(now, before),
         do: Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(id))
 
-    assign(socket, communities: now, names: %{})
+    socket |> assign(communities: now, names: %{}) |> sync_presence()
   end
 
   # Follow exactly the user's friends' presence; on join (or when friends
@@ -182,31 +186,34 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     end
   end
 
-  # This connection's entry on the user's own friend topic: tracked, updated,
-  # or left out while invisible.
+  # This connection's entries: on the user's friend topic and on each of their
+  # community topics. Tracked, updated, or left out (invisible, or a community
+  # the user left).
   defp sync_presence(%{assigns: %{profile: nil}} = socket), do: socket
 
   defp sync_presence(%{assigns: %{profile: profile} = assigns} = socket) do
     user_id = assigns.user.id
-    topic = friend_topic(user_id)
-    meta = Map.merge(Map.delete(profile, :display_name), %{idle: assigns.idle})
+    meta = Map.merge(profile, %{idle: assigns.idle, voice_channel_id: nil})
 
-    cond do
-      profile.status == "invisible" and assigns.tracked ->
-        :ok = Presence.untrack(self(), topic, user_id)
-        assign(socket, :tracked, false)
+    wanted =
+      if profile.status == "invisible",
+        do: MapSet.new(),
+        else:
+          MapSet.new([
+            friend_topic(user_id) | Enum.map(assigns.communities, &Events.community_topic/1)
+          ])
 
-      profile.status == "invisible" ->
-        socket
+    tracked = assigns.tracked
 
-      assigns.tracked ->
-        {:ok, _} = Presence.update(self(), topic, user_id, meta)
-        socket
+    for topic <- MapSet.difference(tracked, wanted), do: Presence.untrack(self(), topic, user_id)
 
-      true ->
-        {:ok, _} = Presence.track(self(), topic, user_id, meta)
-        assign(socket, :tracked, true)
-    end
+    for topic <- MapSet.intersection(tracked, wanted),
+        do: Presence.update(self(), topic, user_id, meta)
+
+    for topic <- MapSet.difference(wanted, tracked),
+        do: Presence.track(self(), topic, user_id, meta)
+
+    assign(socket, :tracked, wanted)
   end
 
   # The notification level of a channel for this user, kept for a minute.

@@ -397,7 +397,11 @@ defmodule Nosilence.Social do
       rows =
         Repo.all(from m in query, order_by: [desc: m.seq], limit: ^(size + 1), preload: :author)
 
-      messages = rows |> Enum.take(size) |> Enum.reverse()
+      messages =
+        rows
+        |> Enum.take(size)
+        |> Enum.reverse()
+        |> Messaging.with_reply_previews(ConversationMessage)
 
       {:ok,
        %{
@@ -418,18 +422,25 @@ defmodule Nosilence.Social do
          :ok <- may_still_write(user, c),
          {:ok, text} <- Messaging.validate_text(text),
          {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
+         {:ok, original} <-
+           Messaging.reply_target(ConversationMessage, :conversation_id, c.id, mentions),
          :ok <- message_allowed(user) do
+      members = member_ids_of(c.id)
+      ids = Messaging.notify_replied(ids, original, user, &(&1 in members))
+
       message =
         Repo.insert!(
           %ConversationMessage{
             conversation_id: c.id,
             author_id: user.id,
             content: text,
-            mentions: ids
+            mentions: ids,
+            reply_to_id: original && original.id
           },
           log: false
         )
         |> Map.put(:author, user)
+        |> Messaging.with_reply_preview(original)
 
       tell_members(c.id, "dm_created", to_payload(message))
       Nosilence.Metrics.count("messages")
@@ -531,6 +542,7 @@ defmodule Nosilence.Social do
       edits_left: Messaging.max_edits() - m.edit_count,
       author: m.author && Messaging.author(m.author),
       mentions: m.mentions,
+      reply_to: Messaging.to_payload_reply(m),
       reactions: reactions,
       inserted_at: m.inserted_at
     }

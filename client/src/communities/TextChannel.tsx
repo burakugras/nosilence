@@ -23,6 +23,7 @@ import {
   type Message,
   type Reaction,
   type Reactors,
+  type ReplyPreview,
   type ReadPosition,
 } from '../api/messages'
 import { FormMessage } from '../components/Field'
@@ -36,6 +37,9 @@ import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
+
+/** How many older pages a click on a reply may load to find its original. */
+const MAX_JUMP_PAGES = 5
 
 /** Messages by the same person within this time are shown as one group. */
 const GROUP_MS = 5 * 60 * 1000
@@ -147,6 +151,13 @@ export function TextChannel({
   // The @word being typed and the highlighted suggestion (ADR 0017).
   const [typing, setTyping] = useState<{ start: number; query: string; index: number } | null>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
+  // The message being answered (ADR 0021), shown above the composer.
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  // The messages as they are now, for jumping to an original further back.
+  const historyNow = useRef(history)
+  useEffect(() => {
+    historyNow.current = history
+  })
   // Where the reaction picker is open: the message and the button it hangs on.
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const [sending, setSending] = useState(false)
@@ -162,6 +173,13 @@ export function TextChannel({
   // them. The view moves only for the reader's own actions: opening the channel
   // and sending go to the end; loading older messages keeps the place.
   const list = useRef<HTMLOListElement>(null)
+  // Opening the reply bar shortens the list: a reader at the end stays there.
+  const keepAtEnd = useRef(false)
+  useLayoutEffect(() => {
+    const el = list.current
+    if (keepAtEnd.current && el) el.scrollTop = el.scrollHeight
+    keepAtEnd.current = false
+  }, [replyTo])
   const scrollToEnd = useRef(false)
   // Counts the user's sends: the live copy of their own message often arrives
   // before the reply, so the last message may not change when the reply comes.
@@ -404,6 +422,50 @@ export function TextChannel({
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [markSeen])
 
+  /** Starts a reply to `m` and puts the cursor in the composer. */
+  function startReply(m: Message) {
+    const el = list.current
+    // The bar above the composer makes the list shorter: a reader at the end
+    // stays at the end, so the message being answered stays in sight.
+    keepAtEnd.current = !!el && el.scrollHeight - el.scrollTop - el.clientHeight < 8
+    setReplyTo(m)
+    requestAnimationFrame(() => composer.current?.focus())
+  }
+
+  /**
+   * Scrolls to the original of a reply and lights it up for a moment. If it is
+   * further back, loads older pages first: at most five (250 messages).
+   */
+  async function jumpTo(id: string) {
+    for (let pages = 0; ; pages++) {
+      const el = list.current && item(list.current, id)
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        el.classList.remove('flash')
+        // Restart the animation even if it ran a moment ago.
+        void el.offsetWidth
+        el.classList.add('flash')
+        window.setTimeout(() => el.classList.remove('flash'), 1600)
+        return
+      }
+      const h = historyNow.current
+      if (pages >= MAX_JUMP_PAGES || !h?.hasMore || !h.messages.length) break
+      try {
+        const page = await api.list(channel.id, h.messages[0].id)
+        heightBeforeOlder.current = list.current?.scrollHeight
+        setHistory((cur) => ({
+          messages: merge(cur?.messages ?? [], page.messages),
+          hasMore: page.has_more,
+        }))
+        // Let the older messages render before looking again.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      } catch {
+        break
+      }
+    }
+    setMessage('That message is too far back to show.')
+  }
+
   async function loadOlder() {
     if (!messages?.length) return
     try {
@@ -427,16 +489,16 @@ export function TextChannel({
     // vanish and come back on every try, and the page jumped.
     setSending(true)
     try {
-      const sentMessage = await api.send(
-        channel.id,
-        text.trim(),
-        mentionsIn(text, people, canMentionEveryone),
-      )
+      const sentMessage = await api.send(channel.id, text.trim(), {
+        ...mentionsIn(text, people, canMentionEveryone),
+        reply_to: replyTo?.id ?? null,
+      })
       // Your own message always brings you to the end.
       scrollToEnd.current = true
       update((ms) => merge(ms, [sentMessage]))
       setSent((n) => n + 1)
       setText('')
+      setReplyTo(null)
       setMessage(undefined)
     } catch (e) {
       if (e instanceof ApiError && e.retryAfter) {
@@ -502,6 +564,12 @@ export function TextChannel({
         setTyping(null)
         return
       }
+    }
+    // Escape gives up the reply.
+    if (event.key === 'Escape' && replyTo) {
+      event.preventDefault()
+      setReplyTo(null)
+      return
     }
     // Enter sends; Shift+Enter starts a new line.
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -578,8 +646,10 @@ export function TextChannel({
             )}
             {messages.map((m, i) => {
               const prev = messages[i - 1]
+              // A reply always shows its header, under the quote of the original.
               const grouped =
                 !!prev &&
+                !m.reply_to &&
                 prev.author?.id === m.author?.id &&
                 m.id !== firstUnseenId &&
                 new Date(m.inserted_at).getTime() - new Date(prev.inserted_at).getTime() < GROUP_MS
@@ -599,6 +669,7 @@ export function TextChannel({
                       m.id === firstUnseenId && 'first-unseen',
                       unseenIds.includes(m.id) && 'unseen',
                       mentionsMe && 'mentions-me',
+                      m.reply_to && 'has-reply',
                     ]
                       .filter(Boolean)
                       .join(' ') || undefined
@@ -622,6 +693,9 @@ export function TextChannel({
                     )}
                   </div>
                   <div className="body">
+                    {m.reply_to && (
+                      <ReplyQuote reply={m.reply_to} onJump={(id) => void jumpTo(id)} />
+                    )}
                     {!grouped && (
                       <div className="message-head">
                         <strong>{name}</strong>
@@ -629,6 +703,14 @@ export function TextChannel({
                       </div>
                     )}
                     <div className="message-actions">
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label="Reply"
+                        onClick={() => startReply(m)}
+                      >
+                        Reply
+                      </button>
                       <button
                         type="button"
                         className="link-button"
@@ -748,6 +830,22 @@ export function TextChannel({
             {problem}
           </p>
         )}
+        {replyTo && !closed && (
+          <div className="reply-bar">
+            <span>
+              Replying to <strong>{replyTo.author?.display_name ?? 'Deleted user'}</strong>
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Cancel the reply"
+              title="Cancel (Escape)"
+              onClick={() => setReplyTo(null)}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
         {closed ? (
           <p className="composer-closed" role="note">
             {closed}
@@ -851,6 +949,29 @@ function ReactionButton({
         </span>
       )}
     </span>
+  )
+}
+
+/** The original a reply answers: its author and first line; a click jumps to it. */
+function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: string) => void }) {
+  if (reply.deleted) return <p className="reply-quote deleted">Original message was deleted</p>
+  const name = reply.author?.display_name ?? 'Deleted user'
+  return (
+    <button
+      type="button"
+      className="reply-quote"
+      aria-label={`Reply to ${name}: ${reply.text ?? ''}. Show the original`}
+      onClick={() => onJump(reply.id)}
+    >
+      <Avatar
+        id={reply.author?.id ?? 'deleted'}
+        name={name}
+        avatar={reply.author?.avatar}
+        size="small"
+      />
+      <strong>{name}</strong>
+      <span className="text">{(reply.text ?? '').replace(/\s+/g, ' ')}</span>
+    </button>
   )
 }
 
