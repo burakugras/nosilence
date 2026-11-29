@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Voice settings of this device (ADR 0013): microphone, speaker, how the user
- * talks (voice activity or push-to-talk) and the push-to-talk keys. Kept in
- * localStorage: they describe this machine's hardware, not the account.
+ * talks (voice activity or push-to-talk), the push-to-talk keys and the noise
+ * suppression (ADR 0024). Kept in localStorage: they describe this machine's
+ * hardware, not the account.
  */
 import { useSyncExternalStore } from 'react'
 
 export type TalkMode = 'voice' | 'push'
+
+/**
+ * Off: the microphone as it is. Standard: the browser's own suppression.
+ * Strong: RNNoise on this device (voice/noiseFilter.ts), the browser's off.
+ */
+export type NoiseLevel = 'off' | 'standard' | 'strong'
 
 export type VoiceSettings = {
   /** Empty: the system default device. */
@@ -15,6 +22,7 @@ export type VoiceSettings = {
   mode: TalkMode
   /** Key ids (see `keyId`), all held together to talk. */
   pushKeys: string[]
+  noise: NoiseLevel
 }
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
@@ -22,12 +30,20 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   speakerId: '',
   mode: 'voice',
   pushKeys: ['Ctrl', 'Shift'],
+  noise: 'standard',
 }
 
 export const MAX_PUSH_KEYS = 3
 
-/** Microphone processing in calls and in the settings test (same sound). */
-export const CAPTURE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+/**
+ * Microphone processing in calls and in the settings test (same sound). The
+ * browser's suppression stays off under RNNoise: one cleaner, not two.
+ */
+export const captureFor = (noise: NoiseLevel) => ({
+  echoCancellation: true,
+  noiseSuppression: noise === 'standard',
+  autoGainControl: true,
+})
 
 const STORAGE_KEY = 'nosilence.voice-settings'
 
@@ -84,6 +100,7 @@ function read(): VoiceSettings {
       speakerId: typeof raw.speakerId === 'string' ? raw.speakerId : '',
       mode: raw.mode === 'push' ? 'push' : 'voice',
       pushKeys: keys.length > 0 ? keys : DEFAULT_SETTINGS.pushKeys,
+      noise: raw.noise === 'off' || raw.noise === 'strong' ? raw.noise : 'standard',
     }
   } catch {
     return DEFAULT_SETTINGS

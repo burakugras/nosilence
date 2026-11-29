@@ -23,6 +23,8 @@ export type CallState = {
   /** The microphone being sent, for the level meter in the settings. */
   micTrack?: MediaStreamTrack
   micFailed: boolean
+  /** Strong noise suppression could not start; the browser's is used instead. */
+  noiseFailed?: boolean
   /** Push-to-talk keys held. */
   talking: boolean
 }

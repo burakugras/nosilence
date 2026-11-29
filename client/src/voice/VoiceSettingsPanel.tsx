@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isDesktop } from '../platform'
 import { LevelMeter } from './LevelMeter'
+import { canFilterNoise, filterNoise, type NoiseFilter } from './noiseFilter'
 import {
-  CAPTURE,
+  captureFor,
   formatKeys,
   keyId,
   MAX_PUSH_KEYS,
@@ -11,22 +12,39 @@ import {
   normalizeKeys,
   updateVoiceSettings,
   useVoiceSettings,
+  type NoiseLevel,
   type TalkMode,
 } from './settings'
+
+const NOISE_LEVELS: [NoiseLevel, string][] = [
+  ['off', 'Off: your microphone as it is'],
+  ['standard', "Standard: the browser's noise suppression"],
+  ['strong', 'Strong: also removes keyboard clicks, fans and street noise'],
+]
+
+/** The microphone test: the microphone, and RNNoise's output under Strong. */
+type Test = { microphone: MediaStreamTrack; filter?: NoiseFilter }
 
 /** The browser can send call audio to a chosen speaker (not in Safari). */
 const canChooseSpeaker = () =>
   typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
 
 /**
- * Microphone, speaker, how to talk and the push-to-talk keys (ADR 0013). Used
- * on the settings page and inside a call; in a call `liveTrack` is the
- * microphone being sent, so the meter shows exactly that.
+ * Microphone, noise suppression (ADR 0024), speaker, how to talk and the
+ * push-to-talk keys (ADR 0013). Used on the settings page and inside a call;
+ * in a call `liveTrack` is the sound being sent, so the meter shows exactly
+ * that, and `noiseFailed` says Strong could not start.
  */
-export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack }) {
+export function VoiceSettingsPanel({
+  liveTrack,
+  noiseFailed = false,
+}: {
+  liveTrack?: MediaStreamTrack
+  noiseFailed?: boolean
+}) {
   const settings = useVoiceSettings()
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
-  const [testTrack, setTestTrack] = useState<MediaStreamTrack>()
+  const [test, setTest] = useState<Test>()
   const [message, setMessage] = useState<string>()
 
   const loadDevices = useCallback(() => {
@@ -43,15 +61,33 @@ export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack
   }, [loadDevices])
 
   // Stop the test when the panel closes or the call starts sending.
-  useEffect(() => () => testTrack?.stop(), [testTrack])
+  useEffect(
+    () => () => {
+      test?.microphone.stop()
+      void test?.filter?.stop()
+    },
+    [test],
+  )
 
-  async function startTest(microphoneId = settings.microphoneId) {
+  /** The test hears what a call would send: same microphone, same suppression. */
+  async function startTest(microphoneId = settings.microphoneId, noise = settings.noise) {
     setMessage(undefined)
+    const level = noise === 'strong' && !canFilterNoise() ? 'standard' : noise
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { ...CAPTURE, deviceId: microphoneId ? { exact: microphoneId } : undefined },
+        audio: {
+          ...captureFor(level),
+          deviceId: microphoneId ? { exact: microphoneId } : undefined,
+        },
       })
-      setTestTrack(stream.getAudioTracks()[0])
+      const microphone = stream.getAudioTracks()[0]
+      let filter: NoiseFilter | undefined
+      if (level === 'strong')
+        filter = await filterNoise(microphone).catch(() => {
+          setMessage('Strong noise suppression could not start here.')
+          return undefined
+        })
+      setTest({ microphone, filter })
       // Device names are only visible after the user allowed the microphone.
       loadDevices()
     } catch {
@@ -61,7 +97,12 @@ export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack
 
   function chooseMicrophone(id: string) {
     updateVoiceSettings({ microphoneId: id })
-    if (testTrack) void startTest(id)
+    if (test) void startTest(id)
+  }
+
+  function chooseNoise(noise: NoiseLevel) {
+    updateVoiceSettings({ noise })
+    if (test) void startTest(settings.microphoneId, noise)
   }
 
   const inputs = devices.filter((d) => d.kind === 'audioinput')
@@ -69,7 +110,7 @@ export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack
   const unnamed = devices.length > 0 && devices.every((d) => !d.label)
   const label = (d: MediaDeviceInfo, i: number) =>
     d.label || `${d.kind === 'audioinput' ? 'Microphone' : 'Speaker'} ${i + 1}`
-  const meterTrack = liveTrack ?? testTrack
+  const meterTrack = liveTrack ?? test?.filter?.track ?? test?.microphone
 
   return (
     <div className="voice-settings stack-form">
@@ -93,8 +134,8 @@ export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack
       <div className="meter-row">
         <LevelMeter track={meterTrack} />
         {!liveTrack &&
-          (testTrack ? (
-            <button type="button" className="link-button" onClick={() => setTestTrack(undefined)}>
+          (test ? (
+            <button type="button" className="link-button" onClick={() => setTest(undefined)}>
               Stop test
             </button>
           ) : (
@@ -103,6 +144,31 @@ export function VoiceSettingsPanel({ liveTrack }: { liveTrack?: MediaStreamTrack
             </button>
           ))}
       </div>
+
+      <fieldset>
+        <legend>Noise suppression</legend>
+        {NOISE_LEVELS.map(([level, text]) => (
+          <label key={level} className="radio-label">
+            <input
+              type="radio"
+              name="noise"
+              value={level}
+              checked={settings.noise === level}
+              disabled={level === 'strong' && !canFilterNoise()}
+              onChange={() => chooseNoise(level)}
+            />
+            {text}
+          </label>
+        ))}
+        <p className="muted">
+          Strong runs RNNoise on this device: your voice is cleaned before it is encrypted.
+        </p>
+        {noiseFailed && settings.noise === 'strong' && (
+          <p className="muted">
+            Strong could not start on this device; Standard is used in this call.
+          </p>
+        )}
+      </fieldset>
 
       {canChooseSpeaker() ? (
         <label className="stack-label">

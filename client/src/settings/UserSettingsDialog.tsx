@@ -26,7 +26,7 @@ export function UserSettingsDialog({
   onSignOut: () => void
   onDeleted: () => void
 }) {
-  const { micTrack } = useCallState()
+  const { micTrack, noiseFailed } = useCallState()
   const sections: ModalSection[] = [
     { id: 'profile', label: 'Profile' },
     { id: 'voice', label: 'Voice' },
@@ -52,7 +52,7 @@ export function UserSettingsDialog({
           <h2>Voice</h2>
           <p className="muted">These settings belong to this device and browser.</p>
           {/* In a call, the meter shows the microphone actually being sent. */}
-          <VoiceSettingsPanel liveTrack={micTrack} />
+          <VoiceSettingsPanel liveTrack={micTrack} noiseFailed={noiseFailed} />
         </>
       )}
       {current === 'notifications' && <NotificationSettingsSection />}

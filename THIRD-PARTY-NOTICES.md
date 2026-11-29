@@ -69,6 +69,9 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | @livekit/components-react | 2.9.25 | Apache-2.0 |
 | @livekit/mutex | 1.1.1 | Apache-2.0 |
 | @livekit/protocol | 1.53.0 | Apache-2.0 |
+| @sapphi-red/web-noise-suppressor (RNNoise filter, ADR 0024) | 0.4.1 | MIT |
+| ↳ @shiguredo/rnnoise-wasm (bundled in the filter's worklet) | 2022.2.0 | Apache-2.0 |
+| ↳ RNNoise (Xiph.Org Foundation, Jean-Marc Valin; in that WebAssembly build) | as built there | BSD-3-Clause |
 | clsx | 2.1.1 | MIT |
 | events | 3.3.0 | MIT |
 | jose | 6.2.17 | MIT |
@@ -89,7 +92,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | webrtc-adapter | 9.0.6 | BSD-3-Clause |
 
 Not used: `@livekit/krisp-noise-filter` is an optional, proprietary LiveKit package
-and must not be added.
+and must not be added. Strong noise suppression uses RNNoise instead (ADR 0024).
 
 Development-only tools (Vite, Vitest, TypeScript, oxlint, Prettier, Testing Library)
 are not shipped to users.

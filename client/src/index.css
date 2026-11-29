@@ -678,6 +678,55 @@ button.side-header:hover {
   margin-left: auto;
 }
 
+/* A person in a voice channel; others are buttons (their volume card) that
+   look exactly like the line itself (ADR 0024). */
+.voice-person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+button.voice-person {
+  cursor: pointer;
+}
+
+button.voice-person:hover,
+button.voice-person:focus-visible {
+  background: none;
+  color: var(--text);
+}
+
+.voice-person .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-person .muted-for-me {
+  display: inline-flex;
+  flex: none;
+  color: var(--danger);
+}
+
+.voice-person .muted-for-me .icon {
+  width: 14px;
+  height: 14px;
+}
+
 .voice-panel {
   margin: 0 var(--space-2);
   padding: var(--space-2) var(--space-1);
@@ -2737,4 +2786,77 @@ button.side-header:hover {
 
 .messages li:hover .gutter .pinned-mark {
   display: none;
+}
+
+/* ---- Person volume (ADR 0024) -------------------------------------------- */
+.person-audio-popover {
+  width: 260px;
+}
+
+.person-audio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-1) 0;
+}
+
+.person-audio-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.person-audio-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-volume {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.person-volume-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.person-volume output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.person-volume input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.person-audio .checkbox {
+  font-size: var(--text-s);
+}
+
+.person-audio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.person-audio-foot .link-button {
+  font-size: var(--text-xs);
+}
+
+.person-audio-foot .link-button:disabled {
+  color: var(--text-faint);
+  cursor: default;
 }

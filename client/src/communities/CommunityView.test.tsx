@@ -7,6 +7,7 @@ import type { CommunityListener, ConnectCommunity } from '../gateway/types'
 import { GatewayContext } from '../gateway/useCommunityLive'
 import { AppLayout } from '../layout/AppLayout'
 import { closeDialog } from '../settings/settingsDialog'
+import { personAudio, resetPeopleAudioForTests } from '../voice/peopleAudio'
 
 // Addresses hold real ids (UUIDs).
 const C = '0c100000-0000-4000-8000-000000000001'
@@ -194,6 +195,37 @@ describe('a community', () => {
     const online = screen.getByRole('list', { name: 'Members online' })
     expect(within(online).getByText('Ayşe')).toBeInTheDocument()
     expect(within(online).getByText('Burak')).toBeInTheDocument()
+  })
+
+  it('opens a person’s volume from their line in a voice channel, not the user’s own', async () => {
+    resetPeopleAudioForTests()
+    localStorage.removeItem('nosilence.person-audio')
+    const { state } = renderCommunity()
+    await screen.findByRole('list', { name: 'Members offline' })
+    const inVoice = (id: string, display_name: string) => ({
+      id,
+      display_name,
+      voice_channel_id: VOICE,
+      avatar: null,
+      status: 'online' as const,
+      status_text: null,
+      status_expires_at: null,
+    })
+    act(() => state.listener!.presence([inVoice('u1', 'Burak'), inVoice('u2', 'Ayşe')]))
+
+    const list = screen.getByRole('list', { name: 'In General' })
+    // Only Ayşe's line opens a card (the owner also has a Disconnect button there).
+    expect(within(list).getAllByTitle('Volume')).toHaveLength(1)
+    fireEvent.click(within(list).getByTitle('Volume'))
+    const card = screen.getByRole('dialog', { name: "Ayşe's volume" })
+    fireEvent.change(within(card).getByRole('slider'), { target: { value: '150' } })
+    expect(within(card).getByText('150%')).toBeInTheDocument()
+    expect(personAudio('u2')).toEqual({ volume: 1.5, muted: false })
+
+    fireEvent.click(within(card).getByRole('checkbox', { name: 'Mute for me' }))
+    expect(within(list).getByRole('img', { name: 'Muted for you' })).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: 'Reset to 100%' }))
+    expect(personAudio('u2')).toEqual({ volume: 1, muted: true })
   })
 
   it('shows messages, live updates, and sends with Enter', async () => {
