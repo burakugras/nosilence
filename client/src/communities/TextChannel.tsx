@@ -39,6 +39,7 @@ import { Avatar } from '../ui/Avatar'
 import { EmojiPicker } from '../ui/EmojiPicker'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { navigate } from '../router'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { when } from './when'
 import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
@@ -46,6 +47,8 @@ import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
 
 /** How many older pages a click on a reply may load to find its original. */
 const MAX_JUMP_PAGES = 5
+// A search result can be older: up to twenty pages (1000 messages) back.
+const MAX_FOCUS_PAGES = 20
 
 /** Messages by the same person within this time are shown as one group. */
 const GROUP_MS = 5 * 60 * 1000
@@ -128,6 +131,8 @@ type Props = {
   onTyping?: () => void
   /** May pin and unpin messages (ADR 0023). */
   canPin?: boolean
+  /** A message to scroll to once loaded (a search result, ADR 0025). */
+  focusId?: string | null
 }
 
 export function TextChannel({
@@ -149,6 +154,7 @@ export function TextChannel({
   closed,
   onTyping,
   canPin = false,
+  focusId,
 }: Props) {
   const [history, setHistory] = useState<History>()
   const [text, setText] = useState('')
@@ -466,6 +472,24 @@ export function TextChannel({
    * Scrolls to the original of a reply and lights it up for a moment. If it is
    * further back, loads older pages first: at most five (250 messages).
    */
+  // A search result opened here: once the messages are in, scroll to it, then
+  // take it out of the address (so opening the same result again works).
+  const loaded = messages !== undefined
+  const focused = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusId) {
+      focused.current = null
+      return
+    }
+    if (!loaded || focused.current === focusId) return
+    focused.current = focusId
+    void jumpTo(focusId, MAX_FOCUS_PAGES).then(() =>
+      navigate(window.location.pathname, { replace: true }),
+    )
+    // `jumpTo` reads the latest history through refs; only these start a jump.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, loaded])
+
   async function togglePin(m: Message) {
     const pin = !m.pinned
     try {
@@ -477,7 +501,7 @@ export function TextChannel({
     }
   }
 
-  async function jumpTo(id: string) {
+  async function jumpTo(id: string, maxPages = MAX_JUMP_PAGES) {
     for (let pages = 0; ; pages++) {
       const el = list.current && item(list.current, id)
       if (el) {
@@ -490,7 +514,7 @@ export function TextChannel({
         return
       }
       const h = historyNow.current
-      if (pages >= MAX_JUMP_PAGES || !h?.hasMore || !h.messages.length) break
+      if (pages >= maxPages || !h?.hasMore || !h.messages.length) break
       try {
         const page = await api.list(channel.id, h.messages[0].id)
         heightBeforeOlder.current = list.current?.scrollHeight

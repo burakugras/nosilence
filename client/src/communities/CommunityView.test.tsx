@@ -7,6 +7,7 @@ import type { CommunityListener, ConnectCommunity } from '../gateway/types'
 import { GatewayContext } from '../gateway/useCommunityLive'
 import { AppLayout } from '../layout/AppLayout'
 import { closeDialog } from '../settings/settingsDialog'
+import { closeSearch } from '../search/searchStore'
 import { personAudio, resetPeopleAudioForTests } from '../voice/peopleAudio'
 
 // Addresses hold real ids (UUIDs).
@@ -85,6 +86,15 @@ vi.mock('../api/messages', () => ({
     }),
 }))
 
+vi.mock('../api/search', () => ({
+  searchCommunity: (_c: string, q: string) =>
+    Promise.resolve({
+      results: [{ ...message('m9', `Haber: ${q} yarın`), channel: { id: T2, name: 'news' } }],
+      has_more: false,
+    }),
+  searchConversations: () => Promise.resolve({ results: [], has_more: false }),
+}))
+
 /** A fake live connection the test drives by hand. */
 function fakeGateway() {
   const state: { listener?: CommunityListener } = {}
@@ -125,6 +135,7 @@ describe('a community', () => {
     extraMembers.length = 0
     stored.length = 0
     act(closeDialog)
+    act(closeSearch)
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
@@ -226,6 +237,27 @@ describe('a community', () => {
     expect(within(list).getByRole('img', { name: 'Muted for you' })).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Reset to 100%' }))
     expect(personAudio('u2')).toEqual({ volume: 1, muted: true })
+  })
+
+  it('searches the community; the results take the members column’s place (ADR 0025)', async () => {
+    renderCommunity()
+    await screen.findByRole('list', { name: 'Members offline' })
+    const box = screen.getByRole('searchbox', { name: 'Search Ekip' })
+    fireEvent.change(box, { target: { value: 'toplantı' } })
+    fireEvent.submit(box)
+
+    const results = await screen.findByRole('complementary', { name: 'Search results' })
+    expect(await within(results).findByText('1 result')).toBeInTheDocument()
+    expect(within(results).getByText('#news')).toBeInTheDocument()
+    expect(within(results).getByText('toplantı', { selector: 'mark' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Members offline' })).toBeNull()
+
+    fireEvent.click(within(results).getByRole('button', { name: /Haber/ }))
+    expect(window.location.pathname + window.location.search).toBe(`/c/${C}/${T2}?m=m9`)
+
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(screen.queryByRole('complementary', { name: 'Search results' })).toBeNull()
+    expect(await screen.findByRole('list', { name: 'Members offline' })).toBeInTheDocument()
   })
 
   it('shows messages, live updates, and sends with Enter', async () => {

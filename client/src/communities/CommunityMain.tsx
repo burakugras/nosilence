@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
+import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
@@ -12,10 +13,13 @@ import { TextChannel } from './TextChannel'
 export function CommunityMain({
   menuButton,
   onToggleMembers,
+  focusId,
 }: {
   /** Narrow windows: opens the channel column. */
   menuButton: ReactNode
   onToggleMembers: () => void
+  /** A message to open (a search result, ADR 0025). */
+  focusId?: string | null
 }) {
   const view = useCommunity()
   const channel = view.channels.find((c) => c.id === view.openTextId)
@@ -40,16 +44,23 @@ export function CommunityMain({
           icon={<Icon name="hash" />}
           headerStart={menuButton}
           headerEnd={
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Show or hide members"
-              title="Members"
-              onClick={onToggleMembers}
-            >
-              <Icon name="people" />
-            </button>
+            <>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Show or hide members"
+                title="Members"
+                onClick={onToggleMembers}
+              >
+                <Icon name="people" />
+              </button>
+              <SearchBox
+                scope={{ kind: 'community', id: view.community.id }}
+                label={`Search ${view.community.name}`}
+              />
+            </>
           }
+          focusId={focusId}
           currentUserId={view.currentUserId}
           canDeleteAny={view.canModerate}
           live={view.live}

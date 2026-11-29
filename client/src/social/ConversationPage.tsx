@@ -27,6 +27,7 @@ import { Link } from '../components/Link'
 import { sendConversationTyping } from '../gateway/phoenixGateway'
 import type { LiveEvent } from '../gateway/types'
 import { useUserEvents } from '../gateway/userLive'
+import { SearchBox } from '../search/SearchBox'
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
@@ -39,11 +40,14 @@ export function ConversationPage({
   id,
   currentUserId,
   menuButton,
+  focusId,
 }: {
   id: string
   currentUserId: string
   /** Narrow windows: opens the channel column. */
   menuButton?: ReactNode
+  /** A message to open (a search result, ADR 0025). */
+  focusId?: string | null
 }) {
   const conversations = useConversations()
   const conversation = conversations?.find((c) => c.id === id)
@@ -132,7 +136,13 @@ export function ConversationPage({
           : conversation.members.map((m) => m.display_name).join(', ')
       }
       headerStart={menuButton}
-      headerEnd={<ConversationBell id={id} name={title} />}
+      headerEnd={
+        <>
+          <ConversationBell id={id} name={title} />
+          <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+        </>
+      }
+      focusId={focusId}
       notice={
         <>
           <p className="not-e2ee">

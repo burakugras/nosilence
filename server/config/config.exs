@@ -102,7 +102,9 @@ config :nosilence, Nosilence.RateLimit,
   # profile picture and status changes per user (ADR 0017)
   profile: [limit: 30, window: 60 * 60_000],
   # reactions added or removed per user (ADR 0017)
-  reaction: [limit: 30, window: 10_000, penalty: 30_000]
+  reaction: [limit: 30, window: 10_000, penalty: 30_000],
+  # message searches per user (ADR 0025)
+  search: [limit: 20, window: 10_000, penalty: 10_000]
 
 # Text messages (limits are configuration, see docs/ROADMAP.md rule 6).
 config :nosilence, Nosilence.Messaging, max_message_length: 2000, page_size: 50
@@ -116,7 +118,9 @@ config :phoenix, :filter_parameters, [
   "code",
   "state",
   "text",
-  "image"
+  "image",
+  # searched words (ADR 0025)
+  "q"
 ]
 
 # Import environment specific config. This must remain at the bottom

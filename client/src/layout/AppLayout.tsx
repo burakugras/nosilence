@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
 import { isDesktop } from '../platform'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
 import { CommunityProvider } from '../communities/CommunityProvider'
@@ -17,6 +17,11 @@ import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
+import { SearchBox } from '../search/SearchBox'
+import { SearchPanel } from '../search/SearchPanel'
+import { useSearch } from '../search/searchStore'
+import { communitySource, conversationsSource } from '../search/sources'
+import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { HomeSidebar } from './HomeSidebar'
 import { Rail } from './Rail'
 import { UserPanel } from './UserPanel'
@@ -59,6 +64,8 @@ export function AppLayout({
   const toggleDrawer = (which: 'side' | 'members') =>
     setDrawer((d) => (d?.which === which && d.path === path ? null : { which, path }))
   const dialog = useOpenDialog()
+  const search = useSearch()
+  const focusId = params.get('m')
 
   function toggleMembers() {
     if (narrow()) return toggleDrawer('members')
@@ -87,13 +94,49 @@ export function AppLayout({
   const community = COMMUNITY_PATH.exec(path)
   const conversation = CONVERSATION_PATH.exec(path)
 
+  // Search results (ADR 0025) take the members column's place: a community's
+  // inside it, the conversations' at home.
+  const communityId = community?.[1]
+  const communitySearch = useMemo(
+    () => (communityId ? communitySource(communityId) : undefined),
+    [communityId],
+  )
+  const conversationSearch = useMemo(
+    () =>
+      conversationsSource((id) => {
+        const c = conversationsNow()?.find((x) => x.id === id)
+        if (!c) return 'Conversation'
+        // Direct: "With Ayşe", so it does not read like the author's name.
+        return c.kind === 'direct'
+          ? `With ${conversationTitle(c, user.id)}`
+          : conversationTitle(c, user.id)
+      }),
+    [user.id],
+  )
+  const searchSource =
+    search?.scope.kind === 'community'
+      ? search.scope.id === communityId && communitySearch
+      : search && !community && conversationSearch
+  const results = search && searchSource && (
+    <SearchPanel
+      source={searchSource}
+      query={search.query}
+      run={search.run}
+      tip={
+        search.scope.kind === 'community'
+          ? 'Words match the start of words. Try from:@username or in:#channel.'
+          : 'Words match the start of words. Try from:@username.'
+      }
+    />
+  )
+
   // `members`: the members column, or 'placeholder' for its empty place while
   // a community loads (the page does not jump when it appears).
   const layout = (side: ReactNode, main: ReactNode, members: boolean | 'placeholder') => (
     <div
       className={[
         'app-layout',
-        (!members || membersHidden) && 'no-members',
+        results ? 'with-search' : (!members || membersHidden) && 'no-members',
         sideOpen && 'show-side',
         membersOpen && 'show-members',
       ]
@@ -110,13 +153,14 @@ export function AppLayout({
         {!isDesktop && <NotificationPrompt />}
         {main}
       </main>
-      {members &&
-        (!membersHidden || membersOpen) &&
-        (members === 'placeholder' ? (
-          <aside className="members" aria-label="Members" aria-busy="true" />
-        ) : (
-          <MembersColumn />
-        ))}
+      {results ||
+        (members &&
+          (!membersHidden || membersOpen) &&
+          (members === 'placeholder' ? (
+            <aside className="members" aria-label="Members" aria-busy="true" />
+          ) : (
+            <MembersColumn />
+          )))}
     </div>
   )
 
@@ -147,7 +191,11 @@ export function AppLayout({
       >
         {layout(
           <CommunitySidebar />,
-          <CommunityMain menuButton={menuButton} onToggleMembers={toggleMembers} />,
+          <CommunityMain
+            menuButton={menuButton}
+            onToggleMembers={toggleMembers}
+            focusId={focusId}
+          />,
           true,
         )}
         {dialog?.kind === 'community' && dialog.communityId === community[1] && (
@@ -165,6 +213,7 @@ export function AppLayout({
         id={conversation[1]}
         currentUserId={user.id}
         menuButton={menuButton}
+        focusId={focusId}
       />,
       false,
     )
@@ -183,7 +232,14 @@ export function AppLayout({
         <InvitePage token={params.get('token')} />
       </Page>
     ) : (
-      <Page title="Friends" icon="people" menuButton={menuButton}>
+      <Page
+        title="Friends"
+        icon="people"
+        menuButton={menuButton}
+        headerEnd={
+          <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+        }
+      >
         <OwnershipOffers />
         <FriendsPage />
       </Page>
@@ -196,11 +252,13 @@ function Page({
   title,
   icon,
   menuButton,
+  headerEnd,
   children,
 }: {
   title: string
   icon: IconName
   menuButton: ReactNode
+  headerEnd?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -211,6 +269,7 @@ function Page({
           <Icon name={icon} />
           {title}
         </h1>
+        {headerEnd}
       </header>
       <div className="main-scroll">
         <section aria-label={title}>{children}</section>
