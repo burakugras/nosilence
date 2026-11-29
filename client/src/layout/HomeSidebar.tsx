@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { typingText, useTyping } from '../typing/typingStore'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { Link } from '../components/Link'
 import { conversationTitle, useConversations } from '../social/conversationsStore'
@@ -60,6 +61,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                   />
                 )}
                 <span className="name">{title}</span>
+                <TypingDots id={c.id} me={currentUserId} />
                 {c.unread > 0 && (
                   <span className="unread-count" aria-hidden="true">
                     {c.unread > 99 ? '99+' : c.unread}
@@ -71,5 +73,22 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
         )}
       </nav>
     </>
+  )
+}
+
+/** Three moving dots while someone else is typing in the conversation (ADR 0022). */
+function TypingDots({ id, me }: { id: string; me: string }) {
+  const typers = useTyping(id).filter((p) => p.id !== me)
+  if (typers.length === 0) return null
+  return (
+    <span
+      className="typing-dots"
+      role="img"
+      aria-label={typingText(typers.map((p) => p.name)) ?? ''}
+    >
+      <i />
+      <i />
+      <i />
+    </span>
   )
 }

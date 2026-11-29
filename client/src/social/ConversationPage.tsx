@@ -24,6 +24,7 @@ import { listFriends, type Person } from '../api/social'
 import { TextChannel } from '../communities/TextChannel'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
+import { sendConversationTyping } from '../gateway/phoenixGateway'
 import type { LiveEvent } from '../gateway/types'
 import { useUserEvents } from '../gateway/userLive'
 import { navigate } from '../router'
@@ -151,6 +152,7 @@ export function ConversationPage({
           : undefined
       }
       live={live}
+      onTyping={() => sendConversationTyping(id)}
     />
   )
 }

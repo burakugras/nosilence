@@ -105,6 +105,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     ch.on('ownership_changed', () => listener.event({ type: 'ownership_changed' }))
     ch.on('message_updated', (message) => listener.event({ type: 'message_updated', message }))
     ch.on('reaction_changed', (p) => listener.event({ type: 'reaction_changed', ...p }))
+    ch.on('typing', (p) => listener.event({ type: 'typing', ...p }))
     ch.on('removed', () => listener.removed())
     communityChannels.add(ch)
     ch.join()
@@ -121,6 +122,9 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     setVoiceChannel(channelId) {
       voiceChannelId = channelId
       channel?.push(channelId ? 'voice_join' : 'voice_leave', { channel_id: channelId })
+    },
+    typing(channelId) {
+      channel?.push('typing', { channel_id: channelId })
     },
     close() {
       if (closed) return
@@ -147,6 +151,7 @@ const USER_EVENTS = [
   'notification_settings_changed',
   'friends_presence',
   'friend_presence',
+  'dm_typing',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 
@@ -156,6 +161,13 @@ export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
  * reported on every (re)join, so views can reload what they may have missed.
  * Returns a function that stops listening.
  */
+let userChannel: ReturnType<Socket['channel']> | undefined
+
+/** The user is typing in a conversation (ADR 0022). */
+export function sendConversationTyping(conversationId: string) {
+  userChannel?.push('typing', { conversation_id: conversationId })
+}
+
 export function openUserTopic(
   userId: string,
   onEvent: (event: UserEventName, payload: unknown) => void,
@@ -168,6 +180,7 @@ export function openUserTopic(
     channel = ch
     for (const name of USER_EVENTS) ch.on(name, (payload) => onEvent(name, payload))
     communityChannels.add(ch)
+    userChannel = ch
     ch.join().receive('ok', () => {
       if (idle) ch.push('activity', { idle })
       onEvent('joined', null)
@@ -177,6 +190,7 @@ export function openUserTopic(
     if (closed) return
     closed = true
     if (channel) {
+      if (userChannel === channel) userChannel = undefined
       communityChannels.delete(channel)
       channel.leave()
       releaseSocket()

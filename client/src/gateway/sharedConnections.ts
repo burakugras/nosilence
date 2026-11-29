@@ -66,6 +66,9 @@ export function sharing(connect: ConnectCommunity): ConnectCommunity {
         current.voiceOwner = channelId ? listener : undefined
         current.connection.setVoiceChannel(channelId)
       },
+      typing(channelId) {
+        current.connection.typing?.(channelId)
+      },
       close() {
         if (!current.listeners.delete(listener)) return
         if (current.voiceOwner === listener) {

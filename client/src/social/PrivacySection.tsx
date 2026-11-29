@@ -4,12 +4,14 @@ import type { User } from '../api/accounts'
 import { ApiError } from '../api/http'
 import { setUsername, updatePrivacy } from '../api/social'
 import { FormMessage } from '../components/Field'
+import { setShowTyping, useShowTyping } from '../typing/typingSetting'
 import { USERNAME_RULES, usernameError } from '../validation'
 
 /** Settings: the username, and who may send requests or start a conversation (ADR 0015). */
 export function PrivacySection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const [name, setName] = useState(user.username ?? '')
   const [message, setMessage] = useState<string>()
+  const showTyping = useShowTyping()
 
   async function save(action: () => Promise<User>) {
     setMessage(undefined)
@@ -65,6 +67,14 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
           }
         />
         People in my communities can message me (friends always can)
+      </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={showTyping}
+          onChange={(e) => setShowTyping(e.target.checked)}
+        />
+        Show others when I'm typing (never while invisible; this device)
       </label>
       <FormMessage text={message} />
     </section>

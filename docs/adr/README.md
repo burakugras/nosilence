@@ -44,3 +44,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0019](0019-polish-blocks-and-the-bell.md) | Blocks and mentions, the bell's list, the notification settings window |
 | [0020](0020-interaction-sounds.md) | Interaction sounds |
 | [0021](0021-replies.md) | Replies |
+| [0022](0022-typing-indicator.md) | Typing indicator |

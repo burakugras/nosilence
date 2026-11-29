@@ -36,6 +36,7 @@ export type LiveEvent =
       user_id: string
       added: boolean
     }
+  | { type: 'typing'; channel_id: string; user_id: string; display_name: string }
 
 export type CommunityListener = {
   presence: (members: OnlineMember[]) => void
@@ -48,6 +49,8 @@ export type CommunityListener = {
 
 export type CommunityConnection = {
   setVoiceChannel: (channelId: string | null) => void
+  /** The user is typing in a text channel (ADR 0022). Fakes may leave it out. */
+  typing?: (channelId: string) => void
   close: () => void
 }
 
