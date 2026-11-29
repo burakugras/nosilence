@@ -399,6 +399,82 @@ defmodule Nosilence.Messaging do
     end
   end
 
+  ## Pins (ADR 0023)
+
+  @max_pins 5
+  def max_pins, do: @max_pins
+
+  @doc """
+  Pins (`pin?` true) or unpins a channel message: moderators and the owner
+  only, at most #{@max_pins} pinned per channel. Tells the community.
+  """
+  def pin(%User{} = user, message_id, pin?) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- Repo.get(Message, id),
+         {:ok, channel, membership} <- text_channel(user, message.channel_id, :view),
+         true <- Policy.can?(membership, :pin_message) || {:error, :forbidden},
+         {:ok, message, changed?} <- set_pin(Message, :channel_id, message, pin?) do
+      if changed?,
+        do:
+          Events.broadcast(
+            channel.community_id,
+            "message_updated",
+            to_payload(Repo.preload(message, :author))
+          )
+
+      :ok
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "The pinned messages of a text channel, the latest pinned first."
+  def list_pinned(%User{} = user, channel_id) do
+    with {:ok, channel, _} <- text_channel(user, channel_id, :view) do
+      {:ok, pinned(Message, :channel_id, channel.id)}
+    end
+  end
+
+  @doc false
+  # Shared with conversations: `field` names the channel or the conversation.
+  def set_pin(schema, field, message, pin?) do
+    cond do
+      pin? == not is_nil(message.pinned_at) ->
+        {:ok, message, false}
+
+      pin? and pinned_count(schema, field, Map.fetch!(message, field)) >= @max_pins ->
+        {:error, :pin_limit}
+
+      true ->
+        at = if pin?, do: DateTime.utc_now()
+
+        {1, [message]} =
+          from(m in schema, where: m.id == ^message.id, select: m)
+          |> Repo.update_all([set: [pinned_at: at]], log: false)
+
+        {:ok, message, true}
+    end
+  end
+
+  @doc false
+  def pinned(schema, field, value) do
+    from(m in schema,
+      where: field(m, ^field) == ^value and not is_nil(m.pinned_at),
+      order_by: [desc: m.pinned_at],
+      preload: :author
+    )
+    |> Repo.all()
+    |> with_reply_previews(schema)
+  end
+
+  defp pinned_count(schema, field, value) do
+    Repo.aggregate(
+      from(m in schema, where: field(m, ^field) == ^value and not is_nil(m.pinned_at)),
+      :count
+    )
+  end
+
   @doc "Deletes a message. Authors delete their own; the owner can delete any."
   def delete_message(%User{} = user, message_id) do
     with {:ok, _} <- Ecto.UUID.cast(message_id),
@@ -459,6 +535,7 @@ defmodule Nosilence.Messaging do
       mention: m.mention_scope,
       reply_to: reply_preview(m),
       reactions: reactions,
+      pinned: not is_nil(m.pinned_at),
       inserted_at: m.inserted_at
     }
   end

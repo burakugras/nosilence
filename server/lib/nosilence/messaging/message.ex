@@ -21,6 +21,8 @@ defmodule Nosilence.Messaging.Message do
     # The message this one answers (ADR 0021), and its preview for the app.
     field :reply_to_id, :binary_id
     field :reply_preview, :map, virtual: true
+    # When it was pinned (ADR 0023); nil when it is not.
+    field :pinned_at, :utc_datetime_usec
     # Ids picked by the author's app, and "everyone" or "here" (ADR 0017).
     field :mentions, {:array, :binary_id}, default: []
     field :mention_scope, :string

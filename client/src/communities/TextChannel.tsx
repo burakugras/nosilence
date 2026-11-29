@@ -24,6 +24,8 @@ import {
   sendMessage,
   type Message,
   type Reaction,
+  listPins,
+  pinMessage,
   type Reactors,
   type ReplyPreview,
   type ReadPosition,
@@ -37,6 +39,8 @@ import { Avatar } from '../ui/Avatar'
 import { EmojiPicker } from '../ui/EmojiPicker'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
+import { when } from './when'
 import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
 
@@ -45,18 +49,6 @@ const MAX_JUMP_PAGES = 5
 
 /** Messages by the same person within this time are shown as one group. */
 const GROUP_MS = 5 * 60 * 1000
-
-/** "20:14" today, "Yesterday 20:14", or the date. */
-function when(iso: string) {
-  const date = new Date(iso)
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  const days = Math.round(
-    (new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000,
-  )
-  if (days === 0) return `Today ${time}`
-  if (days === 1) return `Yesterday ${time}`
-  return `${date.toLocaleDateString()} ${time}`
-}
 
 /** Unread messages already on screen when the channel opens stay tinted this long. */
 const OPENING_TINT_MS = 3000
@@ -88,6 +80,8 @@ export type MessageApi = {
   markRead: typeof markRead
   react: typeof reactToMessage
   reactors: typeof listReactors
+  pins: typeof listPins
+  pin: typeof pinMessage
 }
 
 const CHANNEL_API: MessageApi = {
@@ -98,6 +92,8 @@ const CHANNEL_API: MessageApi = {
   markRead,
   react: reactToMessage,
   reactors: listReactors,
+  pins: listPins,
+  pin: pinMessage,
 }
 
 type Props = {
@@ -130,6 +126,8 @@ type Props = {
   closed?: string
   /** Tells the others the user is typing (ADR 0022); throttled here. */
   onTyping?: () => void
+  /** May pin and unpin messages (ADR 0023). */
+  canPin?: boolean
 }
 
 export function TextChannel({
@@ -150,6 +148,7 @@ export function TextChannel({
   canMentionEveryone = false,
   closed,
   onTyping,
+  canPin = false,
 }: Props) {
   const [history, setHistory] = useState<History>()
   const [text, setText] = useState('')
@@ -169,6 +168,10 @@ export function TextChannel({
   })
   // Where the reaction picker is open: the message and the button it hangs on.
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  // The pinned messages (ADR 0023): the bar and the panel; `pinsVersion` reloads them.
+  const [pins, setPins] = useState<Message[] | 'error'>()
+  const [pinsAnchor, setPinsAnchor] = useState<HTMLElement | null>(null)
+  const [pinsVersion, setPinsVersion] = useState(0)
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<string>()
   const { generation, subscribe } = live
@@ -335,6 +338,17 @@ export function TextChannel({
     }
   }, [api, channel.id, generation])
 
+  useEffect(() => {
+    let active = true
+    api
+      .pins(channel.id)
+      .then((ms) => active && setPins(ms))
+      .catch(() => active && setPins('error'))
+    return () => {
+      active = false
+    }
+  }, [api, channel.id, generation, pinsVersion])
+
   useEffect(
     () =>
       subscribe((event) => {
@@ -345,6 +359,8 @@ export function TextChannel({
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
+        if (event.type === 'message_updated' && event.message.channel_id === channel.id)
+          setPinsVersion((v) => v + 1)
         if (event.type === 'message_updated' && event.message.channel_id === channel.id)
           update((ms) =>
             ms.map((m) => (m.id === event.message.id ? withReactions(event.message, m) : m)),
@@ -364,8 +380,10 @@ export function TextChannel({
                 : m,
             ),
           )
-        if (event.type === 'message_deleted' && event.channel_id === channel.id)
+        if (event.type === 'message_deleted' && event.channel_id === channel.id) {
           update((ms) => ms.filter((m) => m.id !== event.id))
+          setPinsVersion((v) => v + 1)
+        }
         // A deleted account: its messages go, or stay as from "Deleted user".
         if (event.type === 'account_deleted')
           update((ms) =>
@@ -448,6 +466,17 @@ export function TextChannel({
    * Scrolls to the original of a reply and lights it up for a moment. If it is
    * further back, loads older pages first: at most five (250 messages).
    */
+  async function togglePin(m: Message) {
+    const pin = !m.pinned
+    try {
+      await api.pin(m.id, pin)
+      update((ms) => ms.map((x) => (x.id === m.id ? { ...x, pinned: pin } : x)))
+      setPinsVersion((v) => v + 1)
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'Could not change the pin.')
+    }
+  }
+
   async function jumpTo(id: string) {
     for (let pages = 0; ; pages++) {
       const el = list.current && item(list.current, id)
@@ -639,9 +668,23 @@ export function TextChannel({
           {title}
         </h1>
         <span className="topic">{subtitle}</span>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Pinned messages"
+          aria-haspopup="dialog"
+          aria-expanded={!!pinsAnchor}
+          title="Pinned messages"
+          onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
+        >
+          <Icon name="pin" />
+        </button>
         {headerEnd}
       </header>
       {notice}
+      {Array.isArray(pins) && pins.length > 0 && (
+        <PinnedBar pins={pins} onJump={(id) => void jumpTo(id)} />
+      )}
       {messages === undefined ? (
         <p role="status" className="empty">
           Loading messages…
@@ -684,12 +727,14 @@ export function TextChannel({
                       unseenIds.includes(m.id) && 'unseen',
                       mentionsMe && 'mentions-me',
                       m.reply_to && 'has-reply',
+                      m.pinned && 'pinned',
                     ]
                       .filter(Boolean)
                       .join(' ') || undefined
                   }
                 >
                   <div className="gutter">
+                    {grouped && m.pinned && <PinnedMark />}
                     {grouped ? (
                       <time dateTime={m.inserted_at}>
                         {new Date(m.inserted_at).toLocaleTimeString([], {
@@ -714,6 +759,7 @@ export function TextChannel({
                       <div className="message-head">
                         <strong>{name}</strong>
                         <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
+                        {m.pinned && <PinnedMark />}
                       </div>
                     )}
                     <div className="message-actions">
@@ -725,6 +771,16 @@ export function TextChannel({
                       >
                         Reply
                       </button>
+                      {canPin && (
+                        <button
+                          type="button"
+                          className="link-button"
+                          aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
+                          onClick={() => void togglePin(m)}
+                        >
+                          {m.pinned ? 'Unpin' : 'Pin'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="link-button"
@@ -816,6 +872,24 @@ export function TextChannel({
             </button>
           )}
         </div>
+      )}
+      {pinsAnchor && (
+        <Popover
+          anchor={pinsAnchor}
+          label="Pinned messages"
+          className="pins-popover"
+          onClose={() => setPinsAnchor(null)}
+        >
+          <PinsPanel
+            pins={pins}
+            canPin={canPin}
+            onJump={(id) => {
+              setPinsAnchor(null)
+              void jumpTo(id)
+            }}
+            onUnpin={(m) => void togglePin({ ...m, pinned: true })}
+          />
+        </Popover>
       )}
       {picking && (
         <Popover

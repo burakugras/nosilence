@@ -96,6 +96,9 @@ defmodule NosilenceWeb.Router do
     put "/messages/:id/reactions/:emoji", MessageController, :add_reaction
     delete "/messages/:id/reactions/:emoji", MessageController, :remove_reaction
     get "/messages/:id/reactions/:emoji", MessageController, :reactors
+    get "/channels/:channel_id/pins", MessageController, :pinned
+    put "/messages/:id/pin", MessageController, :pin
+    delete "/messages/:id/pin", MessageController, :unpin
 
     # Notification levels (ADR 0018).
     get "/notification-settings", NotificationSettingsController, :index
@@ -143,6 +146,10 @@ defmodule NosilenceWeb.Router do
     get "/conversation-messages/:message_id/reactions/:emoji",
         ConversationController,
         :reactors
+
+    get "/conversations/:id/pins", ConversationController, :pinned
+    put "/conversation-messages/:message_id/pin", ConversationController, :pin
+    delete "/conversation-messages/:message_id/pin", ConversationController, :unpin
 
     get "/account/deletion", PrivacyController, :deletion_preview
     delete "/account", PrivacyController, :delete

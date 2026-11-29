@@ -75,6 +75,7 @@ vi.mock('../api/conversations', async (original) => ({
     edit: () => Promise.reject(new Error('not used')),
     remove: () => Promise.resolve(),
     markRead: () => Promise.resolve(),
+    pins: () => Promise.resolve([]),
   },
 }))
 

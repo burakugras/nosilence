@@ -34,6 +34,14 @@ defmodule NosilenceWeb.FallbackController do
         "a message can have at most #{Nosilence.Reactions.max_kinds()} different reactions"
       )
 
+  def call(conn, {:error, :pin_limit}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        "at most #{Nosilence.Messaging.max_pins()} pinned messages; unpin one first"
+      )
+
   def call(conn, {:error, :not_found}), do: error(conn, :not_found, "not found")
   def call(conn, {:error, :forbidden}), do: error(conn, :forbidden, "not allowed")
 

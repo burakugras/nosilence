@@ -65,6 +65,7 @@ function setup(onTyping = vi.fn()) {
     edit: vi.fn(),
     remove: vi.fn(),
     markRead: vi.fn(() => Promise.resolve()),
+    pins: vi.fn(() => Promise.resolve([])),
     react: vi.fn(),
   } as unknown as MessageApi
   render(

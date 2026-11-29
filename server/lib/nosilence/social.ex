@@ -531,6 +531,30 @@ defmodule Nosilence.Social do
     end
   end
 
+  @doc """
+  Pins (`pin?` true) or unpins a conversation message (ADR 0023): any member
+  who may write there, at most `Messaging.max_pins/0` per conversation.
+  """
+  def pin(%User{} = user, message_id, pin?) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %ConversationMessage{} = m <- Repo.get(ConversationMessage, id),
+         {:ok, c} <- member_of(user, m.conversation_id),
+         :ok <- may_still_write(user, c),
+         {:ok, m, changed?} <- Messaging.set_pin(ConversationMessage, :conversation_id, m, pin?) do
+      if changed?, do: tell_members(c.id, "dm_updated", to_payload(Repo.preload(m, :author)))
+      :ok
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "The pinned messages of a conversation, the latest pinned first."
+  def list_pinned(%User{} = user, conversation_id) do
+    with {:ok, c} <- member_of(user, conversation_id),
+         do: {:ok, Messaging.pinned(ConversationMessage, :conversation_id, c.id)}
+  end
+
   @doc "The client-facing shape of a conversation message (`reactions` as in `Messaging.to_payload/2`)."
   def to_payload(%ConversationMessage{} = m, reactions \\ nil) do
     %{
@@ -544,6 +568,7 @@ defmodule Nosilence.Social do
       mentions: m.mentions,
       reply_to: Messaging.to_payload_reply(m),
       reactions: reactions,
+      pinned: not is_nil(m.pinned_at),
       inserted_at: m.inserted_at
     }
   end

@@ -87,5 +87,20 @@ defmodule NosilenceWeb.ConversationController do
          do: json(conn, reactors)
   end
 
+  def pinned(conn, %{"id" => id}) do
+    with {:ok, messages} <- Social.list_pinned(conn.assigns.current_user, id),
+         do: json(conn, %{messages: Enum.map(messages, &Social.to_payload/1)})
+  end
+
+  def pin(conn, %{"message_id" => id}) do
+    with :ok <- Social.pin(conn.assigns.current_user, id, true),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def unpin(conn, %{"message_id" => id}) do
+    with :ok <- Social.pin(conn.assigns.current_user, id, false),
+         do: send_resp(conn, :no_content, "")
+  end
+
   defp mentions(params), do: Map.take(params, ["mentions", "reply_to"])
 end
