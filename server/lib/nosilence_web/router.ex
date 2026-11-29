@@ -65,6 +65,7 @@ defmodule NosilenceWeb.Router do
     delete "/communities/:id", CommunityController, :delete
     get "/communities/:id/members", CommunityController, :members
     get "/communities/:id/notifications", CommunityController, :notifications
+    get "/communities/:id/search", SearchController, :community
     delete "/communities/:id/members/:user_id", CommunityController, :remove_member
     patch "/communities/:id/members/:user_id", CommunityController, :set_role
     delete "/communities/:id/voice/:user_id", CommunityController, :disconnect_voice
@@ -125,6 +126,7 @@ defmodule NosilenceWeb.Router do
     delete "/blocks/:user_id", SocialController, :unblock
 
     get "/conversations", ConversationController, :index
+    get "/conversations/search", SearchController, :conversations
     post "/conversations", ConversationController, :create
     patch "/conversations/:id", ConversationController, :rename
     post "/conversations/:id/members", ConversationController, :add_members

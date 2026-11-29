@@ -51,6 +51,9 @@ const subscribe = (l: () => void) => {
 
 export const useConversations = () => useSyncExternalStore(subscribe, () => list)
 
+/** The list as it is now, outside React (search results name their conversation). */
+export const conversationsNow = () => list
+
 export const totalUnread = (conversations: ConversationSummary[] | undefined) =>
   (conversations ?? []).reduce((sum, c) => sum + c.unread, 0)
 
