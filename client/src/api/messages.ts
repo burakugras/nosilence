@@ -43,6 +43,8 @@ export type Message = {
   edited_at?: string | null
   /** How many more times the author can edit it (at most three edits). */
   edits_left?: number
+  /** Pinned in its channel or conversation (ADR 0023). */
+  pinned?: boolean
 }
 
 /** Where the user stopped reading the channel, or null if never. */
@@ -92,6 +94,14 @@ export const reactToMessage = (id: string, emoji: string, add: boolean) =>
   request<void>(`/api/messages/${id}/reactions/${encodeURIComponent(emoji)}`, {
     method: add ? 'PUT' : 'DELETE',
   })
+
+/** The pinned messages of a channel, the latest pinned first (ADR 0023). */
+export const listPins = async (channelId: string) =>
+  (await request<{ messages: Message[] }>(`/api/channels/${channelId}/pins`)).messages
+
+/** Pins (`pin`) or unpins a message: moderators and the owner only. */
+export const pinMessage = (id: string, pin: boolean) =>
+  request<void>(`/api/messages/${id}/pin`, { method: pin ? 'PUT' : 'DELETE' })
 
 export const deleteMessage = (id: string) =>
   request<void>(`/api/messages/${id}`, { method: 'DELETE' })

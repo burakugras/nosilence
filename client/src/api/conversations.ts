@@ -91,6 +91,14 @@ export const conversationApi: MessageApi = {
     ),
   remove: (messageId) =>
     request<void>(`/api/conversation-messages/${messageId}`, { method: 'DELETE' }),
+  pins: async (id) =>
+    (
+      await request<{ messages: ConversationMessage[] }>(`/api/conversations/${id}/pins`)
+    ).messages.map(asMessage),
+  pin: (messageId, pin) =>
+    request<void>(`/api/conversation-messages/${messageId}/pin`, {
+      method: pin ? 'PUT' : 'DELETE',
+    }),
   markRead: (id, messageId) =>
     request<void>(`/api/conversations/${id}/read`, {
       method: 'POST',

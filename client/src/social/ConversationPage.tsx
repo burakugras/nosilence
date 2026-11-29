@@ -146,6 +146,7 @@ export function ConversationPage({
       currentUserId={currentUserId}
       canDeleteAny={false}
       people={conversation.members}
+      canPin={conversation.can_write !== false}
       closed={
         conversation.can_write === false
           ? 'You cannot send messages in this conversation.'

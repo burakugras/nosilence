@@ -55,6 +55,7 @@ export function CommunityMain({
           live={view.live}
           onUnreadChange={view.reportUnread}
           people={view.people}
+          canPin={view.canModerate}
           onTyping={() => view.live.typing(channel.id)}
           canMentionEveryone={view.canModerate}
         />

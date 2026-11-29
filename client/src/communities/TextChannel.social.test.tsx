@@ -36,6 +36,7 @@ function setup(messages: Message[] = [message()]) {
     edit: vi.fn(),
     remove: vi.fn(),
     markRead: vi.fn(() => Promise.resolve()),
+    pins: vi.fn(() => Promise.resolve([])),
     react: vi.fn(() => Promise.resolve()),
   } as unknown as MessageApi & { react: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> }
   render(
@@ -150,6 +151,7 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
           {
             list: () => Promise.resolve({ messages: [], has_more: false, read: null }),
             markRead: () => Promise.resolve(),
+            pins: () => Promise.resolve([]),
           } as unknown as MessageApi
         }
         currentUserId="me"
