@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getVoiceSettings, resetVoiceSettingsForTests } from './settings'
+import { getVoiceSettings, resetVoiceSettingsForTests, updateVoiceSettings } from './settings'
 import { VoiceSettingsPanel } from './VoiceSettingsPanel'
 
 const device = (kind: MediaDeviceKind, deviceId: string, label: string) =>
@@ -66,5 +66,21 @@ describe('VoiceSettingsPanel', () => {
     keyboard('keydown', 'Escape', 'Escape')
     expect(screen.getByRole('button', { name: 'Change keys' })).toBeInTheDocument()
     expect(getVoiceSettings().pushKeys).toEqual(['Ctrl', 'Shift'])
+  })
+
+  it('chooses the noise suppression; Strong only where the browser can run it (ADR 0024)', async () => {
+    render(<VoiceSettingsPanel />)
+    await screen.findByRole('option', { name: 'USB headset' })
+    expect(screen.getByRole('radio', { name: /^Standard/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /^Off/ }))
+    expect(getVoiceSettings().noise).toBe('off')
+    // No audio worklets in this test browser.
+    expect(screen.getByRole('radio', { name: /^Strong/ })).toBeDisabled()
+  })
+
+  it('says in a call when Strong could not start', async () => {
+    act(() => updateVoiceSettings({ noise: 'strong' }))
+    render(<VoiceSettingsPanel noiseFailed />)
+    expect(await screen.findByText(/Strong could not start on this device/)).toBeInTheDocument()
   })
 })

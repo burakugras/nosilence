@@ -22,6 +22,7 @@ describe('voice settings', () => {
       speakerId: '',
       mode: 'voice',
       pushKeys: ['Ctrl', 'Shift'],
+      noise: 'standard',
     })
   })
 
@@ -38,6 +39,9 @@ describe('voice settings', () => {
   it('ignores broken or unknown stored values', () => {
     localStorage.setItem('nosilence.voice-settings', '{"mode":"shout","pushKeys":["Meta",5]}')
     expect(getVoiceSettings()).toMatchObject({ mode: 'voice', pushKeys: ['Ctrl', 'Shift'] })
+    localStorage.setItem('nosilence.voice-settings', '{"noise":"loud"}')
+    resetVoiceSettingsForTests()
+    expect(getVoiceSettings().noise).toBe('standard')
     localStorage.setItem('nosilence.voice-settings', 'not json')
     resetVoiceSettingsForTests()
     expect(getVoiceSettings().mode).toBe('voice')

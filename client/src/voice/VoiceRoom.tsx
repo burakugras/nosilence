@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { play } from '../sounds/sounds'
 import {
+  AudioTrack,
   LiveKitRoom,
-  RoomAudioRenderer,
   useConnectionState,
   useRoomContext,
+  useTracks,
 } from '@livekit/components-react'
 import {
   ConnectionState,
@@ -28,7 +29,9 @@ import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
 import { watchPushToTalk } from './pushToTalk'
-import { CAPTURE, getVoiceSettings, useVoiceSettings } from './settings'
+import { canFilterNoise, NoiseFilterProcessor } from './noiseFilter'
+import { DEFAULT_AUDIO, usePeopleAudio } from './peopleAudio'
+import { captureFor, getVoiceSettings, useVoiceSettings, type NoiseLevel } from './settings'
 import { summariseInbound, type InboundAudioSample } from './stats'
 
 type Props = {
@@ -48,6 +51,9 @@ function createRoom() {
   const { speakerId } = getVoiceSettings()
   const room = new Room({
     audioOutput: speakerId ? { deviceId: speakerId } : undefined,
+    // Others' audio through Web Audio, so each person's volume can go above
+    // 100 % (ADR 0024); the speaker is chosen on the mix (see Microphone).
+    webAudioMix: true,
     e2ee: {
       keyProvider,
       worker: new Worker(new URL('livekit-client/e2ee-worker', import.meta.url), {
@@ -167,8 +173,7 @@ export function VoiceRoom({
           <Microphone />
           <ConnectionReporter />
           <SpeakerReporter />
-          {/* Plays every remote participant's audio; nothing while deafened. */}
-          <RoomAudioRenderer muted={deafened} />
+          <CallAudio deafened={deafened} />
         </>
       )}
     </LiveKitRoom>
@@ -187,22 +192,29 @@ function Microphone() {
   const { muted } = useControls()
   const [track, setTrack] = useState<LocalAudioTrack>()
   const publishing = useRef(false)
+  // The noise level the microphone runs with, and its changes, one at a time.
+  const noiseApplied = useRef<NoiseLevel>(undefined)
+  const noiseChanges = useRef(Promise.resolve())
 
   // Once connected: open the microphone and publish it (once per call).
   useEffect(() => {
     if (connection !== ConnectionState.Connected || publishing.current) return
     publishing.current = true
     void (async () => {
-      const { microphoneId, mode } = getVoiceSettings()
+      const { microphoneId, mode, noise } = getVoiceSettings()
+      const level = usableNoise(noise)
       const mic = await createLocalAudioTrack({
-        ...CAPTURE,
+        ...captureFor(level),
         deviceId: microphoneId || undefined,
       })
       // Push-to-talk or muted: nothing is sent before the user means to talk.
-      if (mode === 'push' || muted) await mic.mute()
+      // Under RNNoise, nothing until the filter runs either (opened below).
+      if (mode === 'push' || muted || level === 'strong') await mic.mute()
       await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone })
+      noiseApplied.current = level
+      await applyNoiseFilter(mic, level)
       setTrack(mic)
-      reportCall({ micTrack: mic.mediaStreamTrack, micFailed: false })
+      reportCall({ micTrack: sentTrack(mic), micFailed: false })
     })().catch(() => reportCall({ micFailed: true }))
     // `muted` is read once for the first publish; changes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,9 +227,35 @@ function Microphone() {
     devices.current = { ...devices.current, microphoneId: settings.microphoneId }
     void room
       .switchActiveDevice('audioinput', settings.microphoneId || 'default')
-      .then(() => reportCall({ micTrack: track.mediaStreamTrack }))
+      .then(() => reportCall({ micTrack: sentTrack(track) }))
       .catch(() => {})
   }, [room, track, settings.microphoneId])
+
+  // The speaker chosen before the call: set on the Web Audio mix once it exists.
+  useEffect(() => {
+    if (connection !== ConnectionState.Connected || !devices.current.speakerId) return
+    void room.switchActiveDevice('audiooutput', devices.current.speakerId).catch(() => {})
+  }, [room, connection])
+
+  // Noise suppression changed during the call: the microphone is opened again
+  // with the browser's suppression on or off, then RNNoise is put on or taken off.
+  const wantedNoise = usableNoise(settings.noise)
+  useEffect(() => {
+    const before = noiseApplied.current
+    if (!track || before === undefined || wantedNoise === before) return
+    noiseApplied.current = wantedNoise
+    noiseChanges.current = noiseChanges.current
+      .then(async () => {
+        if (before === 'strong') await track.stopProcessor()
+        await track.restartTrack({
+          ...captureFor(wantedNoise),
+          deviceId: getVoiceSettings().microphoneId || undefined,
+        })
+        await applyNoiseFilter(track, wantedNoise)
+        reportCall({ micTrack: sentTrack(track) })
+      })
+      .catch(() => {})
+  }, [track, wantedNoise])
   useEffect(() => {
     if (settings.speakerId === devices.current.speakerId) return
     devices.current = { ...devices.current, speakerId: settings.speakerId }
@@ -245,6 +283,63 @@ function Microphone() {
   }, [track, pushKeys, muted])
 
   return null
+}
+
+/** Strong needs audio worklets; without them the browser's suppression is used. */
+const usableNoise = (noise: NoiseLevel): NoiseLevel =>
+  noise === 'strong' && !canFilterNoise() ? 'standard' : noise
+
+/** What is being sent: the cleaned sound under RNNoise, else the microphone. */
+const sentTrack = (mic: LocalAudioTrack) =>
+  mic.getProcessor()?.processedTrack ?? mic.mediaStreamTrack
+
+/**
+ * Puts RNNoise on the microphone for Strong. If it cannot start, the
+ * microphone is opened again with the browser's suppression, and the settings
+ * say so.
+ */
+async function applyNoiseFilter(mic: LocalAudioTrack, level: NoiseLevel) {
+  if (level !== 'strong') {
+    reportCall({ noiseFailed: false })
+    return
+  }
+  try {
+    await mic.setProcessor(new NoiseFilterProcessor())
+    reportCall({ noiseFailed: false })
+  } catch {
+    reportCall({ noiseFailed: true })
+    await mic.restartTrack({
+      ...captureFor('standard'),
+      deviceId: getVoiceSettings().microphoneId || undefined,
+    })
+  }
+}
+
+/**
+ * Plays everyone else's audio, each person at the volume this user chose for
+ * them (ADR 0024); muted people and, while deafened, everyone are not received.
+ */
+function CallAudio({ deafened }: { deafened: boolean }) {
+  const people = usePeopleAudio()
+  const tracks = useTracks(
+    [Track.Source.Microphone, Track.Source.ScreenShareAudio, Track.Source.Unknown],
+    { updateOnlyOn: [], onlySubscribed: true },
+  ).filter((t) => !t.participant.isLocal && t.publication.kind === Track.Kind.Audio)
+  return (
+    <div style={{ display: 'none' }}>
+      {tracks.map((t) => {
+        const audio = people[t.participant.identity] ?? DEFAULT_AUDIO
+        return (
+          <AudioTrack
+            key={`${t.participant.identity}:${t.publication.trackSid}`}
+            trackRef={t}
+            volume={audio.volume}
+            muted={deafened || audio.muted}
+          />
+        )
+      })}
+    </div>
+  )
 }
 
 /** Round trip of our audio and the share of incoming packets lost, every two seconds. */

@@ -16,6 +16,9 @@ import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { startCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
+import { usePeopleAudio } from '../voice/peopleAudio'
+import { PersonAudioCard } from '../voice/PersonAudioCard'
+import type { OnlineMember } from '../gateway/types'
 import { useCommunity } from './communityContext'
 import { refreshCommunities } from './communityList'
 
@@ -37,6 +40,11 @@ export function CommunitySidebar({
   const [communityBell, setCommunityBell] = useState<HTMLElement | null>(null)
   const call = useCall()
   const { speaking } = useCallState()
+  // Someone's volume card (ADR 0024), opened from their line in a voice channel.
+  const [audioFor, setAudioFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
+    null,
+  )
+  const peopleAudio = usePeopleAudio()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [joining, setJoining] = useState<string>()
   const [message, setMessage] = useState<string>()
@@ -194,11 +202,15 @@ export function CommunitySidebar({
                   <ul className="voice-people" aria-label={`In ${c.name}`}>
                     {inside.map((m) => (
                       <li key={m.id} className={speaking.includes(m.id) ? 'speaking' : undefined}>
-                        <Avatar id={m.id} name={m.display_name} size="small" avatar={m.avatar} />
-                        {m.display_name}
-                        {speaking.includes(m.id) && (
-                          <span className="visually-hidden"> is speaking</span>
-                        )}
+                        <VoicePerson
+                          person={m}
+                          me={m.id === currentUserId}
+                          speaking={speaking.includes(m.id)}
+                          mutedForMe={!!peopleAudio[m.id]?.muted}
+                          onOpen={(anchor) =>
+                            setAudioFor(audioFor?.person.id === m.id ? null : { person: m, anchor })
+                          }
+                        />
                         {canModerate && m.id !== currentUserId && (
                           <button
                             type="button"
@@ -226,6 +238,16 @@ export function CommunitySidebar({
         </ul>
         <FormMessage text={message} />
       </nav>
+      {audioFor && (
+        <Popover
+          anchor={audioFor.anchor}
+          label={`${audioFor.person.display_name}'s volume`}
+          className="person-audio-popover"
+          onClose={() => setAudioFor(null)}
+        >
+          <PersonAudioCard person={audioFor.person} />
+        </Popover>
+      )}
       {bell && (
         <NotificationMenu
           type="channel"
@@ -310,5 +332,48 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
       </button>
       <FormMessage text={error} />
     </Popover>
+  )
+}
+
+/**
+ * A person in a voice channel. Others open their volume card (ADR 0024); a
+ * small crossed speaker shows whom the user muted for themselves.
+ */
+function VoicePerson({
+  person,
+  me,
+  speaking,
+  mutedForMe,
+  onOpen,
+}: {
+  person: OnlineMember
+  me: boolean
+  speaking: boolean
+  mutedForMe: boolean
+  onOpen: (anchor: HTMLElement) => void
+}) {
+  const content = (
+    <>
+      <Avatar id={person.id} name={person.display_name} size="small" avatar={person.avatar} />
+      <span className="name">{person.display_name}</span>
+      {speaking && <span className="visually-hidden"> is speaking</span>}
+      {mutedForMe && (
+        <span className="muted-for-me" role="img" aria-label="Muted for you" title="Muted for you">
+          <Icon name="speakerOff" />
+        </span>
+      )}
+    </>
+  )
+  if (me) return <span className="voice-person">{content}</span>
+  return (
+    <button
+      type="button"
+      className="voice-person"
+      aria-haspopup="dialog"
+      title="Volume"
+      onClick={(e) => onOpen(e.currentTarget)}
+    >
+      {content}
+    </button>
   )
 }

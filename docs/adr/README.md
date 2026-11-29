@@ -46,3 +46,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0021](0021-replies.md) | Replies |
 | [0022](0022-typing-indicator.md) | Typing indicator |
 | [0023](0023-pinned-messages.md) | Pinned messages |
+| [0024](0024-person-volume-and-noise-suppression.md) | Person volume and noise suppression |
