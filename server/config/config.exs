@@ -83,6 +83,8 @@ config :nosilence, Nosilence.RateLimit,
     repeat_penalty: 15 * 60_000,
     repeat_window: 60 * 60_000
   ],
+  # salts asked before signing in (ADR 0029), per IP address
+  login_salt: [limit: 30, window: 60_000],
   # emails sent to one address (confirmation, password reset)
   email_address: [limit: 3, window: 60 * 60_000],
   # requests that send email, per IP address

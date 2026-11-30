@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { APP } from "./api.mjs";
+import { APP, call } from "./api.mjs";
 
 const CHROME =
   process.env.E2E_CHROME ??
@@ -52,28 +52,48 @@ export async function launch({ headful }) {
   });
 }
 
-/** A signed-in page for `who` ({ key, cookie, user }); page errors are collected. */
-export async function signedInPage(browser, who, errors) {
+/**
+ * A page signed in through the sign-in page, as a person would: the password
+ * also opens the account's keys there (ADR 0029). Sets `who.cookie` (for API
+ * calls) and `who.user`; page errors are collected. `watch` gets the browser
+ * context before anything loads.
+ */
+export async function signedInPage(browser, who, errors, watch = () => {}) {
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     permissions: ["microphone"],
     acceptDownloads: true,
   });
-  const i = who.cookie.indexOf("=");
-  await ctx.addCookies([
-    {
-      name: who.cookie.slice(0, i),
-      value: who.cookie.slice(i + 1),
-      domain: new URL(APP).hostname,
-      path: "/",
-    },
-  ]);
   await ctx.addInitScript(() => {
     // No browser notification prompt in the way.
     localStorage.setItem("nosilence.notificationPrompt", "dismissed");
   });
+  watch(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${who.key}: ${e.message}`));
   page.on("dialog", (d) => void d.accept());
+
+  await page.goto(`${APP}/login`);
+  await page.getByLabel("Email").fill(who.email);
+  await page.getByLabel("Password", { exact: true }).fill(who.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const choose = page.getByRole("heading", { name: "Choose a username" });
+  await Promise.race([
+    page.getByRole("navigation", { name: "Communities" }).waitFor({ timeout: 20_000 }),
+    choose.waitFor({ timeout: 20_000 }),
+  ]);
+  const session = (await ctx.cookies()).find((c) => c.name === "_nosilence_session");
+  if (!session) throw new Error(`${who.key} did not get a session`);
+  who.cookie = `${session.name}=${session.value}`;
+  if (await choose.isVisible()) {
+    await call("/api/me/username", {
+      method: "PUT",
+      body: { username: who.username },
+      cookie: who.cookie,
+    });
+    await page.reload();
+    await page.getByRole("navigation", { name: "Communities" }).waitFor();
+  }
+  who.user = (await call("/api/me", { cookie: who.cookie })).user;
   return page;
 }

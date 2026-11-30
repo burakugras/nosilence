@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react'
 import { resendConfirmation, signIn, type User } from '../api/accounts'
+import { afterPasswordSignIn } from '../keys/accountKeys'
 import { Field, FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { collect, emailError } from '../validation'
@@ -27,7 +28,12 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
         email: emailError(email),
         password: password ? undefined : 'Enter your password.',
       }),
-      async () => onSignedIn(await signIn(email.trim(), password)),
+      async () => {
+        const { user, vaultKey, salt } = await signIn(email.trim(), password)
+        // The same password opens the account's keys on this device (ADR 0029).
+        await afterPasswordSignIn(user, vaultKey, salt)
+        onSignedIn(user)
+      },
     )
   }
 

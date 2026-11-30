@@ -44,6 +44,7 @@ defmodule NosilenceWeb.Router do
     post "/accounts/password-reset", AccountController, :request_password_reset
     post "/accounts/password-reset/confirm", AccountController, :reset_password
 
+    post "/session/salt", SessionController, :salt
     post "/session", SessionController, :create
     delete "/session", SessionController, :delete
 
@@ -58,6 +59,8 @@ defmodule NosilenceWeb.Router do
     pipe_through [:api, :authenticated]
 
     get "/me", SessionController, :show
+    get "/me/keys", KeysController, :show
+    put "/me/keys", KeysController, :put
 
     get "/communities", CommunityController, :index
     post "/communities", CommunityController, :create

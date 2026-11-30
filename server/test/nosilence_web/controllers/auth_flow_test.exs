@@ -110,7 +110,8 @@ defmodule NosilenceWeb.AuthFlowTest do
 
     errors = json_response(conn, 422)["errors"]
 
-    assert Map.keys(errors) |> Enum.sort() == ~w(age_confirmed display_name email password)
+    assert Map.keys(errors) |> Enum.sort() ==
+             ~w(age_confirmed display_name email key_salt password)
   end
 
   test "registration ignores fields it does not expect", %{conn: conn} do
@@ -146,7 +147,8 @@ defmodule NosilenceWeb.AuthFlowTest do
       |> json_conn()
       |> post(~p"/api/accounts/password-reset/confirm", %{
         token: token,
-        password: "a brand new passphrase"
+        password: "a brand new passphrase",
+        key_salt: key_salt()
       })
 
     assert json_response(reset, 200)

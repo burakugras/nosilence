@@ -5,6 +5,20 @@ defmodule NosilenceWeb.SessionController do
   alias Nosilence.Accounts
   alias NosilenceWeb.{RateLimited, UserAuth}
 
+  @doc """
+  The salt to derive the login key with, before signing in (ADR 0029). Every
+  email gets one, so the answer does not reveal which emails have an account.
+  """
+  def salt(conn, %{"email" => email}) when is_binary(email) do
+    case RateLimited.check(conn, login_salt: RateLimited.ip(conn)) do
+      :ok -> json(conn, %{key_salt: Base.encode64(Nosilence.Keys.login_salt(email))})
+      {:halted, conn} -> conn
+    end
+  end
+
+  def salt(conn, _params),
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "email is required"})
+
   def create(conn, %{"email" => email, "password" => password}) when is_binary(email) do
     with :ok <-
            RateLimited.check(conn,

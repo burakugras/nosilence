@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clearSessionToken, desktopGoogleSignIn, isDesktop, saveSessionToken } from '../platform'
+import { newSalt, passwordKeys } from '../keys/passwordKeys'
 import { ApiError, request } from './http'
+import { loginSalt } from './keys'
 
 export type User = {
   id: string
   email: string
   display_name: string
+  /** The salt the login key is derived with (ADR 0029); null without a password. */
+  key_salt?: string | null
   /** Unique, chosen once after signing up (ADR 0015); null until then. */
   username?: string | null
   /** Set while the username was changed in the last week: when it may change again. */
@@ -35,8 +39,18 @@ export type Registration = {
   age_confirmed: boolean
 }
 
-export const register = (data: Registration) =>
-  request<{ status: string }>('/api/accounts', { method: 'POST', body: data })
+/**
+ * Signs up. The password never leaves the device: a login key derived from it
+ * with a new salt goes instead (ADR 0029).
+ */
+export async function register({ password, ...data }: Registration) {
+  const key_salt = await newSalt()
+  const { login } = await passwordKeys(password, key_salt)
+  return request<{ status: string }>('/api/accounts', {
+    method: 'POST',
+    body: { ...data, password: login, key_salt },
+  })
+}
 
 export const confirmEmail = (token: string) =>
   request<{ status: string }>('/api/accounts/confirm', { method: 'POST', body: { token } })
@@ -47,20 +61,30 @@ export const resendConfirmation = (email: string) =>
 export const requestPasswordReset = (email: string) =>
   request<{ status: string }>('/api/accounts/password-reset', { method: 'POST', body: { email } })
 
-export const resetPassword = (token: string, password: string) =>
-  request<{ status: string }>('/api/accounts/password-reset/confirm', {
+/** A new password from the reset email, as a login key with a new salt. */
+export async function resetPassword(token: string, password: string) {
+  const key_salt = await newSalt()
+  const { login } = await passwordKeys(password, key_salt)
+  return request<{ status: string }>('/api/accounts/password-reset/confirm', {
     method: 'POST',
-    body: { token, password },
+    body: { token, password: login, key_salt },
   })
+}
 
-/** Signs in. The desktop app gets its session token back and stores it. */
+/**
+ * Signs in with the login key derived from the password (ADR 0029). Returns
+ * the vault key too, which opens the account's keys on this device. The
+ * desktop app gets its session token back and stores it.
+ */
 export async function signIn(email: string, password: string) {
+  const salt = await loginSalt(email)
+  const { login, vaultKey } = await passwordKeys(password, salt)
   const { user, token } = await request<{ user: User; token?: string }>('/api/session', {
     method: 'POST',
-    body: { email, password },
+    body: { email, password: login },
   })
   if (token) await saveSessionToken(token)
-  return user
+  return { user, vaultKey, salt }
 }
 
 export async function signOut() {

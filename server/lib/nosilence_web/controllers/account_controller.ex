@@ -16,7 +16,7 @@ defmodule NosilenceWeb.AccountController do
   end
 
   def register(conn, params) do
-    attrs = Map.take(params, ["email", "display_name", "password", "age_confirmed"])
+    attrs = Map.take(params, ["email", "display_name", "password", "key_salt", "age_confirmed"])
 
     case Accounts.register_user(attrs) do
       {:ok, _user} ->
@@ -53,9 +53,12 @@ defmodule NosilenceWeb.AccountController do
     |> json(%{status: "if the account exists, an email is on its way"})
   end
 
-  def reset_password(conn, %{"token" => token, "password" => password})
+  def reset_password(conn, %{"token" => token, "password" => password} = params)
       when is_binary(token) and is_binary(password) do
-    case Accounts.reset_password(token, %{"password" => password}) do
+    case Accounts.reset_password(token, %{
+           "password" => password,
+           "key_salt" => params["key_salt"]
+         }) do
       {:ok, user} ->
         # Every session was signed out; close their live connections as well.
         NosilenceWeb.Gateway.Socket.disconnect_user(user.id)

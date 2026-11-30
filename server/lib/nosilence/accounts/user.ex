@@ -17,6 +17,8 @@ defmodule Nosilence.Accounts.User do
     field :display_name, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
+    # The apps derive the login key from the password with this salt (ADR 0029).
+    field :key_salt, :binary
     field :confirmed_at, :utc_datetime
     field :age_confirmed_at, :utc_datetime
     field :age_confirmed, :boolean, virtual: true
@@ -43,6 +45,7 @@ defmodule Nosilence.Accounts.User do
     |> cast(attrs, [:email, :display_name, :password, :age_confirmed])
     |> validate_email(opts)
     |> validate_display_name()
+    |> put_key_salt(attrs)
     |> validate_password(opts)
     |> validate_age_confirmed()
   end
@@ -72,7 +75,12 @@ defmodule Nosilence.Accounts.User do
     changes =
       if user.confirmed_at,
         do: %{google_sub: sub},
-        else: %{google_sub: sub, confirmed_at: DateTime.utc_now(:second), hashed_password: nil}
+        else: %{
+          google_sub: sub,
+          confirmed_at: DateTime.utc_now(:second),
+          hashed_password: nil,
+          key_salt: nil
+        }
 
     user |> change(changes) |> unique_constraint(:google_sub)
   end
@@ -114,6 +122,7 @@ defmodule Nosilence.Accounts.User do
   def password_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:password])
+    |> put_key_salt(attrs)
     |> validate_password(opts)
   end
 
@@ -175,6 +184,17 @@ defmodule Nosilence.Accounts.User do
     |> validate_format(:display_name, ~r/\A[^\p{Cc}\p{Cf}]*\z/u,
       message: "has invalid characters"
     )
+  end
+
+  # The salt the login key was derived with: 16 bytes, Base64 in requests.
+  # What arrives as `password` is that login key, not the user's password.
+  defp put_key_salt(changeset, attrs) do
+    with value when is_binary(value) <- attrs["key_salt"] || attrs[:key_salt],
+         {:ok, salt} when byte_size(salt) == 16 <- Base.decode64(value) do
+      put_change(changeset, :key_salt, salt)
+    else
+      _ -> add_error(changeset, :key_salt, "is invalid")
+    end
   end
 
   defp validate_password(changeset, opts) do

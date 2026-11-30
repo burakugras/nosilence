@@ -107,8 +107,10 @@ a few, such as proc-macros, run only while building.
 | aead | 0.5.2 | MIT OR Apache-2.0 |
 | aes | 0.8.4 | MIT OR Apache-2.0 |
 | aes-gcm | 0.10.3 | Apache-2.0 OR MIT |
+| argon2 | 0.6.0 | MIT OR Apache-2.0 |
 | base16ct | 0.2.0 | Apache-2.0 OR MIT |
 | base64ct | 1.8.3 | Apache-2.0 OR MIT |
+| blake2 | 0.11.0 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
 | bumpalo | 3.20.4 | MIT OR Apache-2.0 |
@@ -135,7 +137,9 @@ a few, such as proc-macros, run only while building.
 | digest | 0.11.3 | MIT OR Apache-2.0 |
 | ecdsa | 0.16.9 | Apache-2.0 OR MIT |
 | ed25519 | 2.2.3 | Apache-2.0 OR MIT |
+| ed25519 | 3.0.0 | Apache-2.0 OR MIT |
 | ed25519-dalek | 2.2.0 | BSD-3-Clause |
+| ed25519-dalek | 3.0.0 | BSD-3-Clause |
 | either | 1.19.0 | MIT OR Apache-2.0 |
 | elliptic-curve | 0.13.8 | Apache-2.0 OR MIT |
 | ff | 0.13.1 | MIT/Apache-2.0 |
@@ -184,7 +188,9 @@ a few, such as proc-macros, run only while building.
 | openmls_traits | 0.6.0 | MIT |
 | p256 | 0.13.2 | Apache-2.0 OR MIT |
 | p384 | 0.13.1 | Apache-2.0 OR MIT |
+| password-hash | 0.6.1 | MIT OR Apache-2.0 |
 | pem-rfc7468 | 0.7.0 | Apache-2.0 OR MIT |
+| phc | 0.6.1 | Apache-2.0 OR MIT |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT |
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |

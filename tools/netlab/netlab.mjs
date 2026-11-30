@@ -24,6 +24,7 @@
 // WAV files in tools/netlab/recordings, to judge intelligibility by ear.
 
 import { execFileSync } from 'node:child_process'
+import { argon2Sync, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -227,13 +228,24 @@ const STATE = fileURLToPath(new URL('./state.json', import.meta.url))
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : {}
 const saveState = () => writeFileSync(STATE, JSON.stringify(state, null, 2))
 
+// The login key the apps derive from a password (ADR 0029): Argon2id, 64 MiB,
+// 3 passes; its first 32 bytes, Base64. The server never sees the password.
+function loginKey(password, salt) {
+  const out = argon2Sync('argon2id', {
+    message: password, nonce: Buffer.from(salt, 'base64'), parallelism: 1, tagLength: 64, memory: 64 * 1024, passes: 3,
+  })
+  return out.subarray(0, 32).toString('base64')
+}
+
 async function account(name) {
   let creds = state[name]
-  if (!creds) {
-    creds = { email: `netlab-${name}-${run}@example.com`, password: 'netlab password, long enough' }
+  // Accounts made before login keys (ADR 0029) cannot sign in any more.
+  if (creds?.format !== 2) {
+    creds = { email: `netlab-${name}-${run}@example.com`, password: 'netlab password, long enough', format: 2 }
+    const key_salt = randomBytes(16).toString('base64')
     const reg = await api('/api/accounts', {
       method: 'POST',
-      body: { ...creds, display_name: name, age_confirmed: true },
+      body: { email: creds.email, password: loginKey(creds.password, key_salt), key_salt, display_name: name, age_confirmed: true },
     })
     if (reg.status !== 201) throw new Error(`could not create ${name}: ${JSON.stringify(reg.json)}`)
     const box = await (await fetch(`${API}/dev/mailbox/json`)).json()
@@ -242,7 +254,8 @@ async function account(name) {
     state[name] = creds
     saveState()
   }
-  const session = await api('/api/session', { method: 'POST', body: creds })
+  const salt = (await api('/api/session/salt', { method: 'POST', body: { email: creds.email } })).json.key_salt
+  const session = await api('/api/session', { method: 'POST', body: { email: creds.email, password: loginKey(creds.password, salt) } })
   if (session.status !== 200) throw new Error(`could not sign in ${name}: ${JSON.stringify(session.json)}`)
   const cookie = session.setCookie.split(';')[0]
   // Signed-in users pick a username first (ADR 0015); test accounts get one here.
@@ -251,7 +264,7 @@ async function account(name) {
     const set = await api('/api/me/username', { method: 'PUT', body: { username }, cookie })
     if (set.status !== 200) throw new Error(`could not set a username for ${name}: ${JSON.stringify(set.json)}`)
   }
-  return { name, cookie }
+  return { name, cookie, ...creds }
 }
 
 /** The shared community, with `receiver` as a member. */
@@ -315,7 +328,30 @@ async function open(b, user, url) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log(`[${user.name}] page error:`, e.message))
   await page.goto(url)
+  await openKeys(page, user, url)
   return page
+}
+
+/**
+ * A new browser has no account keys (ADR 0029): the password opens them. An
+ * account that never made them signs in through the sign-in page once.
+ */
+async function openKeys(page, user, url) {
+  const gate = page.getByRole('heading', { name: 'Enter your password' })
+  const app = page.getByRole('navigation', { name: 'Communities' })
+  await Promise.race([gate.waitFor({ timeout: 20000 }), app.waitFor({ timeout: 20000 })])
+  if (!(await gate.isVisible())) return
+  await page.getByLabel('Password', { exact: true }).fill(user.password)
+  await page.getByRole('button', { name: 'Open my messages' }).click()
+  const again = page.getByRole('alert').filter({ hasText: 'sign in again' })
+  await Promise.race([app.waitFor({ timeout: 20000 }), again.waitFor({ timeout: 20000 })])
+  if (!(await again.isVisible())) return
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Password', { exact: true }).fill(user.password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await app.waitFor({ timeout: 20000 })
+  await page.goto(url)
 }
 
 // The layout of ADR 0016: voice channels in the channel column, the call's

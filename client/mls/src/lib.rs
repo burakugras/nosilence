@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
-// MLS group keys for voice end-to-end encryption (ADR 0007).
+// End-to-end encryption on the device: MLS group keys for voice (ADR 0007)
+// and account keys with their vault (ADR 0029, `account`).
 //
 // One `VoiceGroup` per device and voice channel. Its signing and HPKE keys are
 // created for this call only and never leave the device. Group changes
@@ -13,6 +14,8 @@ use openmls_basic_credential::SignatureKeyPair;
 use openmls_rust_crypto::OpenMlsRustCrypto;
 use wasm_bindgen::prelude::*;
 
+pub mod account;
+
 const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
 /// Label for the MLS exporter; changing it changes every derived key.
 const VOICE_KEY_LABEL: &str = "nosilence voice key";
@@ -23,7 +26,7 @@ const VOICE_KEY_LABEL: &str = "nosilence voice key";
 pub struct Error(String);
 
 impl Error {
-    fn new(message: &str) -> Self {
+    pub(crate) fn new(message: &str) -> Self {
         Error(message.to_owned())
     }
 }
@@ -34,7 +37,7 @@ impl From<Error> for JsValue {
     }
 }
 
-fn err(e: impl std::fmt::Debug) -> Error {
+pub(crate) fn err(e: impl std::fmt::Debug) -> Error {
     Error(format!("{e:?}"))
 }
 

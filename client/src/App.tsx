@@ -16,6 +16,8 @@ import { ForgotPasswordPage, ResetPasswordPage } from './accounts/PasswordResetP
 import { RegisterPage } from './accounts/RegisterPage'
 import { currentUser, signOut, type User } from './api/accounts'
 import { followCommunities } from './communities/communityList'
+import { accountKeys, checkKeys, forgetKeys, useAccountKeys } from './keys/accountKeys'
+import { KeyGate } from './keys/KeyGate'
 import { startUserLive } from './gateway/userLive'
 import { AppLayout } from './layout/AppLayout'
 import { startMessageNotifications } from './notifications/notifications'
@@ -79,6 +81,14 @@ export default function App({ loadUser = currentUser }: Props) {
   useEffect(() => (userId ? followConversations() : undefined), [userId])
   useEffect(() => (userId ? followCommunities() : undefined), [userId])
   useEffect(() => (userId ? startUserLive(userId) : undefined), [userId])
+  // The account's keys on this device (ADR 0029): opened at sign-in, or asked for.
+  const keys = useAccountKeys()
+  useEffect(() => {
+    // A password sign-in has opened them already; otherwise find out what is needed.
+    if (user && accountKeys()?.userId !== user.id) void checkKeys(user)
+    // Only when the account changes; the key screen drives the rest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId])
   // Signed out (or the session ended): the call ends with it.
   useEffect(() => {
     if (!userId) endCall()
@@ -94,6 +104,7 @@ export default function App({ loadUser = currentUser }: Props) {
 
   async function onSignOut() {
     await signOut()
+    if (user) await forgetKeys(user.id)
     setUser(null)
     navigate('/login', { replace: true })
   }
@@ -149,6 +160,14 @@ export default function App({ loadUser = currentUser }: Props) {
     )
     return <AuthLayout>{page}</AuthLayout>
   }
+
+  // This device opens the account's end-to-end encrypted messages first (ADR 0029).
+  if (keys.status !== 'ready' || accountKeys()?.userId !== user.id)
+    return (
+      <AuthLayout>
+        <KeyGate user={user} onSignOut={() => void onSignOut()} />
+      </AuthLayout>
+    )
 
   // Everyone picks a unique username once, before anything else (ADR 0015).
   if (!user.username)
