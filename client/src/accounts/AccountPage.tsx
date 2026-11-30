@@ -6,6 +6,7 @@ import {
   downloadMyData,
   type DeletionPreview,
 } from '../api/account'
+import { passwordKeys } from '../keys/passwordKeys'
 import type { User } from '../api/accounts'
 import { listMembers, type Member } from '../api/communities'
 import { ApiError } from '../api/http'
@@ -102,7 +103,10 @@ function DeleteAccount({ user, onDeleted }: Props) {
     try {
       await deleteAccount({
         confirm_email: confirmEmail,
-        ...(preview?.needs_password ? { password } : {}),
+        // The login key derived from the password, as when signing in (ADR 0029).
+        ...(preview?.needs_password && user.key_salt
+          ? { password: (await passwordKeys(password, user.key_salt)).login }
+          : {}),
         delete_messages: deleteMessages,
         hand_over: Object.fromEntries(
           Object.entries(handOver)

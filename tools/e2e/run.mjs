@@ -50,14 +50,14 @@ if (!up || up.status !== 200) {
 const stamp = new Date().toISOString().slice(11, 19);
 const a = await account("a");
 const b = await account("b");
-const community = await freshCommunity(a, b, `E2E ${stamp}`);
-const second = await freshCommunity(a, b, `E2E other ${stamp}`);
-const dm = await directConversation(a, b);
-
 const browser = await launch({ headful: flag("--headful") });
 const errors = [];
 const A = await signedInPage(browser, a, errors);
 const B = await signedInPage(browser, b, errors);
+
+const community = await freshCommunity(a, b, `E2E ${stamp}`);
+const second = await freshCommunity(a, b, `E2E other ${stamp}`);
+const dm = await directConversation(a, b);
 
 /** What each scenario gets. */
 const t = {

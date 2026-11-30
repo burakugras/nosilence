@@ -16,6 +16,11 @@ vi.mock('../api/account', () => ({
   },
   downloadMyData: () => Promise.resolve(),
 }))
+// The login key derived from the password (ADR 0029), without the real Argon2.
+vi.mock('../keys/passwordKeys', () => ({
+  passwordKeys: (password: string, salt: string) =>
+    Promise.resolve({ login: 'key(' + password + ', ' + salt + ')' }),
+}))
 vi.mock('../api/communities', () => ({
   listMembers: () =>
     Promise.resolve([
@@ -25,7 +30,12 @@ vi.mock('../api/communities', () => ({
     ]),
 }))
 
-const user = { id: 'u1', email: 'burak@example.com', display_name: 'Burak' }
+const user = {
+  id: 'u1',
+  email: 'burak@example.com',
+  display_name: 'Burak',
+  key_salt: 'c2FsdA==',
+}
 
 describe('AccountPage', () => {
   beforeEach(() => {
@@ -51,7 +61,7 @@ describe('AccountPage', () => {
     expect(deleted).toEqual([
       {
         confirm_email: 'BURAK@example.com',
-        password: 'secret',
+        password: 'key(secret, c2FsdA==)',
         delete_messages: false,
         hand_over: {},
       },

@@ -6,6 +6,8 @@ defmodule NosilenceWeb.UserJSON do
     %{
       id: user.id,
       email: user.email,
+      # To derive the login key again (account deletion asks for the password).
+      key_salt: user.key_salt && Base.encode64(user.key_salt),
       display_name: user.display_name,
       username: user.username,
       username_changeable_at: Nosilence.Social.username_changeable_at(user),

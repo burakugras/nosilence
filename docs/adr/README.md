@@ -51,3 +51,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0026](0026-screen-sharing.md) | Screen sharing |
 | [0027](0027-attachments.md) | Attachments |
 | [0028](0028-end-to-end-checks.md) | End-to-end checks before every pull request |
+| [0029](0029-account-keys-and-vault.md) | Account keys and the key vault |

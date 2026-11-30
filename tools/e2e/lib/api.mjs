@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The HTTP API, through the Vite dev server (which proxies /api to Phoenix).
+import { argon2Sync, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +41,24 @@ export async function call(path, options) {
 const STATE = fileURLToPath(new URL("../state.json", import.meta.url));
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
+// Accounts made before login keys (ADR 0029) cannot sign in any more.
+const FORMAT = 2;
+
+/**
+ * The login key the apps derive from a password (ADR 0029): Argon2id, 64 MiB,
+ * 3 passes; its first 32 bytes, Base64. The client tests check it matches.
+ */
+export function loginKey(password, salt) {
+  const out = argon2Sync("argon2id", {
+    message: password,
+    nonce: Buffer.from(salt, "base64"),
+    parallelism: 1,
+    tagLength: 64,
+    memory: 64 * 1024,
+    passes: 3,
+  });
+  return out.subarray(0, 32).toString("base64");
+}
 
 async function register(key) {
   const stamp = Date.now().toString(36);
@@ -47,10 +66,16 @@ async function register(key) {
     email: `e2e-${key}-${stamp}@example.com`,
     password: "e2e password, long enough",
   };
-  const display = `E2E ${key.toUpperCase()}`;
+  const key_salt = randomBytes(16).toString("base64");
   const reg = await api("/api/accounts", {
     method: "POST",
-    body: { ...creds, display_name: display, age_confirmed: true },
+    body: {
+      email: creds.email,
+      password: loginKey(creds.password, key_salt),
+      key_salt,
+      display_name: `E2E ${key.toUpperCase()}`,
+      age_confirmed: true,
+    },
   });
   if (reg.status !== 201)
     throw new Error(`could not create ${key}: ${JSON.stringify(reg.json)}`);
@@ -58,31 +83,18 @@ async function register(key) {
   const mail = box.data.find((m) => JSON.stringify(m.to).includes(creds.email));
   const token = /token=([\w-]+)/.exec(mail.text_body)[1];
   await call("/api/accounts/confirm", { method: "POST", body: { token } });
-  state[key] = { ...creds, username: `e2e_${key}_${stamp}` };
+  state[key] = { ...creds, username: `e2e_${key}_${stamp}`, format: FORMAT };
   save();
 }
 
-/** Signs in (making the account the first time); returns { key, cookie, user }. */
+/**
+ * The account `key` (made the first time): { key, email, password, username }.
+ * It signs in through the app's sign-in page (`signedInPage`), which also
+ * opens its keys on that browser; `cookie` and `user` are set then.
+ */
 export async function account(key) {
-  if (!state[key]) await register(key);
-  const { email, password } = state[key];
-  const session = await api("/api/session", {
-    method: "POST",
-    body: { email, password },
-  });
-  if (session.status !== 200)
-    throw new Error(
-      `could not sign in ${key}: ${session.status} ${JSON.stringify(session.json)}`,
-    );
-  const cookie = session.setCookie.split(";")[0];
-  if (!session.json.user.username)
-    await call("/api/me/username", {
-      method: "PUT",
-      body: { username: state[key].username },
-      cookie,
-    });
-  const { user } = await call("/api/me", { cookie });
-  return { key, cookie, user };
+  if (state[key]?.format !== FORMAT) await register(key);
+  return { key, ...state[key] };
 }
 
 /** A fresh community owned by `owner` with `member` in it, and its channels. */

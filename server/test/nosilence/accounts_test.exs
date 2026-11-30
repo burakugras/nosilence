@@ -155,12 +155,20 @@ defmodule Nosilence.AccountsTest do
       :ok = Accounts.request_password_reset(user.email)
       token = token_from_email(user.email)
 
-      assert {:ok, _} = Accounts.reset_password(token, %{"password" => "a brand new passphrase"})
+      assert {:ok, _} =
+               Accounts.reset_password(token, %{
+                 "password" => "a brand new passphrase",
+                 "key_salt" => key_salt()
+               })
+
       refute Accounts.get_user_by_session(session)
       assert {:ok, _} = Accounts.authenticate(user.email, "a brand new passphrase")
 
       assert {:error, :invalid_token} =
-               Accounts.reset_password(token, %{"password" => "another one here"})
+               Accounts.reset_password(token, %{
+                 "password" => "another one here",
+                 "key_salt" => key_salt()
+               })
     end
 
     test "unknown emails get the same answer and no email" do
@@ -175,7 +183,10 @@ defmodule Nosilence.AccountsTest do
       expire_tokens(user, hours: 2)
 
       assert {:error, :invalid_token} =
-               Accounts.reset_password(token, %{"password" => "a brand new passphrase"})
+               Accounts.reset_password(token, %{
+                 "password" => "a brand new passphrase",
+                 "key_salt" => key_salt()
+               })
     end
 
     test "validates the new password" do
@@ -184,7 +195,7 @@ defmodule Nosilence.AccountsTest do
       token = token_from_email(user.email)
 
       assert {:error, %Ecto.Changeset{}} =
-               Accounts.reset_password(token, %{"password" => "short"})
+               Accounts.reset_password(token, %{"password" => "short", "key_salt" => key_salt()})
     end
 
     test "confirms an unconfirmed account, since the user proved they own the email" do
@@ -194,7 +205,10 @@ defmodule Nosilence.AccountsTest do
       token = token_from_email(user.email)
 
       assert {:ok, reset} =
-               Accounts.reset_password(token, %{"password" => "a brand new passphrase"})
+               Accounts.reset_password(token, %{
+                 "password" => "a brand new passphrase",
+                 "key_salt" => key_salt()
+               })
 
       assert reset.confirmed_at
     end

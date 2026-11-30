@@ -97,13 +97,24 @@ Split in two (Burak, 2026-11-26):
   themes (ADR 0016), so 11b's screens are built once.
 **Done:** people can find each other and talk outside communities.
 
+### Phase 11c: End-to-end encrypted text (L)
+Burak, 2026-12-01: "like Discord", so no device approvals and history on every device;
+the password opens the keys (ADR 0029). In five parts, each its own pull request:
+- **E1:** account keys and the vault, login keys in place of passwords (ADR 0029).
+- **E2:** encrypted community channels: channel keys for members, new members get the
+  earlier keys, a removal changes the key.
+- **E3:** encrypted direct and group conversations.
+- **E4:** search on the device; drop the server's plain text and search columns.
+- **E5:** opening the vault from another signed-in device; verifying people.
+**Done:** the server cannot read messages, files or their keys.
+
 ### Phase 12: Release (M)
 Server hosting, HTTPS, TURN, backups, legal texts with legal review, in-app
 "Source code" link (AGPL), security review, code signing, production addresses.
 **Done:** a closed test with real users has taken place.
 
 ## After the MVP
-End-to-end encrypted text messages, video and screen sharing, richer roles, mobile apps.
+Video (camera), richer roles, mobile apps.
 
 ## Deferred
 
@@ -121,7 +132,6 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Hosting choice (VPS) | Phase 0 | Phase 12 |
 | Contributor licence agreement before accepting outside contributions | Phase 0 | First outside contribution |
 | Whether to move to `AGPL-3.0-or-later` | Phase 0 | When a new AGPL version is published |
-| End-to-end encrypted text messages (channels and conversations: device keys, several devices, offline delivery, history on a new device); Burak will consider doing it before more social features | Phase 0, Phase 11a | Own phase, to be decided |
 | Behind a reverse proxy, rate limits and traffic records need the real client address (trusted `X-Forwarded-For`) | Phase 7a | Phase 12 |
 | Restricted access to traffic records, with every access logged; a way to answer lawful requests | Phase 7a | Phase 12 |
 | Re-check ignored Rust advisories (`.cargo/audit.toml`) when openmls or Tauri are updated | Phase 7a | Every dependency update |

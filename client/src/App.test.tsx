@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { setPendingDesktopSignup } from './accounts/desktopSignup'
+import { resetAccountKeysForTests } from './keys/accountKeys'
+import { memoryStore } from './keys/keyStore'
 
 vi.mock('./gateway/userLive', () => ({
   startUserLive: () => () => {},
   onUserEvent: () => () => {},
   useUserEvents: () => {},
 }))
+// No account has keys on the server: a Google account sets a message password.
+vi.mock('./api/keys', () => ({ myKeys: () => Promise.resolve(null) }))
 vi.mock('./api/conversations', () => ({ listConversations: () => Promise.resolve([]) }))
 vi.mock('./api/communities', () => ({
   listCommunities: () => Promise.resolve([{ id: 'c1', name: 'Ekip', role: 'owner' }]),
@@ -20,6 +24,20 @@ const user = { id: 'u1', email: 'burak@example.com', display_name: 'Burak', user
 
 describe('App', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
+  // This device already opened u1's keys (ADR 0029).
+  beforeEach(async () => {
+    const store = memoryStore()
+    await store.put('u1', { secret: new Uint8Array(64), publicKey: new Uint8Array(64) })
+    resetAccountKeysForTests(store)
+  })
+
+  it('a Google account without keys sets a message password before anything else', async () => {
+    render(<App loadUser={() => Promise.resolve({ ...user, id: 'g1', key_salt: null })} />)
+    expect(
+      await screen.findByRole('heading', { name: 'Set a message password' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ekip' })).toBeNull()
+  })
 
   it('asks for a username once, before anything else', async () => {
     render(<App loadUser={() => Promise.resolve({ ...user, username: null })} />)

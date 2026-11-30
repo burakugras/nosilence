@@ -5,13 +5,17 @@ defmodule Nosilence.AccountsFixtures do
   alias Nosilence.Accounts
 
   def unique_email, do: "user#{System.unique_integer([:positive])}@example.com"
+  # What the apps send as the password is a login key derived from it (ADR 0029);
+  # for the server it is just a secret string, with the salt it came from.
   def valid_password, do: "correct horse battery"
+  def key_salt, do: Base.encode64(:binary.copy(<<7>>, 16))
 
   def valid_attrs(attrs \\ %{}) do
     Enum.into(attrs, %{
       "email" => unique_email(),
       "display_name" => "Burak",
       "password" => valid_password(),
+      "key_salt" => key_salt(),
       "age_confirmed" => true
     })
   end

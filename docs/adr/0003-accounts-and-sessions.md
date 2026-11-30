@@ -51,3 +51,9 @@ is removed.
   security review in phase 8; Argon2's cost slows online guessing until then.
 - Emails in development go to the local mailbox (`/dev/mailbox`); a production email
   provider is chosen with hosting in phase 8.
+
+## Amendment (2026-12-01)
+
+Since ADR 0029 the apps never send the password: they send a login key derived from it
+with Argon2id and the account's salt. The server checks and stores that key exactly as
+it did the password; the 12-character minimum is checked in the apps.
