@@ -3,7 +3,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { endCall, useCall } from '../voice/call'
 import { CALL_ENDED, connectionQuality, useCallState } from '../voice/callState'
-import { formatKeys, useVoiceSettings } from '../voice/settings'
+import {
+  changeQuality,
+  toggleScreenShare,
+  useCallPeople,
+  useScreenShare,
+  viewersOf,
+} from '../voice/screenShare'
+import type { OnlineMember } from '../gateway/types'
+import { formatKeys, SHARE_LABEL, useVoiceSettings, type ShareQuality } from '../voice/settings'
+import { Popover } from '../ui/Popover'
 
 /** A click keeps the bubble open this long (touch screens have no hover). */
 const KEEP_OPEN_MS = 4000
@@ -17,6 +26,9 @@ export function VoicePanel() {
   const call = useCall()
   const state = useCallState()
   const settings = useVoiceSettings()
+  const share = useScreenShare()
+  const [liveAnchor, setLiveAnchor] = useState<HTMLElement | null>(null)
+  const people = useCallPeople()
   const [bubble, setBubble] = useState<'hover' | 'pinned' | null>(null)
   const [info, setInfo] = useState<HTMLButtonElement | null>(null)
 
@@ -32,9 +44,11 @@ export function VoicePanel() {
   const ended = status?.state === 'ended'
   const label = ended ? 'Call ended' : secured ? 'Voice connected' : 'Connecting…'
 
+  const pushKeys = !ended && settings.mode === 'push' ? formatKeys(settings.pushKeys) : null
+
   return (
     <div className="voice-panel" role="region" aria-label="Voice call">
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="voice-panel-text">
         <button
           ref={setInfo}
           type="button"
@@ -49,26 +63,61 @@ export function VoicePanel() {
         >
           <span className={ended ? 'state failed' : secured ? 'state' : 'state pending'}>
             {secured && <Icon name="lock" />}
-            {label}
+            <span className="state-text">{label}</span>
           </span>
           <span className="where">
-            {call.channel.name} / {call.communityName}
+            <span className="where-text">
+              {call.channel.name} / {call.communityName}
+            </span>
+            {/* Push-to-talk: the keys as a key cap, green while held. */}
+            {pushKeys && (
+              <kbd
+                className={state.talking ? 'ptt-key talking' : 'ptt-key'}
+                title={state.talking ? 'Talking' : `Hold ${pushKeys} to talk`}
+              >
+                {pushKeys}
+              </kbd>
+            )}
           </span>
         </button>
         {/* Screen readers hear the state change. */}
         <span className="visually-hidden" role="status">
           {label}
+          {pushKeys && (state.talking ? ', talking' : `, hold ${pushKeys} to talk`)}
+          {share.sharing && ', sharing your screen'}
         </span>
         {ended && status && <p className="problem">{CALL_ENDED[status.reason]}</p>}
         {state.micFailed && (
           <p className="problem">The microphone could not be opened. Check the permission.</p>
         )}
-        {!ended && settings.mode === 'push' && (
-          <span className={state.talking ? 'ptt-state talking' : 'ptt-state'}>
-            {state.talking ? 'Talking' : `Hold ${formatKeys(settings.pushKeys)} to talk`}
-          </span>
-        )}
+        {share.problem && <p className="problem">{share.problem}</p>}
       </div>
+      {secured &&
+        (share.sharing ? (
+          // Live: the red pill opens the stream's own small panel.
+          <button
+            type="button"
+            className="live-pill panel-live"
+            aria-haspopup="dialog"
+            aria-expanded={!!liveAnchor}
+            aria-label={`Your stream, ${SHARE_LABEL[settings.shareQuality].title}`}
+            title={`Your stream (${SHARE_LABEL[settings.shareQuality].title}): quality, viewers, stop`}
+            onClick={(e) => setLiveAnchor(liveAnchor ? null : e.currentTarget)}
+          >
+            LIVE
+          </button>
+        ) : (
+          // Straight to the system's picker: what to share, at the last quality.
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Share your screen"
+            title="Share your screen"
+            onClick={() => void toggleScreenShare()}
+          >
+            <Icon name="screen" />
+          </button>
+        ))}
       <button
         type="button"
         className="icon-button"
@@ -79,7 +128,68 @@ export function VoicePanel() {
         <Icon name="leave" />
       </button>
       {bubble && info && !ended && <CallBubble anchor={info} />}
+      {liveAnchor && share.sharing && (
+        <Popover
+          anchor={liveAnchor}
+          side="above"
+          label="Your stream"
+          className="menu live-menu"
+          onClose={() => setLiveAnchor(null)}
+        >
+          <LiveMenu
+            viewers={viewersOf(people, call.join.identity)}
+            quality={settings.shareQuality}
+            onStop={() => {
+              setLiveAnchor(null)
+              void toggleScreenShare()
+            }}
+          />
+        </Popover>
+      )}
     </div>
+  )
+}
+
+/**
+ * The user's stream while live (ADR 0026): its quality, changed at once
+ * without stopping it; who watches; and Stop sharing.
+ */
+function LiveMenu({
+  viewers,
+  quality,
+  onStop,
+}: {
+  viewers: OnlineMember[]
+  quality: ShareQuality
+  onStop: () => void
+}) {
+  return (
+    <>
+      <p className="share-menu-title">Your stream</p>
+      <div role="radiogroup" aria-label="Quality" className="quality-choices">
+        {(Object.keys(SHARE_LABEL) as ShareQuality[]).map((q) => (
+          <button
+            key={q}
+            type="button"
+            role="radio"
+            aria-checked={quality === q}
+            onClick={() => void changeQuality(q)}
+          >
+            <strong>{SHARE_LABEL[q].title}</strong>
+            <span>{SHARE_LABEL[q].detail}</span>
+          </button>
+        ))}
+      </div>
+      <p className="live-menu-viewers">
+        <Icon name="eye" />
+        {viewers.length === 0
+          ? 'No one is watching yet'
+          : `Watching: ${viewers.map((v) => v.display_name).join(', ')}`}
+      </p>
+      <button type="button" className="danger-item" onClick={onStop}>
+        Stop sharing
+      </button>
+    </>
   )
 }
 

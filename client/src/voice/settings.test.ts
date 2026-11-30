@@ -23,6 +23,7 @@ describe('voice settings', () => {
       mode: 'voice',
       pushKeys: ['Ctrl', 'Shift'],
       noise: 'standard',
+      shareQuality: 'smooth720',
     })
   })
 
@@ -42,6 +43,9 @@ describe('voice settings', () => {
     localStorage.setItem('nosilence.voice-settings', '{"noise":"loud"}')
     resetVoiceSettingsForTests()
     expect(getVoiceSettings().noise).toBe('standard')
+    localStorage.setItem('nosilence.voice-settings', '{"shareQuality":"8k"}')
+    resetVoiceSettingsForTests()
+    expect(getVoiceSettings().shareQuality).toBe('smooth720')
     localStorage.setItem('nosilence.voice-settings', 'not json')
     resetVoiceSettingsForTests()
     expect(getVoiceSettings().mode).toBe('voice')

@@ -41,8 +41,11 @@ const VOICE: SoundName[] = [
   'undeafen',
   'lost',
   'back',
+  'streamStart',
+  'streamStop',
+  'viewer',
 ]
-const FROM_OTHERS: SoundName[] = ['otherJoin', 'otherLeave', 'message', 'mention']
+const FROM_OTHERS: SoundName[] = ['otherJoin', 'otherLeave', 'message', 'mention', 'viewer']
 
 let settings: SoundSettings | undefined
 const listeners = new Set<() => void>()

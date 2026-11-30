@@ -662,7 +662,8 @@ button.side-header:hover {
 .voice-people {
   list-style: none;
   margin: 0 0 var(--space-1);
-  padding: 0 0 0 30px;
+  /* Right: buttons and LIVE end where the channel's "2/8" ends. */
+  padding: 0 var(--space-2) 0 30px;
 }
 
 .voice-people li {
@@ -788,16 +789,6 @@ button.voice-person:focus-visible {
   color: var(--danger);
 }
 
-.ptt-state {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.ptt-state.talking {
-  color: var(--success);
-  font-weight: 700;
-}
-
 .user-panel {
   background: var(--bg-rail);
   height: 56px;
@@ -834,6 +825,7 @@ button.voice-person:focus-visible {
 
 /* ---- Main column ------------------------------------------------------- */
 .main {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -3020,4 +3012,391 @@ button.voice-person:focus-visible {
 .search-more {
   align-self: center;
   margin: 0 0 var(--space-3);
+}
+
+/* ---- Screen sharing (ADR 0026) -------------------------------------------- */
+/* "LIVE" next to someone sharing; a button for those in the same call. */
+.live-pill {
+  flex: none;
+  height: 16px;
+  margin: 0;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+button.live-pill:hover {
+  filter: brightness(1.1);
+}
+
+.voice-panel .icon-button.active {
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+  color: var(--success);
+}
+
+/* The watched screen covers the page's main column; nothing behind moves. */
+.stream-slot:empty {
+  display: none;
+}
+
+/* The stream above the chat (Burak: watchers keep the chat in view). */
+.stream-slot {
+  display: flex;
+  flex: 0 0 var(--stream-share, 55%);
+  min-height: 0;
+}
+
+.stream-view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.stream-view-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--header-height);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid #222;
+  background: #111;
+  color: #fff;
+}
+
+.stream-view-header strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-view-header .icon-button {
+  color: #ddd;
+}
+
+.stream-video {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* The right column's tabs while in a call here (ADR 0026). */
+.column-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+  padding: 2px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.column-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-tabs button[aria-selected='true'] {
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.column-tabs .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* The people in the call as cards, two to a row. */
+.voice-cards {
+  display: grid;
+  /* One card a row, the column's width (Burak: at most eight people). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+}
+
+.voice-card.speaking {
+  border-color: var(--success);
+  box-shadow: 0 0 0 1px var(--success);
+}
+
+.voice-card-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.voice-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.voice-card .avatar.large {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+
+.voice-card-viewers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.voice-card-viewers .icon,
+.viewers .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-viewers .count {
+  flex: none;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.voice-card-viewers .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The count in the stream's header. */
+.viewers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--space-2);
+  color: #ddd;
+  font-size: var(--text-s);
+}
+
+/* LIVE on the avatar's lower edge, as a badge. */
+.voice-card-avatar {
+  position: relative;
+  display: flex;
+  /* Room for the LIVE badge above the name, on every card alike. */
+  margin-bottom: 4px;
+}
+
+.voice-card-live {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--bg-main);
+}
+
+.voice-card-muted {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  color: var(--danger);
+}
+
+.voice-card-muted .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-watch {
+  width: 100%;
+  padding: 6px var(--space-2);
+  font-size: var(--text-s);
+}
+
+/* The quality menu when sharing starts. */
+.live-menu {
+  width: 260px;
+}
+
+.share-menu-title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* The voice panel's text: two lines, the chips inline (Burak: less clutter). */
+.voice-panel-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-panel .info {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.voice-panel .where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.voice-panel .where-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-panel .state-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptt-key {
+  flex: none;
+  margin-left: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font: 600 10px/14px var(--font, inherit);
+}
+
+.ptt-key.talking {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+}
+
+/* The red LIVE pill in the panel's place of the share button. */
+.live-pill.panel-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.quality-choices button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.quality-choices button span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.quality-choices button[aria-checked='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.quality-choices button[aria-checked='true'] strong::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+
+.live-menu-viewers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.live-menu-viewers .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.stream-resize {
+  flex: none;
+  height: 6px;
+  background: #111;
+  border-top: 1px solid #222;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.stream-resize:hover,
+.stream-resize:active {
+  background: var(--accent);
 }

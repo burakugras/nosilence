@@ -20,6 +20,9 @@ export type SoundName =
   | 'back'
   | 'message'
   | 'mention'
+  | 'streamStart'
+  | 'streamStop'
+  | 'viewer'
 
 let ctx: AudioContext | undefined
 let master: GainNode | undefined
@@ -173,6 +176,22 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0.3, freq: N.G6, gain: 0.08, dur: 1.2 },
   ],
   message: [{ freq: SIG[1], gain: 0.15, dur: 0.9 }],
+  // A window opening (ADR 0026): two notes brightening, a glint above.
+  streamStart: [
+    opening({ freq: N.C5, gain: 0.18 }),
+    opening({ at: 0.1, freq: N.G5, gain: 0.18, dur: 0.9 }),
+    { at: 0.22, freq: N.C6, gain: 0.09, dur: 1.0 },
+  ],
+  // And closing again.
+  streamStop: [
+    closing({ freq: N.G5, gain: 0.16 }),
+    closing({ at: 0.1, freq: N.C5, gain: 0.16, dur: 0.8 }),
+  ],
+  // Someone came to watch: one soft glint.
+  viewer: [
+    { freq: SIG[0], gain: 0.1, dur: 0.5 },
+    { at: 0.07, freq: N.G6, gain: 0.05, dur: 0.8 },
+  ],
   mention: [
     { freq: SIG[1], gain: 0.18 },
     { at: 0.12, freq: SIG[2], gain: 0.18, dur: 1.1 },

@@ -13,8 +13,15 @@ import {
   updateVoiceSettings,
   useVoiceSettings,
   type NoiseLevel,
+  type ShareQuality,
   type TalkMode,
 } from './settings'
+
+const SHARE_QUALITIES: [ShareQuality, string][] = [
+  ['smooth720', 'Smooth 720p (30 frames a second)'],
+  ['smooth1080', 'Smooth 1080p (30 frames a second, needs a fast connection)'],
+  ['text1080', 'Sharp 1080p for text and code (5 frames a second)'],
+]
 
 const NOISE_LEVELS: [NoiseLevel, string][] = [
   ['off', 'Off: your microphone as it is'],
@@ -190,6 +197,23 @@ export function VoiceSettingsPanel({
       ) : (
         <p className="muted">This browser always plays calls on the system speaker.</p>
       )}
+
+      <fieldset>
+        <legend>Screen sharing</legend>
+        {SHARE_QUALITIES.map(([quality, text]) => (
+          <label key={quality} className="radio-label">
+            <input
+              type="radio"
+              name="share-quality"
+              value={quality}
+              checked={settings.shareQuality === quality}
+              onChange={() => updateVoiceSettings({ shareQuality: quality })}
+            />
+            {text}
+          </label>
+        ))}
+        <p className="muted">Used the next time you share your screen.</p>
+      </fieldset>
 
       <fieldset>
         <legend>How you talk</legend>

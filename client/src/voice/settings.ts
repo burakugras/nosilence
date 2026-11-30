@@ -15,6 +15,47 @@ export type TalkMode = 'voice' | 'push'
  */
 export type NoiseLevel = 'off' | 'standard' | 'strong'
 
+/** Screen sharing (ADR 0026): smooth 720p or 1080p, or 1080p sharp enough to read. */
+export type ShareQuality = 'smooth720' | 'smooth1080' | 'text1080'
+
+/** How each quality is offered when sharing starts. */
+export const SHARE_LABEL: Record<ShareQuality, { title: string; detail: string }> = {
+  smooth720: { title: '720p, smooth', detail: '30 frames a second' },
+  smooth1080: {
+    title: '1080p, smooth',
+    detail: '30 frames a second, a fast connection',
+  },
+  text1080: {
+    title: '1080p, sharp text',
+    detail: '5 frames a second, for text and code',
+  },
+}
+
+export const SHARE_QUALITY: Record<
+  ShareQuality,
+  {
+    resolution: { width: number; height: number; frameRate: number }
+    contentHint: 'motion' | 'detail'
+    maxBitrate: number
+  }
+> = {
+  smooth720: {
+    resolution: { width: 1280, height: 720, frameRate: 30 },
+    contentHint: 'motion',
+    maxBitrate: 2_500_000,
+  },
+  smooth1080: {
+    resolution: { width: 1920, height: 1080, frameRate: 30 },
+    contentHint: 'motion',
+    maxBitrate: 4_500_000,
+  },
+  text1080: {
+    resolution: { width: 1920, height: 1080, frameRate: 5 },
+    contentHint: 'detail',
+    maxBitrate: 1_500_000,
+  },
+}
+
 export type VoiceSettings = {
   /** Empty: the system default device. */
   microphoneId: string
@@ -23,6 +64,7 @@ export type VoiceSettings = {
   /** Key ids (see `keyId`), all held together to talk. */
   pushKeys: string[]
   noise: NoiseLevel
+  shareQuality: ShareQuality
 }
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
@@ -31,6 +73,7 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   mode: 'voice',
   pushKeys: ['Ctrl', 'Shift'],
   noise: 'standard',
+  shareQuality: 'smooth720',
 }
 
 export const MAX_PUSH_KEYS = 3
@@ -101,6 +144,10 @@ function read(): VoiceSettings {
       mode: raw.mode === 'push' ? 'push' : 'voice',
       pushKeys: keys.length > 0 ? keys : DEFAULT_SETTINGS.pushKeys,
       noise: raw.noise === 'off' || raw.noise === 'strong' ? raw.noise : 'standard',
+      shareQuality:
+        raw.shareQuality === 'smooth1080' || raw.shareQuality === 'text1080'
+          ? raw.shareQuality
+          : 'smooth720',
     }
   } catch {
     return DEFAULT_SETTINGS

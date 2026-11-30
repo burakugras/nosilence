@@ -17,6 +17,7 @@ import { Popover } from '../ui/Popover'
 import { startCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { usePeopleAudio } from '../voice/peopleAudio'
+import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
 import type { OnlineMember } from '../gateway/types'
 import { useCommunity } from './communityContext'
@@ -49,8 +50,9 @@ export function CommunitySidebar({
   const [joining, setJoining] = useState<string>()
   const [message, setMessage] = useState<string>()
 
-  async function joinChannel(channel: Channel) {
-    if (call?.channel.id === channel.id) return
+  /** Joins (or is already in) the channel: true; it failed: false. */
+  async function joinChannel(channel: Channel): Promise<boolean> {
+    if (call?.channel.id === channel.id) return true
     setJoining(channel.id)
     setMessage(undefined)
     const startedAt = performance.now()
@@ -63,8 +65,10 @@ export function CommunitySidebar({
         join: granted,
         startedAt,
       })
+      return true
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : 'Could not join the channel.')
+      return false
     } finally {
       setJoining(undefined)
     }
@@ -211,6 +215,35 @@ export function CommunitySidebar({
                             setAudioFor(audioFor?.person.id === m.id ? null : { person: m, anchor })
                           }
                         />
+                        {m.screen_sharing &&
+                          (current && m.id !== currentUserId ? (
+                            <button
+                              type="button"
+                              className="live-pill"
+                              aria-label={`Watch ${m.display_name}'s screen`}
+                              title="Watch"
+                              onClick={() => watchScreen(m.id)}
+                            >
+                              LIVE
+                            </button>
+                          ) : m.id === currentUserId ? (
+                            <span className="live-pill" title="You are sharing your screen">
+                              LIVE
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="live-pill"
+                              aria-label={`Join ${c.name} and watch ${m.display_name}'s screen`}
+                              title="Join and watch"
+                              disabled={joining !== undefined}
+                              onClick={() =>
+                                void joinChannel(c).then((ok) => ok && watchScreen(m.id))
+                              }
+                            >
+                              LIVE
+                            </button>
+                          ))}
                         {canModerate && m.id !== currentUserId && (
                           <button
                             type="button"

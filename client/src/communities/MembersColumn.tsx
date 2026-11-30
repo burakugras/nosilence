@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
 import { openDirect } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -11,6 +11,9 @@ import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { useCall } from '../voice/call'
+import { useCallState } from '../voice/callState'
+import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
 import { outranks } from './roles'
 
@@ -19,8 +22,21 @@ import { outranks } from './roles'
  * Clicking someone opens a card with what can be done with them.
  */
 export function MembersColumn() {
-  const { members, online, presence, membersReady } = useCommunity()
+  const { community, members, online, presence, membersReady, live, currentUserId } = useCommunity()
   const [card, setCard] = useState<{ member: Member; anchor: HTMLElement } | null>(null)
+  // The user's call in this community (ADR 0026): its people as cards, in a tab.
+  const call = useCall()
+  const { speaking } = useCallState()
+  const callHere = call?.communityId === community.id ? call.channel : undefined
+  const inCall = callHere ? live.online.filter((m) => m.voice_channel_id === callHere.id) : []
+  const [tab, setTab] = useState<'members' | 'voice'>('members')
+  // Joining a call shows its people; leaving it goes back to the members.
+  const callChannelId = callHere?.id
+  useEffect(() => {
+    // A call starting or ending is an outside event this follows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTab(callChannelId ? 'voice' : 'members')
+  }, [callChannelId])
   const on = members.filter((m) => online.has(m.user_id))
   const off = members.filter((m) => !online.has(m.user_id))
 
@@ -51,8 +67,53 @@ export function MembersColumn() {
   // Nothing until the list and who is online are known: no "Online — 0" flash.
   if (!membersReady) return <aside className="members" aria-label="Members" aria-busy="true" />
 
+  const showVoice = !!callHere && tab === 'voice'
   return (
     <aside className="members" aria-label="Members">
+      {callHere && (
+        <div className="column-tabs" role="tablist" aria-label="Right column">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!showVoice}
+            onClick={() => setTab('members')}
+          >
+            Members
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={showVoice}
+            onClick={() => setTab('voice')}
+          >
+            <Icon name="speaker" />
+            {callHere.name} · {inCall.length}
+          </button>
+        </div>
+      )}
+      {showVoice ? (
+        <VoiceCards people={inCall} speaking={speaking} currentUserId={currentUserId} />
+      ) : (
+        <MembersList on={on} off={off} row={row} />
+      )}
+      {card && (
+        <MemberCard member={card.member} anchor={card.anchor} onClose={() => setCard(null)} />
+      )}
+    </aside>
+  )
+}
+
+function MembersList({
+  on,
+  off,
+  row,
+}: {
+  on: Member[]
+  off: Member[]
+  row: (m: Member, isOnline: boolean) => React.ReactNode
+}) {
+  return (
+    <>
       <p className="section-title">Online — {on.length}</p>
       <ul className="plain-list side-members" aria-label="Members online">
         {on.map((m) => row(m, true))}
@@ -61,10 +122,7 @@ export function MembersColumn() {
       <ul className="plain-list side-members" aria-label="Members offline">
         {off.map((m) => row(m, false))}
       </ul>
-      {card && (
-        <MemberCard member={card.member} anchor={card.anchor} onClose={() => setCard(null)} />
-      )}
-    </aside>
+    </>
   )
 }
 

@@ -31,7 +31,20 @@ import { reportCall, resetCallState, useControls, type CallStatus } from './call
 import { watchPushToTalk } from './pushToTalk'
 import { canFilterNoise, NoiseFilterProcessor } from './noiseFilter'
 import { DEFAULT_AUDIO, usePeopleAudio } from './peopleAudio'
-import { captureFor, getVoiceSettings, useVoiceSettings, type NoiseLevel } from './settings'
+import {
+  endScreenShare,
+  reportSharing,
+  setQualityHandler,
+  setScreenShareHandler,
+} from './screenShare'
+import {
+  captureFor,
+  getVoiceSettings,
+  SHARE_QUALITY,
+  useVoiceSettings,
+  type NoiseLevel,
+} from './settings'
+import { StreamView } from './StreamView'
 import { summariseInbound, type InboundAudioSample } from './stats'
 
 type Props = {
@@ -54,6 +67,10 @@ function createRoom() {
     // Others' audio through Web Audio, so each person's volume can go above
     // 100 % (ADR 0024); the speaker is chosen on the mix (see Microphone).
     webAudioMix: true,
+    // Shared screens (ADR 0026): video reaches only those who watch it, and
+    // the sharer sends nothing while nobody does.
+    adaptiveStream: true,
+    dynacast: true,
     e2ee: {
       keyProvider,
       worker: new Worker(new URL('livekit-client/e2ee-worker', import.meta.url), {
@@ -174,6 +191,8 @@ export function VoiceRoom({
           <ConnectionReporter />
           <SpeakerReporter />
           <CallAudio deafened={deafened} />
+          <ScreenShare />
+          <StreamView />
         </>
       )}
     </LiveKitRoom>
@@ -340,6 +359,75 @@ function CallAudio({ deafened }: { deafened: boolean }) {
       })}
     </div>
   )
+}
+
+/**
+ * Shares the screen when the voice panel asks (ADR 0026), at the quality of
+ * the settings, without its sound. A stop from the browser's own bar ends
+ * the share as well.
+ */
+function ScreenShare() {
+  const room = useRoomContext()
+  useEffect(() => {
+    setScreenShareHandler(async (on) => {
+      if (!on) {
+        await room.localParticipant.setScreenShareEnabled(false)
+        return
+      }
+      const q = SHARE_QUALITY[getVoiceSettings().shareQuality]
+      await room.localParticipant.setScreenShareEnabled(
+        true,
+        {
+          audio: false,
+          resolution: q.resolution,
+          contentHint: q.contentHint,
+          selfBrowserSurface: 'exclude',
+          surfaceSwitching: 'include',
+        },
+        {
+          simulcast: false,
+          screenShareEncoding: {
+            maxBitrate: q.maxBitrate,
+            maxFramerate: q.resolution.frameRate,
+          },
+        },
+      )
+    })
+    // A new quality while sharing: the capture's size and rate, the encoder's
+    // bitrate and the content hint change in place; viewers stay connected.
+    setQualityHandler(async (quality) => {
+      const track = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track
+      if (!track) return
+      const q = SHARE_QUALITY[quality]
+      const media = track.mediaStreamTrack
+      media.contentHint = q.contentHint
+      await media.applyConstraints({
+        width: { ideal: q.resolution.width },
+        height: { ideal: q.resolution.height },
+        frameRate: { ideal: q.resolution.frameRate },
+      })
+      const sender = track.sender
+      if (!sender) return
+      const params = sender.getParameters()
+      for (const e of params.encodings ?? []) {
+        e.maxBitrate = q.maxBitrate
+        e.maxFramerate = q.resolution.frameRate
+      }
+      await sender.setParameters(params)
+    })
+    const published = (pub: { source: Track.Source }) =>
+      pub.source === Track.Source.ScreenShare && reportSharing(true)
+    const unpublished = (pub: { source: Track.Source }) =>
+      pub.source === Track.Source.ScreenShare && reportSharing(false)
+    room.on(RoomEvent.LocalTrackPublished, published)
+    room.on(RoomEvent.LocalTrackUnpublished, unpublished)
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, published)
+      room.off(RoomEvent.LocalTrackUnpublished, unpublished)
+      endScreenShare()
+    }
+  }, [room])
+  return null
 }
 
 /** Round trip of our audio and the share of incoming packets lost, every two seconds. */
