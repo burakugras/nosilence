@@ -30,18 +30,18 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
 
   test "others' messages in any of the user's communities are pushed with names", ctx do
     join_own(ctx.member)
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hi")
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "hi")
 
     assert_push "notify", %{
       community_name: "Club",
       channel_name: "general",
       author_name: "Owner",
-      text: "hi"
+      ciphertext: "aGk="
     }
 
     # Not the user's own messages.
-    {:ok, _} = Messaging.send_message(ctx.member, ctx.text_channel.id, "mine")
-    refute_push "notify", %{text: "mine"}
+    {:ok, _} = send_text(ctx.member, ctx.text_channel.id, "mine")
+    refute_push "notify", %{ciphertext: "bWluZQ=="}
   end
 
   test "a community joined later is followed; a removed member hears nothing more", ctx do
@@ -51,37 +51,37 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     # The join is followed through the user's topic.
     _ = :sys.get_state(socket.channel_pid)
 
-    {:ok, _} = Messaging.send_message(ctx.owner, other.text_channel.id, "welcome")
-    assert_push "notify", %{community_name: "Second", text: "welcome"}
+    {:ok, _} = send_text(ctx.owner, other.text_channel.id, "welcome")
+    assert_push "notify", %{community_name: "Second", ciphertext: "d2VsY29tZQ=="}
 
     {:ok, _} = Communities.remove_member(ctx.owner, ctx.community.id, ctx.member.id)
     _ = :sys.get_state(socket.channel_pid)
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "secret")
-    refute_push "notify", %{text: "secret"}
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "secret")
+    refute_push "notify", %{ciphertext: "c2VjcmV0"}
   end
 
   test "renamed channels are shown with their new name", ctx do
     socket = join_own(ctx.member)
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "one")
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "one")
     assert_push "notify", %{channel_name: "general"}
 
     {:ok, _} = Communities.rename_channel(ctx.owner, ctx.text_channel.id, "news")
     _ = :sys.get_state(socket.channel_pid)
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "two")
-    assert_push "notify", %{channel_name: "news", text: "two"}
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "two")
+    assert_push "notify", %{channel_name: "news", ciphertext: "dHdv"}
   end
 
   test "notifications say whether the user was mentioned (ADR 0017)", ctx do
     join_own(ctx.member)
     ch = ctx.text_channel.id
-    {:ok, _} = Messaging.send_message(ctx.owner, ch, "plain")
-    assert_push "notify", %{text: "plain", mentioned: false}
+    {:ok, _} = send_text(ctx.owner, ch, "plain")
+    assert_push "notify", %{ciphertext: "cGxhaW4=", mentioned: false}
 
-    {:ok, _} = Messaging.send_message(ctx.owner, ch, "hi", %{"mentions" => [ctx.member.id]})
-    assert_push "notify", %{text: "hi", mentioned: true}
+    {:ok, _} = send_text(ctx.owner, ch, "hi", %{"mentions" => [ctx.member.id]})
+    assert_push "notify", %{ciphertext: "aGk=", mentioned: true}
 
-    {:ok, _} = Messaging.send_message(ctx.owner, ch, "all", %{"mention" => "everyone"})
-    assert_push "notify", %{text: "all", mentioned: true}
+    {:ok, _} = send_text(ctx.owner, ch, "all", %{"mention" => "everyone"})
+    assert_push "notify", %{ciphertext: "YWxs", mentioned: true}
   end
 
   describe "notification levels and friends' status (ADR 0018)" do
@@ -95,11 +95,11 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
 
       assert_push "notification_settings_changed", %{}
       ch = ctx.text_channel.id
-      {:ok, _} = Messaging.send_message(ctx.owner, ch, "quiet")
-      refute_push "notify", %{text: "quiet"}
+      {:ok, _} = send_text(ctx.owner, ch, "quiet")
+      refute_push "notify", %{ciphertext: "cXVpZXQ="}
 
-      {:ok, _} = Messaging.send_message(ctx.owner, ch, "hey", %{"mentions" => [ctx.member.id]})
-      assert_push "notify", %{text: "hey", mentioned: true}
+      {:ok, _} = send_text(ctx.owner, ch, "hey", %{"mentions" => [ctx.member.id]})
+      assert_push "notify", %{ciphertext: "aGV5", mentioned: true}
     end
 
     test "friends see each other's status live; nobody else does", ctx do
@@ -144,8 +144,8 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     join_own(ctx.member)
     :ok = Nosilence.Social.block(ctx.member, ctx.owner.id)
     assert_push "friends_changed", %{}
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "blocked hello")
-    refute_push "notify", %{text: "blocked hello"}
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "blocked hello")
+    refute_push "notify", %{ciphertext: "YmxvY2tlZCBoZWxsbw=="}
   end
 
   test "online in every community while the app is open, whatever page is shown", ctx do

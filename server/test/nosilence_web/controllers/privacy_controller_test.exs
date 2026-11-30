@@ -23,6 +23,20 @@ defmodule NosilenceWeb.PrivacyControllerTest do
     assert disposition =~ ~r/attachment; filename="nosilence-data-\d{4}-\d{2}-\d{2}\.json"/
   end
 
+  test "the export carries encrypted messages as their ciphertext (ADR 0030)" do
+    owner = confirmed_user_fixture()
+    %{text_channel: ch} = Nosilence.CommunitiesFixtures.community_fixture(owner)
+    # Real ciphertext is arbitrary bytes, not text.
+    sealed = <<0, 255, 1, 128, 200>>
+    {:ok, _} = send_text(owner, ch.id, sealed)
+
+    assert %{"messages" => [%{"ciphertext" => b64, "key_version" => 1} = m]} =
+             authed(owner) |> get(~p"/api/account/export") |> json_response(200)
+
+    assert Base.decode64!(b64) == sealed
+    refute Map.has_key?(m, "text")
+  end
+
   test "delete answers field errors, then deletes and signs out" do
     user = confirmed_user_fixture()
 

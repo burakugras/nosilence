@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { accountKeys } from '../keys/accountKeys'
+import { refreshKeyring } from '../keys/communityKeys'
+import { openMessage } from '../keys/channelMessages'
 import { connectCommunity } from './phoenixGateway'
 import { sharing } from './sharedConnections'
 import type { CommunityConnection, ConnectCommunity, LiveEvent, OnlineMember } from './types'
@@ -8,6 +11,39 @@ import type { CommunityConnection, ConnectCommunity, LiveEvent, OnlineMember } f
 export const GatewayContext = createContext<ConnectCommunity>(connectCommunity)
 
 type Handler = (event: LiveEvent) => void
+
+/**
+ * Messages arrive sealed (ADR 0030) and are opened before the screens see
+ * them; key changes make the app load the community's keys again, which also
+ * gives new members the versions they lack.
+ */
+const sealed = (event: LiveEvent) =>
+  (event.type === 'message_created' || event.type === 'message_updated') &&
+  !!(event.message as { ciphertext?: string }).ciphertext
+
+async function opened(communityId: string, event: LiveEvent): Promise<LiveEvent> {
+  if (event.type === 'message_created' || event.type === 'message_updated')
+    return { ...event, message: await openMessage(communityId, event.message) }
+  return event
+}
+
+/** Key events reload the keys; `gotKeys` runs once keys given to this user are in. */
+function noteKeys(communityId: string, event: LiveEvent, gotKeys: () => void) {
+  const reload = () => void refreshKeyring(communityId).catch(() => undefined)
+  // Only versions given to this user change what it can open: the screens
+  // load again, and messages that were locked open.
+  if (event.type === 'keys_shared' && event.user_id === accountKeys()?.userId)
+    void refreshKeyring(communityId)
+      .then(gotKeys)
+      .catch(() => undefined)
+  if (
+    event.type === 'key_changed' ||
+    event.type === 'key_rotation_needed' ||
+    event.type === 'keys_needed' ||
+    event.type === 'member_joined'
+  )
+    reload()
+}
 
 export type CommunityLive = {
   online: OnlineMember[]
@@ -36,12 +72,25 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
   }, [onRemoved])
 
   useEffect(() => {
+    // Events keep their order: while a sealed message is being opened, the
+    // ones after it wait; otherwise they go out at once.
+    let queue: Promise<void> = Promise.resolve()
+    let waiting = 0
+    const dispatch = (e: LiveEvent) => handlers.current.forEach((h) => h(e))
     const conn = connect(communityId, {
       presence: (members) => {
         setOnline(members)
         setSynced(true)
       },
-      event: (event) => handlers.current.forEach((h) => h(event)),
+      event: (event) => {
+        noteKeys(communityId, event, () => setGeneration((g) => g + 1))
+        if (waiting === 0 && !sealed(event)) return dispatch(event)
+        waiting++
+        queue = queue
+          .then(() => opened(communityId, event))
+          .then(dispatch, () => undefined)
+          .finally(() => waiting--)
+      },
       joined: () => setGeneration((g) => g + 1),
       removed: () => removed.current(),
     })

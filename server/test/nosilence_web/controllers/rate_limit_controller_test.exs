@@ -56,11 +56,11 @@ defmodule NosilenceWeb.RateLimitControllerTest do
 
     for i <- 1..10 do
       assert authed.()
-             |> post(~p"/api/channels/#{ch.id}/messages", %{text: "m#{i}"})
+             |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "m#{i}"))
              |> json_response(201)
     end
 
-    conn = authed.() |> post(~p"/api/channels/#{ch.id}/messages", %{text: "one more"})
+    conn = authed.() |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "one more"))
 
     assert %{"error" => "You are sending messages too fast. Try again in 30 seconds."} =
              json_response(conn, 429)

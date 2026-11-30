@@ -17,6 +17,7 @@ import { RegisterPage } from './accounts/RegisterPage'
 import { currentUser, signOut, type User } from './api/accounts'
 import { followCommunities } from './communities/communityList'
 import { accountKeys, checkKeys, forgetKeys, useAccountKeys } from './keys/accountKeys'
+import { forgetKeyrings } from './keys/communityKeys'
 import { KeyGate } from './keys/KeyGate'
 import { startUserLive } from './gateway/userLive'
 import { AppLayout } from './layout/AppLayout'
@@ -105,6 +106,7 @@ export default function App({ loadUser = currentUser }: Props) {
   async function onSignOut() {
     await signOut()
     if (user) await forgetKeys(user.id)
+    forgetKeyrings()
     setUser(null)
     navigate('/login', { replace: true })
   }

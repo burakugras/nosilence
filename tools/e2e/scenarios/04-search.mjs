@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Search folds Turkish letters and case, matches word starts, filters by
 // author, and opens the message (ADR 0025).
-import { APP, sendMessage } from "../lib/api.mjs";
+import { APP } from "../lib/api.mjs";
+import { say } from "../lib/ui.mjs";
 
 export default {
   name: "search",
   async run(t) {
-    const { A } = t;
+    const { A, B } = t;
     const tag = `zq${Date.now().toString(36)}`;
-    await sendMessage(
-      t.b,
-      t.community.text.id,
-      `Yarın ÇALIŞIYORUM, görüşürüz ${tag}`,
-    );
+    // Encrypted: the words reach the server only as keyed fingerprints (ADR 0030).
+    await B.goto(APP + t.channelUrl());
+    await say(B, `Yarın ÇALIŞIYORUM, görüşürüz ${tag}`);
     await A.goto(APP + t.channelUrl());
     const box = A.getByRole("searchbox", {
       name: `Search ${t.community.name}`,

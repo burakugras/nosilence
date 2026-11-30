@@ -17,16 +17,25 @@ defmodule Nosilence.RepliesTest do
 
   test "a reply carries a preview of the original and notifies its author (ADR 0021)", ctx do
     ch = ctx.text_channel.id
-    {:ok, original} = Messaging.send_message(ctx.owner, ch, "Akşam oyuna geliyor musun?")
+    {:ok, original} = send_text(ctx.owner, ch, "Akşam oyuna geliyor musun?")
 
     {:ok, reply} =
-      Messaging.send_message(ctx.member, ch, "Geliyorum", %{"reply_to" => original.id})
+      send_text(ctx.member, ch, "Geliyorum", %{"reply_to" => original.id})
 
     owner_id = ctx.owner.id
     assert reply.mentions == [owner_id]
 
-    assert %{reply_to: %{id: id, author: %{display_name: "Owner"}, text: "Akşam oyuna" <> _}} =
-             Messaging.to_payload(reply)
+    # The original's ciphertext, whole, for the app to open (ADR 0030).
+    sealed = Base.encode64("Akşam oyuna geliyor musun?")
+
+    assert %{
+             reply_to: %{
+               id: id,
+               author: %{display_name: "Owner"},
+               ciphertext: ^sealed,
+               key_version: 1
+             }
+           } = Messaging.to_payload(reply)
 
     assert id == original.id
 
@@ -37,8 +46,8 @@ defmodule Nosilence.RepliesTest do
              Enum.map(page.messages, &Messaging.to_payload/1)
 
     # An edited reply keeps its preview.
-    {:ok, edited} = Messaging.edit_message(ctx.member, reply.id, "Geliyorum!")
-    assert %{reply_to: %{id: ^id, text: "Akşam" <> _}} = Messaging.to_payload(edited)
+    {:ok, edited} = edit_text(ctx.member, reply.id, "Geliyorum!")
+    assert %{reply_to: %{id: ^id, ciphertext: ^sealed}} = Messaging.to_payload(edited)
 
     # A deleted original leaves the reply pointing at it.
     :ok = Messaging.delete_message(ctx.owner, original.id)
@@ -50,13 +59,13 @@ defmodule Nosilence.RepliesTest do
 
   test "replying to oneself or to someone who blocked you notifies no one", ctx do
     ch = ctx.text_channel.id
-    {:ok, mine} = Messaging.send_message(ctx.member, ch, "first")
-    {:ok, reply} = Messaging.send_message(ctx.member, ch, "second", %{"reply_to" => mine.id})
+    {:ok, mine} = send_text(ctx.member, ch, "first")
+    {:ok, reply} = send_text(ctx.member, ch, "second", %{"reply_to" => mine.id})
     assert reply.mentions == []
 
-    {:ok, theirs} = Messaging.send_message(ctx.owner, ch, "hello")
+    {:ok, theirs} = send_text(ctx.owner, ch, "hello")
     :ok = Social.block(ctx.owner, ctx.member.id)
-    {:ok, reply} = Messaging.send_message(ctx.member, ch, "hi", %{"reply_to" => theirs.id})
+    {:ok, reply} = send_text(ctx.member, ch, "hi", %{"reply_to" => theirs.id})
     assert reply.mentions == []
   end
 
@@ -67,11 +76,11 @@ defmodule Nosilence.RepliesTest do
         "kind" => "text"
       })
 
-    {:ok, elsewhere} = Messaging.send_message(ctx.owner, other.id, "elsewhere")
+    {:ok, elsewhere} = send_text(ctx.owner, other.id, "elsewhere")
 
     for bad <- [elsewhere.id, Ecto.UUID.generate(), "nope", 5] do
       assert {:error, {:invalid, "reply_to"}} =
-               Messaging.send_message(ctx.member, ctx.text_channel.id, "x", %{"reply_to" => bad})
+               send_text(ctx.member, ctx.text_channel.id, "x", %{"reply_to" => bad})
     end
   end
 

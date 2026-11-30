@@ -28,6 +28,7 @@ defmodule NosilenceWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import NosilenceWeb.ConnCase
+      import Nosilence.MessagingFixtures
     end
   end
 

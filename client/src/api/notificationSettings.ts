@@ -32,7 +32,10 @@ export type RecentNotification = {
   channel_id: string
   channel_name: string
   author: { id: string; display_name: string; avatar?: number | null }
+  /** Opened on the device from `ciphertext` (ADR 0030). */
   text: string
+  ciphertext?: string
+  key_version?: number
   inserted_at: string
   unread: boolean
   mentioned: boolean

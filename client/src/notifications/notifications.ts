@@ -7,6 +7,7 @@
  * notification names the author and channel but not the text: Windows keeps
  * notifications in its history, where anyone at the screen can read them.
  */
+import { openText } from '../keys/channelMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
 import type { MessageNotice } from '../gateway/types'
@@ -75,7 +76,7 @@ export function noticeToNotification(
   const title = `${notice.author_name} in #${notice.channel_name}`
   if (!settings.preview) return { title, body: notice.community_name }
   // A message that is only files (ADR 0027) still says something.
-  const text = notice.text.replace(/\s+/g, ' ').trim() || 'Sent a file'
+  const text = (notice.text ?? '').replace(/\s+/g, ' ').trim() || 'Sent a file'
   return {
     title,
     body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text,
@@ -121,11 +122,17 @@ export function startMessageNotifications(
       const notice = payload as MessageNotice
       const level = channelLevel(notice.community_id, notice.channel_id)
       if (!notifies(level, !!notice.mentioned)) return
-      const shown = noticeToNotification(notice, settings, focused)
-      if (shown)
-        void show(shown.title, shown.body, () =>
-          navigate(`/c/${notice.community_id}/${notice.channel_id}`),
-        ).catch(() => undefined)
+      // The text arrives sealed (ADR 0030): opened here, on the device.
+      void openText(notice.community_id, notice.channel_id, notice)
+        .catch(() => null)
+        .then((text) => {
+          const shown = noticeToNotification({ ...notice, text: text ?? '' }, settings, focused)
+          if (shown)
+            return show(shown.title, shown.body, () =>
+              navigate(`/c/${notice.community_id}/${notice.channel_id}`),
+            )
+        })
+        .catch(() => undefined)
     }
     if (event === 'dm_created') {
       const message = payload as DirectMessage

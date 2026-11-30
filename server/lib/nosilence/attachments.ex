@@ -100,12 +100,15 @@ defmodule Nosilence.Attachments do
   in the store at their size. Returns the clean descriptions to keep with the
   message (`{:ok, [map]}`), or an error.
   """
-  def prepare(_user, nil), do: {:ok, []}
-  def prepare(_user, []), do: {:ok, []}
+  def prepare(user, list, kind \\ :described)
+  def prepare(_user, nil, _kind), do: {:ok, []}
+  def prepare(_user, [], _kind), do: {:ok, []}
 
-  def prepare(%User{} = user, list) when is_list(list) do
+  # `:refs`: an encrypted message (ADR 0030) keeps only the file ids; their
+  # names, types and keys travel inside its ciphertext.
+  def prepare(%User{} = user, list, kind) when is_list(list) do
     with true <- length(list) <= per_message() || {:error, :too_many_files},
-         {:ok, metas} <- clean(list),
+         {:ok, metas} <- if(kind == :refs, do: refs(list), else: clean(list)),
          ids = Enum.map(metas, & &1["id"]),
          rows =
            Repo.all(
@@ -120,7 +123,7 @@ defmodule Nosilence.Attachments do
     end
   end
 
-  def prepare(_user, _), do: {:error, {:invalid, "attachments"}}
+  def prepare(_user, _, _kind), do: {:error, {:invalid, "attachments"}}
 
   @doc "Binds checked files to the message just sent (`:message` or `:conversation_message`)."
   def bind([], _field, _id), do: :ok
@@ -177,6 +180,16 @@ defmodule Nosilence.Attachments do
     if Enum.all?(rows, fn a -> Storage.size(key(a.id)) == {:ok, a.bytes} end),
       do: :ok,
       else: {:error, :upload_missing}
+  end
+
+  defp refs(list) do
+    ids =
+      Enum.map(list, fn
+        %{"id" => id} -> with {:ok, id} <- Ecto.UUID.cast(id), do: %{"id" => id}
+        _ -> :error
+      end)
+
+    if Enum.member?(ids, :error), do: {:error, {:invalid, "attachments"}}, else: {:ok, ids}
   end
 
   # Only the fields the apps use, of sane sizes.

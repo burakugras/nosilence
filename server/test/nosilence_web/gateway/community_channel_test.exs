@@ -108,9 +108,9 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
 
   test "new messages are pushed to members", ctx do
     join_community(ctx.owner, ctx.community)
-    {:ok, m} = Messaging.send_message(ctx.member, ctx.text_channel.id, "hello")
+    {:ok, m} = send_text(ctx.member, ctx.text_channel.id, "hello")
     message_id = m.id
-    assert_push "message_created", %{id: ^message_id, text: "hello"}
+    assert_push "message_created", %{id: ^message_id, ciphertext: "aGVsbG8="}
   end
 
   test "new members and new channels are pushed to members", ctx do
@@ -149,9 +149,9 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
     assert Process.alive?(owner_socket.channel_pid)
 
     # Nothing more reaches the removed member.
-    {:ok, _} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "after")
-    assert_push "message_created", %{text: "after"}
-    refute_push "message_created", %{text: "after"}
+    {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "after")
+    assert_push "message_created", %{ciphertext: "YWZ0ZXI="}
+    refute_push "message_created", %{ciphertext: "YWZ0ZXI="}
   end
 
   test "deleting the community disconnects everyone", ctx do

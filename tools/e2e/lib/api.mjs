@@ -150,9 +150,3 @@ export async function directConversation(a, b) {
   return conversation.id;
 }
 
-export const sendMessage = (user, channelId, text) =>
-  call(`/api/channels/${channelId}/messages`, {
-    method: "POST",
-    cookie: user.cookie,
-    body: { text },
-  });

@@ -911,6 +911,12 @@ export function TextChannel({
                           setEditingId(undefined)
                         }}
                       />
+                    ) : m.locked ? (
+                      /* End-to-end encrypted with a key that has not reached this
+                         user yet (ADR 0030): a member's app shares it when online. */
+                      <p className="message-text locked">
+                        <Icon name="lock" /> Waiting for this community's key to open this message.
+                      </p>
                     ) : m.text || m.edited_at ? (
                       /* Rendered as text, never as HTML. */
                       <p className="message-text">

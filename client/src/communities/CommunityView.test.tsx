@@ -91,10 +91,38 @@ vi.mock('../api/messages', () => ({
     }),
 }))
 
+// The screens, not the encryption (keys/*.test.ts covers it): messages as they are.
+vi.mock('../keys/channelMessages', async () => {
+  const api = await import('../api/messages')
+  return {
+    channelApi: () => ({
+      list: api.listMessages,
+      send: api.sendMessage,
+      edit: api.editMessage,
+      remove: api.deleteMessage,
+      markRead: api.markRead,
+      react: api.reactToMessage,
+      reactors: api.listReactors,
+      pins: api.listPins,
+      pin: api.pinMessage,
+    }),
+    openMessage: (_c: string, m: Message) => Promise.resolve(m),
+    openText: (_c: string, _ch: string, n: { text?: string }) => Promise.resolve(n.text ?? null),
+    searchTokens: (_c: string, terms: string[]) => Promise.resolve({ 1: terms }),
+  }
+})
+
 vi.mock('../api/search', () => ({
-  searchCommunity: (_c: string, q: string) =>
+  // The words arrive as fingerprints; the stand-in above passes them through.
+  searchCommunity: (_c: string, _filters: string, tokens: Record<string, string[]>) =>
     Promise.resolve({
-      results: [{ ...message('m9', `Haber: ${q} yarın`), channel: { id: T2, name: 'news' } }],
+      results: [
+        {
+          // Found by the folded word's fingerprint (the stand-in: the word itself).
+          ...message('m9', tokens[1].join() === 'toplanti' ? 'Haber: toplantı yarın' : 'other'),
+          channel: { id: T2, name: 'news' },
+        },
+      ],
       has_more: false,
     }),
   searchConversations: () => Promise.resolve({ results: [], has_more: false }),

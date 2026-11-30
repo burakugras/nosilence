@@ -351,6 +351,9 @@ async function openKeys(page, user, url) {
   await page.getByLabel('Password', { exact: true }).fill(user.password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await app.waitFor({ timeout: 20000 })
+  // Signing out ended the session the API calls used: take the new one.
+  const session = (await page.context().cookies()).find((c) => c.name === '_nosilence_session')
+  user.cookie = `${session.name}=${session.value}`
   await page.goto(url)
 }
 

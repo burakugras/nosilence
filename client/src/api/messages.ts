@@ -50,6 +50,8 @@ export type Message = {
   pinned?: boolean
   /** Its files (ADR 0027), each with a link to download it. */
   attachments?: AttachmentMeta[]
+  /** End-to-end encrypted with a key this device does not hold yet (ADR 0030). */
+  locked?: boolean
 }
 
 /** Where the user stopped reading the channel, or null if never. */
@@ -70,6 +72,28 @@ export const sendMessage = async (channelId: string, text: string, mentions: Men
       body: { text, ...mentions },
     })
   ).message
+
+/** What an encrypted channel message carries (ADR 0030); see `keys/channelMessages.ts`. */
+export type SealedBody = {
+  ciphertext: string
+  key_version: number
+  search_tokens: string[]
+  mentions?: string[]
+  mention?: 'everyone' | 'here' | null
+  reply_to?: string | null
+  attachments?: { id: string }[]
+}
+
+export const sendSealed = async (channelId: string, body: SealedBody) =>
+  (
+    await request<{ message: Message }>(`/api/channels/${channelId}/messages`, {
+      method: 'POST',
+      body,
+    })
+  ).message
+
+export const editSealed = async (id: string, body: SealedBody) =>
+  (await request<{ message: Message }>(`/api/messages/${id}`, { method: 'PATCH', body })).message
 
 /** Moves the user's read position forward to `messageId` (never back). */
 export const markRead = (channelId: string, messageId: string) =>

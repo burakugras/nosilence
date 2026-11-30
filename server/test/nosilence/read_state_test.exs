@@ -16,7 +16,7 @@ defmodule Nosilence.ReadStateTest do
   end
 
   defp say(user, ch, text) do
-    {:ok, m} = Messaging.send_message(user, ch.id, text)
+    {:ok, m} = send_text(user, ch.id, text)
     m
   end
 

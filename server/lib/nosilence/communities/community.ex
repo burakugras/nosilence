@@ -8,6 +8,8 @@ defmodule Nosilence.Communities.Community do
 
   schema "communities" do
     field :name, :string
+    # Someone left: the next message goes with a new key version (ADR 0030).
+    field :key_rotation_needed, :boolean, default: false
     has_many :memberships, Nosilence.Communities.Membership
     has_many :channels, Nosilence.Communities.Channel
     timestamps(type: :utc_datetime)

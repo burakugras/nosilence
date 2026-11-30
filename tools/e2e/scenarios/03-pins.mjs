@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pinning: the bar for everyone, its rotation, the list, the limit of 5 (ADR 0023).
-import { APP, call, sendMessage } from "../lib/api.mjs";
+import { APP, call } from "../lib/api.mjs";
+import { say } from "../lib/ui.mjs";
 
 export default {
   name: "pins",
   async run(t) {
     const { A, B } = t;
-    const ch = t.community.text.id;
+    for (const p of [A, B]) await p.goto(APP + t.channelUrl());
+    // Sent from the composers: messages are sealed in the app (ADR 0030).
     const sent = [];
     for (let i = 1; i <= 6; i++)
-      sent.push(
-        (await sendMessage(i % 2 ? t.a : t.b, ch, `pin candidate ${i}`))
-          .message,
-      );
-    for (const p of [A, B]) await p.goto(APP + t.channelUrl());
+      sent.push({ id: await say(i % 2 ? A : B, `pin candidate ${i}`) });
 
     // A pins the first one from the message; B's bar shows it.
     const first = A.getByRole("list", { name: "Messages" }).locator("li", {

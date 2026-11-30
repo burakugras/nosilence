@@ -62,28 +62,41 @@ export default {
       "the picture loads for B",
     );
 
-    // What was sent: WebP at most 2048 px; the stored bytes are not a picture.
+    // What B opened: WebP at most 2048 px.
+    const size = await img.evaluate((i) => [i.naturalWidth, i.naturalHeight]);
+    t.expect(
+      Math.max(...size) <= 2048 && size[0] > size[1],
+      `the photo is at most 2048 px (${size.join("×")})`,
+    );
+
+    // What the server holds: file ids and links only, no names or keys
+    // (they are inside the message's ciphertext, ADR 0030); the stored bytes
+    // are not a picture.
     const { messages } = await call(
       `/api/channels/${t.community.text.id}/messages`,
       { cookie: t.b.cookie },
     );
     const files =
       messages.find((m) => m.attachments?.length)?.attachments ?? [];
-    const pic = files.find((f) => f.name === "photo.webp");
-    t.expect(pic && pic.type === "image/webp", "the photo was sent as WebP");
+    t.expect(files.length === 2, "the message carries two files");
     t.expect(
-      Math.max(pic.width, pic.height) <= 2048,
-      `the photo is at most 2048 px (${pic.width}×${pic.height})`,
+      files.every((f) => Object.keys(f).sort().join() === "id,url"),
+      "the server sees no file names, types or keys",
     );
-    const stored = Buffer.from(await (await fetch(pic.url)).arrayBuffer());
-    t.expect(stored.length > 0, "the store has the photo");
+    const stored = await Promise.all(
+      files.map(async (f) => Buffer.from(await (await fetch(f.url)).arrayBuffer())),
+    );
     t.expect(
-      !stored.subarray(0, 4).equals(Buffer.from("RIFF")) && stored[0] !== 0x89,
-      "the store holds encrypted bytes, not a picture",
+      stored.every(
+        (bytes) =>
+          bytes.length > 0 &&
+          !bytes.subarray(0, 4).equals(Buffer.from("RIFF")) &&
+          bytes[0] !== 0x89 &&
+          !bytes.includes(Buffer.from("notes")),
+      ),
+      "the store holds encrypted bytes only",
     );
-    t.log(
-      `photo: 3000×2000 PNG → ${pic.width}×${pic.height} WebP, ${(pic.size / 1024).toFixed(0)} kB`,
-    );
+    t.log(`photo: 3000×2000 PNG → ${size.join("×")} WebP`);
 
     // B downloads the text file and gets it back exactly.
     const [download] = await Promise.all([

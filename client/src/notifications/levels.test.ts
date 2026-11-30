@@ -66,7 +66,9 @@ describe('notification levels (ADR 0018)', () => {
     expect(notifies('none', true)).toBe(false)
   })
 
-  it('notifications follow the levels and do not disturb; a click opens the channel', () => {
+  it('notifications follow the levels and do not disturb; a click opens the channel', async () => {
+    // The text is opened on the device first (ADR 0030), so a notice shows a moment later.
+    const settle = () => new Promise((r) => setTimeout(r, 0))
     // The app is in the background.
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     const show = vi.fn(() => Promise.resolve())
@@ -74,16 +76,20 @@ describe('notification levels (ADR 0018)', () => {
     const stop = startMessageNotifications('me', () => dnd, show)
 
     emitUserEventForTests('notify', notice)
+    await settle()
     expect(show).toHaveBeenCalledTimes(1)
 
     setLevelsForTests([{ type: 'channel', id: 't1', level: 'mentions', until: null }])
     emitUserEventForTests('notify', notice)
+    await settle()
     expect(show).toHaveBeenCalledTimes(1)
     emitUserEventForTests('notify', { ...notice, mentioned: true })
+    await settle()
     expect(show).toHaveBeenCalledTimes(2)
 
     dnd = true
     emitUserEventForTests('notify', { ...notice, mentioned: true })
+    await settle()
     expect(show).toHaveBeenCalledTimes(2)
 
     dnd = false

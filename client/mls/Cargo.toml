@@ -14,6 +14,9 @@ wasm-bindgen = "0.2.130"
 # Account keys and the key vault (ADR 0029). The dalek crates are the 3.x line, on the
 # fixed curve25519-dalek 5.1 (RUSTSEC-2026-0620 concerns only the 4.x copy openmls uses).
 aes-gcm = "0.10.3"
+# HKDF for sealed boxes (ADR 0030), the versions the 3.x dalek crates use.
+hkdf = "0.13.0"
+sha2 = "0.11.1"
 argon2 = "0.6.0"
 ed25519-dalek = "3.0.0"
 getrandom = "0.4"
