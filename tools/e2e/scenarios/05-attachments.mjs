@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Files (ADR 0027): a photo is made smaller WebP, the store holds only
+// encrypted bytes, the other side sees the picture and downloads a file intact.
+import { readFileSync } from "node:fs";
+import { deflateSync, crc32 } from "node:zlib";
+import { APP, call } from "../lib/api.mjs";
+
+/** A 3000×2000 PNG with a gradient, so it is not trivially small. */
+function photo() {
+  const w = 3000;
+  const h = 2000;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1);
+    for (let x = 0; x < w; x++) {
+      raw[row + 1 + x * 3] = (x * 255) / w;
+      raw[row + 2 + x * 3] = (y * 255) / h;
+      raw[row + 3 + x * 3] = ((x ^ y) & 0xff) / 2;
+    }
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+export default {
+  name: "attachments",
+  async run(t) {
+    const { A, B } = t;
+    for (const p of [A, B]) await p.goto(APP + t.channelUrl());
+    const note = `notes ${Date.now()}\nçalışma planı: ğüşiöç\n`;
+    await A.locator(".composer-area input[type=file]").setInputFiles([
+      { name: "photo.png", mimeType: "image/png", buffer: photo() },
+      { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from(note) },
+    ]);
+    await A.getByRole("list", { name: "Files to send" })
+      .getByText("notes.txt")
+      .waitFor();
+    await A.getByRole("textbox", { name: /^Message / }).press("Enter");
+
+    // B sees the picture (decrypted on the device) and the file card.
+    const img = B.getByRole("img", { name: "photo.webp" });
+    await img.waitFor({ timeout: 20_000 });
+    await t.until(
+      () => img.evaluate((i) => i.complete && i.naturalWidth > 0),
+      "the picture loads for B",
+    );
+
+    // What was sent: WebP at most 2048 px; the stored bytes are not a picture.
+    const { messages } = await call(
+      `/api/channels/${t.community.text.id}/messages`,
+      { cookie: t.b.cookie },
+    );
+    const files =
+      messages.find((m) => m.attachments?.length)?.attachments ?? [];
+    const pic = files.find((f) => f.name === "photo.webp");
+    t.expect(pic && pic.type === "image/webp", "the photo was sent as WebP");
+    t.expect(
+      Math.max(pic.width, pic.height) <= 2048,
+      `the photo is at most 2048 px (${pic.width}×${pic.height})`,
+    );
+    const stored = Buffer.from(await (await fetch(pic.url)).arrayBuffer());
+    t.expect(stored.length > 0, "the store has the photo");
+    t.expect(
+      !stored.subarray(0, 4).equals(Buffer.from("RIFF")) && stored[0] !== 0x89,
+      "the store holds encrypted bytes, not a picture",
+    );
+    t.log(
+      `photo: 3000×2000 PNG → ${pic.width}×${pic.height} WebP, ${(pic.size / 1024).toFixed(0)} kB`,
+    );
+
+    // B downloads the text file and gets it back exactly.
+    const [download] = await Promise.all([
+      B.waitForEvent("download"),
+      B.getByRole("button", { name: "Download notes.txt" }).click(),
+    ]);
+    const got = readFileSync(await download.path(), "utf8");
+    t.expect(got === note, "the downloaded file is the same as the one sent");
+  },
+};

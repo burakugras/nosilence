@@ -1,0 +1,45 @@
+# e2e
+
+End-to-end checks of Nosilence in real Chrome, with two signed-in users (A and B)
+on the running development stack (ADR 0028). Run it before every pull request.
+
+| Scenario | What it checks |
+|---|---|
+| messages | A's message reaches B live; edit shows "(edited)"; B's reply quotes it; delete removes it for B |
+| typing | B's typing shows to A and goes once B stops |
+| pins | the bar for B, its rotation, the marked message, the limit of 5 with its reason, the list jumping to a message |
+| search | Turkish letters and case folded, word starts, `from:@`, opening a result |
+| attachments | a 3000×2000 PNG arrives as at most 2048 px WebP, the store holds only encrypted bytes, B sees the picture and downloads a text file intact |
+| voice | an end-to-end encrypted call; each hears the other (decrypted speech); Mute silences; B's volume of A (200 %) and "Mute for me" |
+| screen share | LIVE, B watching (the video plays), who watches, quality changed live, stop |
+| layout | the voice and user panels do not move on any frame while switching communities; the bell's list opens at its final height |
+| community rename | B sees the new name at once, in the header and the rail |
+| direct messages | a direct message arrives with Home's unread count |
+| username | at most once a week: a second change is refused and the settings say when it opens |
+
+Each run makes two fresh communities (A owns them, B is a member) and deletes them at
+the end, so a run never depends on what an earlier one left. The two accounts are
+made once and kept in `state.json` (ignored by Git): making accounts sends
+confirmation email, which is limited to 20 an hour.
+
+## Run
+
+Start the development stack first: Docker services (`docker compose up -d` in
+`infra/`), `mix phx.server` in `server/` and `npm run dev` in `client/`. Then:
+
+```powershell
+cd tools/e2e
+npm install
+npm test                          # every scenario, about 1 minute
+node run.mjs --only voice,pins    # scenarios whose name contains a word
+node run.mjs --headful            # watch the browsers
+node run.mjs --keep               # keep the run's communities
+```
+
+A failing scenario prints why and leaves screenshots of both pages in `results/`;
+the exit code is 1. The microphone is spoken English (Windows text-to-speech, made
+once in the temp folder); screen capture is Chrome's fake screen.
+
+Options through the environment: `E2E_APP` (default `http://127.0.0.1:5173`),
+`E2E_API` (Phoenix, for the development mailbox; default `http://127.0.0.1:4000`),
+`E2E_CHROME` (the Chrome executable).

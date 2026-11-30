@@ -1,0 +1,13 @@
+{
+  "name": "nosilence-e2e",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "End-to-end checks of Nosilence in real Chrome, with two users, run before every pull request",
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
