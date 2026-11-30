@@ -50,3 +50,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0025](0025-message-search.md) | Message search |
 | [0026](0026-screen-sharing.md) | Screen sharing |
 | [0027](0027-attachments.md) | Attachments |
+| [0028](0028-end-to-end-checks.md) | End-to-end checks before every pull request |

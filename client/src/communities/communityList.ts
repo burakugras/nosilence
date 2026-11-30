@@ -19,12 +19,28 @@ function set(next: CommunitySummary[] | undefined) {
   listeners.forEach((l) => l())
 }
 
-export async function refreshCommunities(load = listCommunities) {
-  try {
-    set(await load())
-  } catch {
-    // Offline for a moment: keep what we have.
-  }
+// A list fetched while a live change arrived (a rename, a new message) may
+// predate the change and would undo it, so such a list is fetched again; of
+// overlapping fetches only the latest one counts.
+let changes = 0
+let latest = 0
+let current: Promise<void> = Promise.resolve()
+
+/** Loads the list; resolves once the newest load in progress has been applied. */
+export function refreshCommunities(load = listCommunities, again = false): Promise<void> {
+  const seq = ++latest
+  const before = changes
+  current = (async () => {
+    try {
+      const next = await load()
+      if (seq !== latest) return await current
+      if (changes !== before && !again) return await refreshCommunities(load, true)
+      set(next)
+    } catch {
+      // Offline for a moment: keep what we have.
+    }
+  })()
+  return current
 }
 
 /** The text channel on screen; its messages do not add to the badge. */
@@ -44,10 +60,11 @@ export function setCommunityUnread(communityId: string, unread: number, mentions
 }
 
 /** While signed in: load, then count new messages. Returns a stop function. */
-export function followCommunities(): () => void {
-  void refreshCommunities()
+export function followCommunities(load = listCommunities): () => void {
+  void refreshCommunities(load)
   const stop = onUserEvent((event, payload) => {
-    if (event === 'joined') return void refreshCommunities()
+    if (event === 'joined') return void refreshCommunities(load)
+    if (event === 'community_renamed' || event === 'notify') changes++
     if (event === 'community_renamed' && list) {
       const { community_id, name } = payload as { community_id: string; name: string }
       renameCallCommunity(community_id, name)
@@ -56,7 +73,7 @@ export function followCommunities(): () => void {
     if (event !== 'notify' || !list) return
     const notice = payload as MessageNotice
     if (notice.channel_id === openChannel) return
-    if (!list.some((c) => c.id === notice.community_id)) return void refreshCommunities()
+    if (!list.some((c) => c.id === notice.community_id)) return void refreshCommunities(load)
     set(
       list.map((c) =>
         c.id === notice.community_id

@@ -112,6 +112,13 @@ A tag `desktop-v<version>-rc.<n>` (for example `desktop-v0.1.0-rc.1`) runs the s
 path but publishes a pre-release: installed apps ignore it, because they only look at
 the latest release. Use it to try the real key before a real release.
 
+### End-to-end checks
+
+`tools/e2e` drives two signed-in users in real Chrome through messages, pins, search,
+attachments, an encrypted call, screen sharing and layout stability (ADR 0028). Run
+it against the development stack before every pull request: `npm install` and
+`npm test` in `tools/e2e`. See [tools/e2e/README.md](tools/e2e/README.md).
+
 ### Testing voice on one computer
 
 Open the two participants in **different browsers** (for example Chrome and Edge)
