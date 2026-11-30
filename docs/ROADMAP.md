@@ -133,3 +133,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
 | Opening search results more than 1000 messages back in their channel (load the history around a message, ADR 0025) | Search (2026-11-29) | When needed |
 | Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
+| Camera in voice calls (Burak, 2026-11-30: not now) | Screen sharing (2026-11-30) | Later |
+| Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |

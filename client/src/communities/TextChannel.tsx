@@ -40,6 +40,14 @@ import { EmojiPicker } from '../ui/EmojiPicker'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { navigate } from '../router'
+import { Attachments } from '../attachments/Attachments'
+import {
+  fileProblem,
+  formatSize,
+  MAX_FILES,
+  upload,
+  type AttachmentMeta,
+} from '../attachments/files'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { when } from './when'
 import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
@@ -174,6 +182,20 @@ export function TextChannel({
   })
   // Where the reaction picker is open: the message and the button it hangs on.
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  // Files about to be sent with the next message (ADR 0027), and the upload's progress.
+  const [files, setFiles] = useState<File[]>([])
+  const [uploading, setUploading] = useState<string>()
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  function addFiles(list: FileList | File[]) {
+    const added = [...list]
+    const problem = added.map(fileProblem).find(Boolean)
+    if (problem) return setMessage(problem)
+    if (files.length + added.length > MAX_FILES)
+      return setMessage(`A message can carry at most ${MAX_FILES} files.`)
+    setMessage(undefined)
+    setFiles((f) => [...f, ...added])
+  }
   // The pinned messages (ADR 0023): the bar and the panel; `pinsVersion` reloads them.
   const [pins, setPins] = useState<Message[] | 'error'>()
   const [pinsAnchor, setPinsAnchor] = useState<HTMLElement | null>(null)
@@ -564,15 +586,24 @@ export function TextChannel({
   async function send(event?: FormEvent) {
     event?.preventDefault()
     if (wait.secondsLeft > 0) return
-    const error = messageError(text)
+    // With files, the text may be empty.
+    const error = files.length > 0 && !text.trim() ? undefined : messageError(text)
     if (error) return setMessage(error)
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
     setSending(true)
     try {
+      // Each file: prepared, encrypted and uploaded, then sent with the message.
+      const attachments: AttachmentMeta[] = []
+      for (const [i, f] of files.entries()) {
+        setUploading(files.length > 1 ? `Uploading ${i + 1}/${files.length}…` : 'Uploading…')
+        attachments.push(await upload(f))
+      }
+      setUploading(undefined)
       const sentMessage = await api.send(channel.id, text.trim(), {
         ...mentionsIn(text, people, canMentionEveryone),
         reply_to: replyTo?.id ?? null,
+        ...(attachments.length ? { attachments } : {}),
       })
       // Your own message always brings you to the end.
       scrollToEnd.current = true
@@ -580,9 +611,11 @@ export function TextChannel({
       setSent((n) => n + 1)
       signal.reset()
       setText('')
+      setFiles([])
       setReplyTo(null)
       setMessage(undefined)
     } catch (e) {
+      setUploading(undefined)
       if (e instanceof ApiError && e.retryAfter) {
         // Keep the text; show a countdown instead of an error that goes stale.
         wait.start(e.retryAfter)
@@ -700,7 +733,18 @@ export function TextChannel({
   }
 
   return (
-    <section className="text-channel" aria-label={title}>
+    <section
+      className="text-channel"
+      aria-label={title}
+      onDragOver={(e) => {
+        if (!closed && e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        if (closed || e.dataTransfer.files.length === 0) return
+        e.preventDefault()
+        addFiles(e.dataTransfer.files)
+      }}
+    >
       <header className="main-header">
         {headerStart}
         <h1>
@@ -867,7 +911,7 @@ export function TextChannel({
                           setEditingId(undefined)
                         }}
                       />
-                    ) : (
+                    ) : m.text || m.edited_at ? (
                       /* Rendered as text, never as HTML. */
                       <p className="message-text">
                         {splitMentions(
@@ -885,7 +929,8 @@ export function TextChannel({
                         )}
                         {m.edited_at && <span className="edited"> (edited)</span>}
                       </p>
-                    )}
+                    ) : null}
+                    {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
                     {(m.reactions?.length ?? 0) > 0 && (
                       <div className="reactions" aria-label="Reactions">
                         {m.reactions!.map((r) => (
@@ -971,6 +1016,26 @@ export function TextChannel({
             {problem}
           </p>
         )}
+        {files.length > 0 && !closed && (
+          <ul className="pending-files" aria-label="Files to send">
+            {files.map((f, i) => (
+              <li key={`${f.name}-${i}`}>
+                <Icon name="file" />
+                <span className="name">{f.name}</span>
+                <span className="muted">{formatSize(f.size)}</span>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Remove ${f.name}`}
+                  disabled={sending}
+                  onClick={() => setFiles((all) => all.filter((_, k) => k !== i))}
+                >
+                  <Icon name="close" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {replyTo && !closed && (
           <div className="reply-bar">
             <span>
@@ -1017,7 +1082,32 @@ export function TextChannel({
                   ))}
                 </ul>
               )}
+              <button
+                type="button"
+                className="icon-button attach-button"
+                aria-label="Add files"
+                title="Add files (up to 5, 25 MB each)"
+                disabled={sending}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Icon name="paperclip" />
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files) addFiles(e.target.files)
+                  e.target.value = ''
+                }}
+              />
               <textarea
+                onPaste={(e) => {
+                  if (e.clipboardData.files.length === 0) return
+                  e.preventDefault()
+                  addFiles(e.clipboardData.files)
+                }}
                 ref={composer}
                 aria-label={`Message ${composerName}`}
                 placeholder={`Message ${composerName}`}
@@ -1031,7 +1121,7 @@ export function TextChannel({
                 onBlur={() => setTyping(null)}
               />
               <button type="submit" disabled={sending || wait.secondsLeft > 0}>
-                Send
+                {uploading ?? 'Send'}
               </button>
             </form>
             <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
@@ -1111,7 +1201,7 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
         size="small"
       />
       <strong>{name}</strong>
-      <span className="text">{(reply.text ?? '').replace(/\s+/g, ' ')}</span>
+      <span className="text">{(reply.text || 'Attachment').replace(/\s+/g, ' ')}</span>
     </button>
   )
 }

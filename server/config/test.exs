@@ -97,3 +97,6 @@ config :nosilence, Nosilence.Retention, enabled: false
 config :nosilence, Nosilence.Voice.Watchdog, grace_ms: 50
 
 config :nosilence, Nosilence.Communities.SuccessionWorker, enabled: false
+
+# Attachments go to memory in tests (no object store in CI).
+config :nosilence, Nosilence.Storage, adapter: Nosilence.Storage.Memory

@@ -21,6 +21,8 @@ defmodule Nosilence.Social.ConversationMessage do
     field :reply_preview, :map, virtual: true
     # When it was pinned (ADR 0023); nil when it is not.
     field :pinned_at, :utc_datetime_usec
+    # Its files: what the apps need to open them (ADR 0027).
+    field :attachments, {:array, :map}, default: []
     field :mentions, {:array, :binary_id}, default: []
     belongs_to :conversation, Nosilence.Social.Conversation
     belongs_to :author, Nosilence.Accounts.User

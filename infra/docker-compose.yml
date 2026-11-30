@@ -41,9 +41,34 @@ services:
       - source: livekit
         target: /etc/livekit.yaml
 
+  storage:
+    # S3-compatible object store for attachments (ADR 0027); Apache-2.0.
+    # It only ever holds what the apps encrypted.
+    image: chrislusf/seaweedfs:4.53
+    restart: unless-stopped
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      # Uploads come straight from the app (5173 in development).
+      - -s3.allowedOrigins=*
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - storage-data:/data
+    configs:
+      - source: storage
+        target: /etc/seaweedfs/s3.json
+
 # LiveKit's configuration lives here (not in a separate file) so it can use the
 # API key from .env: webhooks are signed with it.
 configs:
+  storage:
+    # One account for the server; development keys unless set in .env.
+    content: |
+      {"identities": [{"name": "nosilence", "credentials": [{"accessKey": "${STORAGE_ACCESS_KEY:-nosilence-dev}", "secretKey": "${STORAGE_SECRET_KEY:-nosilence-dev-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
   livekit:
     content: |
       port: 7880
@@ -75,3 +100,4 @@ configs:
 
 volumes:
   postgres-data:
+  storage-data:

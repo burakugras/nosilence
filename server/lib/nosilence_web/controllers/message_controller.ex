@@ -80,5 +80,5 @@ defmodule NosilenceWeb.MessageController do
          do: send_resp(conn, :no_content, "")
   end
 
-  defp mentions(params), do: Map.take(params, ["mentions", "mention", "reply_to"])
+  defp mentions(params), do: Map.take(params, ["mentions", "mention", "reply_to", "attachments"])
 end

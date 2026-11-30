@@ -89,3 +89,10 @@ config :nosilence,
 
 # Dev-only key for traffic log encryption (not a secret; production uses TRAFFIC_LOG_KEY).
 config :nosilence, Nosilence.TrafficLog, key: "/pl4TSHxCBoHsPMB/0FNHynrxquYEA5vfNoqTKIPUk4="
+
+# The attachments store in Docker (infra/docker-compose.yml): development keys
+# unless infra/.env sets its own.
+config :nosilence, Nosilence.Storage,
+  endpoint: "http://127.0.0.1:8333",
+  access_key: env.({"STORAGE_ACCESS_KEY", "nosilence-dev"}),
+  secret_key: env.({"STORAGE_SECRET_KEY", "nosilence-dev-secret"})

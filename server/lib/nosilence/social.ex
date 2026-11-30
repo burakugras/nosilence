@@ -453,7 +453,8 @@ defmodule Nosilence.Social do
   def send_message(%User{} = user, conversation_id, text, mentions \\ %{}) do
     with {:ok, c} <- member_of(user, conversation_id),
          :ok <- may_still_write(user, c),
-         {:ok, text} <- Messaging.validate_text(text),
+         {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"]),
+         {:ok, text} <- Messaging.validate_text(text, allow_empty: files != []),
          {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
          {:ok, original} <-
            Messaging.reply_target(ConversationMessage, :conversation_id, c.id, mentions),
@@ -468,13 +469,15 @@ defmodule Nosilence.Social do
             author_id: user.id,
             content: text,
             mentions: ids,
-            reply_to_id: original && original.id
+            reply_to_id: original && original.id,
+            attachments: files
           },
           log: false
         )
         |> Map.put(:author, user)
         |> Messaging.with_reply_preview(original)
 
+      :ok = Nosilence.Attachments.bind(files, :conversation_message, message.id)
       tell_members(c.id, "dm_created", to_payload(message))
       Nosilence.Metrics.count("messages")
       advance_read(user.id, c.id, message)
@@ -506,6 +509,7 @@ defmodule Nosilence.Social do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %ConversationMessage{author_id: author} = m when author == user.id <-
            Repo.get(ConversationMessage, id) do
+      Nosilence.Attachments.delete_for(:conversation_message, m.id)
       Repo.delete!(m)
 
       tell_members(m.conversation_id, "dm_deleted", %{
@@ -602,6 +606,7 @@ defmodule Nosilence.Social do
       reply_to: Messaging.to_payload_reply(m),
       reactions: reactions,
       pinned: not is_nil(m.pinned_at),
+      attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
     }
   end

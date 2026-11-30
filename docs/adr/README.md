@@ -49,3 +49,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0024](0024-person-volume-and-noise-suppression.md) | Person volume and noise suppression |
 | [0025](0025-message-search.md) | Message search |
 | [0026](0026-screen-sharing.md) | Screen sharing |
+| [0027](0027-attachments.md) | Attachments |

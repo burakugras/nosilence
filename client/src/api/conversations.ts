@@ -64,12 +64,12 @@ export const conversationApi: MessageApi = {
     return { ...page, messages: page.messages.map(asMessage) }
   },
   // Conversations have no "everyone"/"here": only named people.
-  send: async (id, text, { mentions, reply_to } = {}) =>
+  send: async (id, text, { mentions, reply_to, attachments } = {}) =>
     asMessage(
       (
         await request<{ message: ConversationMessage }>(`/api/conversations/${id}/messages`, {
           method: 'POST',
-          body: { text, mentions, reply_to },
+          body: { text, mentions, reply_to, attachments },
         })
       ).message,
     ),
