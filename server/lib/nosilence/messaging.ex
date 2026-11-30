@@ -563,7 +563,7 @@ defmodule Nosilence.Messaging do
     )
     # End-to-end encrypted (ADR 0030): the server cannot open them; the export
     # carries the ciphertext (Base64) and its key version, as the apps receive it.
-    |> Enum.map(fn %{content: content} = m ->
+    |> Enum.map(fn m ->
       m
       |> Map.drop([:content, :encryption, :key_version])
       |> Map.merge(content_payload(m))
