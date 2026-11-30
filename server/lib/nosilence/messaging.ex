@@ -61,7 +61,8 @@ defmodule Nosilence.Messaging do
   """
   def send_message(%User{} = user, channel_id, text, mentions \\ %{}) do
     with {:ok, channel, membership} <- text_channel(user, channel_id, :send_message),
-         {:ok, text} <- validate_text(text),
+         {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"]),
+         {:ok, text} <- validate_text(text, allow_empty: files != []),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, mentions),
          {:ok, original} <- reply_target(Message, :channel_id, channel.id, mentions),
          :ok <- message_allowed(user) do
@@ -76,13 +77,15 @@ defmodule Nosilence.Messaging do
             content: text,
             mentions: ids,
             mention_scope: scope,
-            reply_to_id: original && original.id
+            reply_to_id: original && original.id,
+            attachments: files
           },
           log: false
         )
         |> Map.put(:author, user)
         |> with_reply_preview(original)
 
+      :ok = Nosilence.Attachments.bind(files, :message, message.id)
       Events.broadcast(channel.community_id, "message_created", to_payload(message))
       Nosilence.Metrics.count("messages")
       # Writing in a channel means you have caught up with it.
@@ -481,6 +484,7 @@ defmodule Nosilence.Messaging do
          %Message{} = message <- Repo.get(Message, message_id),
          {:ok, channel, membership} <- text_channel(user, message.channel_id, :view) do
       if message.author_id == user.id or Policy.can?(membership, :delete_any_message) do
+        Nosilence.Attachments.delete_for(:message, message.id)
         Repo.delete!(message)
 
         Events.broadcast(channel.community_id, "message_deleted", %{
@@ -536,6 +540,7 @@ defmodule Nosilence.Messaging do
       reply_to: reply_preview(m),
       reactions: reactions,
       pinned: not is_nil(m.pinned_at),
+      attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
     }
   end
@@ -690,7 +695,18 @@ defmodule Nosilence.Messaging do
   Checks and trims a message text (also for conversation messages): `{:ok, text}`
   or `{:error, changeset}`.
   """
-  def validate_text(text) do
+  def validate_text(text, opts \\ [])
+
+  # A message with files may have no text.
+  def validate_text(text, allow_empty: true) when text in [nil, ""], do: {:ok, ""}
+
+  def validate_text(text, opts) do
+    if opts[:allow_empty] && is_binary(text) && String.trim(text) == "",
+      do: {:ok, ""},
+      else: validate_text!(text)
+  end
+
+  defp validate_text!(text) do
     max = limits()[:max_message_length]
     text = if is_binary(text), do: String.trim(text), else: text
 

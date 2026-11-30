@@ -104,10 +104,25 @@ config :nosilence, Nosilence.RateLimit,
   # reactions added or removed per user (ADR 0017)
   reaction: [limit: 30, window: 10_000, penalty: 30_000],
   # message searches per user (ADR 0025)
-  search: [limit: 20, window: 10_000, penalty: 10_000]
+  search: [limit: 20, window: 10_000, penalty: 10_000],
+  # attachment uploads per user (ADR 0027): ten a minute
+  upload: [limit: 10, window: 60_000]
 
 # Text messages (limits are configuration, see docs/ROADMAP.md rule 6).
 config :nosilence, Nosilence.Messaging, max_message_length: 2000, page_size: 50
+
+# Attachments (ADR 0027): encrypted by the apps, kept in an S3-compatible store.
+config :nosilence, Nosilence.Storage,
+  adapter: Nosilence.Storage.S3,
+  bucket: "nosilence-attachments",
+  region: "us-east-1"
+
+# Limits against abuse (Burak's choice 3B; configuration, see docs/ROADMAP.md rule 6).
+config :nosilence, Nosilence.Attachments,
+  max_bytes: 25 * 1024 * 1024,
+  per_message: 5,
+  quota_bytes: 2 * 1024 * 1024 * 1024,
+  daily_bytes: 500 * 1024 * 1024
 
 # Never write secrets or message content to the logs: these request parameters
 # show as [FILTERED].

@@ -54,7 +54,7 @@ export function PinsPanel({
                       <strong>{name}</strong>
                       <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                     </span>
-                    <span className="pin-text">{m.text}</span>
+                    <span className="pin-text">{m.text || 'Attachment'}</span>
                   </span>
                 </button>
                 {canPin && (
@@ -121,7 +121,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
         {/* Keyed, so each change fades in. */}
         <span className="pinned-shown" key={m.id}>
           <strong>{name}</strong>
-          <span className="text">{m.text.replace(/\s+/g, ' ')}</span>
+          <span className="text">{(m.text || 'Attachment').replace(/\s+/g, ' ')}</span>
         </span>
       </button>
       {pins.length > 1 && (

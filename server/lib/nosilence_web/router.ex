@@ -90,6 +90,9 @@ defmodule NosilenceWeb.Router do
 
     post "/channels/:channel_id/voice-token", VoiceController, :token
 
+    post "/attachments", AttachmentController, :create
+    get "/attachments/usage", AttachmentController, :usage
+
     get "/channels/:channel_id/messages", MessageController, :index
     post "/channels/:channel_id/messages", MessageController, :create
     post "/channels/:channel_id/read", MessageController, :read

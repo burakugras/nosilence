@@ -69,6 +69,13 @@ if config_env() == :prod do
     client_id: System.get_env("GOOGLE_CLIENT_ID"),
     client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
 
+  config :nosilence, Nosilence.Storage,
+    endpoint: System.fetch_env!("STORAGE_ENDPOINT"),
+    bucket: System.get_env("STORAGE_BUCKET", "nosilence-attachments"),
+    region: System.get_env("STORAGE_REGION", "us-east-1"),
+    access_key: System.fetch_env!("STORAGE_ACCESS_KEY"),
+    secret_key: System.fetch_env!("STORAGE_SECRET_KEY")
+
   config :nosilence, Nosilence.Voice,
     livekit_url: System.fetch_env!("LIVEKIT_URL"),
     api_url: System.fetch_env!("LIVEKIT_API_URL"),

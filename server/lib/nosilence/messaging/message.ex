@@ -23,6 +23,8 @@ defmodule Nosilence.Messaging.Message do
     field :reply_preview, :map, virtual: true
     # When it was pinned (ADR 0023); nil when it is not.
     field :pinned_at, :utc_datetime_usec
+    # Its files: what the apps need to open them (ADR 0027).
+    field :attachments, {:array, :map}, default: []
     # Ids picked by the author's app, and "everyone" or "here" (ADR 0017).
     field :mentions, {:array, :binary_id}, default: []
     field :mention_scope, :string

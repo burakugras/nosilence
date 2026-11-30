@@ -3464,3 +3464,153 @@ button.live-pill:hover {
   margin: 0;
   font-size: var(--text-s);
 }
+
+/* ---- Attachments (ADR 0027) ---------------------------------------------- */
+.attach-button {
+  flex: none;
+  align-self: flex-end;
+}
+
+/* Files waiting for Send, above the composer like the reply bar. */
+.pending-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 var(--space-4) var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.pending-files li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 2px 2px 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg-raised);
+  font-size: var(--text-s);
+}
+
+.pending-files .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-files .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.pending-files .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  /* Each file at its own height (a card is not stretched to a picture). */
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* A picture's box is its size before it loads: the list does not jump. */
+.attachment-picture {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+  cursor: zoom-in;
+}
+
+.attachment-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.attachment-video {
+  max-width: min(100%, 480px);
+  max-height: 320px;
+  border-radius: var(--radius-m);
+  background: #000;
+}
+
+.attachment-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 360px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.attachment-file:hover {
+  background: var(--bg-hover);
+}
+
+.attachment-file .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.attachment-file .attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.attachment-file .muted {
+  flex: none;
+  font-size: var(--text-xs);
+}
+
+.attachment-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: rgb(0 0 0 / 0.82);
+  cursor: zoom-out;
+}
+
+.attachment-viewer img {
+  /* Always fits the window, whatever the picture's size. */
+  max-width: calc(100vw - 2 * var(--space-6));
+  max-height: calc(100vh - 2 * var(--space-6));
+  object-fit: contain;
+}
+
+.attachment-viewer-save {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  text-decoration: none;
+}

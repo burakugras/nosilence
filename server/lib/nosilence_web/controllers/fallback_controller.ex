@@ -42,6 +42,22 @@ defmodule NosilenceWeb.FallbackController do
         "at most #{Nosilence.Messaging.max_pins()} pinned messages; unpin one first"
       )
 
+  def call(conn, {:error, :too_large}),
+    do: error(conn, :request_entity_too_large, "A file can be at most 25 MB.")
+
+  def call(conn, {:error, :too_many_files}),
+    do: error(conn, :unprocessable_entity, "A message can carry at most 5 files.")
+
+  def call(conn, {:error, :quota_full}),
+    do:
+      error(conn, :unprocessable_entity, "Your 2 GB of files is full. Delete some to share more.")
+
+  def call(conn, {:error, :daily_limit}),
+    do: error(conn, :too_many_requests, "You can upload 500 MB a day. Try again tomorrow.")
+
+  def call(conn, {:error, :upload_missing}),
+    do: error(conn, :unprocessable_entity, "A file did not finish uploading. Try again.")
+
   def call(conn, {:error, :not_found}), do: error(conn, :not_found, "not found")
   def call(conn, {:error, :forbidden}), do: error(conn, :forbidden, "not allowed")
 

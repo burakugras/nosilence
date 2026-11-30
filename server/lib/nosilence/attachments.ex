@@ -1,0 +1,228 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+defmodule Nosilence.Attachments do
+  @moduledoc """
+  Files in messages (ADR 0027). The app encrypts a file (AES-GCM, a new key
+  for each), asks here to upload it, and puts it straight into the store
+  through a signed link bound to its exact size. Sending the message then
+  binds the file to it, with what the apps need to open it (name, type, size,
+  key, nonce): kept with the message, so whoever may read the message may
+  open the file, and nobody else.
+
+  Limits against abuse (Burak, 3B): a file at most 25 MB, five in a message,
+  2 GB stored per person, 500 MB a day, ten uploads a minute.
+  """
+  import Ecto.Query
+
+  alias Nosilence.Accounts.User
+  alias Nosilence.Repo
+  alias Nosilence.Storage
+
+  defmodule Attachment do
+    @moduledoc false
+    use Ecto.Schema
+
+    @primary_key {:id, :binary_id, autogenerate: true}
+    @foreign_key_type :binary_id
+    schema "attachments" do
+      field :bytes, :integer
+      belongs_to :uploader, User
+      field :message_id, :binary_id
+      field :conversation_message_id, :binary_id
+      timestamps(type: :utc_datetime_usec, updated_at: false)
+    end
+  end
+
+  # Unsent uploads count against the quota for this long, then are removed.
+  @pending_minutes 60
+
+  defp limits, do: Application.fetch_env!(:nosilence, __MODULE__)
+  def per_message, do: limits()[:per_message]
+
+  @doc "Where a file lives in the store."
+  def key(id), do: "a/#{id}"
+
+  @doc """
+  Prepares an upload of `bytes` bytes (the encrypted size): `{:ok, id,
+  upload_url}`, or the limit it breaks.
+  """
+  def create_upload(%User{} = user, bytes) when is_integer(bytes) do
+    l = limits()
+
+    cond do
+      bytes < 1 or bytes > l[:max_bytes] + 1024 ->
+        {:error, :too_large}
+
+      used(user, :all) + bytes > l[:quota_bytes] ->
+        {:error, :quota_full}
+
+      used(user, :day) + bytes > l[:daily_bytes] ->
+        {:error, :daily_limit}
+
+      true ->
+        with :ok <- allowed(user) do
+          attachment = Repo.insert!(%Attachment{uploader_id: user.id, bytes: bytes})
+          {:ok, attachment.id, Storage.upload_url(key(attachment.id), bytes)}
+        end
+    end
+  end
+
+  def create_upload(_user, _bytes), do: {:error, {:invalid, "bytes"}}
+
+  @doc "Bytes the user stores (`:all`) or uploaded in the last day (`:day`)."
+  def used(%User{id: user_id}, :all) do
+    pending_since = DateTime.add(DateTime.utc_now(), -@pending_minutes * 60)
+
+    Repo.one(
+      from a in Attachment,
+        where:
+          a.uploader_id == ^user_id and
+            (not is_nil(a.message_id) or not is_nil(a.conversation_message_id) or
+               a.inserted_at > ^pending_since),
+        select: type(coalesce(sum(a.bytes), 0), :integer)
+    )
+  end
+
+  def used(%User{id: user_id}, :day) do
+    since = DateTime.add(DateTime.utc_now(), -86_400)
+
+    Repo.one(
+      from a in Attachment,
+        where: a.uploader_id == ^user_id and a.inserted_at > ^since,
+        select: type(coalesce(sum(a.bytes), 0), :integer)
+    )
+  end
+
+  @doc "What the settings show: stored bytes and the quota."
+  def usage(%User{} = user), do: %{used: used(user, :all), quota: limits()[:quota_bytes]}
+
+  @doc """
+  Checks the files a message is about to carry: the user's own unsent uploads,
+  in the store at their size. Returns the clean descriptions to keep with the
+  message (`{:ok, [map]}`), or an error.
+  """
+  def prepare(_user, nil), do: {:ok, []}
+  def prepare(_user, []), do: {:ok, []}
+
+  def prepare(%User{} = user, list) when is_list(list) do
+    with true <- length(list) <= per_message() || {:error, :too_many_files},
+         {:ok, metas} <- clean(list),
+         ids = Enum.map(metas, & &1["id"]),
+         rows =
+           Repo.all(
+             from a in Attachment,
+               where:
+                 a.id in ^ids and a.uploader_id == ^user.id and is_nil(a.message_id) and
+                   is_nil(a.conversation_message_id)
+           ),
+         true <- length(rows) == length(Enum.uniq(ids)) || {:error, {:invalid, "attachments"}},
+         :ok <- all_stored(rows) do
+      {:ok, metas}
+    end
+  end
+
+  def prepare(_user, _), do: {:error, {:invalid, "attachments"}}
+
+  @doc "Binds checked files to the message just sent (`:message` or `:conversation_message`)."
+  def bind([], _field, _id), do: :ok
+
+  def bind(metas, field, message_id) do
+    ids = Enum.map(metas, & &1["id"])
+
+    Repo.update_all(from(a in Attachment, where: a.id in ^ids),
+      set: [{field_column(field), message_id}]
+    )
+
+    :ok
+  end
+
+  @doc "Deletes a message's files now (the message is being deleted)."
+  def delete_for(field, message_id) do
+    column = field_column(field)
+    rows = Repo.all(from a in Attachment, where: field(a, ^column) == ^message_id)
+    Enum.each(rows, &Storage.delete(key(&1.id)))
+    Repo.delete_all(from a in Attachment, where: field(a, ^column) == ^message_id)
+    :ok
+  end
+
+  @doc """
+  The daily clean-up: uploads never sent, and files whose message is gone
+  (a deleted community, conversation or account), with their stored objects.
+  """
+  def delete_unowned do
+    before = DateTime.add(DateTime.utc_now(), -@pending_minutes * 60)
+
+    rows =
+      Repo.all(
+        from a in Attachment,
+          where:
+            is_nil(a.message_id) and is_nil(a.conversation_message_id) and
+              a.inserted_at < ^before
+      )
+
+    Enum.each(rows, &Storage.delete(key(&1.id)))
+    {count, _} = Repo.delete_all(from a in Attachment, where: a.id in ^Enum.map(rows, & &1.id))
+    count
+  end
+
+  @doc "A message's files for the apps, each with a link to download it."
+  def to_payload(attachments) when is_list(attachments),
+    do: Enum.map(attachments, &Map.put(&1, "url", Storage.download_url(key(&1["id"]))))
+
+  def to_payload(_), do: []
+
+  defp field_column(:message), do: :message_id
+  defp field_column(:conversation_message), do: :conversation_message_id
+
+  defp all_stored(rows) do
+    if Enum.all?(rows, fn a -> Storage.size(key(a.id)) == {:ok, a.bytes} end),
+      do: :ok,
+      else: {:error, :upload_missing}
+  end
+
+  # Only the fields the apps use, of sane sizes.
+  defp clean(list) do
+    metas =
+      Enum.map(list, fn
+        %{"id" => id, "name" => name, "type" => type, "size" => size, "key" => key, "iv" => iv} =
+            m
+        when is_binary(name) and is_binary(type) and is_integer(size) and is_binary(key) and
+               is_binary(iv) ->
+          with {:ok, id} <- Ecto.UUID.cast(id),
+               true <- byte_size(name) in 1..255 and byte_size(type) <= 100,
+               true <- byte_size(key) <= 64 and byte_size(iv) <= 32,
+               true <- size >= 0 and size <= limits()[:max_bytes] do
+            %{
+              "id" => id,
+              "name" => name,
+              "type" => type,
+              "size" => size,
+              "key" => key,
+              "iv" => iv
+            }
+            |> put_dimension(m, "width")
+            |> put_dimension(m, "height")
+          else
+            _ -> :invalid
+          end
+
+        _ ->
+          :invalid
+      end)
+
+    if Enum.member?(metas, :invalid), do: {:error, {:invalid, "attachments"}}, else: {:ok, metas}
+  end
+
+  defp put_dimension(meta, m, name) do
+    case m[name] do
+      v when is_integer(v) and v > 0 and v <= 20_000 -> Map.put(meta, name, v)
+      _ -> meta
+    end
+  end
+
+  defp allowed(user) do
+    case Nosilence.RateLimit.hit(:upload, user.id) do
+      :ok -> :ok
+      {:error, :rate_limited, ms} -> {:error, :rate_limited, :upload, ms}
+    end
+  end
+end

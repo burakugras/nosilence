@@ -14,6 +14,8 @@ defmodule Nosilence.Application do
       {Phoenix.PubSub, name: Nosilence.PubSub},
       Nosilence.RateLimit,
       Nosilence.Retention,
+      # The attachments bucket, if the store lacks it (ADR 0027).
+      {Task, &Nosilence.Storage.ensure_bucket/0},
       Nosilence.Voice.Watchdog,
       Nosilence.Communities.SuccessionWorker,
       NosilenceWeb.Gateway.Presence,

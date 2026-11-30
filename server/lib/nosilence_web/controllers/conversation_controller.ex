@@ -102,5 +102,5 @@ defmodule NosilenceWeb.ConversationController do
          do: send_resp(conn, :no_content, "")
   end
 
-  defp mentions(params), do: Map.take(params, ["mentions", "reply_to"])
+  defp mentions(params), do: Map.take(params, ["mentions", "reply_to", "attachments"])
 end

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Files in messages (ADR 0027). Before leaving the device a file is prepared
+ * (pictures made at most 2048 px and saved again, which drops their location
+ * and camera data) and encrypted (AES-GCM, a new key for each file); the
+ * store only ever gets the encrypted bytes, through a signed link bound to
+ * their size. The key travels with the message, so whoever may read it may
+ * open the file.
+ */
+import { request } from '../api/http'
+
+/** What a message keeps of a file (and the link the server adds). */
+export type AttachmentMeta = {
+  id: string
+  name: string
+  type: string
+  /** Size of the file itself (what the user sees). */
+  size: number
+  /** AES-GCM key and nonce, base64. */
+  key: string
+  iv: string
+  width?: number
+  height?: number
+  url?: string
+}
+
+export const MAX_FILE_BYTES = 25 * 1024 * 1024
+export const MAX_FILES = 5
+/** Pictures larger than this on either side are made smaller before sending. */
+const MAX_SIDE = 2048
+/** Pictures saved again (location and camera data dropped); GIFs keep moving. */
+const REENCODED = ['image/jpeg', 'image/png', 'image/webp']
+
+export const isImage = (type: string) => type.startsWith('image/')
+export const isVideo = (type: string) => ['video/mp4', 'video/webm'].includes(type)
+
+/** "2.4 MB", "830 KB". */
+export function formatSize(bytes: number) {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** Why a file cannot be sent, if it cannot. */
+export const fileProblem = (file: File) =>
+  file.size > MAX_FILE_BYTES ? `"${file.name}" is over 25 MB.` : undefined
+
+type Prepared = { blob: Blob; name: string; type: string; width?: number; height?: number }
+
+/** A picture made at most 2048 px and saved again as WebP; other files as they are. */
+export async function prepare(file: File): Promise<Prepared> {
+  if (!REENCODED.includes(file.type) || typeof createImageBitmap !== 'function')
+    return { blob: file, name: file.name, type: file.type || 'application/octet-stream' }
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+  const width = Math.round(bitmap.width * scale)
+  const height = Math.round(bitmap.height * scale)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/webp', 0.86),
+  )
+  if (!blob) return { blob: file, name: file.name, type: file.type, width, height }
+  const name = file.name.replace(/\.[^.]+$/, '') + '.webp'
+  return { blob, name, type: 'image/webp', width, height }
+}
+
+const toBase64 = (bytes: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+/** Encrypts, asks for an upload link and puts the bytes in the store. */
+export async function upload(file: File): Promise<AttachmentMeta> {
+  const p = await prepare(file)
+  const plain = await p.blob.arrayBuffer()
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)
+  const { id, upload_url } = await request<{ id: string; upload_url: string }>('/api/attachments', {
+    method: 'POST',
+    body: { bytes: cipher.byteLength },
+  })
+  const put = await fetch(upload_url, { method: 'PUT', body: cipher })
+  if (!put.ok) throw new Error('upload failed')
+  return {
+    id,
+    name: p.name,
+    type: p.type,
+    size: plain.byteLength,
+    key: toBase64(await crypto.subtle.exportKey('raw', key)),
+    iv: toBase64(iv),
+    ...(p.width ? { width: p.width, height: p.height } : {}),
+  }
+}
+
+// Opened files, kept for the session (a message list shows them again).
+const opened = new Map<string, Promise<string>>()
+
+/** Downloads, decrypts and returns a local link (`blob:`) to the file. */
+export function open(meta: AttachmentMeta): Promise<string> {
+  let link = opened.get(meta.id)
+  if (!link) {
+    link = (async () => {
+      const res = await fetch(meta.url!)
+      if (!res.ok) throw new Error('download failed')
+      const key = await crypto.subtle.importKey('raw', fromBase64(meta.key), 'AES-GCM', false, [
+        'decrypt',
+      ])
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(meta.iv) },
+        key,
+        await res.arrayBuffer(),
+      )
+      return URL.createObjectURL(new Blob([plain], { type: meta.type }))
+    })()
+    // A failed attempt is tried again next time.
+    link.catch(() => opened.delete(meta.id))
+    opened.set(meta.id, link)
+  }
+  return link
+}
+
+/** How much the user stores, and the quota. */
+export const storageUsage = () => request<{ used: number; quota: number }>('/api/attachments/usage')

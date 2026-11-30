@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AttachmentMeta } from '../attachments/files'
 import { request } from './http'
 
 /** One emoji on a message: how many put it there, and whether the user did. */
@@ -14,6 +15,8 @@ export type Mentions = {
   mention?: 'everyone' | 'here' | null
   /** The message this one answers (ADR 0021). */
   reply_to?: string | null
+  /** Files it carries (ADR 0027). */
+  attachments?: AttachmentMeta[]
 }
 
 /** What a reply shows of the message it answers; `deleted` once that is gone. */
@@ -45,6 +48,8 @@ export type Message = {
   edits_left?: number
   /** Pinned in its channel or conversation (ADR 0023). */
   pinned?: boolean
+  /** Its files (ADR 0027), each with a link to download it. */
+  attachments?: AttachmentMeta[]
 }
 
 /** Where the user stopped reading the channel, or null if never. */

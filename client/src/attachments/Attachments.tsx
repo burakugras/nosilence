@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect, useState } from 'react'
+import { Icon } from '../ui/Icon'
+import { formatSize, isImage, isVideo, open, type AttachmentMeta } from './files'
+
+// The largest a picture shows in the list; its box is sized before it loads,
+// so the messages never jump when it arrives.
+const MAX_W = 360
+const MAX_H = 280
+
+function box(meta: AttachmentMeta) {
+  if (!meta.width || !meta.height) return { width: MAX_W, height: 200 }
+  const scale = Math.min(1, MAX_W / meta.width, MAX_H / meta.height)
+  return { width: Math.round(meta.width * scale), height: Math.round(meta.height * scale) }
+}
+
+/** A message's files (ADR 0027): pictures, videos to play, others to download. */
+export function Attachments({ files }: { files: AttachmentMeta[] }) {
+  const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null)
+  return (
+    <div className="attachments">
+      {files.map((f) =>
+        isImage(f.type) ? (
+          <Picture key={f.id} meta={f} onOpen={(src) => setViewing({ src, name: f.name })} />
+        ) : isVideo(f.type) ? (
+          <Video key={f.id} meta={f} />
+        ) : (
+          <FileCard key={f.id} meta={f} />
+        ),
+      )}
+      {viewing && <Viewer {...viewing} onClose={() => setViewing(null)} />}
+    </div>
+  )
+}
+
+/** Decrypts on show; until then a box of the picture's size. */
+function useOpened(meta: AttachmentMeta, now: boolean) {
+  const [src, setSrc] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!now) return
+    let live = true
+    open(meta)
+      .then((s) => live && setSrc(s))
+      .catch(() => live && setFailed(true))
+    return () => {
+      live = false
+    }
+  }, [meta, now])
+  return { src, failed }
+}
+
+function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string) => void }) {
+  const { src, failed } = useOpened(meta, true)
+  const size = box(meta)
+  return (
+    <button
+      type="button"
+      className="attachment-picture"
+      style={size}
+      aria-label={`${meta.name}, open larger`}
+      disabled={!src}
+      onClick={() => src && onOpen(src)}
+    >
+      {src ? (
+        <img src={src} alt={meta.name} width={size.width} height={size.height} />
+      ) : (
+        <span className="muted">{failed ? 'Could not open' : ''}</span>
+      )}
+    </button>
+  )
+}
+
+function Video({ meta }: { meta: AttachmentMeta }) {
+  // Videos are fetched only when played.
+  const [play, setPlay] = useState(false)
+  const { src, failed } = useOpened(meta, play)
+  if (src) return <video className="attachment-video" src={src} controls autoPlay />
+  return (
+    <button type="button" className="attachment-file" onClick={() => setPlay(true)}>
+      <Icon name="play" />
+      <span className="attachment-name">{meta.name}</span>
+      <span className="muted">
+        {failed ? 'Could not open' : play ? 'Opening…' : formatSize(meta.size)}
+      </span>
+    </button>
+  )
+}
+
+function FileCard({ meta }: { meta: AttachmentMeta }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
+  async function download() {
+    setState('busy')
+    try {
+      const a = document.createElement('a')
+      a.href = await open(meta)
+      a.download = meta.name
+      a.click()
+      setState('idle')
+    } catch {
+      setState('failed')
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="attachment-file"
+      aria-label={`Download ${meta.name}`}
+      onClick={() => void download()}
+    >
+      <Icon name="file" />
+      <span className="attachment-name">{meta.name}</span>
+      <span className="muted">
+        {state === 'busy'
+          ? 'Opening…'
+          : state === 'failed'
+            ? 'Could not open'
+            : formatSize(meta.size)}
+      </span>
+      <Icon name="download" />
+    </button>
+  )
+}
+
+/** A picture at full size, over everything; a click or Escape closes it. */
+function Viewer({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="attachment-viewer" role="dialog" aria-label={name} onClick={onClose}>
+      <img src={src} alt={name} />
+      <a
+        className="attachment-viewer-save"
+        href={src}
+        download={name}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Icon name="download" /> Save
+      </a>
+    </div>
+  )
+}

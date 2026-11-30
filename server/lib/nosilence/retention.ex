@@ -15,7 +15,8 @@ defmodule Nosilence.Retention do
       tokens: Nosilence.Accounts.delete_expired_tokens(),
       invites: Nosilence.Communities.delete_stale_invites(config(:stale_invite_days)),
       traffic_logs: Nosilence.TrafficLog.delete_expired(),
-      metrics: Nosilence.Metrics.delete_expired()
+      metrics: Nosilence.Metrics.delete_expired(),
+      attachments: Nosilence.Attachments.delete_unowned()
     }
 
     Logger.info("retention clean-up: #{inspect(counts)}")

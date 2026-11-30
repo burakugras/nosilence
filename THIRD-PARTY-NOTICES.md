@@ -536,6 +536,7 @@ Windows provides.
 |---|---|
 | LiveKit server | Apache-2.0 |
 | PostgreSQL | PostgreSQL License |
+| SeaweedFS (attachments store in development, ADR 0027) | Apache-2.0 |
 
 ## Data
 

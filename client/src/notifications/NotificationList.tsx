@@ -94,7 +94,7 @@ export function NotificationList({
                 <span className="line">
                   <strong>{n.author.display_name}</strong>
                   <span className="where"> · #{n.channel_name}</span>
-                  <span className="what">: {n.text.replace(/\s+/g, ' ')}</span>
+                  <span className="what">: {(n.text || 'Sent a file').replace(/\s+/g, ' ')}</span>
                 </span>
                 {n.mentioned && (
                   <span className="mention-mark" aria-label="mentions you">
