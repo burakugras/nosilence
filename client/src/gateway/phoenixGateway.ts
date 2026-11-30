@@ -105,6 +105,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     ch.on('account_deleted', (p) => listener.event({ type: 'account_deleted', ...p }))
     ch.on('channel_created', (channel) => listener.event({ type: 'channel_created', channel }))
     ch.on('channels_changed', () => listener.event({ type: 'channels_changed' }))
+    ch.on('community_updated', (p) => listener.event({ type: 'community_updated', ...p }))
     ch.on('member_updated', (p) => listener.event({ type: 'member_updated', ...p }))
     ch.on('ownership_changed', () => listener.event({ type: 'ownership_changed' }))
     ch.on('message_updated', (message) => listener.event({ type: 'message_updated', message }))
@@ -166,6 +167,7 @@ const USER_EVENTS = [
   'friends_presence',
   'friend_presence',
   'dm_typing',
+  'community_renamed',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 

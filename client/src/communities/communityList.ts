@@ -4,6 +4,7 @@
  * counts (ADR 0018). New messages arrive on the user's own topic (`notify`);
  * the channel on screen does not count.
  */
+import { renameCallCommunity } from '../voice/call'
 import { useSyncExternalStore } from 'react'
 import { listCommunities, type CommunitySummary } from '../api/communities'
 import type { MessageNotice } from '../gateway/types'
@@ -47,6 +48,11 @@ export function followCommunities(): () => void {
   void refreshCommunities()
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined') return void refreshCommunities()
+    if (event === 'community_renamed' && list) {
+      const { community_id, name } = payload as { community_id: string; name: string }
+      renameCallCommunity(community_id, name)
+      return set(list.map((c) => (c.id === community_id ? { ...c, name } : c)))
+    }
     if (event !== 'notify' || !list) return
     const notice = payload as MessageNotice
     if (notice.channel_id === openChannel) return

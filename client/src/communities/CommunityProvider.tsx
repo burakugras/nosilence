@@ -138,7 +138,7 @@ export function CommunityProvider({
           if (event.user_id === currentUserId) reload()
         }
         if (event.type === 'account_deleted') setMembersKey((k) => k + 1)
-        if (event.type === 'channels_changed') reload()
+        if (event.type === 'channels_changed' || event.type === 'community_updated') reload()
         if (event.type === 'ownership_changed') setOwnershipKey((k) => k + 1)
         if (event.type === 'channel_created')
           setData((d) =>

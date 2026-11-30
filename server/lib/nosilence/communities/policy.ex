@@ -26,6 +26,7 @@ defmodule Nosilence.Communities.Policy do
           | :manage_channels
           | :manage_roles
           | :delete_community
+          | :rename_community
           | :transfer_ownership
 
   @member [:view, :join_voice, :send_message, :leave]

@@ -23,6 +23,42 @@ defmodule Nosilence.CommunityManagementTest do
 
   defp role(c, user), do: Repo.get_by!(Membership, community_id: c.id, user_id: user.id).role
 
+  describe "renaming the community" do
+    test "only the owner; members are told on their own topics and the community's", ctx do
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, "user:" <> ctx.a.id)
+
+      Phoenix.PubSub.subscribe(
+        Nosilence.PubSub,
+        Nosilence.Events.community_topic(ctx.community.id)
+      )
+
+      assert {:error, :forbidden} =
+               Communities.rename_community(ctx.mod, ctx.community.id, "Mine")
+
+      assert {:error, :forbidden} = Communities.rename_community(ctx.a, ctx.community.id, "Mine")
+
+      assert {:error, %Ecto.Changeset{}} =
+               Communities.rename_community(ctx.owner, ctx.community.id, "  ")
+
+      assert {:ok, %Community{name: "Yeni Kulüp"}} =
+               Communities.rename_community(ctx.owner, ctx.community.id, " Yeni Kulüp ")
+
+      id = ctx.community.id
+
+      assert_receive %Phoenix.Socket.Broadcast{
+        event: "community_renamed",
+        payload: %{community_id: ^id, name: "Yeni Kulüp"}
+      }
+
+      assert_receive %Phoenix.Socket.Broadcast{
+        event: "community_updated",
+        payload: %{name: "Yeni Kulüp"}
+      }
+
+      assert Repo.get!(Community, id).name == "Yeni Kulüp"
+    end
+  end
+
   describe "roles" do
     test "moderators help run the community but cannot change its structure", ctx do
       mod = %Membership{role: "moderator"}

@@ -47,6 +47,13 @@ export const createCommunity = async (name: string) =>
 export const getCommunity = (id: string) =>
   request<{ community: CommunitySummary; channels: Channel[] }>(`/api/communities/${id}`)
 
+/** Renames a community (owner only). */
+export const renameCommunity = (id: string, name: string) =>
+  request<{ community: { id: string; name: string } }>(`/api/communities/${id}`, {
+    method: 'PATCH',
+    body: { name },
+  })
+
 export const deleteCommunity = (id: string) =>
   request<void>(`/api/communities/${id}`, { method: 'DELETE' })
 

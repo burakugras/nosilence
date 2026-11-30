@@ -37,6 +37,12 @@ export const endCall = () => {
   set(null)
 }
 
+/** The community was renamed: the voice panel shows the new name. */
+export function renameCallCommunity(communityId: string, name: string) {
+  if (call?.communityId === communityId && call.communityName !== name)
+    set({ ...call, communityName: name })
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)

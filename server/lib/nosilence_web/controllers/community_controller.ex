@@ -74,6 +74,12 @@ defmodule NosilenceWeb.CommunityController do
          do: json(conn, %{notifications: list})
   end
 
+  def update(conn, %{"id" => id} = params) do
+    with {:ok, community} <-
+           Communities.rename_community(conn.assigns.current_user, id, params["name"]),
+         do: json(conn, %{community: %{id: community.id, name: community.name}})
+  end
+
   def delete(conn, %{"id" => id}) do
     with {:ok, %{voice_rooms: rooms}} <-
            Communities.delete_community(conn.assigns.current_user, id) do
