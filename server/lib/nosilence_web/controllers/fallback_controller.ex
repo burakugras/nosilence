@@ -48,6 +48,16 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :invalid_invite}),
     do: error(conn, :unprocessable_entity, "invite is invalid or has expired")
 
+  def call(conn, {:error, {:username_too_soon, next}}) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      error: "You can change your username once a week.",
+      errors: %{username: ["can change again on #{Calendar.strftime(next, "%Y-%m-%d")}"]},
+      username_changeable_at: next
+    })
+  end
+
   def call(conn, {:error, {:invalid, field}}),
     do: error(conn, :unprocessable_entity, "invalid #{field}")
 

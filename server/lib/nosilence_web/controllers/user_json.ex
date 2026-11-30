@@ -8,6 +8,7 @@ defmodule NosilenceWeb.UserJSON do
       email: user.email,
       display_name: user.display_name,
       username: user.username,
+      username_changeable_at: Nosilence.Social.username_changeable_at(user),
       friend_requests_from: user.friend_requests_from,
       community_members_can_message: user.community_members_can_message,
       avatar: user.avatar_version,

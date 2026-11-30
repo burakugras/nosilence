@@ -23,6 +23,26 @@ defmodule Nosilence.SocialTest do
   end
 
   describe "usernames" do
+    test "a change at most once a week; the first choice is free", _ctx do
+      user = confirmed_user_fixture()
+      {:ok, user} = Social.set_username(user, "first.name")
+      assert user.username_changed_at == nil
+      {:ok, user} = Social.set_username(user, "second.name")
+      assert user.username_changed_at
+
+      # The same name again changes nothing and is fine.
+      assert {:ok, _} = Social.set_username(user, "second.name")
+      assert {:error, {:username_too_soon, next}} = Social.set_username(user, "third.name")
+      assert DateTime.diff(next, DateTime.utc_now(), :day) in 6..7
+      assert Social.username_changeable_at(user) == next
+
+      # A week later it may change again.
+      week_ago = DateTime.add(DateTime.utc_now(), -7 * 86_400 - 1)
+      user = Repo.update!(Ecto.Changeset.change(user, username_changed_at: week_ago))
+      assert Social.username_changeable_at(user) == nil
+      assert {:ok, %{username: "third.name"}} = Social.set_username(user, "third.name")
+    end
+
     test "unique regardless of case, with simple characters", ctx do
       user = confirmed_user_fixture()
       assert {:error, cs} = Social.set_username(user, "AYSE")

@@ -177,7 +177,12 @@ export function AppLayout({
         channelId={community[2]}
         currentUserId={user.id}
         loading={layout(
-          <div className="side-header" />,
+          // The channel list's place is kept while loading, so the voice and
+          // user panels stay at the bottom (they jumped to the top, Burak).
+          <>
+            <div className="side-header" />
+            <div className="side-list" aria-busy="true" />
+          </>,
           <p className="empty" role="status">
             Loading…
           </p>,

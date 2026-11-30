@@ -492,6 +492,13 @@ kbd {
   grid-template-columns: var(--rail-width) var(--side-width) minmax(0, 1fr);
 }
 
+/* Without its column the members list is never laid out: it would wrap to a
+   new grid row at the far left for a moment. Narrow windows show it as a
+   floating drawer instead (below). */
+.app-layout.no-members > .members {
+  display: none;
+}
+
 /* Search results (ADR 0025) in the members column's place, wider. */
 .app-layout.with-search {
   grid-template-columns: var(--rail-width) var(--side-width) minmax(0, 1fr) var(--search-width);
@@ -570,6 +577,12 @@ kbd {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* The voice and user panels always sit at the bottom, whatever is above. */
+.sidebar > :not(.voice-panel, .user-panel) + .voice-panel,
+.sidebar > :not(.voice-panel, .user-panel) + .user-panel {
+  margin-top: auto;
 }
 
 .side-header {
@@ -3399,4 +3412,26 @@ button.live-pill:hover {
 .stream-resize:hover,
 .stream-resize:active {
   background: var(--accent);
+}
+
+/* Pop-overs appear with a short fade, not all at once. */
+.popover {
+  animation: popover-in 0.14s ease-out;
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}
+
+.notification-list .loading {
+  min-height: 160px;
 }

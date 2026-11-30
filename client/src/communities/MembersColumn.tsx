@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
 import { openDirect } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -29,14 +29,12 @@ export function MembersColumn() {
   const { speaking } = useCallState()
   const callHere = call?.communityId === community.id ? call.channel : undefined
   const inCall = callHere ? live.online.filter((m) => m.voice_channel_id === callHere.id) : []
-  const [tab, setTab] = useState<'members' | 'voice'>('members')
-  // Joining a call shows its people; leaving it goes back to the members.
-  const callChannelId = callHere?.id
-  useEffect(() => {
-    // A call starting or ending is an outside event this follows.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTab(callChannelId ? 'voice' : 'members')
-  }, [callChannelId])
+  // Joining a call shows its people at once (no frame of the members list
+  // first); the user's own choice holds until the call changes.
+  const callChannelId = callHere?.id ?? null
+  const [chosen, setChosen] = useState<{ call: string | null; tab: 'members' | 'voice' }>()
+  const tab = chosen?.call === callChannelId ? chosen.tab : callChannelId ? 'voice' : 'members'
+  const setTab = (next: 'members' | 'voice') => setChosen({ call: callChannelId, tab: next })
   const on = members.filter((m) => online.has(m.user_id))
   const off = members.filter((m) => !online.has(m.user_id))
 

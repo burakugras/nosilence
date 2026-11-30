@@ -37,8 +37,41 @@ defmodule Nosilence.Social do
 
   ## Username and privacy
 
+  # How often a username may change (Burak, 2026-11-30): once a week. The
+  # first choice is free; choosing the same name again changes nothing.
+  @username_every_days 7
+
+  @doc """
+  Chooses or changes the username. A change is refused within a week of the
+  last one: `{:error, {:username_too_soon, next_allowed_at}}`.
+  """
   def set_username(%User{} = user, username) do
-    user |> User.username_changeset(%{username: username}) |> Repo.update()
+    changeset = User.username_changeset(user, %{username: username})
+    new = Ecto.Changeset.get_change(changeset, :username)
+
+    cond do
+      is_nil(new) ->
+        Repo.update(changeset)
+
+      is_nil(user.username) ->
+        Repo.update(changeset)
+
+      (next = username_changeable_at(user)) && DateTime.compare(next, DateTime.utc_now()) == :gt ->
+        {:error, {:username_too_soon, next}}
+
+      true ->
+        changeset
+        |> Ecto.Changeset.put_change(:username_changed_at, DateTime.utc_now())
+        |> Repo.update()
+    end
+  end
+
+  @doc "When the user may change their username again, or nil if they may now."
+  def username_changeable_at(%User{username_changed_at: nil}), do: nil
+
+  def username_changeable_at(%User{username_changed_at: at}) do
+    next = DateTime.add(at, @username_every_days * 86_400)
+    if DateTime.compare(next, DateTime.utc_now()) == :gt, do: next
   end
 
   def update_privacy(%User{} = user, attrs) do

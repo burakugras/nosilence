@@ -5,6 +5,9 @@ import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Popover } from '../ui/Popover'
 
+/** How long the list may take before the bell opens without it. */
+const OPEN_WITHIN_MS = 300
+
 const time = (iso: string) => {
   const d = new Date(iso)
   return d.toDateString() === new Date().toDateString()
@@ -31,6 +34,13 @@ export function NotificationList({
   load?: typeof listRecentNotifications
 }) {
   const [items, setItems] = useState<RecentNotification[] | null>()
+  // Opens with its list (usually a moment), not small and then growing; only
+  // a slow answer opens it first, at a fixed height (Burak: no sudden growth).
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), OPEN_WITHIN_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -42,6 +52,8 @@ export function NotificationList({
     }
   }, [communityId, load])
 
+  if (items === undefined && !slow) return null
+
   return (
     <Popover
       anchor={anchor}
@@ -51,7 +63,7 @@ export function NotificationList({
     >
       <p className="popover-title">Notifications</p>
       {items === undefined ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       ) : items === null ? (

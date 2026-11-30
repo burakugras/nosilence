@@ -22,6 +22,8 @@ defmodule Nosilence.Accounts.User do
     field :age_confirmed, :boolean, virtual: true
     field :google_sub, :string
     field :username, :string
+    # The last change of the username, not its first choice (once a week).
+    field :username_changed_at, :utc_datetime_usec
     field :friend_requests_from, :string, default: "everyone"
     field :community_members_can_message, :boolean, default: true
     # Profile (ADR 0017): see Nosilence.Profiles.

@@ -71,3 +71,11 @@ setting stops others from *starting* a conversation. A block always wins. The
 conversation list carries `can_write`, and where it is false the app shows a note in
 place of the composer (it does not say why, so a block is not revealed).
 
+
+## Amendment (2026-11-30): changing the username
+
+A username may change at most once a week (Burak). Choosing the first one is free, and
+choosing the same name again changes nothing. A change within the week is refused
+with the date it becomes possible (`username_changeable_at`, also in the user's
+payload while it is ahead); the settings say so and keep the button off until then.
+Frequent changes make people hard to recognise and @mentions confusing.
