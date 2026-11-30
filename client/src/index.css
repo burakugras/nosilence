@@ -3614,3 +3614,12 @@ button.live-pill:hover {
   color: #fff;
   text-decoration: none;
 }
+
+/* A message whose community key has not reached the user yet (ADR 0030). */
+.message-text.locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-style: italic;
+}

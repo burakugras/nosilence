@@ -22,8 +22,8 @@ defmodule Nosilence.PrivacyTest do
     other = community_fixture(friend, "Friend's")
     :ok = join_fixture(friend, other.community, leaver)
 
-    {:ok, kept} = Messaging.send_message(leaver, other.text_channel.id, "my words")
-    {:ok, _} = Messaging.send_message(friend, other.text_channel.id, "a reply")
+    {:ok, kept} = send_text(leaver, other.text_channel.id, "my words")
+    {:ok, _} = send_text(friend, other.text_channel.id, "a reply")
 
     %{leaver: leaver, friend: friend, owned: owned, other: other, kept: kept}
   end
@@ -106,7 +106,11 @@ defmodule Nosilence.PrivacyTest do
     assert export.account.email == ctx.leaver.email
     refute Map.has_key?(export.account, :hashed_password)
     assert Enum.map(export.memberships, & &1.role) |> Enum.sort() == ["member", "owner"]
-    assert [%{text: "my words", community: "Friend's", channel: "general"}] = export.messages
+    sealed = Base.encode64("my words")
+
+    assert [%{ciphertext: ^sealed, key_version: 1, community: "Friend's", channel: "general"}] =
+             export.messages
+
     assert [%{event: "connect", address: "198.51.100.4 6000"}] = export.traffic_records
     assert Jason.encode!(export)
   end

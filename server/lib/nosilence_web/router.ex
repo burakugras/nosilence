@@ -69,7 +69,10 @@ defmodule NosilenceWeb.Router do
     delete "/communities/:id", CommunityController, :delete
     get "/communities/:id/members", CommunityController, :members
     get "/communities/:id/notifications", CommunityController, :notifications
-    get "/communities/:id/search", SearchController, :community
+    post "/communities/:id/search", SearchController, :community
+    get "/communities/:id/keys", CommunityKeysController, :show
+    post "/communities/:id/keys", CommunityKeysController, :create
+    post "/communities/:id/keys/share", CommunityKeysController, :share
     delete "/communities/:id/members/:user_id", CommunityController, :remove_member
     patch "/communities/:id/members/:user_id", CommunityController, :set_role
     delete "/communities/:id/voice/:user_id", CommunityController, :disconnect_voice

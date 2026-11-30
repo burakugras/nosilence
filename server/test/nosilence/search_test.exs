@@ -27,13 +27,23 @@ defmodule Nosilence.SearchTest do
     Map.merge(fixture, %{owner: owner, member: member, other: other})
   end
 
+  # The apps send keyed fingerprints of words (ADR 0030); here a stand-in.
+  defp tok(word),
+    do: :crypto.hash(:sha256, word) |> Base.url_encode64(padding: false) |> binary_part(0, 11)
+
   # Inserted directly, a second apart: sending many at once would hit the rate limit.
-  defp message(ch, author, text, seconds) do
+  # `words`: what the author's app indexed; `version`: the key it sealed with.
+  defp message(ch, author, text, seconds, words \\ nil, version \\ 1) do
+    words = words || String.split(text)
+
     Repo.insert!(
       %Message{
         channel_id: ch.id,
         author_id: author.id,
         content: text,
+        encryption: "community",
+        key_version: version,
+        search_tokens: Enum.map(words, &tok/1),
         inserted_at: DateTime.add(~U[2026-11-29 10:00:00.000000Z], seconds)
       },
       log: false
@@ -41,6 +51,11 @@ defmodule Nosilence.SearchTest do
   end
 
   defp texts({:ok, %{messages: ms}}), do: Enum.map(ms, & &1.content)
+
+  defp find(ctx, user, words, q \\ "", before \\ nil, version \\ 1) do
+    tokens = if words == [], do: nil, else: %{"#{version}" => Enum.map(words, &tok/1)}
+    Search.in_community(user, ctx.community.id, q, tokens, before)
+  end
 
   describe "parse/1" do
     test "words fold Turkish letters; from: and in: are filters" do
@@ -52,28 +67,27 @@ defmodule Nosilence.SearchTest do
     end
   end
 
-  describe "in a community (ADR 0025)" do
-    test "words match the start of words, Turkish letters folded, newest first", ctx do
+  describe "in a community (ADR 0030, blind index)" do
+    test "every fingerprint must match, within its key version, newest first", ctx do
       ch = ctx.text_channel
-      message(ch, ctx.owner, "Yarınki toplantıyı İstanbul'da yapalım", 1)
-      message(ch, ctx.member, "Kişiler geliyor mu?", 2)
-      message(ch, ctx.member, "gelmek istemiyorum", 3)
-      message(ctx.other, ctx.owner, "toplantı saat 9'da", 4)
+      message(ch, ctx.owner, "toplanti istanbul", 1)
+      message(ch, ctx.member, "kisiler", 2)
+      message(ctx.other, ctx.owner, "toplanti saat", 3)
+      message(ch, ctx.member, "toplanti eski", 4, nil, 2)
 
-      assert texts(Search.in_community(ctx.member, ctx.community.id, "toplanti")) ==
-               ["toplantı saat 9'da", "Yarınki toplantıyı İstanbul'da yapalım"]
+      assert texts(find(ctx, ctx.member, ["toplanti"])) == ["toplanti saat", "toplanti istanbul"]
+      assert texts(find(ctx, ctx.member, ["toplanti", "istanbul"])) == ["toplanti istanbul"]
+      assert texts(find(ctx, ctx.member, ["toplanti"], "", nil, 2)) == ["toplanti eski"]
 
-      assert texts(Search.in_community(ctx.member, ctx.community.id, "istanbul yarin")) ==
-               ["Yarınki toplantıyı İstanbul'da yapalım"]
-
-      assert texts(Search.in_community(ctx.member, ctx.community.id, "kisi")) ==
-               ["Kişiler geliyor mu?"]
-
-      assert texts(Search.in_community(ctx.member, ctx.community.id, "GEL")) ==
-               ["gelmek istemiyorum", "Kişiler geliyor mu?"]
-
-      {:ok, %{messages: [found]}} = Search.in_community(ctx.member, ctx.community.id, "saat")
+      {:ok, %{messages: [found]}} = find(ctx, ctx.member, ["saat"])
       assert found.channel.name == "Oyun"
+
+      # Words themselves are never used; fingerprints must be well formed.
+      assert {:error, {:invalid, "q"}} =
+               Search.in_community(ctx.member, ctx.community.id, "toplanti", nil)
+
+      assert {:error, {:invalid, "tokens"}} =
+               Search.in_community(ctx.member, ctx.community.id, "", %{"1" => ["word"]})
     end
 
     test "from:@username and in:#channel narrow it down", ctx do
@@ -81,13 +95,9 @@ defmodule Nosilence.SearchTest do
       message(ctx.text_channel, ctx.member, "plan B", 2)
       message(ctx.other, ctx.member, "plan C", 3)
 
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "plan from:@ayse")) ==
-               ["plan C", "plan B"]
-
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "from:ayse in:#oyun")) ==
-               ["plan C"]
-
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "plan from:@nobody")) == []
+      assert texts(find(ctx, ctx.owner, ["plan"], "from:@ayse")) == ["plan C", "plan B"]
+      assert texts(find(ctx, ctx.owner, [], "from:ayse in:#oyun")) == ["plan C"]
+      assert texts(find(ctx, ctx.owner, ["plan"], "from:@nobody")) == []
 
       {:ok, news} =
         Communities.create_channel(ctx.owner, ctx.community.id, %{
@@ -96,17 +106,16 @@ defmodule Nosilence.SearchTest do
         })
 
       message(news, ctx.owner, "plan D", 4)
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "in:#iletisim")) == ["plan D"]
+      assert texts(find(ctx, ctx.owner, [], "in:#iletisim")) == ["plan D"]
     end
 
-    test "pages backwards, edits are found by their new words", ctx do
+    test "pages backwards, edits are found by their new fingerprints", ctx do
       for i <- 1..30, do: message(ctx.text_channel, ctx.owner, "note #{i}", i)
 
-      {:ok, first} = Search.in_community(ctx.owner, ctx.community.id, "note")
+      {:ok, first} = find(ctx, ctx.owner, ["note"])
       assert length(first.messages) == 25 and first.has_more
 
-      {:ok, rest} =
-        Search.in_community(ctx.owner, ctx.community.id, "note", List.last(first.messages).id)
+      {:ok, rest} = find(ctx, ctx.owner, ["note"], "", List.last(first.messages).id)
 
       assert Enum.map(rest.messages, & &1.content) == [
                "note 5",
@@ -118,19 +127,23 @@ defmodule Nosilence.SearchTest do
 
       refute rest.has_more
 
-      {:ok, m} = Messaging.send_message(ctx.member, ctx.text_channel.id, "eski kelime")
-      {:ok, _} = Messaging.edit_message(ctx.member, m.id, "yeni sözcük")
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "eski")) == []
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "sozcuk")) == ["yeni sözcük"]
+      {:ok, m} =
+        send_text(ctx.member, ctx.text_channel.id, "eski kelime", %{
+          "search_tokens" => [tok("eski")]
+        })
+
+      {:ok, _} = edit_text(ctx.member, m.id, "yeni sözcük", %{"search_tokens" => [tok("sozcuk")]})
+      assert texts(find(ctx, ctx.owner, ["eski"])) == []
+      assert texts(find(ctx, ctx.owner, ["sozcuk"])) == ["yeni sözcük"]
     end
 
     test "leaves out people the user blocked; strangers find nothing", ctx do
       message(ctx.text_channel, ctx.member, "merhaba herkes", 1)
       :ok = Social.block(ctx.owner, ctx.member.id)
-      assert texts(Search.in_community(ctx.owner, ctx.community.id, "merhaba")) == []
+      assert texts(find(ctx, ctx.owner, ["merhaba"])) == []
 
       stranger = confirmed_user_fixture()
-      assert {:error, _} = Search.in_community(stranger, ctx.community.id, "merhaba")
+      assert {:error, _} = find(ctx, stranger, ["merhaba"])
     end
   end
 

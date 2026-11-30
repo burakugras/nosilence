@@ -137,7 +137,12 @@ config :phoenix, :filter_parameters, [
   "text",
   "image",
   # searched words (ADR 0025)
-  "q"
+  "q",
+  # encrypted content and keys (ADR 0029, 0030): long and of no use in a log;
+  # "token" above already covers the search tokens
+  "ciphertext",
+  "vault",
+  "envelopes"
 ]
 
 # Import environment specific config. This must remain at the bottom

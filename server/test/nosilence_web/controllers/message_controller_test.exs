@@ -23,7 +23,7 @@ defmodule NosilenceWeb.MessageControllerTest do
   end
 
   test "the community list counts unread messages for the rail", %{text_channel: ch} = ctx do
-    {:ok, m} = Nosilence.Messaging.send_message(ctx.owner, ch.id, "hello")
+    {:ok, m} = send_text(ctx.owner, ch.id, "hello")
 
     assert %{"communities" => [%{"unread" => 1}]} =
              authed(ctx.member) |> get(~p"/api/communities") |> json_response(200)
@@ -39,12 +39,15 @@ defmodule NosilenceWeb.MessageControllerTest do
   end
 
   test "send, list and delete messages", %{text_channel: ch} = ctx do
-    sent = authed(ctx.member) |> post(~p"/api/channels/#{ch.id}/messages", %{text: "hi there"})
+    sent =
+      authed(ctx.member)
+      |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "hi there"))
 
     assert %{
              "message" => %{
                "id" => id,
-               "text" => "hi there",
+               "ciphertext" => "aGkgdGhlcmU=",
+               "key_version" => 1,
                "author" => %{"display_name" => "Member"}
              }
            } =
@@ -61,7 +64,9 @@ defmodule NosilenceWeb.MessageControllerTest do
 
   test "read position: the channel list shows unread counts, reading clears them",
        %{text_channel: ch} = ctx do
-    sent = authed(ctx.owner) |> post(~p"/api/channels/#{ch.id}/messages", %{text: "news"})
+    sent =
+      authed(ctx.owner) |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "news"))
+
     %{"message" => %{"id" => id, "seq" => seq}} = json_response(sent, 201)
     assert is_integer(seq)
 
@@ -84,16 +89,24 @@ defmodule NosilenceWeb.MessageControllerTest do
              Enum.find(json_response(shown, 200)["channels"], &(&1["id"] == ch.id))
   end
 
-  test "invalid text answers 422 with field errors", %{text_channel: ch, owner: owner} do
-    conn = authed(owner) |> post(~p"/api/channels/#{ch.id}/messages", %{text: "  "})
-    assert %{"errors" => %{"text" => [_]}} = json_response(conn, 422)
+  test "an unreadable ciphertext is refused, an old key asks for the new one",
+       %{text_channel: ch, owner: owner} do
+    body = Map.put(sealed_body(ch.id, "x"), :ciphertext, "%%")
+    conn = authed(owner) |> post(~p"/api/channels/#{ch.id}/messages", body)
+    assert %{"error" => "invalid ciphertext"} = json_response(conn, 422)
+
+    body = Map.put(sealed_body(ch.id, "x"), :key_version, 9)
+    conn = authed(owner) |> post(~p"/api/channels/#{ch.id}/messages", body)
+    assert %{"error" => "the community's key has changed"} = json_response(conn, 409)
   end
 
   test "strangers get 404 and others' messages cannot be deleted", %{text_channel: ch} = ctx do
     stranger = confirmed_user_fixture()
     assert authed(stranger) |> get(~p"/api/channels/#{ch.id}/messages") |> json_response(404)
 
-    sent = authed(ctx.owner) |> post(~p"/api/channels/#{ch.id}/messages", %{text: "mine"})
+    sent =
+      authed(ctx.owner) |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "mine"))
+
     %{"message" => %{"id" => id}} = json_response(sent, 201)
     assert authed(ctx.member) |> delete(~p"/api/messages/#{id}") |> json_response(403)
     assert authed(stranger) |> delete(~p"/api/messages/#{id}") |> json_response(404)

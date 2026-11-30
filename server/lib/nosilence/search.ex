@@ -9,9 +9,10 @@ defmodule Nosilence.Search do
   "gelmek"). `from:@username` keeps one author; in a community, `in:#channel`
   keeps one channel. People the user blocked are left out (ADR 0019).
 
-  The server can do this only while text is not end-to-end encrypted. The app
-  asks through one search interface, so when text is encrypted the search can
-  move to the device without the screens changing (see the ADR).
+  Channel messages are end-to-end encrypted (ADR 0030): their search matches
+  the blind index the apps make (keyed fingerprints of word starts), never
+  words. Conversations are searched by their plain text until they are
+  encrypted too.
   """
   import Ecto.Query
 
@@ -81,13 +82,18 @@ defmodule Nosilence.Search do
   end
 
   @doc """
-  Messages in the community's text channels: `{:ok, %{messages: [...],
-  has_more: boolean}}`, each with its channel preloaded. `before` is the id of
-  the last message of the previous page.
+  Messages in the community's text channels (ADR 0030): `{:ok, %{messages:
+  [...], has_more: boolean}}`, each with its channel preloaded. Messages are
+  encrypted, so the words never reach the server: the app sends `tokens`,
+  for each key version the keyed fingerprints of the query's words (one per
+  word, all required), which match the messages' blind index. `q` carries
+  only the filters (`from:@`, `in:#`). `before` is the id of the last
+  message of the previous page.
   """
-  def in_community(%User{} = user, community_id, q, before \\ nil) do
+  def in_community(%User{} = user, community_id, q, tokens, before \\ nil) do
     with {:ok, _membership} <- Communities.authorize(user, community_id, :view),
-         {:ok, search} <- parse(q),
+         {:ok, tokens} <- tokens(tokens),
+         {:ok, search} <- filters(q, tokens),
          :ok <- allowed(user),
          {:ok, cursor} <- cursor("messages", before) do
       query =
@@ -97,9 +103,59 @@ defmodule Nosilence.Search do
           where: c.community_id == type(^community_id, Ecto.UUID) and c.kind == "text"
         )
         |> in_channel(search.in)
+        |> fingerprints(tokens)
 
-      {:ok, page(query, Message, search, user, cursor, [:author, :channel])}
+      {:ok, page(query, Message, %{search | terms: []}, user, cursor, [:author, :channel])}
     end
+  end
+
+  @max_versions 50
+  @token ~r/^[A-Za-z0-9_-]{11}$/
+
+  # Key version => one fingerprint per word of the query.
+  defp tokens(nil), do: {:ok, %{}}
+
+  defp tokens(map) when is_map(map) and map_size(map) <= @max_versions do
+    Enum.reduce_while(map, {:ok, %{}}, fn {version, list}, {:ok, acc} ->
+      with {v, ""} <- Integer.parse(to_string(version)),
+           true <- is_list(list) and length(list) in 1..@max_terms,
+           true <- Enum.all?(list, &(is_binary(&1) and Regex.match?(@token, &1))) do
+        {:cont, {:ok, Map.put(acc, v, list)}}
+      else
+        _ -> {:halt, {:error, {:invalid, "tokens"}}}
+      end
+    end)
+  end
+
+  defp tokens(_), do: {:error, {:invalid, "tokens"}}
+
+  # Only the filters of `q` are used; words come as fingerprints.
+  defp filters(q, tokens) do
+    search =
+      case parse(q || "") do
+        {:ok, search} -> %{search | terms: []}
+        {:error, _} -> %{terms: [], from: nil, in: nil}
+      end
+
+    if tokens == %{} and asks_nothing?(search),
+      do: {:error, {:invalid, "q"}},
+      else: {:ok, search}
+  end
+
+  defp fingerprints(query, tokens) when tokens == %{}, do: query
+
+  defp fingerprints(query, tokens) do
+    matches =
+      Enum.reduce(tokens, false, fn {version, list}, acc ->
+        dynamic(
+          [m],
+          ^acc or
+            (field(m, :key_version) == ^version and
+               fragment("? @> ?", field(m, :search_tokens), type(^list, {:array, :string})))
+        )
+      end)
+
+    where(query, ^matches)
   end
 
   @doc "Messages in the user's conversations, like `in_community/4` (no `in:`)."

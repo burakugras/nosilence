@@ -22,7 +22,7 @@ defmodule Nosilence.ReactionsMentionsTest do
 
   describe "reactions on channel messages" do
     test "each person once per emoji; the list says whose they are", ctx do
-      {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hello")
+      {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "hello")
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(ctx.community.id))
 
       assert :ok = Messaging.react(ctx.member, m.id, "👍", true)
@@ -54,7 +54,7 @@ defmodule Nosilence.ReactionsMentionsTest do
     end
 
     test "only emoji from the picker", ctx do
-      {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hello")
+      {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "hello")
 
       for bad <- ["a", "👍👍", "👍 ", "<b>", "", "\u202E"] do
         assert {:error, {:invalid, "emoji"}} = Messaging.react(ctx.member, m.id, bad, true)
@@ -65,7 +65,7 @@ defmodule Nosilence.ReactionsMentionsTest do
     end
 
     test "at most 20 different emoji on a message; existing ones can still be added", ctx do
-      {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hello")
+      {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "hello")
       emoji = ~w(😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙)
 
       for e <- emoji, do: assert(:ok = Messaging.react(ctx.owner, m.id, e, true))
@@ -74,14 +74,14 @@ defmodule Nosilence.ReactionsMentionsTest do
     end
 
     test "only members of the community", ctx do
-      {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hello")
+      {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "hello")
       stranger = confirmed_user_fixture()
       assert {:error, :not_found} = Messaging.react(stranger, m.id, "👍", true)
       assert {:error, :not_found} = Messaging.react(ctx.member, Ecto.UUID.generate(), "👍", true)
     end
 
     test "deleting the message deletes its reactions", ctx do
-      {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "hello")
+      {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "hello")
       :ok = Messaging.react(ctx.member, m.id, "👍", true)
       :ok = Messaging.delete_message(ctx.owner, m.id)
       assert Nosilence.Reactions.by_user(:channel, ctx.member.id) == []
@@ -93,7 +93,7 @@ defmodule Nosilence.ReactionsMentionsTest do
       stranger = confirmed_user_fixture()
 
       assert {:ok, m} =
-               Messaging.send_message(ctx.owner, ctx.text_channel.id, "hi @member", %{
+               send_text(ctx.owner, ctx.text_channel.id, "hi @member", %{
                  "mentions" => [ctx.member.id, stranger.id, ctx.member.id]
                })
 
@@ -105,42 +105,42 @@ defmodule Nosilence.ReactionsMentionsTest do
       ch = ctx.text_channel.id
 
       assert {:error, :forbidden} =
-               Messaging.send_message(ctx.member, ch, "@everyone", %{"mention" => "everyone"})
+               send_text(ctx.member, ch, "@everyone", %{"mention" => "everyone"})
 
       assert {:ok, %{mention_scope: "here"}} =
-               Messaging.send_message(ctx.owner, ch, "@here", %{"mention" => "here"})
+               send_text(ctx.owner, ch, "@here", %{"mention" => "here"})
 
       :ok = Communities.set_role(ctx.owner, ctx.community.id, ctx.member.id, "moderator")
 
       assert {:ok, %{mention_scope: "everyone"}} =
-               Messaging.send_message(ctx.member, ch, "@everyone", %{"mention" => "everyone"})
+               send_text(ctx.member, ch, "@everyone", %{"mention" => "everyone"})
 
       assert {:error, {:invalid, "mention"}} =
-               Messaging.send_message(ctx.owner, ch, "@all", %{"mention" => "all"})
+               send_text(ctx.owner, ch, "@all", %{"mention" => "all"})
     end
 
     test "ids are checked; at most 20", ctx do
       ch = ctx.text_channel.id
 
       assert {:error, {:invalid, "mentions"}} =
-               Messaging.send_message(ctx.owner, ch, "x", %{"mentions" => ["nope"]})
+               send_text(ctx.owner, ch, "x", %{"mentions" => ["nope"]})
 
       assert {:error, {:invalid, "mentions"}} =
-               Messaging.send_message(ctx.owner, ch, "x", %{"mentions" => "#{ctx.member.id}"})
+               send_text(ctx.owner, ch, "x", %{"mentions" => "#{ctx.member.id}"})
 
       many = for _ <- 1..21, do: Ecto.UUID.generate()
 
       assert {:error, {:invalid, "mentions"}} =
-               Messaging.send_message(ctx.owner, ch, "x", %{"mentions" => many})
+               send_text(ctx.owner, ch, "x", %{"mentions" => many})
     end
 
     test "an edit replaces the mentions", ctx do
       {:ok, m} =
-        Messaging.send_message(ctx.owner, ctx.text_channel.id, "hi @member", %{
+        send_text(ctx.owner, ctx.text_channel.id, "hi @member", %{
           "mentions" => [ctx.member.id]
         })
 
-      assert {:ok, %{mentions: []}} = Messaging.edit_message(ctx.owner, m.id, "hi all", %{})
+      assert {:ok, %{mentions: []}} = edit_text(ctx.owner, m.id, "hi all", %{})
     end
   end
 

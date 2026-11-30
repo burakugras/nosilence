@@ -4,6 +4,7 @@ import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
+import { channelApi } from '../keys/channelMessages'
 import { TextChannel } from './TextChannel'
 
 /**
@@ -39,6 +40,7 @@ export function CommunityMain({
         <TextChannel
           key={channel.id}
           channel={channel}
+          api={channelApi(view.community.id, channel.id)}
           title={channel.name}
           composerName={`#${channel.name}`}
           icon={<Icon name="hash" />}

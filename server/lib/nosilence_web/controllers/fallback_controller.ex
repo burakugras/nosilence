@@ -34,6 +34,11 @@ defmodule NosilenceWeb.FallbackController do
         "a message can have at most #{Nosilence.Reactions.max_kinds()} different reactions"
       )
 
+  # The community's key changed, or a new one is due (ADR 0030): the app
+  # fetches the keys (or makes the next one) and sends again.
+  def call(conn, {:error, :stale_key}),
+    do: error(conn, :conflict, "the community's key has changed")
+
   def call(conn, {:error, :pin_limit}),
     do:
       error(

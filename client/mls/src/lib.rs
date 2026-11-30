@@ -15,6 +15,7 @@ use openmls_rust_crypto::OpenMlsRustCrypto;
 use wasm_bindgen::prelude::*;
 
 pub mod account;
+pub mod seal;
 
 const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
 /// Label for the MLS exporter; changing it changes every derived key.

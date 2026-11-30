@@ -7,6 +7,7 @@ defmodule NosilenceWeb.ChannelCase do
     quote do
       import Phoenix.ChannelTest
       import NosilenceWeb.ChannelCase
+      import Nosilence.MessagingFixtures
       @endpoint NosilenceWeb.Endpoint
     end
   end

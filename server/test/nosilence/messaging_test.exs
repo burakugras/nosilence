@@ -19,13 +19,14 @@ defmodule Nosilence.MessagingTest do
   defp texts(%{messages: messages}), do: Enum.map(messages, & &1.content)
 
   test "members send and read messages, oldest first", %{text_channel: ch} = ctx do
-    {:ok, _} = Messaging.send_message(ctx.owner, ch.id, "first")
-    {:ok, m} = Messaging.send_message(ctx.member, ch.id, "  second \n line  ")
+    {:ok, _} = send_text(ctx.owner, ch.id, "first")
+    {:ok, m} = send_text(ctx.member, ch.id, "  second \n line  ")
 
-    assert m.content == "second \n line"
-    assert m.encryption == "none"
+    # Opaque ciphertext to the server (ADR 0030): kept exactly as sent.
+    assert m.content == "  second \n line  "
+    assert m.encryption == "community" and m.key_version == 1
     assert {:ok, page} = Messaging.list_messages(ctx.member, ch.id)
-    assert texts(page) == ["first", "second \n line"]
+    assert texts(page) == ["first", "  second \n line  "]
     refute page.has_more
   end
 
@@ -58,38 +59,38 @@ defmodule Nosilence.MessagingTest do
   test "strangers and removed members cannot read or write", %{text_channel: ch} = ctx do
     stranger = confirmed_user_fixture()
     assert {:error, :not_found} = Messaging.list_messages(stranger, ch.id)
-    assert {:error, :not_found} = Messaging.send_message(stranger, ch.id, "hi")
+    assert {:error, :not_found} = send_text(stranger, ch.id, "hi")
 
     {:ok, _} = Communities.remove_member(ctx.owner, ctx.community.id, ctx.member.id)
     assert {:error, :not_found} = Messaging.list_messages(ctx.member, ch.id)
   end
 
   test "voice channels do not take messages", %{channel: voice, owner: owner} do
-    assert {:error, :not_found} = Messaging.send_message(owner, voice.id, "hi")
+    assert {:error, :not_found} = send_text(owner, voice.id, "hi")
     assert {:error, :not_found} = Messaging.list_messages(owner, voice.id)
   end
 
-  test "text is validated", %{text_channel: ch, owner: owner} do
-    for bad <- [
-          "",
-          "   ",
-          nil,
-          42,
-          String.duplicate("a", 2001),
-          "a\u0007b",
-          "evil" <> <<0x202E::utf8>> <> "txt.exe"
-        ] do
-      assert {:error, %Ecto.Changeset{}} = Messaging.send_message(owner, ch.id, bad)
-    end
+  test "a message must be a ciphertext sealed with the current key (ADR 0030)",
+       %{text_channel: ch, owner: owner} = ctx do
+    for bad <- ["", nil, 42, String.duplicate("a", 65_537)],
+        do: assert({:error, {:invalid, "ciphertext"}} = send_text(owner, ch.id, bad))
 
-    assert {:ok, _} = Messaging.send_message(owner, ch.id, String.duplicate("ş", 2000))
-    assert {:ok, _} = Messaging.send_message(owner, ch.id, "family 👨‍👩‍👧 emoji\ttab")
+    assert {:ok, _} = send_text(owner, ch.id, String.duplicate("a", 65_536))
+
+    # An old or unknown key version, or one due to change after someone left.
+    assert {:error, :stale_key} = send_text(owner, ch.id, "x", %{"key_version" => 7})
+    {:ok, _} = Communities.remove_member(owner, ctx.community.id, ctx.member.id)
+    assert {:error, :stale_key} = send_text(owner, ch.id, "x", %{"key_version" => 1})
+
+    # The blind index: well-formed fingerprints only.
+    assert {:error, {:invalid, "search_tokens"}} =
+             send_text(owner, ch.id, "x", %{"search_tokens" => ["a word"]})
   end
 
   test "authors delete their own messages, the owner deletes any", %{text_channel: ch} = ctx do
-    {:ok, by_owner} = Messaging.send_message(ctx.owner, ch.id, "owner")
-    {:ok, by_member} = Messaging.send_message(ctx.member, ch.id, "member")
-    {:ok, by_member2} = Messaging.send_message(ctx.member, ch.id, "member 2")
+    {:ok, by_owner} = send_text(ctx.owner, ch.id, "owner")
+    {:ok, by_member} = send_text(ctx.member, ch.id, "member")
+    {:ok, by_member2} = send_text(ctx.member, ch.id, "member 2")
 
     assert {:error, :forbidden} = Messaging.delete_message(ctx.member, by_owner.id)
     assert :ok = Messaging.delete_message(ctx.member, by_member.id)
@@ -102,11 +103,16 @@ defmodule Nosilence.MessagingTest do
   test "new and deleted messages are announced to the community", %{text_channel: ch} = ctx do
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(ctx.community.id))
 
-    {:ok, m} = Messaging.send_message(ctx.member, ch.id, "hello")
+    {:ok, m} = send_text(ctx.member, ch.id, "hello")
 
     assert_receive %Phoenix.Socket.Broadcast{
       event: "message_created",
-      payload: %{id: id, text: "hello", author: %{display_name: "Member"}}
+      payload: %{
+        id: id,
+        ciphertext: "aGVsbG8=",
+        key_version: 1,
+        author: %{display_name: "Member"}
+      }
     }
 
     assert id == m.id
@@ -116,7 +122,7 @@ defmodule Nosilence.MessagingTest do
 
   test "deleting a channel's community deletes its messages",
        %{text_channel: ch, owner: owner} = ctx do
-    {:ok, _} = Messaging.send_message(owner, ch.id, "bye")
+    {:ok, _} = send_text(owner, ch.id, "bye")
     {:ok, _} = Communities.delete_community(owner, ctx.community.id)
     assert Repo.all(Message) == []
   end

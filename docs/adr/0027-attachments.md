@@ -59,3 +59,10 @@ conversation or account, are removed with their objects by the daily clean-up
   `attachments/Attachments.tsx`; the desktop CSP allows the store.
 - Production needs an S3 service, its endpoint and keys (`STORAGE_*`), and CORS for the
   apps' origins (Deferred, Phase 12).
+
+
+## Amendment (2026-12-01)
+
+In channels, the files' names, types, sizes and keys now travel inside the message's
+ciphertext (ADR 0030); the server keeps only the file ids, so files in channels are
+end-to-end encrypted. Conversations follow with E3.

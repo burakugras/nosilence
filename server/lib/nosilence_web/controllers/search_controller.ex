@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule NosilenceWeb.SearchController do
-  @moduledoc "Message search (ADR 0025). The query (`q`) is never logged."
+  @moduledoc "Message search (ADR 0025, 0030). The query (`q`, `tokens`) is never logged."
   use NosilenceWeb, :controller
 
   alias Nosilence.{Messaging, Search, Social}
@@ -9,7 +9,13 @@ defmodule NosilenceWeb.SearchController do
 
   def community(conn, %{"id" => id} = params) do
     with {:ok, page} <-
-           Search.in_community(conn.assigns.current_user, id, params["q"], params["before"]) do
+           Search.in_community(
+             conn.assigns.current_user,
+             id,
+             params["q"],
+             params["tokens"],
+             params["before"]
+           ) do
       json(conn, %{
         results:
           Enum.map(page.messages, fn m ->

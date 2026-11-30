@@ -86,6 +86,9 @@ defmodule Nosilence.Privacy do
     messages_deleted = attrs["delete_messages"] == true
 
     for id <- member_of do
+      # Their envelopes went with the account; new messages get a new key (ADR 0030).
+      Nosilence.CommunityKeys.rotation_needed(id)
+
       Events.broadcast(id, "account_deleted", %{
         user_id: user.id,
         messages_deleted: messages_deleted

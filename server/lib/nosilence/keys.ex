@@ -18,14 +18,21 @@ defmodule Nosilence.Keys do
   encrypted to the old keys can no longer be opened.
   """
   def put(%User{id: id} = user, attrs, opts \\ []) do
-    case get(user) do
-      nil ->
-        %AccountKeys{user_id: id} |> AccountKeys.changeset(attrs) |> Repo.insert()
+    result =
+      case get(user) do
+        nil ->
+          %AccountKeys{user_id: id} |> AccountKeys.changeset(attrs) |> Repo.insert()
 
-      existing ->
-        if Keyword.get(opts, :replace, false),
-          do: existing |> AccountKeys.changeset(attrs) |> Repo.update(),
-          else: {:error, :keys_exist}
+        existing ->
+          if Keyword.get(opts, :replace, false),
+            do: existing |> AccountKeys.changeset(attrs) |> Repo.update(),
+            else: {:error, :keys_exist}
+      end
+
+    # New public keys: members' apps seal the communities' keys to them (ADR 0030).
+    with {:ok, keys} <- result do
+      Nosilence.CommunityKeys.account_keys_changed(user)
+      {:ok, keys}
     end
   end
 

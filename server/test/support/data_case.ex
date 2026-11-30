@@ -24,6 +24,7 @@ defmodule Nosilence.DataCase do
       import Ecto.Changeset
       import Ecto.Query
       import Nosilence.DataCase
+      import Nosilence.MessagingFixtures
     end
   end
 

@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import { listRecentNotifications, type RecentNotification } from '../api/notificationSettings'
+import { openText } from '../keys/channelMessages'
+
+/** The bell's list, each line's text opened on the device (ADR 0030). */
+async function openedNotifications(communityId: string): Promise<RecentNotification[]> {
+  const list = await listRecentNotifications(communityId)
+  return Promise.all(
+    list.map(async (n) => ({
+      ...n,
+      text: (await openText(communityId, n.channel_id, n).catch(() => null)) ?? '',
+    })),
+  )
+}
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Popover } from '../ui/Popover'
@@ -25,7 +37,7 @@ export function NotificationList({
   communityName,
   anchor,
   onClose,
-  load = listRecentNotifications,
+  load = openedNotifications,
 }: {
   communityId: string
   communityName: string

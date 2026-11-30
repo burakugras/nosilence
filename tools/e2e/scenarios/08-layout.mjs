@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Nothing jumps: the voice and user panels stay put while switching
 // communities, and the bell's list opens at its final size (PR #29).
-import { APP, sendMessage } from "../lib/api.mjs";
+import { APP } from "../lib/api.mjs";
+import { say } from "../lib/ui.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
 /** Positions of `selectors` on every frame for `ms`, started before `act`. */
@@ -54,11 +55,8 @@ export default {
     }
 
     // The bell's list: same size on its first frame as a second later.
-    await sendMessage(
-      t.b,
-      t.community.text.id,
-      `@${t.a.user.username} a mention for the bell`,
-    );
+    await t.B.goto(APP + t.channelUrl());
+    await say(t.B, `a message for the bell ${Date.now()}`);
     await A.goto(APP + t.channelUrl(t.second));
     await A.goto(APP + t.channelUrl());
     await A.getByRole("button", {

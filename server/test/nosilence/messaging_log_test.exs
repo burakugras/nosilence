@@ -17,7 +17,7 @@ defmodule Nosilence.MessagingLogTest do
 
     log =
       ExUnit.CaptureLog.capture_log([level: :debug], fn ->
-        {:ok, _} = Messaging.send_message(owner, ch.id, "very private words")
+        {:ok, _} = send_text(owner, ch.id, "very private words")
         {:ok, _} = Messaging.list_messages(owner, ch.id)
       end)
 

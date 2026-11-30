@@ -48,28 +48,28 @@ defmodule Nosilence.AttachmentsTest do
     other = upload(ctx.owner, 100)
 
     assert {:error, _} =
-             Messaging.send_message(ctx.member, ch, "x", %{"attachments" => [meta(other)]})
+             send_text(ctx.member, ch, "x", %{"attachments" => [meta(other)]})
 
     {:ok, missing, _} = Attachments.create_upload(ctx.member, 50)
 
     assert {:error, :upload_missing} =
-             Messaging.send_message(ctx.member, ch, "x", %{"attachments" => [meta(missing)]})
+             send_text(ctx.member, ch, "x", %{"attachments" => [meta(missing)]})
 
-    # A message may be only files.
+    # Encrypted messages keep only the ids (ADR 0030): names, types and keys
+    # travel inside the ciphertext.
     {:ok, m} =
-      Messaging.send_message(ctx.member, ch, "", %{
+      send_text(ctx.member, ch, "sealed", %{
         "attachments" => [meta(id, %{"width" => 640, "evil" => 1})]
       })
 
-    assert m.content == ""
     [file] = Messaging.to_payload(m).attachments
-    assert file["name"] == "foto.webp" and file["width"] == 640 and not Map.has_key?(file, "evil")
+    assert Map.keys(file) |> Enum.sort() == ["id", "url"]
     assert file["url"] =~ "memory://download/a/#{id}"
     assert Repo.get!(Attachment, id).message_id == m.id
 
     # Used once: a second message cannot take it.
     assert {:error, _} =
-             Messaging.send_message(ctx.member, ch, "", %{"attachments" => [meta(id)]})
+             send_text(ctx.member, ch, "", %{"attachments" => [meta(id)]})
 
     # Deleting the message deletes the file and its object.
     :ok = Messaging.delete_message(ctx.member, m.id)
@@ -84,12 +84,12 @@ defmodule Nosilence.AttachmentsTest do
     ids = for _ <- 1..6, do: upload(ctx.member, 10)
 
     assert {:error, :too_many_files} =
-             Messaging.send_message(ctx.member, ctx.text_channel.id, "", %{
+             send_text(ctx.member, ctx.text_channel.id, "", %{
                "attachments" => Enum.map(ids, &meta/1)
              })
 
     # Stored files count against the 2 GB quota.
-    {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "filler")
+    {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "filler")
 
     Repo.insert!(%Attachment{
       uploader_id: ctx.owner.id,

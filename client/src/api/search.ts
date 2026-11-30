@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Message search on the server (ADR 0025). Screens use `search/sources.ts`,
- * not this file: once text is end-to-end encrypted, search moves to the
- * device behind the same functions.
+ * Message search on the server (ADR 0025, 0030). Screens use
+ * `search/sources.ts`, not this file.
  */
 import type { ConversationMessage } from './conversations'
 import { request } from './http'
@@ -14,9 +13,21 @@ export type SearchPage<T> = { results: T[]; has_more: boolean }
 const query = (q: string, before?: string) =>
   `?q=${encodeURIComponent(q)}` + (before ? `&before=${encodeURIComponent(before)}` : '')
 
-/** Messages in a community's text channels, newest first; `before` pages back. */
-export const searchCommunity = (communityId: string, q: string, before?: string) =>
-  request<SearchPage<CommunityHit>>(`/api/communities/${communityId}/search${query(q, before)}`)
+/**
+ * Messages in a community's text channels, newest first; `before` pages back.
+ * They are end-to-end encrypted (ADR 0030): `q` carries only the filters
+ * (`from:@`, `in:#`), the words go as fingerprints per key version.
+ */
+export const searchCommunity = (
+  communityId: string,
+  filters: string,
+  tokens: Record<string, string[]>,
+  before?: string,
+) =>
+  request<SearchPage<CommunityHit>>(`/api/communities/${communityId}/search`, {
+    method: 'POST',
+    body: { q: filters, tokens, ...(before ? { before } : {}) },
+  })
 
 /** Messages in the user's conversations, newest first. */
 export const searchConversations = (q: string, before?: string) =>

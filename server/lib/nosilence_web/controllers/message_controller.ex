@@ -27,8 +27,8 @@ defmodule NosilenceWeb.MessageController do
            Messaging.send_message(
              conn.assigns.current_user,
              channel_id,
-             params["text"],
-             mentions(params)
+             ciphertext(params),
+             sealed_params(params)
            ) do
       conn |> put_status(:created) |> json(%{message: Messaging.to_payload(message, [])})
     end
@@ -36,7 +36,12 @@ defmodule NosilenceWeb.MessageController do
 
   def update(conn, %{"id" => id} = params) do
     with {:ok, message} <-
-           Messaging.edit_message(conn.assigns.current_user, id, params["text"], mentions(params)),
+           Messaging.edit_message(
+             conn.assigns.current_user,
+             id,
+             ciphertext(params),
+             sealed_params(params)
+           ),
          do: json(conn, %{message: Messaging.to_payload(message)})
   end
 
@@ -80,5 +85,25 @@ defmodule NosilenceWeb.MessageController do
          do: send_resp(conn, :no_content, "")
   end
 
-  defp mentions(params), do: Map.take(params, ["mentions", "mention", "reply_to", "attachments"])
+  # Messages are end-to-end encrypted (ADR 0030): the ciphertext in Base64,
+  # with the key version, the blind index and what the server must act on.
+  defp ciphertext(%{"ciphertext" => b64}) when is_binary(b64) do
+    case Base.decode64(b64) do
+      {:ok, bytes} -> bytes
+      :error -> nil
+    end
+  end
+
+  defp ciphertext(_params), do: nil
+
+  defp sealed_params(params),
+    do:
+      Map.take(params, [
+        "key_version",
+        "search_tokens",
+        "mentions",
+        "mention",
+        "reply_to",
+        "attachments"
+      ])
 end

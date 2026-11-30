@@ -120,7 +120,7 @@ defmodule Nosilence.CommunityManagementTest do
       assert {:error, {:invalid, "ids"}} =
                Communities.reorder_channels(ctx.owner, c.id, [text.id])
 
-      {:ok, _} = Messaging.send_message(ctx.a, text.id, "bye")
+      {:ok, _} = send_text(ctx.a, text.id, "bye")
       assert {:ok, _} = Communities.delete_channel(ctx.owner, text.id)
       assert Repo.all(Messaging.Message) == []
     end
@@ -128,22 +128,22 @@ defmodule Nosilence.CommunityManagementTest do
 
   describe "editing messages" do
     test "authors edit their own messages; the old text is not kept", ctx do
-      {:ok, m} = Messaging.send_message(ctx.a, ctx.text_channel.id, "frist")
-      assert {:ok, edited} = Messaging.edit_message(ctx.a, m.id, "first")
+      {:ok, m} = send_text(ctx.a, ctx.text_channel.id, "frist")
+      assert {:ok, edited} = edit_text(ctx.a, m.id, "first")
       assert edited.content == "first"
       assert edited.edited_at
-      assert {:error, :forbidden} = Messaging.edit_message(ctx.owner, m.id, "owner edit")
-      assert {:error, %Ecto.Changeset{}} = Messaging.edit_message(ctx.a, m.id, "  ")
+      assert {:error, :forbidden} = edit_text(ctx.owner, m.id, "owner edit")
+      assert {:error, {:invalid, "ciphertext"}} = edit_text(ctx.a, m.id, "")
       assert Messaging.to_payload(Repo.preload(edited, :author)).edited_at
     end
 
     test "a message can be edited at most three times", ctx do
-      {:ok, m} = Messaging.send_message(ctx.a, ctx.text_channel.id, "v0")
-      assert {:ok, _} = Messaging.edit_message(ctx.a, m.id, "v1")
-      assert {:ok, _} = Messaging.edit_message(ctx.a, m.id, "v2")
-      assert {:ok, third} = Messaging.edit_message(ctx.a, m.id, "v3")
+      {:ok, m} = send_text(ctx.a, ctx.text_channel.id, "v0")
+      assert {:ok, _} = edit_text(ctx.a, m.id, "v1")
+      assert {:ok, _} = edit_text(ctx.a, m.id, "v2")
+      assert {:ok, third} = edit_text(ctx.a, m.id, "v3")
       assert Messaging.to_payload(third).edits_left == 0
-      assert {:error, :edit_limit} = Messaging.edit_message(ctx.a, m.id, "v4")
+      assert {:error, :edit_limit} = edit_text(ctx.a, m.id, "v4")
       assert Repo.get!(Messaging.Message, m.id).content == "v3"
     end
   end

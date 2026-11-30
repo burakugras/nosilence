@@ -23,6 +23,12 @@ defmodule Nosilence.Messaging do
   # which can make text display differently from what was sent.
   @forbidden ~r/[\x{0000}-\x{0008}\x{000B}-\x{001F}\x{007F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u
 
+  # Channel messages are sealed with a community key version (ADR 0030).
+  @encryption "community"
+  @max_ciphertext 65_536
+  @max_tokens 600
+  @token ~r/^[A-Za-z0-9_-]{11}$/
+
   @doc """
   One page of a text channel's history, oldest first. `"before"` (a message id)
   pages further back. Returns `%{messages: [...], has_more: boolean, read: read}`
@@ -54,27 +60,32 @@ defmodule Nosilence.Messaging do
   end
 
   @doc """
-  Sends a message to a text channel and announces it to the community.
-  `mentions` (ADR 0017) holds `"mentions"` (user ids the author's app picked
-  out of the text) and `"mention"` (`"everyone"` or `"here"`, moderators and
-  the owner only). The server never reads the text for them.
+  Sends an end-to-end encrypted message to a text channel (ADR 0030) and
+  announces it to the community. `content` is the ciphertext the author's app
+  sealed with the community's key; `params` holds its `"key_version"` (the
+  current one), the blind index `"search_tokens"`, and (ADR 0017) the
+  `"mentions"` (user ids the app picked out of the text) and `"mention"`
+  (`"everyone"` or `"here"`, moderators and the owner only), the
+  `"reply_to"` id and the `"attachments"` ids. The server cannot read the text.
   """
-  def send_message(%User{} = user, channel_id, text, mentions \\ %{}) do
+  def send_message(%User{} = user, channel_id, content, params \\ %{}) do
     with {:ok, channel, membership} <- text_channel(user, channel_id, :send_message),
-         {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"]),
-         {:ok, text} <- validate_text(text, allow_empty: files != []),
-         {:ok, ids, scope} <- validate_mentions(channel, membership, user, mentions),
-         {:ok, original} <- reply_target(Message, :channel_id, channel.id, mentions),
+         {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
+         {:ok, sealed} <- sealed(channel, content, params),
+         {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
+         {:ok, original} <- reply_target(Message, :channel_id, channel.id, params),
          :ok <- message_allowed(user) do
       ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
 
-      # `log: false`: the query log would print the content as a parameter.
       message =
         Repo.insert!(
           %Message{
             channel_id: channel.id,
             author_id: user.id,
-            content: text,
+            content: sealed.content,
+            encryption: @encryption,
+            key_version: sealed.key_version,
+            search_tokens: sealed.search_tokens,
             mentions: ids,
             mention_scope: scope,
             reply_to_id: original && original.id,
@@ -91,6 +102,32 @@ defmodule Nosilence.Messaging do
       # Writing in a channel means you have caught up with it.
       advance_read(user.id, channel.id, message)
       {:ok, message}
+    end
+  end
+
+  @doc """
+  Checks an encrypted message: ciphertext of a sane size, sealed with the
+  community's current key (a new one is due after someone left), and a blind
+  index of well-formed tokens. `{:error, :stale_key}` makes the app fetch the
+  keys, or make the next version, and send again.
+  """
+  def sealed(channel, content, params) do
+    {current, due} = Nosilence.CommunityKeys.current(channel.community_id)
+    tokens = params["search_tokens"] || []
+
+    cond do
+      not is_binary(content) or byte_size(content) not in 1..@max_ciphertext ->
+        {:error, {:invalid, "ciphertext"}}
+
+      is_nil(current) or due or params["key_version"] != current ->
+        {:error, :stale_key}
+
+      not is_list(tokens) or length(tokens) > @max_tokens or
+          not Enum.all?(tokens, &(is_binary(&1) and Regex.match?(@token, &1))) ->
+        {:error, {:invalid, "search_tokens"}}
+
+      true ->
+        {:ok, %{content: content, key_version: current, search_tokens: Enum.uniq(tokens)}}
     end
   end
 
@@ -239,17 +276,18 @@ defmodule Nosilence.Messaging do
 
       {:ok,
        Enum.map(rows, fn {m, read_seq} ->
-         %{
+         # The app opens the ciphertext and shows the start of the text.
+         m
+         |> content_payload()
+         |> Map.merge(%{
            message_id: m.id,
            channel_id: m.channel_id,
            channel_name: names[m.channel_id],
            author: author(m.author),
-           # One line in the list: the start of the text is enough.
-           text: String.slice(m.content, 0, 120),
            inserted_at: m.inserted_at,
            unread: is_nil(read_seq) or m.seq > read_seq,
            mentioned: user_id in m.mentions or not is_nil(m.mention_scope)
-         }
+         })
        end)}
     end
   end
@@ -283,16 +321,17 @@ defmodule Nosilence.Messaging do
   def max_edits, do: @max_edits
 
   @doc """
-  Replaces the text (and the mentions) of the user's own message, at most
-  `max_edits/0` times. The previous text is not kept.
+  Replaces the content (and the mentions) of the user's own message with a
+  new ciphertext, sealed with the current key, at most `max_edits/0` times.
+  The previous content is not kept.
   """
-  def edit_message(%User{} = user, message_id, text, mentions \\ %{}) do
+  def edit_message(%User{} = user, message_id, content, params \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{author_id: author} = message when author == user.id <- Repo.get(Message, id),
          {:ok, channel, membership} <- text_channel(user, message.channel_id, :send_message),
-         {:ok, text} <- validate_text(text),
-         {:ok, ids, scope} <- validate_mentions(channel, membership, user, mentions),
-         {1, [message]} <- count_edit(message.id, text, ids, scope) do
+         {:ok, sealed} <- sealed(channel, content, params),
+         {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
+         {1, [message]} <- count_edit(message.id, sealed, ids, scope) do
       message = Map.put(message, :author, user)
       Events.broadcast(channel.community_id, "message_updated", to_payload(message))
       {:ok, message}
@@ -301,19 +340,22 @@ defmodule Nosilence.Messaging do
       {0, []} -> {:error, :edit_limit}
       {:error, %Ecto.Changeset{}} = error -> error
       {:error, :forbidden} -> {:error, :forbidden}
+      {:error, :stale_key} -> {:error, :stale_key}
       {:error, {:invalid, _}} = error -> error
       _ -> {:error, :not_found}
     end
   end
 
   # One statement, so two edits at once cannot both pass the limit.
-  defp count_edit(id, text, mentions, scope) do
+  defp count_edit(id, sealed, mentions, scope) do
     from(m in Message, where: m.id == ^id and m.edit_count < @max_edits, select: m)
-    # `log: false`: the query log would print the new text.
+    # `log: false`: the query log would print the new content.
     |> Repo.update_all(
       [
         set: [
-          content: text,
+          content: sealed.content,
+          key_version: sealed.key_version,
+          search_tokens: sealed.search_tokens,
           edited_at: DateTime.utc_now(),
           mentions: mentions,
           mention_scope: scope
@@ -510,8 +552,22 @@ defmodule Nosilence.Messaging do
         join: c in assoc(ch, :community),
         where: m.author_id == ^user_id,
         order_by: m.inserted_at,
-        select: %{community: c.name, channel: ch.name, text: m.content, sent_at: m.inserted_at}
+        select: %{
+          community: c.name,
+          channel: ch.name,
+          content: m.content,
+          encryption: m.encryption,
+          key_version: m.key_version,
+          sent_at: m.inserted_at
+        }
     )
+    # End-to-end encrypted (ADR 0030): the server cannot open them; the export
+    # carries the ciphertext (Base64) and its key version, as the apps receive it.
+    |> Enum.map(fn %{content: content} = m ->
+      m
+      |> Map.drop([:content, :encryption, :key_version])
+      |> Map.merge(content_payload(m))
+    end)
   end
 
   @doc "Deletes every message the user wrote (account deletion, if they ask for it)."
@@ -526,12 +582,12 @@ defmodule Nosilence.Messaging do
   out (`nil`): the apps keep the reactions they have.
   """
   def to_payload(%Message{} = m, reactions \\ nil) do
-    %{
+    m
+    |> content_payload()
+    |> Map.merge(%{
       id: m.id,
       seq: m.seq,
       channel_id: m.channel_id,
-      # Only plain-text envelopes exist today; see `Message`.
-      text: m.content,
       edited_at: m.edited_at,
       edits_left: @max_edits - m.edit_count,
       author: m.author && author(m.author),
@@ -542,8 +598,18 @@ defmodule Nosilence.Messaging do
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
-    }
+    })
   end
+
+  @doc """
+  A message's content for the apps: `text` while it is plain (conversations,
+  until ADR 0030 reaches them), else the `ciphertext` (Base64) and the
+  `key_version` it was sealed with, which only members' apps can open.
+  """
+  def content_payload(%{encryption: "none", content: content}), do: %{text: content}
+
+  def content_payload(%{content: content, key_version: version}),
+    do: %{ciphertext: Base.encode64(content), key_version: version}
 
   ## Replies (ADR 0021)
 
@@ -628,14 +694,21 @@ defmodule Nosilence.Messaging do
 
     %{
       message
-      | reply_preview: %{
-          id: original.id,
-          author: original.author && author(original.author),
-          # One line in the app: the start of the text is enough.
-          text: String.slice(original.content, 0, @reply_snippet)
-        }
+      | reply_preview:
+          %{
+            id: original.id,
+            author: original.author && author(original.author)
+          }
+          |> Map.merge(reply_content(original))
     }
   end
+
+  # One line in the app: the start of a plain text is enough; a ciphertext
+  # goes whole, for the app to open.
+  defp reply_content(%{encryption: "none", content: content}),
+    do: %{text: String.slice(content, 0, @reply_snippet)}
+
+  defp reply_content(original), do: content_payload(original)
 
   @doc false
   def to_payload_reply(m), do: reply_preview(m)

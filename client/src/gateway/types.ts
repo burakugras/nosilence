@@ -42,6 +42,11 @@ export type LiveEvent =
       added: boolean
     }
   | { type: 'typing'; channel_id: string; user_id: string; display_name: string }
+  /** The community's keys changed (ADR 0030): a new version, keys given, someone left. */
+  | { type: 'key_changed'; version: number }
+  | { type: 'key_rotation_needed' }
+  | { type: 'keys_shared'; user_id: string }
+  | { type: 'keys_needed'; user_id: string }
 
 export type CommunityListener = {
   presence: (members: OnlineMember[]) => void
@@ -100,7 +105,10 @@ export type MessageNotice = {
   channel_id: string
   channel_name: string
   author_name: string
-  text: string
+  /** Plain text, or the ciphertext the app opens (ADR 0030). */
+  text?: string
+  ciphertext?: string
+  key_version?: number
   /** The user was named, or everyone/here was (ADR 0017). */
   mentioned?: boolean
 }

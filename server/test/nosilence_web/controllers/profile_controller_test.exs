@@ -84,16 +84,19 @@ defmodule NosilenceWeb.ProfileControllerTest do
 
     assert %{"message" => %{"id" => id, "mentions" => [mentioned], "reactions" => []}} =
              authed(ctx.owner)
-             |> post(~p"/api/channels/#{ch}/messages", %{
-               text: "hi @member",
-               mentions: [ctx.member.id]
-             })
+             |> post(
+               ~p"/api/channels/#{ch}/messages",
+               sealed_body(ch, "hi @member", %{mentions: [ctx.member.id]})
+             )
              |> json_response(201)
 
     assert mentioned == ctx.member.id
 
     assert authed(ctx.member)
-           |> post(~p"/api/channels/#{ch}/messages", %{text: "@everyone", mention: "everyone"})
+           |> post(
+             ~p"/api/channels/#{ch}/messages",
+             sealed_body(ch, "@everyone", %{mention: "everyone"})
+           )
            |> json_response(403)
 
     # The emoji travels in the address, percent-encoded.
@@ -144,7 +147,7 @@ defmodule NosilenceWeb.ProfileControllerTest do
              authed(ctx.member) |> get(~p"/api/notification-settings") |> json_response(200)
 
     {:ok, m} =
-      Nosilence.Messaging.send_message(ctx.owner, ch, "hi @member", %{
+      send_text(ctx.owner, ch, "hi @member", %{
         "mentions" => [ctx.member.id]
       })
 

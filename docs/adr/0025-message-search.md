@@ -52,3 +52,11 @@ there (up to 1000 messages back), and lights it up.
   opens at `?m=<message>`.
 - Results older than 1000 messages in their channel are shown in the panel but cannot
   be opened in place yet (Deferred in the roadmap).
+
+
+## Amendment (2026-12-01)
+
+Channel messages are end-to-end encrypted (ADR 0030). Burak chose a blind index over
+searching on the device: the apps send keyed fingerprints of word starts, and the
+server matches them without seeing words. Conversations keep this ADR's search until
+they are encrypted too.

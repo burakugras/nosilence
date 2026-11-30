@@ -22,28 +22,33 @@ defmodule NosilenceWeb.SearchControllerTest do
     Map.merge(fixture, %{owner: owner, member: member})
   end
 
-  test "a community's results carry their channel; the words are not logged", ctx do
-    {:ok, m} = Messaging.send_message(ctx.owner, ctx.text_channel.id, "Gizli buluşma yeri")
+  test "a community's results carry their channel; fingerprints are not logged", ctx do
+    # The app indexes word starts as keyed fingerprints (ADR 0030); a stand-in here.
+    token = "bulusmaTok1"
+
+    {:ok, m} =
+      send_text(ctx.owner, ctx.text_channel.id, "Gizli buluşma yeri", %{
+        "search_tokens" => [token]
+      })
+
     id = m.id
     ch = ctx.text_channel.id
+
+    search = fn body ->
+      authed(ctx.member) |> post(~p"/api/communities/#{ctx.community.id}/search", body)
+    end
 
     log =
       capture_log([level: :debug], fn ->
         assert %{
-                 "results" => [%{"id" => ^id, "channel" => %{"id" => ^ch}}],
+                 "results" => [%{"id" => ^id, "channel" => %{"id" => ^ch}, "key_version" => 1}],
                  "has_more" => false
-               } =
-                 authed(ctx.member)
-                 |> get(~p"/api/communities/#{ctx.community.id}/search?q=bulusma")
-                 |> json_response(200)
+               } = search.(%{q: "", tokens: %{"1" => [token]}}) |> json_response(200)
       end)
 
-    refute log =~ "bulusma"
+    refute log =~ token
 
-    assert %{"error" => "invalid q"} =
-             authed(ctx.member)
-             |> get(~p"/api/communities/#{ctx.community.id}/search?q=")
-             |> json_response(422)
+    assert %{"error" => "invalid q"} = search.(%{q: ""}) |> json_response(422)
 
     assert %{"results" => [], "has_more" => false} =
              authed(ctx.member)

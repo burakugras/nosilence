@@ -103,9 +103,9 @@ defmodule Nosilence.NotificationSettingsTest do
 
   test "unread mentions are counted per channel", ctx do
     %{text_channel: ch, owner: o, member: m} = ctx
-    {:ok, _} = Messaging.send_message(o, ch.id, "plain")
-    {:ok, _} = Messaging.send_message(o, ch.id, "hi @member", %{"mentions" => [m.id]})
-    {:ok, last} = Messaging.send_message(o, ch.id, "@here", %{"mention" => "here"})
+    {:ok, _} = send_text(o, ch.id, "plain")
+    {:ok, _} = send_text(o, ch.id, "hi @member", %{"mentions" => [m.id]})
+    {:ok, last} = send_text(o, ch.id, "@here", %{"mention" => "here"})
 
     assert Messaging.mention_counts(m, [ch.id]) == %{ch.id => 2}
     # The author's own messages never count.
@@ -117,7 +117,7 @@ defmodule Nosilence.NotificationSettingsTest do
 
   test "who reacted: names and the total, for members only", ctx do
     %{text_channel: ch, owner: o, member: m} = ctx
-    {:ok, msg} = Messaging.send_message(o, ch.id, "hello")
+    {:ok, msg} = send_text(o, ch.id, "hello")
     :ok = Messaging.react(m, msg.id, "👍", true)
     :ok = Messaging.react(o, msg.id, "👍", true)
 
@@ -132,11 +132,11 @@ defmodule Nosilence.NotificationSettingsTest do
       :ok = Social.block(o, m.id)
 
       # The member can still type the owner's name; it just never reaches them.
-      assert {:ok, msg} = Messaging.send_message(m, ch.id, "hi @owner", %{"mentions" => [o.id]})
+      assert {:ok, msg} = send_text(m, ch.id, "hi @owner", %{"mentions" => [o.id]})
       assert msg.mentions == []
       # Mentions from people the owner blocked never count, everyone/here included.
       :ok = Communities.set_role(o, ctx.community.id, m.id, "moderator")
-      {:ok, _} = Messaging.send_message(m, ch.id, "@everyone", %{"mention" => "everyone"})
+      {:ok, _} = send_text(m, ch.id, "@everyone", %{"mention" => "everyone"})
       assert Messaging.mention_counts(o, [ch.id]) == %{ch.id => 0}
     end
 
@@ -148,24 +148,34 @@ defmodule Nosilence.NotificationSettingsTest do
             Nosilence.Repo.insert!(%Nosilence.Messaging.Message{
               channel_id: ch.id,
               author_id: o.id,
-              content: "note #{i}"
+              content: "note #{i}",
+              encryption: "community",
+              key_version: 1
             })
 
       # Writing marks the channel read: the member's own message comes first.
-      {:ok, _} = Messaging.send_message(m, ch.id, "my own")
-      {:ok, _} = Messaging.send_message(o, ch.id, "hey @member", %{"mentions" => [m.id]})
+      {:ok, _} = send_text(m, ch.id, "my own")
+      {:ok, _} = send_text(o, ch.id, "hey @member", %{"mentions" => [m.id]})
 
       assert {:ok, list} = Messaging.recent_notifications(m, c.id)
       assert length(list) == 10
 
-      assert [%{text: "hey @member", mentioned: true, unread: true, channel_name: "general"} | _] =
+      assert [
+               %{
+                 ciphertext: "aGV5IEBtZW1iZXI=",
+                 mentioned: true,
+                 unread: true,
+                 channel_name: "general"
+               }
+               | _
+             ] =
                list
 
-      refute Enum.any?(list, &(&1.text == "my own"))
+      refute Enum.any?(list, &(&1.ciphertext == Base.encode64("my own")))
 
       # Only mentions: just the mention is left.
       :ok = NotificationSettings.put(m, "community", c.id, %{"level" => "mentions"})
-      assert {:ok, [%{text: "hey @member"}]} = Messaging.recent_notifications(m, c.id)
+      assert {:ok, [%{ciphertext: "aGV5IEBtZW1iZXI="}]} = Messaging.recent_notifications(m, c.id)
 
       :ok = NotificationSettings.put(m, "channel", ch.id, %{"level" => "none"})
       assert {:ok, []} = Messaging.recent_notifications(m, c.id)
@@ -175,7 +185,7 @@ defmodule Nosilence.NotificationSettingsTest do
 
     test "messages from people the user blocked are not in the list", ctx do
       %{community: c, text_channel: ch, owner: o, member: m} = ctx
-      {:ok, _} = Messaging.send_message(o, ch.id, "from the owner")
+      {:ok, _} = send_text(o, ch.id, "from the owner")
       :ok = Social.block(m, o.id)
       assert {:ok, []} = Messaging.recent_notifications(m, c.id)
     end

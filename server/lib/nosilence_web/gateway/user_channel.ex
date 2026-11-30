@@ -144,6 +144,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
       {level, socket} = level(socket, names, message.channel_id)
 
       if names && (level != "none" or mentioned) do
+        # The content as it came: a ciphertext the app opens (ADR 0030).
         push(socket, "notify", %{
           message_id: message.id,
           community_id: names.community_id,
@@ -151,7 +152,9 @@ defmodule NosilenceWeb.Gateway.UserChannel do
           channel_id: message.channel_id,
           channel_name: names.channel_name,
           author_name: message.author.display_name,
-          text: message.text,
+          text: message[:text],
+          ciphertext: message[:ciphertext],
+          key_version: message[:key_version],
           # Named, or everyone/here (ADR 0017); the app's mention count and
           # notifications use it (ADR 0018).
           mentioned: mentioned
