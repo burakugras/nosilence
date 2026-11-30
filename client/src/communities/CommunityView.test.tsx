@@ -395,7 +395,7 @@ describe('a community', () => {
     ).toHaveTextContent('10+')
     // The bell lists the last notifications; the levels are in the name's menu.
     fireEvent.click(screen.getByRole('button', { name: /^Notifications for Ekip/ }))
-    expect(screen.getByRole('dialog', { name: 'Notifications in Ekip' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Notifications in Ekip' })).toBeInTheDocument()
   })
 
   it('opens the text channel in the address', async () => {

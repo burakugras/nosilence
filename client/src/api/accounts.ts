@@ -8,6 +8,8 @@ export type User = {
   display_name: string
   /** Unique, chosen once after signing up (ADR 0015); null until then. */
   username?: string | null
+  /** Set while the username was changed in the last week: when it may change again. */
+  username_changeable_at?: string | null
   /** Who may send friend requests. */
   friend_requests_from?: 'everyone' | 'communities'
   /** Whether people in shared communities may start a conversation. */

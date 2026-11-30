@@ -22,6 +22,11 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
     }
   }
 
+  // A username changes at most once a week; until then the field says when
+  // (the server sends the date only while it is still ahead).
+  const nextChange = user.username_changeable_at ? new Date(user.username_changeable_at) : null
+  const locked = !!nextChange
+
   function rename(event: FormEvent) {
     event.preventDefault()
     const problem = usernameError(name)
@@ -39,9 +44,19 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button type="submit">Change username</button>
+        <button type="submit" disabled={locked || name.trim() === (user.username ?? '')}>
+          Change username
+        </button>
       </form>
-      <p className="muted">{USERNAME_RULES}</p>
+      <p className="muted">
+        {locked && nextChange
+          ? `You can change your username again on ${nextChange.toLocaleDateString([], {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}. A username changes at most once a week.`
+          : `${USERNAME_RULES} You can change it once a week.`}
+      </p>
       <label className="stack-label">
         Who can send you friend requests
         <select
