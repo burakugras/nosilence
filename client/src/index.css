@@ -3435,3 +3435,32 @@ button.live-pill:hover {
 .notification-list .loading {
   min-height: 160px;
 }
+
+/* Renaming a community (owner): label, then the field and Save in one row. */
+.rename-community {
+  display: grid;
+  gap: 6px;
+  max-width: 440px;
+  margin-bottom: var(--space-4);
+}
+
+.rename-community .rename-label {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.rename-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.rename-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rename-community p {
+  margin: 0;
+  font-size: var(--text-s);
+}

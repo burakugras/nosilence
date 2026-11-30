@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/http'
 import type { Message } from '../api/messages'
@@ -41,7 +41,12 @@ vi.mock('../api/communities', () => ({
   getTransfer: () => Promise.resolve({ transfer: null, handover_available_at: null }),
   listOffers: () => Promise.resolve([]),
   listCommunities: () => Promise.resolve([]),
+  renameCommunity: (_id: string, name: string) => {
+    renamed.push(name)
+    return Promise.resolve({ community: { id: C, name } })
+  },
 }))
+const renamed: string[] = []
 
 let joinError: ApiError | undefined
 vi.mock('../api/voice', () => ({
@@ -154,6 +159,21 @@ describe('a community', () => {
     expect(within(settings).getByRole('form', { name: 'New channel' })).toBeInTheDocument()
     fireEvent.click(within(settings).getByRole('button', { name: 'Invites' }))
     expect(await within(settings).findByRole('form', { name: 'New invite' })).toBeInTheDocument()
+  })
+
+  it('the owner renames the community from the overview', async () => {
+    renderCommunity()
+    fireEvent.click(
+      within(await communityMenu()).getByRole('button', { name: /Community settings/ }),
+    )
+    const settings = screen.getByRole('dialog', { name: 'Ekip' })
+    const field = within(settings).getByRole('textbox', { name: 'Community name' })
+    const save = within(settings).getByRole('button', { name: 'Save' })
+    // Unchanged: nothing to save.
+    expect(save).toBeDisabled()
+    fireEvent.change(field, { target: { value: '  Yeni Ekip ' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(renamed).toEqual(['Yeni Ekip']))
   })
 
   it('a member can only leave; no management anywhere', async () => {

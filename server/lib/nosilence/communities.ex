@@ -95,6 +95,30 @@ defmodule Nosilence.Communities do
     end
   end
 
+  @doc """
+  Renames a community. Owner only (as deleting it). Its members are told on
+  their own topics (the rail, the voice panel) and on the community's topic
+  (its open pages).
+  """
+  def rename_community(%User{} = user, community_id, name) do
+    with {:ok, membership} <- authorize(user, community_id, :rename_community),
+         {:ok, community} <-
+           Repo.get!(Community, membership.community_id)
+           |> Community.changeset(%{"name" => name})
+           |> Repo.update() do
+      payload = %{community_id: community.id, name: community.name}
+      Events.broadcast(community.id, "community_updated", payload)
+
+      for member <-
+            Repo.all(
+              from m in Membership, where: m.community_id == ^community.id, select: m.user_id
+            ),
+          do: Events.to_user(member, "community_renamed", payload)
+
+      {:ok, community}
+    end
+  end
+
   ## Members
 
   def list_members(%User{} = user, community_id) do

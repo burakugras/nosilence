@@ -29,6 +29,7 @@ export type LiveEvent =
   | { type: 'account_deleted'; user_id: string; messages_deleted: boolean }
   | { type: 'channel_created'; channel: Channel }
   | { type: 'channels_changed' }
+  | { type: 'community_updated'; community_id: string; name: string }
   | { type: 'member_updated'; user_id: string; role: string }
   | { type: 'ownership_changed' }
   | { type: 'message_updated'; message: Message }

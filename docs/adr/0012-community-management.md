@@ -76,3 +76,13 @@ deadlines every minute (`Succession.tick/1`); the timings are configuration.
   later.
 - Fixed roles may later grow into more granular permissions; `Policy` is the single
   place to change.
+
+## Amendment (2026-11-30): renaming the community
+
+The owner can rename the community (Burak), in the settings' Overview: the same rules
+as when creating it (1 to 50 characters, trimmed, no control or invisible formatting
+characters). Moderators cannot, as they cannot change its structure. Every member
+sees the new name at once: their own topic carries `community_renamed` (the rail, the
+voice panel of a call there) and the community's topic `community_updated` (its open
+pages reload). A blank name now gets a validation error instead of a server error, for
+communities and channels alike.

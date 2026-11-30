@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   deleteChannel,
   deleteCommunity,
+  renameCommunity,
   leaveCommunity,
   renameChannel,
   reorderChannels,
@@ -108,9 +109,14 @@ function Overview() {
   return (
     <>
       <h2>Overview</h2>
+      {isOwner && <RenameCommunity id={community.id} name={community.name} />}
       <dl className="overview">
-        <dt className="muted">Name</dt>
-        <dd>{community.name}</dd>
+        {!isOwner && (
+          <>
+            <dt className="muted">Name</dt>
+            <dd>{community.name}</dd>
+          </>
+        )}
         <dt className="muted">Your role</dt>
         <dd>{myRole}</dd>
         <dt className="muted">Channels</dt>
@@ -225,5 +231,50 @@ function Channels() {
       <h3>New channel</h3>
       <CreateChannelForm communityId={community.id} onCreated={reload} />
     </>
+  )
+}
+
+/** The owner renames the community; every member sees the new name at once. */
+function RenameCommunity({ id, name }: { id: string; name: string }) {
+  const [value, setValue] = useState(name)
+  const [message, setMessage] = useState<string>()
+  const [saving, setSaving] = useState(false)
+  const next = value.trim()
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    setMessage(undefined)
+    setSaving(true)
+    try {
+      await renameCommunity(id, next)
+    } catch (e) {
+      setMessage(e instanceof ApiError ? (e.field('name') ?? e.message) : 'Could not rename.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="rename-community" onSubmit={(e) => void save(e)}>
+      <label htmlFor="community-name" className="rename-label">
+        Community name
+      </label>
+      <div className="rename-row">
+        <input
+          id="community-name"
+          value={value}
+          maxLength={50}
+          onChange={(e) => setValue(e.target.value)}
+          aria-describedby="rename-community-hint"
+        />
+        <button type="submit" disabled={saving || next === '' || next === name}>
+          Save
+        </button>
+      </div>
+      <p id="rename-community-hint" className="muted">
+        Every member sees the new name at once.
+      </p>
+      <FormMessage text={message} />
+    </form>
   )
 }
