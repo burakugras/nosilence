@@ -69,6 +69,12 @@ export function sharing(connect: ConnectCommunity): ConnectCommunity {
       typing(channelId) {
         current.connection.typing?.(channelId)
       },
+      setScreenSharing(on) {
+        current.connection.setScreenSharing?.(on)
+      },
+      setWatching(id) {
+        current.connection.setWatching?.(id)
+      },
       close() {
         if (!current.listeners.delete(listener)) return
         if (current.voiceOwner === listener) {

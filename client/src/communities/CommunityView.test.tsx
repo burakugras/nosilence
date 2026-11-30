@@ -260,6 +260,31 @@ describe('a community', () => {
     expect(await screen.findByRole('list', { name: 'Members offline' })).toBeInTheDocument()
   })
 
+  it('shows LIVE next to someone sharing their screen (ADR 0026)', async () => {
+    const { state } = renderCommunity()
+    await screen.findByRole('list', { name: 'Members offline' })
+    act(() =>
+      state.listener!.presence([
+        {
+          id: 'u2',
+          display_name: 'Ayşe',
+          voice_channel_id: VOICE,
+          screen_sharing: true,
+          avatar: null,
+          status: 'online' as const,
+          status_text: null,
+          status_expires_at: null,
+        },
+      ]),
+    )
+    // Not in the call: LIVE joins the channel and then shows the stream.
+    expect(
+      within(screen.getByRole('list', { name: 'In General' })).getByRole('button', {
+        name: "Join General and watch Ayşe's screen",
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('shows messages, live updates, and sends with Enter', async () => {
     const { state } = renderCommunity()
     expect(await screen.findByText('hello')).toBeInTheDocument()

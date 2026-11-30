@@ -4,6 +4,7 @@
  * settings, the account or another community keeps the call going until the
  * user leaves it, joins another channel or signs out.
  */
+import { stopWatching } from './screenShare'
 import { useSyncExternalStore } from 'react'
 import type { Channel } from '../api/communities'
 import type { VoiceJoin } from '../api/voice'
@@ -26,8 +27,15 @@ function set(next: Call | null) {
 }
 
 /** Joining another channel ends the current call first. */
-export const startCall = (next: Call) => set(next)
-export const endCall = () => set(null)
+// A new call or none: no screen is being watched any more (ADR 0026).
+export const startCall = (next: Call) => {
+  stopWatching()
+  set(next)
+}
+export const endCall = () => {
+  stopWatching()
+  set(null)
+}
 
 const subscribe = (l: () => void) => {
   listeners.add(l)

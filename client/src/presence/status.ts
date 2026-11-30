@@ -21,6 +21,8 @@ export type PresenceMeta = {
   status_expires_at?: string | null
   idle?: boolean
   voice_channel_id?: string | null
+  screen_sharing?: boolean
+  watching?: string | null
 }
 
 /**

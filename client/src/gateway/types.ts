@@ -9,6 +9,10 @@ export type OnlineMember = {
   display_name: string
   /** The voice channel they are in, if any. */
   voice_channel_id: string | null
+  /** Sharing their screen in that channel (ADR 0026). */
+  screen_sharing?: boolean
+  /** Whose shared screen they watch, if any. */
+  watching?: string | null
   /** Profile picture version (ADR 0017), or null. */
   avatar: number | null
   /** "offline" for someone invisible who is in a voice channel. */
@@ -51,6 +55,10 @@ export type CommunityConnection = {
   setVoiceChannel: (channelId: string | null) => void
   /** The user is typing in a text channel (ADR 0022). Fakes may leave it out. */
   typing?: (channelId: string) => void
+  /** The user shares their screen in their voice channel (ADR 0026). */
+  setScreenSharing?: (on: boolean) => void
+  /** Whose shared screen the user watches, or null (ADR 0026). */
+  setWatching?: (userId: string | null) => void
   close: () => void
 }
 

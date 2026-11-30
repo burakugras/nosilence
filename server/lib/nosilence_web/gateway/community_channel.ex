@@ -48,6 +48,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         profile: Profiles.presence_fields(user),
         idle: false,
         voice_channel_id: nil,
+        screen_sharing: false,
+        watching: nil,
         tracked: false
       )
 
@@ -71,6 +73,29 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
   def handle_in("voice_leave", _payload, socket),
     do: {:reply, :ok, set_voice_channel(socket, nil)}
+
+  # Sharing the screen in the voice channel (ADR 0026): shown to the community
+  # as "LIVE" next to the user; only while in a voice channel.
+  def handle_in("screen_share", %{"on" => on}, socket) when is_boolean(on) do
+    if socket.assigns[:voice_channel_id],
+      do: {:reply, :ok, sync_presence(assign(socket, :screen_sharing, on))},
+      else: {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+  end
+
+  # Whose shared screen the user watches (or nil): shown to the call as the
+  # stream's viewers (ADR 0026). Only while in a voice channel.
+  def handle_in("screen_watch", %{"user_id" => id}, socket) when is_binary(id) or is_nil(id) do
+    cond do
+      is_nil(socket.assigns[:voice_channel_id]) ->
+        {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+
+      is_binary(id) and Ecto.UUID.cast(id) == :error ->
+        {:reply, {:error, %{reason: "invalid"}}, socket}
+
+      true ->
+        {:reply, :ok, sync_presence(assign(socket, :watching, id))}
+    end
+  end
 
   # No input on this app for a while (or back again).
   def handle_in("activity", %{"idle" => idle}, socket) when is_boolean(idle),
@@ -134,8 +159,12 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     {:stop, :normal, socket}
   end
 
+  # Leaving (or changing) the voice channel also ends the screen share.
   defp set_voice_channel(socket, channel_id),
-    do: sync_presence(assign(socket, :voice_channel_id, channel_id))
+    do:
+      sync_presence(
+        assign(socket, voice_channel_id: channel_id, screen_sharing: false, watching: nil)
+      )
 
   # Puts this connection's entry in the presence in line with the assigns:
   # tracked, updated or left out (invisible and not in voice).
@@ -143,6 +172,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     user_id = assigns.user.id
     invisible = profile.status == "invisible"
     visible = not invisible or assigns.voice_channel_id != nil
+    sharing = assigns.voice_channel_id != nil and assigns[:screen_sharing] == true
+    watching = if assigns.voice_channel_id, do: assigns[:watching]
 
     meta =
       if invisible,
@@ -153,10 +184,17 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
           status_text: nil,
           status_expires_at: nil,
           idle: false,
-          voice_channel_id: assigns.voice_channel_id
+          voice_channel_id: assigns.voice_channel_id,
+          screen_sharing: sharing,
+          watching: watching
         },
         else:
-          Map.merge(profile, %{idle: assigns.idle, voice_channel_id: assigns.voice_channel_id})
+          Map.merge(profile, %{
+            idle: assigns.idle,
+            voice_channel_id: assigns.voice_channel_id,
+            screen_sharing: sharing,
+            watching: watching
+          })
 
     cond do
       visible and assigns.tracked ->

@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from 'react'
+import type { OnlineMember } from '../gateway/types'
+import { Avatar } from '../ui/Avatar'
+import { Icon } from '../ui/Icon'
+import { Popover } from '../ui/Popover'
+import { usePeopleAudio } from './peopleAudio'
+import { PersonAudioCard } from './PersonAudioCard'
+import { stopWatching, useScreenShare, viewersOf, watchScreen } from './screenShare'
+
+/**
+ * The people in the user's call as cards (ADR 0026, after Burak's test): who
+ * speaks (a green frame), who is live, with "Watch stream" right on the card.
+ * A click on someone else opens their volume (ADR 0024).
+ */
+export function VoiceCards({
+  people,
+  speaking,
+  currentUserId,
+}: {
+  people: OnlineMember[]
+  speaking: string[]
+  currentUserId: string
+}) {
+  const { watching } = useScreenShare()
+  const audio = usePeopleAudio()
+  const [volumeFor, setVolumeFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
+    null,
+  )
+  // Those sharing first, so a stream is never below the fold.
+  const ordered = [...people].sort(
+    (a, b) => Number(!!b.screen_sharing) - Number(!!a.screen_sharing),
+  )
+
+  return (
+    <>
+      <ul className="voice-cards" aria-label="In the call">
+        {ordered.map((p) => {
+          const me = p.id === currentUserId
+          const talking = speaking.includes(p.id)
+          const content = (
+            <>
+              <span className="voice-card-avatar">
+                <Avatar id={p.id} name={p.display_name} size="large" avatar={p.avatar} />
+                {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
+              </span>
+              <span className="voice-card-name">
+                {p.display_name}
+                {me && <span className="muted"> (you)</span>}
+              </span>
+            </>
+          )
+          return (
+            <li key={p.id} className={talking ? 'voice-card speaking' : 'voice-card'}>
+              {audio[p.id]?.muted && (
+                <span
+                  className="voice-card-muted"
+                  role="img"
+                  aria-label="Muted for you"
+                  title="Muted for you"
+                >
+                  <Icon name="speakerOff" />
+                </span>
+              )}
+              {me ? (
+                <span className="voice-card-person">{content}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="voice-card-person"
+                  aria-haspopup="dialog"
+                  title="Volume"
+                  onClick={(e) => setVolumeFor({ person: p, anchor: e.currentTarget })}
+                >
+                  {content}
+                </button>
+              )}
+              {talking && <span className="visually-hidden"> is speaking</span>}
+              {p.screen_sharing && <ViewersLine viewers={viewersOf(people, p.id)} />}
+              {p.screen_sharing &&
+                !me &&
+                (watching === p.id ? (
+                  <button
+                    type="button"
+                    className="secondary voice-card-watch"
+                    onClick={stopWatching}
+                  >
+                    Stop watching
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="voice-card-watch"
+                    aria-label={`Watch ${p.display_name}'s stream`}
+                    onClick={() => watchScreen(p.id)}
+                  >
+                    Watch stream
+                  </button>
+                ))}
+            </li>
+          )
+        })}
+      </ul>
+      {volumeFor && (
+        <Popover
+          anchor={volumeFor.anchor}
+          label={`${volumeFor.person.display_name}'s volume`}
+          className="person-audio-popover"
+          onClose={() => setVolumeFor(null)}
+        >
+          <PersonAudioCard person={volumeFor.person} />
+        </Popover>
+      )}
+    </>
+  )
+}
+
+/** Who watches a sharer: a count and the first names (ADR 0026). */
+function ViewersLine({ viewers }: { viewers: OnlineMember[] }) {
+  const names = viewers.map((v) => v.display_name)
+  const text =
+    names.length === 0
+      ? 'No one is watching yet'
+      : names.length <= 3
+        ? `Watching: ${names.join(', ')}`
+        : `Watching: ${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+  return (
+    <span className="voice-card-viewers" title={names.join(', ') || undefined}>
+      <Icon name="eye" />
+      <span className="count">{names.length}</span>
+      <span className="text">{text}</span>
+    </span>
+  )
+}

@@ -69,6 +69,8 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     display_name: String(first.display_name ?? ''),
     // Several tabs or devices: any one of them in voice counts.
     voice_channel_id: metas.map((m) => m.voice_channel_id).find(Boolean) ?? null,
+    screen_sharing: metas.some((m) => m.screen_sharing === true),
+    watching: metas.map((m) => m.watching).find(Boolean) ?? null,
     avatar: first.avatar ?? null,
     status: statusOf(metas),
     status_text: first.status_text ?? null,
@@ -80,6 +82,8 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
 export const connectCommunity: ConnectCommunity = (communityId, listener) => {
   let closed = false
   let voiceChannelId: string | null = null
+  let screenSharing = false
+  let watching: string | null = null
   let channel: ReturnType<Socket['channel']> | undefined
 
   void acquireSocket().then((s) => {
@@ -112,6 +116,8 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
       .receive('ok', () => {
         // After a reconnect the server has forgotten our voice channel and idle; tell it again.
         if (voiceChannelId) ch.push('voice_join', { channel_id: voiceChannelId })
+        if (voiceChannelId && screenSharing) ch.push('screen_share', { on: true })
+        if (voiceChannelId && watching) ch.push('screen_watch', { user_id: watching })
         if (idle) ch.push('activity', { idle })
         listener.joined()
       })
@@ -125,6 +131,14 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     },
     typing(channelId) {
       channel?.push('typing', { channel_id: channelId })
+    },
+    setScreenSharing(on) {
+      screenSharing = on
+      if (voiceChannelId) channel?.push('screen_share', { on })
+    },
+    setWatching(id) {
+      watching = id
+      if (voiceChannelId) channel?.push('screen_watch', { user_id: id })
     },
     close() {
       if (closed) return

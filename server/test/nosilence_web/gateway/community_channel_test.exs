@@ -248,4 +248,43 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
       refute_broadcast "typing", %{}
     end
   end
+
+  describe "screen share (ADR 0026)" do
+    test "shows in the presence while in voice, and ends with the call", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      _ = :sys.get_state(socket.channel_pid)
+      member_id = ctx.member.id
+
+      ref = push(socket, "screen_share", %{"on" => true})
+      assert_reply ref, :error, %{reason: "not_in_voice"}
+
+      ref = push(socket, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+      ref = push(socket, "screen_share", %{"on" => true})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{screen_sharing: true}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+
+      owner_id = ctx.owner.id
+      ref = push(socket, "screen_watch", %{"user_id" => owner_id})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{watching: ^owner_id}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+
+      ref = push(socket, "screen_watch", %{"user_id" => "nope"})
+      assert_reply ref, :error
+
+      ref = push(socket, "voice_leave", %{})
+      assert_reply ref, :ok
+
+      assert %{
+               ^member_id => %{
+                 metas: [%{screen_sharing: false, voice_channel_id: nil, watching: nil}]
+               }
+             } =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+    end
+  end
 end

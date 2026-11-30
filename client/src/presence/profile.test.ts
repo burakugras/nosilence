@@ -36,6 +36,8 @@ describe('status', () => {
       status_text: null,
       status_expires_at: null,
       voice_channel_id: 'v1',
+      screen_sharing: false,
+      watching: null,
     })
   })
 

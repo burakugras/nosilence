@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Screen sharing in the call (ADR 0026): whether the user shares, whose
+ * screen they watch, and where the stream is shown. The call (VoiceRoom)
+ * does the sharing; the voice panel, the channel list and the page read this.
+ */
+import { useSyncExternalStore } from 'react'
+import type { OnlineMember } from '../gateway/types'
+import { getVoiceSettings, updateVoiceSettings, type ShareQuality } from './settings'
+
+export type ScreenShareState = {
+  sharing: boolean
+  /** The identity (user id) of the person being watched. */
+  watching: string | null
+  /** Why sharing could not start, until the next try. */
+  problem: string | null
+}
+
+const IDLE: ScreenShareState = { sharing: false, watching: null, problem: null }
+
+let state = IDLE
+let handler: ((on: boolean) => Promise<void>) | undefined
+let qualityHandler: ((q: ShareQuality) => Promise<void>) | undefined
+let slot: HTMLElement | null = null
+// The people in the user's voice channel, from the community's presence.
+let callPeople: OnlineMember[] = []
+const listeners = new Set<() => void>()
+const notify = () => listeners.forEach((l) => l())
+
+function set(change: Partial<ScreenShareState>) {
+  state = { ...state, ...change }
+  notify()
+}
+
+/** The call says how to start and stop sharing (or that it cannot any more). */
+export function setScreenShareHandler(h: ((on: boolean) => Promise<void>) | undefined) {
+  handler = h
+}
+
+/** The call says how to change a running share's quality. */
+export function setQualityHandler(h: ((q: ShareQuality) => Promise<void>) | undefined) {
+  qualityHandler = h
+}
+
+/**
+ * A new quality for the running share, at once and without stopping it (the
+ * capture and the encoder are adjusted); kept for the next share as well.
+ */
+export async function changeQuality(q: ShareQuality) {
+  updateVoiceSettings({ shareQuality: q })
+  if (!state.sharing || !qualityHandler) return
+  try {
+    await qualityHandler(q)
+  } catch {
+    set({ problem: 'The quality could not be changed.' })
+  }
+}
+
+/** The quality the user shares at (or will share at next). */
+export const shareQuality = () => getVoiceSettings().shareQuality
+
+/** Starts or stops sharing. Cancelling the browser's picker is not a problem. */
+export async function toggleScreenShare() {
+  if (!handler) return
+  set({ problem: null })
+  try {
+    await handler(!state.sharing)
+  } catch (e) {
+    const cancelled = e instanceof Error && e.name === 'NotAllowedError'
+    if (!cancelled) set({ problem: 'The screen could not be shared.' })
+  }
+}
+
+/** The call reports what LiveKit publishes (also a stop from the browser's own bar). */
+export const reportSharing = (sharing: boolean) => set({ sharing })
+
+export const watchScreen = (identity: string) => set({ watching: identity })
+export const stopWatching = () => set({ watching: null })
+
+/**
+ * The call's sharing part went away: no handler, not sharing. What is being
+ * watched is cleared when a call starts or ends (voice/call.ts), not here:
+ * React may take the call's effects down and up again while it runs.
+ */
+export function endScreenShare() {
+  handler = undefined
+  qualityHandler = undefined
+  set({ sharing: false, problem: null })
+}
+
+/** Tests: everything back to the start. */
+export function resetScreenShare() {
+  handler = undefined
+  callPeople = []
+  state = IDLE
+  notify()
+}
+
+/** The call holder reports who is in the user's voice channel. */
+export function reportCallPeople(people: OnlineMember[]) {
+  callPeople = people
+  notify()
+}
+
+/** Who watches `id`'s screen. */
+export const viewersOf = (people: OnlineMember[], id: string) =>
+  people.filter((p) => p.id !== id && p.watching === id)
+
+/** The page's place for the stream (inside the main column). */
+export function setStreamSlot(el: HTMLElement | null) {
+  if (slot === el) return
+  slot = el
+  notify()
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+export const useScreenShare = () => useSyncExternalStore(subscribe, () => state)
+export const useStreamSlot = () => useSyncExternalStore(subscribe, () => slot)
+export const useCallPeople = () => useSyncExternalStore(subscribe, () => callPeople)

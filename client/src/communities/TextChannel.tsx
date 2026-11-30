@@ -198,6 +198,22 @@ export function TextChannel({
     if (keepAtEnd.current && el) el.scrollTop = el.scrollHeight
     keepAtEnd.current = false
   }, [replyTo])
+  // The list gets shorter for other reasons too (a watched stream opening
+  // above, ADR 0026): a reader who was at the end stays at the end.
+  const hasList = !!history?.messages.length
+  useEffect(() => {
+    const el = list.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let height = el.clientHeight
+    const observer = new ResizeObserver(() => {
+      const before = height
+      height = el.clientHeight
+      if (height < before && el.scrollHeight - el.scrollTop - before < 8)
+        el.scrollTop = el.scrollHeight
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasList])
   const scrollToEnd = useRef(false)
   // Counts the user's sends: the live copy of their own message often arrives
   // before the reply, so the last message may not change when the reply comes.
