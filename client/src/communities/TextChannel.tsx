@@ -52,6 +52,7 @@ import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { when } from './when'
 import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
+import { formatTime } from '../ui/dates'
 
 /** How many older pages a click on a reply may load to find its original. */
 const MAX_JUMP_PAGES = 5
@@ -820,12 +821,7 @@ export function TextChannel({
                   <div className="gutter">
                     {grouped && m.pinned && <PinnedMark />}
                     {grouped ? (
-                      <time dateTime={m.inserted_at}>
-                        {new Date(m.inserted_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </time>
+                      <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
                     ) : (
                       <Avatar
                         id={m.author?.id ?? 'deleted'}

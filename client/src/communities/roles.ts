@@ -3,6 +3,13 @@ import type { Role } from '../api/communities'
 
 const RANK: Record<Role, number> = { owner: 3, moderator: 2, member: 1 }
 
+/** A role as a sentence shows it. */
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: 'Owner',
+  moderator: 'Moderator',
+  member: 'Member',
+}
+
 /** True if `actor` may act on someone with `target` role (ADR 0012). */
 export const outranks = (actor: Role, target: Role) => RANK[actor] > RANK[target]
 

@@ -18,6 +18,7 @@ import {
   afterPasswordSignIn,
   checkKeys,
   forgetKeys,
+  keysState,
   resetAccountKeysForTests,
 } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
@@ -141,6 +142,23 @@ describe('account keys (ADR 0029, 0032)', () => {
     newDevice()
     await checkKeys(user)
     expect(accountKeys()?.secret).toEqual(first?.secret)
+  })
+
+  it('a slower earlier check (another account) does not change what the screens show', async () => {
+    let fail!: () => void
+    const slow = new Promise<never>((_, reject) => (fail = () => reject(new Error('offline'))))
+    const store = memoryStore()
+    await store.put('u2', { secret: new Uint8Array(64), publicKey: new Uint8Array(64) })
+    const get = store.get
+    store.get = (id) => (id === 'u1' ? slow : get(id))
+    resetAccountKeysForTests(store)
+
+    const first = checkKeys({ id: 'u1', email: 'a@example.com', display_name: 'A' })
+    await checkKeys({ id: 'u2', email: 'b@example.com', display_name: 'B' })
+    fail()
+    await first
+    expect(keysState().status).toBe('ready')
+    expect(accountKeys()?.userId).toBe('u2')
   })
 
   it('signing out forgets them on this device', async () => {

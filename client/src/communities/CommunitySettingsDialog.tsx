@@ -13,8 +13,10 @@ import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
+import { Icon } from '../ui/Icon'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { useCommunity } from './communityContext'
+import { ROLE_LABEL } from './roles'
 import { refreshCommunities } from './communityList'
 import { CreateChannelForm } from './CreateChannelForm'
 import { InvitesSection } from './InvitesSection'
@@ -118,7 +120,7 @@ function Overview() {
           </>
         )}
         <dt className="muted">Your role</dt>
-        <dd>{myRole}</dd>
+        <dd>{ROLE_LABEL[myRole]}</dd>
         <dt className="muted">Channels</dt>
         <dd>
           {channels.filter((c) => c.kind === 'text').length} text,{' '}
@@ -188,7 +190,7 @@ function Channels() {
         {list.map((c, i) => (
           <div key={c.id} className="channel-row">
             <span>
-              {kind === 'text' ? '#' : '🔊'} {c.name}
+              {kind === 'text' ? '#' : <Icon name="speaker" />} {c.name}
             </span>
             <span className="actions">
               <button

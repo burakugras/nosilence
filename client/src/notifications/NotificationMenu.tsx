@@ -6,6 +6,7 @@ import { FormMessage } from '../components/Field'
 import { Icon, type IconName } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { saveLevel, settingOf, useLevels } from './levels'
+import { formatDateTime } from '../ui/dates'
 
 type Duration = 'forever' | '1h' | '8h' | '24h'
 
@@ -149,15 +150,7 @@ export function NotificationMenu({
           </div>
         )}
         {current?.until && (
-          <p className="muted until-note">
-            Now set until{' '}
-            {new Date(current.until).toLocaleString([], {
-              weekday: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-            .
-          </p>
+          <p className="muted until-note">Now set until {formatDateTime(current.until)}.</p>
         )}
         <FormMessage text={error} />
         <div className="popover-actions">

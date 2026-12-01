@@ -24,6 +24,11 @@ let current: (SavedKeys & { userId: string }) | undefined
 /** The vault key and salt from the last password sign-in on this device. */
 let signedInWith: { userId: string; vaultKey: Uint8Array; salt: string } | undefined
 let store: KeyStore = indexedDbStore
+/**
+ * Which check is the latest: a slower earlier one (another account, a sign
+ * out meanwhile) must not change what the screens show.
+ */
+let run = 0
 const listeners = new Set<() => void>()
 
 function set(next: KeysState) {
@@ -40,16 +45,20 @@ export const useAccountKeys = () =>
     () => state,
   )
 
+/** What the key screen shows now (outside React). */
+export const keysState = () => state
+
 /** The signed-in account's keys on this device, once ready. */
 export const accountKeys = () => current
 
 const encoder = new TextEncoder()
 const escrowContext = (userId: string) => encoder.encode(`nosilence account escrow v1|${userId}`)
 
-async function keep(userId: string, keys: SavedKeys) {
+async function keep(userId: string, keys: SavedKeys, mine: number) {
+  if (mine !== run) return
   current = { userId, ...keys }
   await store.put(userId, keys)
-  set({ status: 'ready' })
+  if (mine === run) set({ status: 'ready' })
 }
 
 /** The password vault, when this device signed in with the password. */
@@ -79,12 +88,12 @@ async function upload(user: User, secret: Uint8Array, publicKey: Uint8Array, rep
 }
 
 /** New account keys, the first time. */
-async function create(user: User) {
+async function create(user: User, mine: number) {
   const wasm = await loadWasm()
   const secret = wasm.newAccountSecret()
   const publicKey = wasm.accountPublic(secret)
   await upload(user, secret, publicKey, false)
-  await keep(user.id, { secret, publicKey })
+  await keep(user.id, { secret, publicKey }, mine)
 }
 
 /** Opens the vault with the vault key from signing in; null if it does not open. */
@@ -104,7 +113,7 @@ async function fromVault(stored: StoredKeys, vaultKey: Uint8Array) {
  * else from the escrow. Then the server's copy is brought up to date: an
  * escrow if it had none, a vault sealed with the current password.
  */
-async function open(user: User, stored: StoredKeys) {
+async function open(user: User, stored: StoredKeys, mine: number) {
   const s = signedInWith?.userId === user.id ? signedInWith : undefined
   const sameSalt = s && stored.vault_salt === s.salt
   let secret = sameSalt ? await fromVault(stored, s.vaultKey) : null
@@ -119,10 +128,10 @@ async function open(user: User, stored: StoredKeys) {
     const fresh = wasm.newAccountSecret()
     const freshPublic = wasm.accountPublic(fresh)
     await upload(user, fresh, freshPublic, true)
-    return keep(user.id, { secret: fresh, publicKey: freshPublic })
+    return keep(user.id, { secret: fresh, publicKey: freshPublic }, mine)
   }
   const publicKey = fromBase64(stored.public_key)
-  await keep(user.id, { secret, publicKey })
+  await keep(user.id, { secret, publicKey }, mine)
   const vaultStale = !!s && !sameSalt
   if (!stored.has_escrow || vaultStale)
     await upload(user, secret, publicKey, true).catch(() => undefined)
@@ -130,15 +139,16 @@ async function open(user: User, stored: StoredKeys) {
 
 /** Makes sure this device has the account's keys; nothing is asked of the user. */
 export async function checkKeys(user: User) {
+  const mine = ++run
   set({ status: 'checking' })
   try {
     const saved = await store.get(user.id)
-    if (saved) return void (await keep(user.id, saved))
+    if (saved) return void (await keep(user.id, saved, mine))
     const stored = await myKeys()
-    if (!stored) await create(user)
-    else await open(user, stored)
+    if (!stored) await create(user, mine)
+    else await open(user, stored, mine)
   } catch {
-    set({ status: 'failed' })
+    if (mine === run) set({ status: 'failed' })
   }
 }
 
@@ -150,6 +160,7 @@ export async function afterPasswordSignIn(user: User, vaultKey: Uint8Array, salt
 
 /** Signing out: this device forgets the keys. */
 export async function forgetKeys(userId: string) {
+  run++
   current = undefined
   signedInWith = undefined
   set({ status: 'checking' })
@@ -159,6 +170,7 @@ export async function forgetKeys(userId: string) {
 /** Tests: keys in memory, and a fresh start. */
 export function resetAccountKeysForTests(testStore: KeyStore) {
   store = testStore
+  run++
   current = undefined
   signedInWith = undefined
   state = { status: 'checking' }

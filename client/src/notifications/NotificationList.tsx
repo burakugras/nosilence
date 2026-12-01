@@ -19,15 +19,14 @@ async function openedNotifications(communityId: string): Promise<RecentNotificat
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Popover } from '../ui/Popover'
+import { formatDay, formatTime } from '../ui/dates'
 
 /** How long the list may take before the bell opens without it. */
 const OPEN_WITHIN_MS = 300
 
 const time = (iso: string) => {
   const d = new Date(iso)
-  return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString([], { day: 'numeric', month: 'short' })
+  return d.toDateString() === new Date().toDateString() ? formatTime(d) : formatDay(d)
 }
 
 /**
