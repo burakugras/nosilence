@@ -30,6 +30,49 @@ defmodule Nosilence.MessagingTest do
     refute page.has_more
   end
 
+  test "an old message opens with its surroundings; newer ones page forwards", ctx do
+    %{text_channel: ch, owner: owner} = ctx
+    base = DateTime.utc_now()
+
+    ids =
+      for i <- 1..55 do
+        Repo.insert!(%Message{
+          key_version: 1,
+          channel_id: ch.id,
+          author_id: owner.id,
+          content: "m#{i}",
+          inserted_at: DateTime.add(base, i, :millisecond)
+        }).id
+      end
+
+    id = fn i -> Enum.at(ids, i - 1) end
+
+    # Around m10: the 9 before it (no more), m10 itself and 25 after (more follow).
+    {:ok, page} = Messaging.list_messages(owner, ch.id, %{"around" => id.(10)})
+    assert texts(page) == Enum.map(1..35, &"m#{&1}")
+    refute page.has_more
+    assert page.has_newer
+
+    # Around m40: 25 before (older remain) and the rest up to the newest.
+    {:ok, page} = Messaging.list_messages(owner, ch.id, %{"around" => id.(40)})
+    assert texts(page) == Enum.map(15..55, &"m#{&1}")
+    assert page.has_more
+    refute page.has_newer
+
+    # After m35: the newer ones, then nothing newer.
+    {:ok, page} = Messaging.list_messages(owner, ch.id, %{"after" => id.(35)})
+    assert texts(page) == Enum.map(36..55, &"m#{&1}")
+    refute page.has_newer
+
+    # The latest page has nothing newer; an unknown message is refused.
+    {:ok, latest} = Messaging.list_messages(owner, ch.id)
+    refute latest.has_newer
+    other = Ecto.UUID.generate()
+
+    assert {:error, {:invalid, "around"}} =
+             Messaging.list_messages(owner, ch.id, %{"around" => other})
+  end
+
   test "history pages backwards with a cursor", %{text_channel: ch, owner: owner} do
     # Inserted directly: sending 55 at once would hit the message rate limit.
     base = DateTime.utc_now()

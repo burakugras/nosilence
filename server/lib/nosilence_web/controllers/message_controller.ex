@@ -13,12 +13,13 @@ defmodule NosilenceWeb.MessageController do
            Messaging.list_messages(
              conn.assigns.current_user,
              channel_id,
-             Map.take(params, ["before"])
+             Map.take(params, ["before", "after", "around"])
            ) do
       json(conn, %{
         messages:
           Enum.map(page.messages, &Messaging.to_payload(&1, Map.get(page.reactions, &1.id, []))),
         has_more: page.has_more,
+        has_newer: page.has_newer,
         read: page.read
       })
     end

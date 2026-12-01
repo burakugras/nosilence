@@ -442,25 +442,15 @@ defmodule Nosilence.Social do
 
   def list_messages(%User{} = user, conversation_id, opts \\ %{}) do
     with {:ok, c} <- member_of(user, conversation_id),
-         {:ok, query} <- page_query(c.id, Map.get(opts, "before")) do
-      size = Application.fetch_env!(:nosilence, Nosilence.Messaging)[:page_size]
-
-      rows =
-        Repo.all(from m in query, order_by: [desc: m.seq], limit: ^(size + 1), preload: :author)
-
-      messages =
-        rows
-        |> Enum.take(size)
-        |> Enum.reverse()
-        |> Messaging.with_reply_previews(ConversationMessage)
+         {:ok, page} <- Messaging.history(ConversationMessage, :conversation_id, c.id, opts) do
+      messages = Messaging.with_reply_previews(page.messages, ConversationMessage)
 
       {:ok,
-       %{
+       Map.merge(page, %{
          messages: messages,
-         has_more: length(rows) > size,
          read: read_position(c.id, user.id),
          reactions: Reactions.summary(:conversation, Enum.map(messages, & &1.id), user.id)
-       }}
+       })}
     end
   end
 
@@ -897,25 +887,6 @@ defmodule Nosilence.Social do
   end
 
   defp cast_ids(_), do: {:error, {:invalid, "members"}}
-
-  defp page_query(conversation_id, nil),
-    do: {:ok, from(m in ConversationMessage, where: m.conversation_id == ^conversation_id)}
-
-  defp page_query(conversation_id, before) do
-    with {:ok, id} <- Ecto.UUID.cast(before),
-         %ConversationMessage{seq: seq} <-
-           Repo.one(
-             from m in ConversationMessage,
-               where: m.id == ^id and m.conversation_id == ^conversation_id
-           ) do
-      {:ok,
-       from(m in ConversationMessage,
-         where: m.conversation_id == ^conversation_id and m.seq < ^seq
-       )}
-    else
-      _ -> {:error, {:invalid, "before"}}
-    end
-  end
 
   defp count_edit(id, sealed, mentions) do
     from(m in ConversationMessage,

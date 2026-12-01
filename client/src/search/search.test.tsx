@@ -70,7 +70,7 @@ describe('the results panel', () => {
 })
 
 describe('opening a result in its channel', () => {
-  it('loads older pages until the message is there, then lights it up', async () => {
+  it('opens an old message with its surroundings, however far back; then back to the present', async () => {
     Element.prototype.scrollIntoView = vi.fn()
     window.history.replaceState(null, '', '/c/c1/t1?m=old')
     const at = (id: string, seq: number): Message => ({
@@ -81,11 +81,12 @@ describe('opening a result in its channel', () => {
       author: { id: 'a', display_name: 'Ayşe' },
       inserted_at: `2026-11-29T10:00:${String(seq).padStart(2, '0')}Z`,
     })
-    const list = vi.fn((_id: string, before?: string) =>
+    // The latest page, and the page around the old message (ADR 0025 amendment).
+    const list = vi.fn((_id: string, cursor?: { around?: string }) =>
       Promise.resolve(
-        before
-          ? { messages: [at('old', 1)], has_more: false, read: null }
-          : { messages: [at('new', 2)], has_more: true, read: null },
+        cursor?.around
+          ? { messages: [at('old', 1), at('after old', 2)], has_more: false, has_newer: true }
+          : { messages: [at('new', 59)], has_more: true, read: null },
       ),
     )
     const api = {
@@ -109,12 +110,19 @@ describe('opening a result in its channel', () => {
         focusId="old"
       />,
     )
+    await waitFor(() => expect(list).toHaveBeenCalledWith('t1', { around: 'old' }))
     const messages = await screen.findByRole('list', { name: 'Messages' })
-    await waitFor(() => expect(list).toHaveBeenCalledWith('t1', 'new'))
     await waitFor(() =>
       expect(within(messages).getByText('old').closest('li')).toHaveClass('flash'),
     )
     // Taken out of the address, so the same result opens again.
     await waitFor(() => expect(window.location.search).toBe(''))
+
+    // An older part is shown: newer ones load on request, or the present returns.
+    expect(screen.getByRole('button', { name: 'Load newer messages' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Jump to present/ }))
+    expect(await within(messages).findByText('new')).toBeInTheDocument()
+    expect(within(messages).queryByText('old')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Jump to present/ })).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageApi } from '../communities/TextChannel'
 import { request } from './http'
-import type { Message, MessagePage, SealedBody } from './messages'
+import { cursorQuery, type Message, type MessagePage, type SealedBody } from './messages'
 import type { Person } from './social'
 
 export type ConversationSummary = {
@@ -61,9 +61,9 @@ export const asMessage = ({ conversation_id, ...m }: ConversationMessage): Messa
  * view uses; sending and editing take only sealed bodies.
  */
 export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
-  list: async (id, before) => {
+  list: async (id, cursor) => {
     const page = await request<Omit<MessagePage, 'messages'> & { messages: ConversationMessage[] }>(
-      `/api/conversations/${id}/messages` + (before ? `?before=${encodeURIComponent(before)}` : ''),
+      `/api/conversations/${id}/messages` + cursorQuery(cursor),
     )
     return { ...page, messages: page.messages.map(asMessage) }
   },

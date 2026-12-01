@@ -27,34 +27,97 @@ defmodule Nosilence.Messaging do
   @encryption "community"
 
   @doc """
-  One page of a text channel's history, oldest first. `"before"` (a message id)
-  pages further back. Returns `%{messages: [...], has_more: boolean, read: read}`
-  where `read` is where the user stopped reading (or nil).
+  One page of a text channel's history, oldest first (see `history/4` for
+  `opts`). Returns `%{messages: [...], has_more: boolean, has_newer: boolean,
+  read: read}` where `read` is where the user stopped reading (or nil).
   """
   def list_messages(%User{} = user, channel_id, opts \\ %{}) do
     with {:ok, channel, _} <- text_channel(user, channel_id, :view),
-         {:ok, query} <- page_query(channel.id, Map.get(opts, "before")) do
-      size = limits()[:page_size]
-
-      rows =
-        Repo.all(
-          from m in query,
-            order_by: [desc: m.seq],
-            limit: ^(size + 1),
-            preload: :author
-        )
-
-      messages = rows |> Enum.take(size) |> Enum.reverse() |> with_reply_previews(Message)
+         {:ok, page} <- history(Message, :channel_id, channel.id, opts) do
+      messages = with_reply_previews(page.messages, Message)
 
       {:ok,
-       %{
+       Map.merge(page, %{
          messages: messages,
-         has_more: length(rows) > size,
          read: read_state(user, channel.id),
          reactions: Reactions.summary(:channel, Enum.map(messages, & &1.id), user.id)
-       }}
+       })}
     end
   end
+
+  @doc """
+  A page of the messages of a channel or conversation (`schema`, with `field`
+  = `value`), oldest first, with whether there are older (`has_more`) and newer
+  (`has_newer`) ones. By `opts`: the latest; `"before"` a message id, the ones
+  before it; `"after"`, the ones after it; `"around"`, the message itself with
+  half a page on each side (opening an old message, a search result or a pin).
+  `{:error, {:invalid, key}}` for an unknown message.
+  """
+  def history(schema, field, value, opts) do
+    size = limits()[:page_size]
+    base = from(m in schema, where: field(m, ^field) == ^value, preload: :author)
+
+    case Map.take(opts, ["before", "after", "around"]) |> Enum.to_list() do
+      [] ->
+        {:ok, older(base, size)}
+
+      [{key, id}] ->
+        with {:ok, seq} <- seq_of(schema, field, value, id) |> invalid(key) do
+          case key do
+            "before" -> {:ok, older(where(base, [m], m.seq < ^seq), size)}
+            "after" -> {:ok, newer(where(base, [m], m.seq > ^seq), size)}
+            "around" -> {:ok, around(base, seq, size)}
+          end
+        end
+
+      _ ->
+        {:error, {:invalid, "before"}}
+    end
+  end
+
+  # The newest `size` (and whether older ones remain), oldest first.
+  defp older(query, size) do
+    rows = Repo.all(from m in query, order_by: [desc: m.seq], limit: ^(size + 1))
+
+    %{
+      messages: rows |> Enum.take(size) |> Enum.reverse(),
+      has_more: length(rows) > size,
+      has_newer: false
+    }
+  end
+
+  # The oldest `size` (and whether newer ones remain).
+  defp newer(query, size) do
+    rows = Repo.all(from m in query, order_by: [asc: m.seq], limit: ^(size + 1))
+    %{messages: Enum.take(rows, size), has_more: true, has_newer: length(rows) > size}
+  end
+
+  defp around(query, seq, size) do
+    half = div(size, 2)
+    before = older(where(query, [m], m.seq < ^seq), half)
+    rest = newer(where(query, [m], m.seq >= ^seq), half + 1)
+
+    %{
+      messages: before.messages ++ rest.messages,
+      has_more: before.has_more,
+      has_newer: rest.has_newer
+    }
+  end
+
+  defp seq_of(schema, field, value, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         seq when is_integer(seq) <-
+           Repo.one(
+             from m in schema, where: m.id == ^id and field(m, ^field) == ^value, select: m.seq
+           ) do
+      {:ok, seq}
+    else
+      _ -> :error
+    end
+  end
+
+  defp invalid({:ok, value}, _key), do: {:ok, value}
+  defp invalid(_, key), do: {:error, {:invalid, key}}
 
   @doc """
   Sends an end-to-end encrypted message to a text channel (ADR 0030) and
@@ -715,19 +778,6 @@ defmodule Nosilence.Messaging do
       {:ok, %{kind: "text"} = channel, membership} -> {:ok, channel, membership}
       {:ok, _voice, _} -> {:error, :not_found}
       error -> error
-    end
-  end
-
-  defp page_query(channel_id, nil),
-    do: {:ok, from(m in Message, where: m.channel_id == ^channel_id)}
-
-  defp page_query(channel_id, before) do
-    with {:ok, id} <- Ecto.UUID.cast(before),
-         %Message{seq: seq} <-
-           Repo.one(from m in Message, where: m.id == ^id and m.channel_id == ^channel_id) do
-      {:ok, from(m in Message, where: m.channel_id == ^channel_id and m.seq < ^seq)}
-    else
-      _ -> {:error, {:invalid, "before"}}
     end
   end
 
