@@ -61,3 +61,8 @@ P-256 timing issues in `crypto-bigint` (we only use X25519 + Ed25519) and `libcr
 - Behind a reverse proxy (phase 8) rate limits and traffic records must use the real
   client address from a trusted header.
 - Who may read traffic records, and logging every such access, comes with hosting.
+
+## Amendment (2026-12-01)
+
+The nightly clean-up also deletes moderation log lines after 90 days (ADR 0034), and
+the data export holds the lines by or about the user.

@@ -7,7 +7,11 @@ import { requestFriend } from '../api/social'
 import { navigate } from '../router'
 import { FormMessage } from '../components/Field'
 import { Avatar } from '../ui/Avatar'
+import { timeOut } from '../api/moderation'
+import { formatDateTime } from '../ui/dates'
+import { ModerationPopover } from './ModerationPopover'
 import { outranks } from './roles'
+import { isTimedOut } from './timeouts'
 
 export function MembersSection({
   communityId,
@@ -31,6 +35,12 @@ export function MembersSection({
 }) {
   const [members, setMembers] = useState<Member[]>()
   const [message, setMessage] = useState<string>()
+  // Timing out or banning someone (ADR 0034), next to their row.
+  const [moderating, setModerating] = useState<{
+    kind: 'timeout' | 'ban'
+    member: Member
+    anchor: HTMLElement
+  }>()
 
   const load = useCallback(() => {
     listMembers(communityId)
@@ -107,6 +117,11 @@ export function MembersSection({
                 {online.has(m.user_id) ? 'online' : 'offline'}
               </span>
               {m.display_name} {m.role !== 'member' && <span className="badge">{m.role}</span>}
+              {isTimedOut(m) && m.timed_out_until && (
+                <span className="muted timed-out-until">
+                  Timed out until {formatDateTime(m.timed_out_until)}
+                </span>
+              )}
             </span>
             <span>
               {currentUserId && m.user_id !== currentUserId && (
@@ -138,9 +153,44 @@ export function MembersSection({
                 </button>
               )}{' '}
               {outranks(myRole, m.role) && (
-                <button type="button" className="link-button" onClick={() => remove(m)}>
-                  Remove
-                </button>
+                <>
+                  <button type="button" className="link-button" onClick={() => remove(m)}>
+                    Remove
+                  </button>{' '}
+                  {isTimedOut(m) ? (
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() =>
+                        void act(
+                          () => timeOut(communityId, m.user_id, 0).then(() => undefined),
+                          'Could not remove the timeout.',
+                        )
+                      }
+                    >
+                      Remove timeout
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={(e) =>
+                        setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
+                      }
+                    >
+                      Time out
+                    </button>
+                  )}{' '}
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={(e) =>
+                      setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
+                    }
+                  >
+                    Ban
+                  </button>
+                </>
               )}
             </span>
           </li>
@@ -148,6 +198,19 @@ export function MembersSection({
       </ul>
       {/* One line for the last result: an error, or a request sent. */}
       <FormMessage text={message ?? sent} kind={message ? 'error' : 'info'} />
+      {moderating && (
+        <ModerationPopover
+          kind={moderating.kind}
+          communityId={communityId}
+          member={moderating.member}
+          anchor={moderating.anchor}
+          onClose={() => setModerating(undefined)}
+          onDone={(text) => {
+            setSent(text)
+            load()
+          }}
+        />
+      )}
     </>
   )
 }

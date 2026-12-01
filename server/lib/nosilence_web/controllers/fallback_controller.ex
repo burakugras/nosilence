@@ -117,5 +117,15 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :voice_unavailable}),
     do: error(conn, :service_unavailable, "Voice is unavailable right now.")
 
+  # A timeout (ADR 0034): the apps show its end in the user's own time.
+  def call(conn, {:error, {:timed_out, until}}) do
+    conn
+    |> put_status(:forbidden)
+    |> json(%{error: "You are timed out in this community.", timed_out_until: until})
+  end
+
+  def call(conn, {:error, :banned}),
+    do: error(conn, :forbidden, "You are banned from this community.")
+
   defp error(conn, status, message), do: conn |> put_status(status) |> json(%{error: message})
 end

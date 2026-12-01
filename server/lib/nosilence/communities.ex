@@ -134,7 +134,8 @@ defmodule Nosilence.Communities do
              display_name: u.display_name,
              username: u.username,
              avatar: u.avatar_version,
-             role: m.role
+             role: m.role,
+             timed_out_until: m.timed_out_until
            }
        )}
     end
@@ -148,6 +149,7 @@ defmodule Nosilence.Communities do
   def remove_member(%User{} = actor, community_id, member_user_id) do
     with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member) do
       Repo.delete!(target)
+      Nosilence.Moderation.record(target.community_id, actor, target.user_id, "remove", nil, %{})
       Events.broadcast(target.community_id, "member_removed", %{user_id: target.user_id})
       # What follows goes with a new key they never get (ADR 0030).
       Nosilence.GroupKeys.rotation_needed({:community, target.community_id})
@@ -291,6 +293,7 @@ defmodule Nosilence.Communities do
   def get_channel_for_voice(%User{} = user, channel_id) do
     case authorize_channel(user, channel_id, :join_voice) do
       {:ok, %Channel{kind: "voice"} = channel, _} -> {:ok, channel}
+      {:error, {:timed_out, _}} = error -> error
       _ -> {:error, :not_found}
     end
   end
@@ -371,10 +374,15 @@ defmodule Nosilence.Communities do
   """
   def accept_invite(%User{} = user, token) do
     with %Invite{} = invite <- find_active_invite(token) || {:error, :invalid_invite} do
-      if Repo.get_by(Membership, community_id: invite.community_id, user_id: user.id) do
-        {:ok, Repo.get!(Community, invite.community_id)}
-      else
-        join_with_invite(user, invite)
+      cond do
+        Repo.get_by(Membership, community_id: invite.community_id, user_id: user.id) ->
+          {:ok, Repo.get!(Community, invite.community_id)}
+
+        Nosilence.Moderation.banned?(invite.community_id, user.id) ->
+          {:error, :banned}
+
+        true ->
+          join_with_invite(user, invite)
       end
     end
   end
@@ -518,11 +526,23 @@ defmodule Nosilence.Communities do
   whose role does not allow it. Other contexts use this instead of reading
   memberships themselves.
   """
+  @timed_out_cannot [:send_message, :join_voice]
+
   def authorize(%User{id: user_id}, community_id, action) do
     with {:ok, community_id} <- Ecto.UUID.cast(community_id),
          %Membership{} = membership <-
            Repo.get_by(Membership, community_id: community_id, user_id: user_id) do
-      if Policy.can?(membership, action), do: {:ok, membership}, else: {:error, :forbidden}
+      cond do
+        not Policy.can?(membership, action) ->
+          {:error, :forbidden}
+
+        # A timeout leaves reading only (ADR 0034).
+        action in @timed_out_cannot and Nosilence.Moderation.timed_out?(membership) ->
+          {:error, {:timed_out, membership.timed_out_until}}
+
+        true ->
+          {:ok, membership}
+      end
     else
       _ -> {:error, :not_found}
     end
@@ -536,6 +556,7 @@ defmodule Nosilence.Communities do
       {:ok, channel, membership}
     else
       {:error, :forbidden} -> {:error, :forbidden}
+      {:error, {:timed_out, _}} = error -> error
       _ -> {:error, :not_found}
     end
   end

@@ -3,8 +3,8 @@ defmodule Nosilence.Retention do
   @moduledoc """
   Deletes data we no longer need, once at start-up and then every day
   (ADR 0009): expired sessions and email or sign-in codes, invites that ended
-  more than `stale_invite_days` ago, and traffic records past their retention
-  period. Each step is idempotent, so running it twice or late is harmless.
+  more than `stale_invite_days` ago, traffic records past their retention
+  period, and moderation log lines older than 90 days (ADR 0034). Each step is idempotent, so running it twice or late is harmless.
   """
   use GenServer
   require Logger
@@ -16,7 +16,8 @@ defmodule Nosilence.Retention do
       invites: Nosilence.Communities.delete_stale_invites(config(:stale_invite_days)),
       traffic_logs: Nosilence.TrafficLog.delete_expired(),
       metrics: Nosilence.Metrics.delete_expired(),
-      attachments: Nosilence.Attachments.delete_unowned()
+      attachments: Nosilence.Attachments.delete_unowned(),
+      moderation_log: Nosilence.Moderation.delete_old_log()
     }
 
     Logger.info("retention clean-up: #{inspect(counts)}")

@@ -79,6 +79,12 @@ defmodule NosilenceWeb.Router do
     delete "/communities/:id/members/:user_id", CommunityController, :remove_member
     patch "/communities/:id/members/:user_id", CommunityController, :set_role
     delete "/communities/:id/voice/:user_id", CommunityController, :disconnect_voice
+    # Moderation (ADR 0034).
+    get "/communities/:id/bans", ModerationController, :bans
+    put "/communities/:id/bans/:user_id", ModerationController, :ban
+    delete "/communities/:id/bans/:user_id", ModerationController, :unban
+    put "/communities/:id/members/:user_id/timeout", ModerationController, :timeout
+    get "/communities/:id/moderation-log", ModerationController, :log
     post "/communities/:id/channels/order", CommunityController, :reorder_channels
     get "/communities/:id/ownership", OwnershipController, :show
     post "/communities/:id/ownership", OwnershipController, :offer

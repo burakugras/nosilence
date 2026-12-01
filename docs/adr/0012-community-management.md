@@ -86,3 +86,8 @@ sees the new name at once: their own topic carries `community_renamed` (the rail
 voice panel of a call there) and the community's topic `community_updated` (its open
 pages reload). A blank name now gets a validation error instead of a server error, for
 communities and channels alike.
+
+## Amendment (2026-12-01)
+
+Moderators and the owner can also time out and ban, by the same rule as removing
+(ADR 0034). Removals now go to the community's moderation log.

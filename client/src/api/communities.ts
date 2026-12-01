@@ -30,6 +30,8 @@ export type Member = {
   /** Profile picture version (ADR 0017), or null. */
   avatar?: number | null
   role: Role
+  /** A timeout's end (ADR 0034): reading only until then. */
+  timed_out_until?: string | null
 }
 export type Invite = { id: string; expires_at: string; max_uses: number | null; uses: number }
 

@@ -15,6 +15,10 @@ import { useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
+import { ModerationPopover } from './ModerationPopover'
+import { isTimedOut } from './timeouts'
+import { formatDateTime } from '../ui/dates'
+import { timeOut } from '../api/moderation'
 import { outranks } from './roles'
 
 /**
@@ -22,7 +26,8 @@ import { outranks } from './roles'
  * Clicking someone opens a card with what can be done with them.
  */
 export function MembersColumn() {
-  const { community, members, online, presence, membersReady, live, currentUserId } = useCommunity()
+  const { community, members, online, presence, membersReady, live, currentUserId, canModerate } =
+    useCommunity()
   const [card, setCard] = useState<{ member: Member; anchor: HTMLElement } | null>(null)
   // The user's call in this community (ADR 0026): its people as cards, in a tab.
   const call = useCall()
@@ -57,6 +62,12 @@ export function MembersColumn() {
             {text && <span className="status-text">{text}</span>}
           </span>
           {m.role !== 'member' && <span className="badge">{m.role}</span>}
+          {canModerate && isTimedOut(m) && (
+            <span className="timed-out" title="Timed out">
+              <Icon name="clock" />
+              <span className="visually-hidden">Timed out</span>
+            </span>
+          )}
         </button>
       </li>
     )
@@ -133,9 +144,11 @@ function MemberCard({
   anchor: HTMLElement
   onClose: () => void
 }) {
-  const { community, myRole, currentUserId, live, online, presence } = useCommunity()
+  const { community, myRole, currentUserId, live, online, presence, canModerate } = useCommunity()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
+  // Timing out or banning opens its own panel in place of the card.
+  const [moderate, setModerate] = useState<'timeout' | 'ban'>()
   const self = member.user_id === currentUserId
   const inVoice = live.online.some((m) => m.id === member.user_id && m.voice_channel_id)
 
@@ -156,6 +169,17 @@ function MemberCard({
   const statusText =
     status === 'offline' ? null : liveStatusText(p?.status_text, p?.status_expires_at)
 
+  if (moderate)
+    return (
+      <ModerationPopover
+        kind={moderate}
+        communityId={community.id}
+        member={member}
+        anchor={anchor}
+        onClose={onClose}
+      />
+    )
+
   return (
     <Popover anchor={anchor} side="left" label={member.display_name} onClose={onClose}>
       <div className="card-head">
@@ -173,6 +197,11 @@ function MemberCard({
         </div>
       </div>
       {statusText && <p className="card-status">{statusText}</p>}
+      {canModerate && isTimedOut(member) && member.timed_out_until && (
+        <p className="card-status timed-out-note">
+          <Icon name="clock" /> Timed out until {formatDateTime(member.timed_out_until)}
+        </p>
+      )}
       <div className="menu">
         {self ? (
           <button
@@ -235,6 +264,23 @@ function MemberCard({
                 Disconnect from voice
               </button>
             )}
+            {outranks(myRole, member.role) &&
+              (isTimedOut(member) ? (
+                <button
+                  type="button"
+                  onClick={() => void act(() => timeOut(community.id, member.user_id, 0))}
+                >
+                  Remove timeout
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="danger-item"
+                  onClick={() => setModerate('timeout')}
+                >
+                  Time out…
+                </button>
+              ))}
             {outranks(myRole, member.role) && (
               <button
                 type="button"
@@ -245,6 +291,11 @@ function MemberCard({
                 }
               >
                 Remove from community
+              </button>
+            )}
+            {outranks(myRole, member.role) && (
+              <button type="button" className="danger-item" onClick={() => setModerate('ban')}>
+                Ban…
               </button>
             )}
             <hr />

@@ -20,6 +20,7 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | encrypted conversations | a direct message and a group hold only ciphertext; someone added to the group reads its history; a removal changes the key; search across conversations finds a message |
 | old messages | a pinned message and a search result more than a page back open with their surroundings in one request; a new message meanwhile shows "New messages · Jump to present", which brings the latest back |
 | friend requests | a request counts on Home and on the Friends row, live, and accepting clears both; sending one does not move the list below the form |
+| moderation | a timeout leaves the member reading only (no message box, voice and writing refused) and can end early; a ban deletes their last hour of messages from open pages and an invite cannot bring them back; the log tells what happened; unbanned, the invite works |
 | account keys | the password is never sent; the server's escrow gives back the same keys (ADR 0032); a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their
