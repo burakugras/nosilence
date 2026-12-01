@@ -7,6 +7,9 @@ import { ChooseUsernamePage } from './ChooseUsernamePage'
 import { ConversationPage } from './ConversationPage'
 import { refreshConversations } from './conversationsStore'
 import { FriendsPage } from './FriendsPage'
+import { followFriends } from './friendsStore'
+import { HomeSidebar } from '../layout/HomeSidebar'
+import { Rail } from '../layout/Rail'
 
 const calls: string[] = []
 const friends = {
@@ -130,6 +133,46 @@ describe('social pages', () => {
     const list = screen.getByRole('list', { name: 'Friends (1)' })
     fireEvent.click(within(list).getByRole('button', { name: 'Block' }))
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
+  })
+
+  it('a message line keeps its place: nothing below moves when a result shows', async () => {
+    render(<FriendsPage />)
+    await screen.findByRole('list', { name: 'Requests to you' })
+    const form = screen.getByRole('form', { name: 'Add a friend' })
+    const slot = form.nextElementSibling!
+    expect(slot).toHaveClass('message-slot')
+    expect(slot).toBeEmptyDOMElement()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(within(slot as HTMLElement).getByRole('alert')).toHaveTextContent('Type a username.')
+    fireEvent.change(screen.getByLabelText('Add a friend by username'), {
+      target: { value: 'deniz' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    // The error stays until the result replaces it, in the same place.
+    expect(await within(slot as HTMLElement).findByRole('status')).toHaveTextContent(
+      'Request sent.',
+    )
+    expect(within(slot as HTMLElement).queryByRole('alert')).toBeNull()
+  })
+
+  it('friend requests waiting count on Home and on the Friends row, live', async () => {
+    const stop = followFriends()
+    render(
+      <>
+        <Rail path="/c/x" />
+        <HomeSidebar path="/c/x" currentUserId="u1" />
+      </>,
+    )
+    expect(await screen.findByRole('link', { name: 'Home, 1 unread' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Friends, 1 friend request' })).toBeInTheDocument()
+
+    friends.incoming = []
+    act(() => emitUserEventForTests('friends_changed', {}))
+    expect(await screen.findByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Friends' })).toBeInTheDocument()
+    friends.incoming = [{ id: 'u3', display_name: 'Cem', username: 'cem' }]
+    stop()
   })
 
   it('a conversation shows its messages and live ones, end-to-end encrypted (ADR 0031)', async () => {

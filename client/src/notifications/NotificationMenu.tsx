@@ -152,7 +152,7 @@ export function NotificationMenu({
         {current?.until && (
           <p className="muted until-note">Now set until {formatDateTime(current.until)}.</p>
         )}
-        <FormMessage text={error} />
+        <FormMessage reserve={false} text={error} />
         <div className="popover-actions">
           <button type="button" className="secondary" onClick={onClose}>
             Cancel

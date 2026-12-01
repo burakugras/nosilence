@@ -43,8 +43,11 @@ export function MembersSection({
 
   useEffect(load, [load, refreshKey])
 
+  const [sent, setSent] = useState<string>()
+
   async function act(action: () => Promise<void>, failure: string) {
     setMessage(undefined)
+    setSent(undefined)
     try {
       await action()
       load()
@@ -53,10 +56,9 @@ export function MembersSection({
     }
   }
 
-  const [sent, setSent] = useState<string>()
-
   async function social(action: () => Promise<unknown>, failure: string) {
     setMessage(undefined)
+    setSent(undefined)
     try {
       await action()
     } catch (e) {
@@ -144,8 +146,8 @@ export function MembersSection({
           </li>
         ))}
       </ul>
-      {sent && <p role="status">{sent}</p>}
-      <FormMessage text={message} />
+      {/* One line for the last result: an error, or a request sent. */}
+      <FormMessage text={message ?? sent} kind={message ? 'error' : 'info'} />
     </>
   )
 }

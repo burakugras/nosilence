@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import { TextChannel, type MessageApi } from '../communities/TextChannel'
 import type { LiveEvent } from '../gateway/types'
-import { setBlockedForTests } from '../social/blockedStore'
+import { setBlockedForTests } from '../social/friendsStore'
 import { setShowTyping } from './typingSetting'
 import {
   TYPING_SHOW_MS,

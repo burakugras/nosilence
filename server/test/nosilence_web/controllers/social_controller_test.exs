@@ -74,16 +74,16 @@ defmodule NosilenceWeb.SocialControllerTest do
     # Blocked: the history stays, writing is refused.
     assert authed(cem) |> post(~p"/api/blocks/#{ayse.id}") |> response(204)
 
-    assert %{"error" => "you cannot message this person"} =
+    assert %{"error" => "You cannot message this person."} =
              authed(ayse)
              |> post(~p"/api/conversations/#{id}/messages", %{text: "hey"})
              |> json_response(403)
 
     # And a blocked person gets the same answer as for an unknown username.
-    assert %{"error" => "could not send a friend request to this user"} =
+    assert %{"error" => "Could not send a friend request to this user."} =
              authed(ayse) |> post(~p"/api/friends", %{username: "cem"}) |> json_response(422)
 
-    assert %{"error" => "could not send a friend request to this user"} =
+    assert %{"error" => "Could not send a friend request to this user."} =
              authed(ayse) |> post(~p"/api/friends", %{username: "nobody"}) |> json_response(422)
   end
 

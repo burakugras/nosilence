@@ -61,3 +61,9 @@ new messages elsewhere arrive on the user's own topic.
 - The settings and account pages are no longer pages: their old addresses open the
   window.
 - Profile pictures and statuses (phase 11b) fit into the avatars already in place.
+
+## Amendment (2026-12-01)
+
+Form messages keep a line of their own even when empty (`FormMessage`, `.message-slot`),
+so a result or an error appearing does not push the page below it (Burak: things kept
+jumping). Where nothing follows, at the end of a popover, they take no room until shown.

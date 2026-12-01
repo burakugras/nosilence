@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { onUserEvent } from '../gateway/userLive'
-import { isBlocked } from '../social/blockedStore'
+import { isBlocked } from '../social/friendsStore'
 
 /** How long someone shows as typing after their last signal. */
 export const TYPING_SHOW_MS = 3000

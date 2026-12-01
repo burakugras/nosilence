@@ -269,7 +269,7 @@ export function CommunitySidebar({
             )
           })}
         </ul>
-        <FormMessage text={message} />
+        <FormMessage reserve={false} text={message} />
       </nav>
       {audioFor && (
         <Popover
@@ -363,7 +363,7 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
       <button type="button" className="danger-item" onClick={() => void leaveOrDelete()}>
         <Icon name="leave" /> {isOwner ? 'Delete community' : 'Leave community'}
       </button>
-      <FormMessage text={error} />
+      <FormMessage reserve={false} text={error} />
     </Popover>
   )
 }

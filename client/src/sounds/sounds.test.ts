@@ -3,7 +3,7 @@ import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emitUserEventForTests } from '../gateway/userLive'
 import { setLevelsForTests } from '../notifications/levels'
-import { setBlockedForTests } from '../social/blockedStore'
+import { setBlockedForTests } from '../social/friendsStore'
 import { endCall, startCall } from '../voice/call'
 import {
   reportCall,

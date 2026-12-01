@@ -323,7 +323,7 @@ function GroupDetails({
       >
         Leave group
       </button>
-      <FormMessage text={error} />
+      <FormMessage reserve={false} text={error} />
     </details>
   )
 }
