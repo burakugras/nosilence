@@ -3613,3 +3613,26 @@ button.live-pill:hover {
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* Communities on the rail have a colour of their own (by id, like people). */
+.rail-item.community {
+  color: #fff;
+}
+
+/* Inside the account deletion form its grid gap spaces the paragraphs. */
+.stack-form.danger-zone > h3,
+.stack-form.danger-zone p {
+  margin: 0;
+}
+
+/* Sliders in the app's accent, like its checkboxes and radio buttons. */
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+/* A member's picture and name, in the community settings. */
+.member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

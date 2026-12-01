@@ -6,6 +6,7 @@ import { setUsername, updatePrivacy } from '../api/social'
 import { FormMessage } from '../components/Field'
 import { setShowTyping, useShowTyping } from '../typing/typingSetting'
 import { USERNAME_RULES, usernameError } from '../validation'
+import { formatDate } from '../ui/dates'
 
 /** Settings: the username, and who may send requests or start a conversation (ADR 0015). */
 export function PrivacySection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
@@ -50,11 +51,7 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
       </form>
       <p className="muted">
         {locked && nextChange
-          ? `You can change your username again on ${nextChange.toLocaleDateString([], {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}. A username changes at most once a week.`
+          ? `You can change your username again on ${formatDate(nextChange)}. A username changes at most once a week.`
           : `${USERNAME_RULES} You can change it once a week.`}
       </p>
       <label className="stack-label">

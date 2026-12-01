@@ -110,5 +110,11 @@ export default {
     t.expect(errors.length === 0, `no page errors for C and D: ${errors.join(" | ")}`);
     await C.context().close();
     await D.context().close();
+    // Everyone leaves: the group goes, so test accounts do not collect them.
+    for (const who of [t.a, t.b, d])
+      await call(`/api/conversations/${group}/members/${who.user.id}`, {
+        method: "DELETE",
+        cookie: who.cookie,
+      });
   },
 };

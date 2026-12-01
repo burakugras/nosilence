@@ -6,6 +6,7 @@ import { ApiError } from '../api/http'
 import { requestFriend } from '../api/social'
 import { navigate } from '../router'
 import { FormMessage } from '../components/Field'
+import { Avatar } from '../ui/Avatar'
 import { outranks } from './roles'
 
 export function MembersSection({
@@ -92,12 +93,17 @@ export function MembersSection({
       <ul className="plain-list" aria-label="Members">
         {members?.map((m) => (
           <li key={m.user_id}>
-            <span>
-              <span
-                className={online.has(m.user_id) ? 'dot online' : 'dot'}
-                role="img"
-                aria-label={online.has(m.user_id) ? 'online' : 'offline'}
-              />{' '}
+            <span className="member-name">
+              <Avatar
+                id={m.user_id}
+                name={m.display_name}
+                size="small"
+                avatar={m.avatar}
+                status={online.has(m.user_id) ? 'online' : 'offline'}
+              />
+              <span className="visually-hidden">
+                {online.has(m.user_id) ? 'online' : 'offline'}
+              </span>
               {m.display_name} {m.role !== 'member' && <span className="badge">{m.role}</span>}
             </span>
             <span>

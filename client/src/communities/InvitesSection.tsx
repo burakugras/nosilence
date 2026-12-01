@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createInvite, listInvites, revokeInvite, type Invite } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
+import { formatDateTime } from '../ui/dates'
 
 const LIFETIMES = [
   { hours: 1, label: '1 hour' },
@@ -19,6 +20,10 @@ const USES = [
 ]
 
 /** Owner only: time-limited, use-limited invite links. */
+/** "1 of 5 uses", or "3 uses" without a limit. */
+const uses = (n: number, max: number | null) =>
+  max ? `${n} of ${max} uses` : `${n} ${n === 1 ? 'use' : 'uses'}`
+
 export function InvitesSection({ communityId }: { communityId: string }) {
   const [invites, setInvites] = useState<Invite[]>([])
   const [hours, setHours] = useState(168)
@@ -104,8 +109,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
           {invites.map((i) => (
             <li key={i.id}>
               <span>
-                Expires {new Date(i.expires_at).toLocaleString()} · used {i.uses}
-                {i.max_uses ? ` of ${i.max_uses}` : ''}
+                Expires {formatDateTime(i.expires_at)} · {uses(i.uses, i.max_uses)}
               </span>
               <button type="button" className="link-button" onClick={() => void revoke(i.id)}>
                 Revoke

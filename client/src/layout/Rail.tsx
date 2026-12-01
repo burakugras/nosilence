@@ -4,6 +4,7 @@ import { initials, useCommunityList } from '../communities/communityList'
 import { Link } from '../components/Link'
 import { totalUnread, useConversations } from '../social/conversationsStore'
 import { Icon } from '../ui/Icon'
+import { colorFor } from '../ui/colors'
 
 const count = (n: number) => (n > 99 ? '99+' : String(n))
 
@@ -45,7 +46,8 @@ export function Rail({ path }: { path: string }) {
           <Link
             key={c.id}
             to={`/c/${c.id}`}
-            className={muted ? 'rail-item muted' : 'rail-item'}
+            className={muted ? 'rail-item community muted' : 'rail-item community'}
+            style={{ background: colorFor(c.id) }}
             aria-label={label}
             title={c.name}
             aria-current={path.startsWith(`/c/${c.id}`) ? 'page' : undefined}

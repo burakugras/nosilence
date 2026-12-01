@@ -16,8 +16,9 @@ import {
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { choosable } from './roles'
+import { formatDateTime } from '../ui/dates'
 
-const when = (iso: string) => new Date(iso).toLocaleString()
+const when = (iso: string) => formatDateTime(iso)
 
 type Props = {
   community: { id: string; name: string }
