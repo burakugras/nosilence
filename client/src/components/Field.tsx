@@ -28,15 +28,27 @@ export function Field({ label, error, ...input }: Props) {
   )
 }
 
-/** Form-level message: errors are announced to screen readers. */
-export function FormMessage({ text, kind = 'error' }: { text?: string; kind?: 'error' | 'info' }) {
-  if (!text) return null
-  return (
+/**
+ * Form-level message: errors are announced to screen readers. It keeps a line
+ * of its own even when empty, so a message appearing or changing does not push
+ * what is below it; `reserve={false}` where nothing is below (a popover's end).
+ */
+export function FormMessage({
+  text,
+  kind = 'error',
+  reserve = true,
+}: {
+  text?: string
+  kind?: 'error' | 'info'
+  reserve?: boolean
+}) {
+  const message = text ? (
     <p
       className={kind === 'error' ? 'form-message' : 'form-info'}
       role={kind === 'error' ? 'alert' : 'status'}
     >
       {text}
     </p>
-  )
+  ) : null
+  return reserve ? <div className="message-slot">{message}</div> : message
 }

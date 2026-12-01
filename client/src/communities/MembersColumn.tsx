@@ -267,7 +267,7 @@ function MemberCard({
           {done}
         </p>
       )}
-      <FormMessage text={error} />
+      <FormMessage reserve={false} text={error} />
     </Popover>
   )
 }

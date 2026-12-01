@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
-import { useBlocked } from '../social/blockedStore'
+import { useBlocked } from '../social/friendsStore'
 import {
   useCallback,
   useEffect,
@@ -1355,7 +1355,7 @@ function EditBox({
           ? 'This is the last edit.'
           : `${message.edits_left ?? 3} edits left.`}
       </span>
-      <FormMessage text={error} />
+      <FormMessage reserve={false} text={error} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { typingText, useTyping } from '../typing/typingStore'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { Link } from '../components/Link'
 import { conversationTitle, useConversations } from '../social/conversationsStore'
+import { useFriendRequests } from '../social/friendsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 
@@ -10,6 +11,7 @@ import { Icon } from '../ui/Icon'
 export function HomeSidebar({ path, currentUserId }: { path: string; currentUserId: string }) {
   const presence = useFriendsPresence()
   const conversations = useConversations()
+  const requests = useFriendRequests()
   return (
     <>
       <div className="side-header">
@@ -18,11 +20,21 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
       <nav className="side-list" aria-label="Home">
         <Link
           to="/"
-          className="side-item"
+          className={requests > 0 ? 'side-item unread' : 'side-item'}
           aria-current={path === '/' || path === '/friends' ? 'page' : undefined}
+          aria-label={
+            requests > 0
+              ? `Friends, ${requests} friend ${requests === 1 ? 'request' : 'requests'}`
+              : undefined
+          }
         >
           <Icon name="people" />
           <span className="name">Friends</span>
+          {requests > 0 && (
+            <span className="unread-count" aria-hidden="true">
+              {requests > 99 ? '99+' : requests}
+            </span>
+          )}
         </Link>
         <p className="section-title">
           Direct messages

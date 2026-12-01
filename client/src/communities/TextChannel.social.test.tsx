@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import type { LiveEvent } from '../gateway/types'
-import { setBlockedForTests } from '../social/blockedStore'
+import { setBlockedForTests } from '../social/friendsStore'
 import { TextChannel, type MessageApi } from './TextChannel'
 
 const message = (over: Partial<Message> = {}): Message => ({

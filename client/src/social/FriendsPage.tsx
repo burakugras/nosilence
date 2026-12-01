@@ -25,8 +25,9 @@ const label = (p: Person) => (p.username ? `${p.display_name} (@${p.username})` 
 export function FriendsPage() {
   const [list, setList] = useState<FriendsList>()
   const [username, setUsername] = useState('')
-  const [status, setStatus] = useState<string>()
-  const [error, setError] = useState<string>()
+  // One line for the last result, kept until the next one replaces it.
+  const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
+  const setError = (text: string) => setNotice({ text, kind: 'error' })
 
   const load = useCallback(() => {
     listFriends()
@@ -38,11 +39,11 @@ export function FriendsPage() {
     if (event === 'friends_changed' || event === 'joined') load()
   })
 
+  /** Runs an action; its result (a line to show, or nothing) replaces the last one. */
   async function act(action: () => Promise<unknown>) {
-    setError(undefined)
-    setStatus(undefined)
     try {
-      await action()
+      const done = await action()
+      setNotice(typeof done === 'string' ? { text: done, kind: 'info' } : undefined)
       load()
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
@@ -56,7 +57,7 @@ export function FriendsPage() {
     void act(async () => {
       const result = await requestFriend({ username: name })
       setUsername('')
-      setStatus(result === 'accepted' ? `You and @${name} are now friends.` : 'Request sent.')
+      return result === 'accepted' ? `You and @${name} are now friends.` : 'Request sent.'
     })
   }
 
@@ -74,8 +75,7 @@ export function FriendsPage() {
         />
         <button type="submit">Send request</button>
       </form>
-      {status && <p role="status">{status}</p>}
-      <FormMessage text={error} />
+      <FormMessage text={notice?.text} kind={notice?.kind} />
 
       {list === undefined ? (
         <p role="status">Loading…</p>

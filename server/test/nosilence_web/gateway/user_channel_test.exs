@@ -140,6 +140,16 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     end
   end
 
+  test "a friend request tells the other person who asked", ctx do
+    join_own(ctx.member)
+    owner_id = ctx.owner.id
+    {:ok, :requested} = Nosilence.Social.request_friend(ctx.owner, {:id, ctx.member.id})
+    assert_push "friend_requested", %{from: %{id: ^owner_id}}
+    # Asking again, or being asked back (an accept), is not a new request.
+    {:ok, :requested} = Nosilence.Social.request_friend(ctx.owner, {:id, ctx.member.id})
+    refute_push "friend_requested", _
+  end
+
   test "no notifications from people the user blocked (ADR 0019)", ctx do
     join_own(ctx.member)
     :ok = Nosilence.Social.block(ctx.member, ctx.owner.id)

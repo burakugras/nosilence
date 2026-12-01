@@ -332,6 +332,12 @@ kbd {
   color: var(--text-muted);
 }
 
+/* A form message's line, kept while empty so nothing below moves. */
+.message-slot {
+  min-height: 1.25em;
+  min-height: 1lh;
+}
+
 /* ---- Forms ------------------------------------------------------------- */
 .stack-form {
   display: grid;

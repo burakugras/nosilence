@@ -67,7 +67,7 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :forbidden}), do: error(conn, :forbidden, "not allowed")
 
   def call(conn, {:error, :invalid_invite}),
-    do: error(conn, :unprocessable_entity, "invite is invalid or has expired")
+    do: error(conn, :unprocessable_entity, "This invite is invalid or has expired.")
 
   def call(conn, {:error, {:username_too_soon, next}}) do
     conn
@@ -101,21 +101,21 @@ defmodule NosilenceWeb.FallbackController do
 
   # The same answer for unknown, blocked and not-allowed users (ADR 0015).
   def call(conn, {:error, :cannot_request}),
-    do: error(conn, :unprocessable_entity, "could not send a friend request to this user")
+    do: error(conn, :unprocessable_entity, "Could not send a friend request to this user.")
 
   def call(conn, {:error, :already_friends}),
-    do: error(conn, :conflict, "you are already friends")
+    do: error(conn, :conflict, "You are already friends.")
 
   def call(conn, {:error, :too_many_requests}),
-    do: error(conn, :too_many_requests, "too many friend requests, try again later")
+    do: error(conn, :too_many_requests, "Too many friend requests. Try again later.")
 
   def call(conn, {:error, :cannot_message}),
-    do: error(conn, :forbidden, "you cannot message this person")
+    do: error(conn, :forbidden, "You cannot message this person.")
 
-  def call(conn, {:error, :room_full}), do: error(conn, :conflict, "this voice channel is full")
+  def call(conn, {:error, :room_full}), do: error(conn, :conflict, "This voice channel is full.")
 
   def call(conn, {:error, :voice_unavailable}),
-    do: error(conn, :service_unavailable, "voice is unavailable right now")
+    do: error(conn, :service_unavailable, "Voice is unavailable right now.")
 
   defp error(conn, status, message), do: conn |> put_status(status) |> json(%{error: message})
 end

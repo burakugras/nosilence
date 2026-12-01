@@ -15,6 +15,7 @@ import { onUserEvent } from '../gateway/userLive'
 import { navigate } from '../router'
 import { showNotification } from '../platform'
 import { channelLevel, conversationLevel, notifies } from './levels'
+import { isBlocked } from '../social/friendsStore'
 
 export type NotificationSettings = {
   enabled: boolean
@@ -107,6 +108,25 @@ export function directMessageNotification(
   return { title, body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text }
 }
 
+/** Who sent the user a friend request (the server's `friend_requested`). */
+export type FriendRequestNotice = {
+  from: { id: string; display_name: string; username: string | null }
+}
+
+/** A friend request notice, like a direct message's: not while the app is in front. */
+export function friendRequestNotification(
+  notice: FriendRequestNotice,
+  settings: NotificationSettings,
+  appFocused: boolean,
+): { title: string; body: string } | null {
+  if (!settings.enabled || appFocused) return null
+  const { display_name, username } = notice.from
+  return {
+    title: `${display_name} sent you a friend request`,
+    body: username ? `@${username}` : 'Friend request',
+  }
+}
+
 /**
  * Signed in: notify about others' messages in communities and conversations
  * (the user's topic, opened by the app). Returns a stop function.
@@ -155,6 +175,12 @@ export function startMessageNotifications(
           if (shown) return show(shown.title, shown.body, () => navigate(`/messages/${where}`))
         })
         .catch(() => undefined)
+    }
+    if (event === 'friend_requested') {
+      const notice = payload as FriendRequestNotice
+      if (isBlocked(notice.from.id)) return
+      const shown = friendRequestNotification(notice, settings, focused)
+      if (shown) void show(shown.title, shown.body, () => navigate('/'))
     }
   })
 }

@@ -115,6 +115,11 @@ defmodule Nosilence.Social do
           })
 
           notify_friends([user.id, other.id])
+          # Who asked, for the other person's notification.
+          Events.to_user(other.id, "friend_requested", %{
+            from: %{id: user.id, display_name: user.display_name, username: user.username}
+          })
+
           {:ok, :requested}
       end
     else

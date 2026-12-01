@@ -3,6 +3,7 @@ import { communityLevel, useLevels } from '../notifications/levels'
 import { initials, useCommunityList } from '../communities/communityList'
 import { Link } from '../components/Link'
 import { totalUnread, useConversations } from '../social/conversationsStore'
+import { useFriendRequests } from '../social/friendsStore'
 import { Icon } from '../ui/Icon'
 import { colorFor } from '../ui/colors'
 
@@ -11,13 +12,13 @@ const count = (n: number) => (n > 99 ? '99+' : String(n))
 /**
  * The far left (ADR 0016): Home (friends and direct messages), every
  * community, and creating or joining one. A red count is for what concerns the
- * user: direct messages on Home, mentions on a community; other unread messages
+ * user: direct messages and friend requests on Home, mentions on a community; other unread messages
  * show as a dot, except in communities set to nothing (ADR 0018).
  */
 export function Rail({ path }: { path: string }) {
   const communities = useCommunityList()
   useLevels()
-  const homeUnread = totalUnread(useConversations())
+  const homeUnread = totalUnread(useConversations()) + useFriendRequests()
   const onHome = path === '/' || path.startsWith('/friends') || path.startsWith('/messages')
 
   return (

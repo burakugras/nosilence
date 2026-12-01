@@ -17,6 +17,7 @@ import {
   notifies,
   setLevelsForTests,
 } from './levels'
+import { setBlockedForTests } from '../social/friendsStore'
 import { resetNotificationSettingsForTests, startMessageNotifications } from './notifications'
 
 const notice: MessageNotice = {
@@ -105,6 +106,33 @@ describe('notification levels (ADR 0018)', () => {
     emitUserEventForTests('dm_created', { ...dm, author: { id: 'me', display_name: 'Me' } })
     await settle()
     expect(show).toHaveBeenCalledTimes(3)
+    stop()
+  })
+
+  it('a friend request notifies like a direct message; a click opens Friends', () => {
+    const show = vi.fn((_title: string, _body: string, onClick?: () => void) => {
+      onClick?.()
+      return Promise.resolve()
+    })
+    const stop = startMessageNotifications('me', () => false, show)
+    const request = { from: { id: 'u3', display_name: 'Cem', username: 'cem' } }
+
+    // In front: the badges are enough.
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    emitUserEventForTests('friend_requested', request)
+    expect(show).not.toHaveBeenCalled()
+
+    focus.mockReturnValue(false)
+    window.history.pushState({}, '', '/c/x/y')
+    emitUserEventForTests('friend_requested', request)
+    expect(show).toHaveBeenCalledWith('Cem sent you a friend request', '@cem', expect.any(Function))
+    expect(window.location.pathname).toBe('/')
+
+    // Someone the user blocked cannot ask, but a late event stays quiet too.
+    setBlockedForTests(['u3'])
+    emitUserEventForTests('friend_requested', request)
+    expect(show).toHaveBeenCalledTimes(1)
+    setBlockedForTests([])
     stop()
   })
 })

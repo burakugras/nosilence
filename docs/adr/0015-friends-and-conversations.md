@@ -84,3 +84,12 @@ Frequent changes make people hard to recognise and @mentions confusing.
 
 Direct and group conversations are end-to-end encrypted (ADR 0031); the notice that
 they were not is gone. Someone added to a group reads its history.
+
+## Amendment (2026-12-01)
+
+Friend requests waiting for the user count on Home, with unread direct messages, and
+on the Friends row (Burak: like a message's badge). A new request also notifies like a
+direct message: a desktop notification while the app is in the background, a sound
+while it is in front; a click opens Friends. The server tells the other person who
+asked (`friend_requested` on their own topic); `friends_changed` still refreshes the
+lists and the count.

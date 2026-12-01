@@ -187,7 +187,7 @@ function StatusMenu({
             </button>
           )}
         </div>
-        <FormMessage text={error} />
+        <FormMessage reserve={false} text={error} />
       </form>
     </Popover>
   )

@@ -19,6 +19,7 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | encryption | the server holds only ciphertext; a member who joins later reads the history once a member's app gives them the key; after a removal, new messages go with a new key |
 | encrypted conversations | a direct message and a group hold only ciphertext; someone added to the group reads its history; a removal changes the key; search across conversations finds a message |
 | old messages | a pinned message and a search result more than a page back open with their surroundings in one request; a new message meanwhile shows "New messages · Jump to present", which brings the latest back |
+| friend requests | a request counts on Home and on the Friends row, live, and accepting clears both; sending one does not move the list below the form |
 | account keys | the password is never sent; the server's escrow gives back the same keys (ADR 0032); a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their

@@ -22,7 +22,7 @@ import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
 import { channelLevel, conversationLevel, notifies } from '../notifications/levels'
 import { myStatusChoice } from '../presence/myProfile'
-import { isBlocked } from '../social/blockedStore'
+import { isBlocked } from '../social/friendsStore'
 import { openChannelId } from '../communities/communityList'
 import { synthesize, warmUp, type SoundName } from './engine'
 
@@ -230,6 +230,7 @@ export function startSounds(userId: string): () => void {
         if (notifies(conversationLevel(m.conversation_id), mentioned))
           play(mentioned ? 'mention' : 'message')
       }
+      if (event === 'friend_requested') play('message')
     }),
   )
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isBlocked } from '../social/blockedStore'
+import { isBlocked } from '../social/friendsStore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   getCommunity,

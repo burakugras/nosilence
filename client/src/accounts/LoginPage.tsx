@@ -40,7 +40,7 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
   return (
     <section>
       <h2>Sign in</h2>
-      <FormMessage text={googleErrorMessage(googleError)} />
+      <FormMessage reserve={false} text={googleErrorMessage(googleError)} />
       <GoogleButton onSignedIn={onSignedIn} />
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
@@ -73,6 +73,7 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
           </button>
         )}
         <FormMessage
+          reserve={false}
           kind="info"
           text={resent ? 'If the account needs it, a new link is on its way.' : undefined}
         />
