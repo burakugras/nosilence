@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon'
 import { closeSearch } from './searchStore'
 import type { Hit, SearchSource } from './sources'
 import { highlight, searchTerms } from './terms'
+import { plainText } from '../communities/format'
 
 type Result = { run: number; hits: Hit[]; hasMore: boolean } | { run: number; error: string }
 
@@ -109,7 +110,7 @@ export function SearchPanel({
                     <time dateTime={h.inserted_at}>{when(h.inserted_at)}</time>
                   </span>
                   <span className="search-hit-text">
-                    {highlight(h.text, terms).map((piece, i) =>
+                    {highlight(plainText(h.text), terms).map((piece, i) =>
                       piece.mark ? <mark key={i}>{piece.text}</mark> : piece.text,
                     )}
                   </span>

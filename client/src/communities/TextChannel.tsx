@@ -51,7 +51,9 @@ import {
 } from '../attachments/files'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { when } from './when'
-import { mentionsIn, splitMentions, suggestions, typingMention, type Mentionable } from './mentions'
+import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
+import { MessageText } from './MessageText'
+import { formatShortcut, plainText } from './format'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
 import { formatTime } from '../ui/dates'
 
@@ -719,6 +721,8 @@ export function TextChannel({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Ctrl+B, Ctrl+I, Ctrl+U (ADR 0035).
+    if (formatShortcut(event, onComposerChange)) return
     if (typing && suggested.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -972,23 +976,14 @@ export function TextChannel({
                         <Icon name="lock" /> Waiting for this community's key to open this message.
                       </p>
                     ) : m.text || m.edited_at ? (
-                      /* Rendered as text, never as HTML. */
-                      <p className="message-text">
-                        {splitMentions(
-                          m.text,
-                          (m.mentions ?? []).flatMap((id) => usernames.get(id) ?? []),
-                          m.mention,
-                        ).map((part, k) =>
-                          part.mention ? (
-                            <span key={k} className="mention">
-                              {part.text}
-                            </span>
-                          ) : (
-                            part.text
-                          ),
-                        )}
+                      /* Formatted (ADR 0035), drawn as elements, never as HTML. */
+                      <MessageText
+                        text={m.text}
+                        names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                        everyone={m.mention}
+                      >
                         {m.edited_at && <span className="edited"> (edited)</span>}
-                      </p>
+                      </MessageText>
                     ) : null}
                     {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
                     {(m.reactions?.length ?? 0) > 0 && (
@@ -1267,7 +1262,7 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
     <button
       type="button"
       className="reply-quote"
-      aria-label={`Reply to ${name}: ${reply.text ?? ''}. Show the original`}
+      aria-label={`Reply to ${name}: ${plainText(reply.text ?? '')}. Show the original`}
       onClick={() => onJump(reply.id)}
     >
       <Avatar
@@ -1277,7 +1272,9 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
         size="small"
       />
       <strong>{name}</strong>
-      <span className="text">{(reply.text || 'Attachment').replace(/\s+/g, ' ')}</span>
+      <span className="text">
+        {(plainText(reply.text ?? '') || 'Attachment').replace(/\s+/g, ' ')}
+      </span>
     </button>
   )
 }
@@ -1347,6 +1344,7 @@ function EditBox({
         autoFocus
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
+          if (formatShortcut(e, setText)) return
           if (e.key === 'Escape') onDone()
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault()

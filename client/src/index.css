@@ -991,6 +991,78 @@ button.voice-person:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Formatting (ADR 0035). */
+.message-text > p,
+.message-text > blockquote,
+.message-text > pre {
+  margin: 0;
+}
+
+.message-text blockquote {
+  padding-left: var(--space-3);
+  border-left: 4px solid var(--border-strong, var(--text-faint));
+}
+
+.message-text code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.message-text .code-block {
+  max-width: 100%;
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-hover);
+  white-space: pre;
+}
+
+.message-text .code-block code {
+  padding: 0;
+  background: none;
+}
+
+.message-text a {
+  color: var(--link, var(--accent));
+  text-decoration: none;
+}
+
+.message-text a:hover {
+  text-decoration: underline;
+}
+
+/* Hidden until clicked: the text is there but cannot be read. */
+.spoiler {
+  border-radius: 4px;
+  background: var(--text-faint);
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+
+.spoiler > *,
+.spoiler a,
+.spoiler code,
+.spoiler .mention {
+  visibility: hidden;
+}
+
+.spoiler.shown {
+  background: var(--bg-hover);
+  color: inherit;
+  cursor: auto;
+  user-select: text;
+}
+
+.spoiler.shown * {
+  visibility: visible;
+}
+
 /* Edit and delete appear on hover or keyboard focus. */
 .message-actions {
   position: absolute;

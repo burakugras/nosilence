@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { listRecentNotifications, type RecentNotification } from '../api/notificationSettings'
 import { openText } from '../keys/sealedMessages'
+import { plainText } from '../communities/format'
 
 /** The bell's list, each line's text opened on the device (ADR 0030). */
 async function openedNotifications(communityId: string): Promise<RecentNotification[]> {
@@ -93,7 +94,7 @@ export function NotificationList({
               <button
                 type="button"
                 className={n.unread ? 'notification-row unread' : 'notification-row'}
-                title={`${n.author.display_name} in #${n.channel_name}: ${n.text}`}
+                title={`${n.author.display_name} in #${n.channel_name}: ${plainText(n.text ?? '')}`}
                 onClick={() => {
                   onClose()
                   navigate(`/c/${communityId}/${n.channel_id}`)
@@ -108,7 +109,9 @@ export function NotificationList({
                 <span className="line">
                   <strong>{n.author.display_name}</strong>
                   <span className="where"> · #{n.channel_name}</span>
-                  <span className="what">: {(n.text || 'Sent a file').replace(/\s+/g, ' ')}</span>
+                  <span className="what">
+                    : {(plainText(n.text ?? '') || 'Sent a file').replace(/\s+/g, ' ')}
+                  </span>
                 </span>
                 {n.mentioned && (
                   <span className="mention-mark" aria-label="mentions you">

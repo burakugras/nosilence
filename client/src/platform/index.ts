@@ -161,6 +161,16 @@ export async function askWebNotificationPermission(): Promise<boolean> {
 }
 
 /**
+ * Opens a link from a message (ADR 0035) outside the app: the system browser on
+ * the desktop, a new tab on the web, without giving the page a way back to ours.
+ */
+export function openLink(url: string) {
+  if (!/^https?:\/\//i.test(url)) return
+  if (isDesktop) void invoke('open_link', { url }).catch(() => undefined)
+  else window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+/**
  * A notification. Desktop: a Windows notification (asks for permission the
  * first time). Web: a browser notification if the user allowed them; clicking
  * it brings the tab forward and runs `onClick` (ADR 0018).

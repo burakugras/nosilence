@@ -119,6 +119,17 @@ async fn google_sign_in(app: AppHandle, api_origin: String) -> Result<GoogleResu
     })
 }
 
+/// Opens a link from a message in the system browser (ADR 0035). Only web
+/// addresses: never files, other programs or other schemes.
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    let web = url.starts_with("https://") || url.starts_with("http://");
+    if !web || url.len() > 2048 || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("not a web address".into());
+    }
+    open::that(&url).map_err(|e| e.to_string())
+}
+
 /// The user gave up on the browser: stop waiting and close the loopback listener.
 #[tauri::command]
 fn cancel_google_sign_in() {
@@ -254,6 +265,7 @@ pub fn run() {
             clear_token,
             google_sign_in,
             cancel_google_sign_in,
+            open_link,
             request_quit,
             quit_now,
             ptt::set_push_to_talk

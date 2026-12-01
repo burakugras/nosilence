@@ -10,6 +10,7 @@
 import { openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
+import { plainText } from '../communities/format'
 import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
 import { navigate } from '../router'
@@ -77,7 +78,10 @@ export function noticeToNotification(
   const title = `${notice.author_name} in #${notice.channel_name}`
   if (!settings.preview) return { title, body: notice.community_name }
   // A message that is only files (ADR 0027) still says something.
-  const text = (notice.text ?? '').replace(/\s+/g, ' ').trim() || 'Sent a file'
+  const text =
+    plainText(notice.text ?? '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Sent a file'
   return {
     title,
     body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text,
@@ -104,7 +108,7 @@ export function directMessageNotification(
   if (!settings.enabled || appFocused || !message.author) return null
   const title = `${message.author.display_name} sent you a message`
   if (!settings.preview) return { title, body: 'Direct message' }
-  const text = message.text.replace(/\s+/g, ' ').trim() || 'Sent a file'
+  const text = plainText(message.text).replace(/\s+/g, ' ').trim() || 'Sent a file'
   return { title, body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text }
 }
 
