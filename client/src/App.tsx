@@ -17,7 +17,8 @@ import { RegisterPage } from './accounts/RegisterPage'
 import { currentUser, signOut, type User } from './api/accounts'
 import { followCommunities } from './communities/communityList'
 import { accountKeys, checkKeys, forgetKeys, useAccountKeys } from './keys/accountKeys'
-import { forgetKeyrings } from './keys/communityKeys'
+import { followConversationKeys } from './keys/conversationKeys'
+import { forgetKeyrings } from './keys/groupKeys'
 import { KeyGate } from './keys/KeyGate'
 import { startUserLive } from './gateway/userLive'
 import { AppLayout } from './layout/AppLayout'
@@ -80,6 +81,7 @@ export default function App({ loadUser = currentUser }: Props) {
   useEffect(() => (userId ? startSounds(userId) : undefined), [userId])
   useEffect(() => (userId ? startMessageNotifications(userId) : undefined), [userId])
   useEffect(() => (userId ? followConversations() : undefined), [userId])
+  useEffect(() => (userId ? followConversationKeys() : undefined), [userId])
   useEffect(() => (userId ? followCommunities() : undefined), [userId])
   useEffect(() => (userId ? startUserLive(userId) : undefined), [userId])
   // The account's keys on this device (ADR 0029): opened at sign-in, or asked for.

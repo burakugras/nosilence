@@ -325,6 +325,8 @@ defmodule Nosilence.Social do
       )
 
       conversation_changed(c.id, current ++ new)
+      # Members' apps give them the keys, history included (ADR 0031, Burak: A).
+      for id <- new, do: Nosilence.GroupKeys.keys_needed({:conversation, c.id}, id)
       :ok
     else
       {:ok, %Conversation{}} -> {:error, :forbidden}
@@ -353,6 +355,8 @@ defmodule Nosilence.Social do
         Repo.delete!(c)
       else
         conversation_changed(c.id, before)
+        # What follows goes with a new key they never get (ADR 0031).
+        Nosilence.GroupKeys.rotation_needed({:conversation, c.id})
       end
 
       :ok
@@ -361,6 +365,20 @@ defmodule Nosilence.Social do
       {:error, _} = error -> error
       _ -> {:error, :not_found}
     end
+  end
+
+  @doc "Account deletion: the user leaves every group they are in (ADR 0031)."
+  def leave_all_groups(%User{id: user_id} = user) do
+    ids =
+      Repo.all(
+        from m in ConversationMember,
+          join: c in assoc(m, :conversation),
+          where: m.user_id == ^user_id and c.kind == "group",
+          select: c.id
+      )
+
+    for id <- ids, do: :ok = remove_member(user, id, user_id)
+    :ok
   end
 
   def rename_group(%User{} = user, conversation_id, name) do
@@ -447,14 +465,17 @@ defmodule Nosilence.Social do
   end
 
   @doc """
-  Sends a message to a conversation. `mentions` holds `"mentions"`, user ids
-  picked by the author's app (ADR 0017); people not in the conversation are dropped.
+  Sends an end-to-end encrypted message to a conversation (ADR 0031):
+  `content` is the ciphertext sealed with the conversation's key; `params`
+  holds its `"key_version"`, the blind index `"search_tokens"`, the
+  `"mentions"` (user ids picked by the author's app, ADR 0017; people not in
+  the conversation are dropped), the `"reply_to"` id and the `"attachments"` ids.
   """
-  def send_message(%User{} = user, conversation_id, text, mentions \\ %{}) do
+  def send_message(%User{} = user, conversation_id, content, mentions \\ %{}) do
     with {:ok, c} <- member_of(user, conversation_id),
          :ok <- may_still_write(user, c),
-         {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"]),
-         {:ok, text} <- Messaging.validate_text(text, allow_empty: files != []),
+         {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"], :refs),
+         {:ok, sealed} <- Nosilence.GroupKeys.sealed({:conversation, c.id}, content, mentions),
          {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
          {:ok, original} <-
            Messaging.reply_target(ConversationMessage, :conversation_id, c.id, mentions),
@@ -467,7 +488,10 @@ defmodule Nosilence.Social do
           %ConversationMessage{
             conversation_id: c.id,
             author_id: user.id,
-            content: text,
+            content: sealed.content,
+            encryption: "conversation",
+            key_version: sealed.key_version,
+            search_tokens: sealed.search_tokens,
             mentions: ids,
             reply_to_id: original && original.id,
             attachments: files
@@ -485,14 +509,15 @@ defmodule Nosilence.Social do
     end
   end
 
-  def edit_message(%User{} = user, message_id, text, mentions \\ %{}) do
+  def edit_message(%User{} = user, message_id, content, mentions \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %ConversationMessage{author_id: author} = m when author == user.id <-
            Repo.get(ConversationMessage, id),
          {:ok, _} <- member_of(user, m.conversation_id),
-         {:ok, text} <- Messaging.validate_text(text),
+         {:ok, sealed} <-
+           Nosilence.GroupKeys.sealed({:conversation, m.conversation_id}, content, mentions),
          {:ok, ids} <- conversation_mentions(m.conversation_id, user.id, mentions),
-         {1, [m]} <- count_edit(m.id, text, ids) do
+         {1, [m]} <- count_edit(m.id, sealed, ids) do
       m = Map.put(m, :author, user)
       tell_members(m.conversation_id, "dm_updated", to_payload(m))
       {:ok, m}
@@ -594,11 +619,12 @@ defmodule Nosilence.Social do
 
   @doc "The client-facing shape of a conversation message (`reactions` as in `Messaging.to_payload/2`)."
   def to_payload(%ConversationMessage{} = m, reactions \\ nil) do
-    %{
+    m
+    |> Messaging.content_payload()
+    |> Map.merge(%{
       id: m.id,
       seq: m.seq,
       conversation_id: m.conversation_id,
-      text: m.content,
       edited_at: m.edited_at,
       edits_left: Messaging.max_edits() - m.edit_count,
       author: m.author && Messaging.author(m.author),
@@ -608,7 +634,7 @@ defmodule Nosilence.Social do
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
-    }
+    })
   end
 
   defp conversation_mentions(conversation_id, author_id, params) when is_map(params) do
@@ -630,8 +656,17 @@ defmodule Nosilence.Social do
       from m in ConversationMessage,
         where: m.author_id == ^user_id,
         order_by: m.inserted_at,
-        select: %{conversation_id: m.conversation_id, text: m.content, sent_at: m.inserted_at}
+        select: %{
+          conversation_id: m.conversation_id,
+          content: m.content,
+          key_version: m.key_version,
+          sent_at: m.inserted_at
+        }
     )
+    # Encrypted (ADR 0031): the ciphertext, Base64, as the apps receive it.
+    |> Enum.map(fn m ->
+      m |> Map.drop([:content, :key_version]) |> Map.merge(Messaging.content_payload(m))
+    end)
   end
 
   def delete_messages_by(%User{id: user_id}) do
@@ -882,15 +917,21 @@ defmodule Nosilence.Social do
     end
   end
 
-  defp count_edit(id, text, mentions) do
+  defp count_edit(id, sealed, mentions) do
     from(m in ConversationMessage,
       where: m.id == ^id and m.edit_count < ^Messaging.max_edits(),
       select: m
     )
-    # `log: false`: the query log would print the new text.
+    # `log: false`: the query log would print the new content.
     |> Repo.update_all(
       [
-        set: [content: text, edited_at: DateTime.utc_now(), mentions: mentions],
+        set: [
+          content: sealed.content,
+          key_version: sealed.key_version,
+          search_tokens: sealed.search_tokens,
+          edited_at: DateTime.utc_now(),
+          mentions: mentions
+        ],
         inc: [edit_count: 1]
       ],
       log: false

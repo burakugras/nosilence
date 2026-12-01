@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { accountKeys } from '../keys/accountKeys'
-import { refreshKeyring } from '../keys/communityKeys'
-import { openMessage } from '../keys/channelMessages'
+import { refreshKeyring } from '../keys/groupKeys'
+import { openMessage } from '../keys/sealedMessages'
 import { connectCommunity } from './phoenixGateway'
 import { sharing } from './sharedConnections'
 import type { CommunityConnection, ConnectCommunity, LiveEvent, OnlineMember } from './types'
@@ -21,19 +21,21 @@ const sealed = (event: LiveEvent) =>
   (event.type === 'message_created' || event.type === 'message_updated') &&
   !!(event.message as { ciphertext?: string }).ciphertext
 
+const place = (id: string) => ({ kind: 'community' as const, id })
+
 async function opened(communityId: string, event: LiveEvent): Promise<LiveEvent> {
   if (event.type === 'message_created' || event.type === 'message_updated')
-    return { ...event, message: await openMessage(communityId, event.message) }
+    return { ...event, message: await openMessage(place(communityId), event.message) }
   return event
 }
 
 /** Key events reload the keys; `gotKeys` runs once keys given to this user are in. */
 function noteKeys(communityId: string, event: LiveEvent, gotKeys: () => void) {
-  const reload = () => void refreshKeyring(communityId).catch(() => undefined)
+  const reload = () => void refreshKeyring(place(communityId)).catch(() => undefined)
   // Only versions given to this user change what it can open: the screens
   // load again, and messages that were locked open.
   if (event.type === 'keys_shared' && event.user_id === accountKeys()?.userId)
-    void refreshKeyring(communityId)
+    void refreshKeyring(place(communityId))
       .then(gotKeys)
       .catch(() => undefined)
   if (

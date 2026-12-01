@@ -436,16 +436,6 @@ kbd {
   border-left-color: var(--danger);
 }
 
-.not-e2ee {
-  margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-s);
-  border: 1px solid var(--border);
-  background: var(--bg-raised);
-  color: var(--text-muted);
-  font-size: var(--text-s);
-}
-
 /* ---- Signed out: a centred card ---------------------------------------- */
 .auth-page {
   min-height: 100%;

@@ -507,10 +507,11 @@ async function socialCheck(sender, user) {
       await tab.getByText(text).waitFor({ timeout: 5_000 })
       shown = true
     } catch {}
+    // End-to-end encrypted since ADR 0031: the old notice must be gone.
     const notice = await tab.getByText(/not end-to-end encrypted/).count()
     console.log(
-      `${badgeSeen && shown && notice > 0 ? 'PASS' : 'FAIL'} direct message: unread badge ${badgeSeen ? 'shown' : 'missing'}, ` +
-        `message ${shown ? 'shown' : 'missing'}, "not end-to-end encrypted" notice ${notice > 0 ? 'shown' : 'missing'}`,
+      `${badgeSeen && shown && notice === 0 ? 'PASS' : 'FAIL'} direct message: unread badge ${badgeSeen ? 'shown' : 'missing'}, ` +
+        `message ${shown ? 'shown' : 'missing'}, "not end-to-end encrypted" notice ${notice > 0 ? 'still shown' : 'gone'}`,
     )
   } finally {
     await b.close()

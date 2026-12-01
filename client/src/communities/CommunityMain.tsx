@@ -4,7 +4,7 @@ import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
-import { channelApi } from '../keys/channelMessages'
+import { channelApi } from '../keys/sealedMessages'
 import { TextChannel } from './TextChannel'
 
 /**

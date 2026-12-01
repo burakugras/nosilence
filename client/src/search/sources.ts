@@ -5,7 +5,8 @@
  * their text until they are encrypted too. Both give the same shape.
  */
 import { searchCommunity, searchConversations } from '../api/search'
-import { openMessage, searchTokens } from '../keys/channelMessages'
+import { openMessage, searchTokens } from '../keys/sealedMessages'
+import { asMessage } from '../api/conversations'
 import { fold, searchTerms } from './terms'
 import type { Message } from '../api/messages'
 
@@ -36,9 +37,10 @@ export const communitySource =
   async (query, before) => {
     const terms = searchTerms(query)
     const filters = (query.match(FILTERS) ?? []).join(' ')
-    const tokens = terms.length > 0 ? await searchTokens(communityId, terms) : {}
+    const place = { kind: 'community' as const, id: communityId }
+    const tokens = terms.length > 0 ? await searchTokens(place, terms) : {}
     const page = await searchCommunity(communityId, filters, tokens, before)
-    const opened = await Promise.all(page.results.map((m) => openMessage(communityId, m)))
+    const opened = await Promise.all(page.results.map((m) => openMessage(place, m)))
     return {
       hits: opened
         .map((m, i) => ({ m, channel: page.results[i].channel }))
@@ -63,20 +65,44 @@ const matches = (text: string, terms: string[]) => {
   return terms.every((t) => words.some((w) => w.startsWith(t)))
 }
 
-/** `name` gives a conversation's name as the list shows it. */
+/**
+ * The user's conversations (ADR 0031): each has its own keys, so the words go
+ * as fingerprints for every conversation in `ids`. `name` gives a
+ * conversation's name as the list shows it.
+ */
 export const conversationsSource =
-  (name: (conversationId: string) => string): SearchSource =>
+  (name: (conversationId: string) => string, ids: () => string[]): SearchSource =>
   async (query, before) => {
-    const page = await searchConversations(query, before)
+    const terms = searchTerms(query)
+    const filters = (query.match(FILTERS) ?? []).join(' ')
+    const tokens: Record<string, Record<string, string[]>> = {}
+    if (terms.length > 0)
+      await Promise.all(
+        ids().map(async (id) => {
+          const byVersion = await searchTokens({ kind: 'conversation', id }, terms).catch(
+            () => ({}),
+          )
+          if (Object.keys(byVersion).length > 0) tokens[id] = byVersion
+        }),
+      )
+    if (terms.length > 0 && Object.keys(tokens).length === 0) return { hits: [], hasMore: false }
+    const page = await searchConversations(filters, tokens, before)
+    const opened = await Promise.all(
+      page.results.map((m) =>
+        openMessage({ kind: 'conversation', id: m.conversation_id }, asMessage(m)),
+      ),
+    )
     return {
-      hits: page.results.map((m) => ({
-        id: m.id,
-        text: m.text,
-        author: m.author,
-        inserted_at: m.inserted_at,
-        place: name(m.conversation_id),
-        href: `/messages/${m.conversation_id}?m=${m.id}`,
-      })),
+      hits: opened
+        .filter((m) => !m.locked && matches(m.text, terms))
+        .map((m) => ({
+          id: m.id,
+          text: m.text,
+          author: m.author,
+          inserted_at: m.inserted_at,
+          place: name(m.channel_id),
+          href: `/messages/${m.channel_id}?m=${m.id}`,
+        })),
       hasMore: page.has_more,
     }
   }

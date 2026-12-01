@@ -133,10 +133,16 @@ defmodule Nosilence.SocialTest do
       {:ok, c} = Social.open_direct(ctx.ayse, ctx.cem.id)
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(ctx.cem.id))
 
-      {:ok, m1} = Social.send_message(ctx.ayse, c.id, "  merhaba ")
-      {:ok, _m2} = Social.send_message(ctx.ayse, c.id, "orada mısın?")
-      assert m1.content == "merhaba"
-      assert_received %Phoenix.Socket.Broadcast{event: "dm_created", payload: %{text: "merhaba"}}
+      {:ok, m1} = send_dm(ctx.ayse, c.id, "  merhaba ")
+      {:ok, _m2} = send_dm(ctx.ayse, c.id, "orada mısın?")
+      # Opaque ciphertext to the server (ADR 0031): kept exactly as sent.
+      assert m1.content == "  merhaba " and m1.key_version == 1
+      sealed = Base.encode64("  merhaba ")
+
+      assert_received %Phoenix.Socket.Broadcast{
+        event: "dm_created",
+        payload: %{ciphertext: ^sealed}
+      }
 
       assert [%{id: id, unread: 2, members: members}] = Social.list_conversations(ctx.cem)
       assert id == c.id
@@ -146,21 +152,21 @@ defmodule Nosilence.SocialTest do
       :ok = Social.mark_read(ctx.cem, c.id, m1.id)
       assert [%{unread: 1}] = Social.list_conversations(ctx.cem)
       {:ok, page} = Social.list_messages(ctx.cem, c.id)
-      assert Enum.map(page.messages, & &1.content) == ["merhaba", "orada mısın?"]
+      assert Enum.map(page.messages, & &1.content) == ["  merhaba ", "orada mısın?"]
       assert page.read.message_id == m1.id
 
       assert {:error, :not_found} = Social.list_messages(ctx.deniz, c.id)
-      assert {:error, :not_found} = Social.send_message(ctx.deniz, c.id, "hi")
+      assert {:error, :not_found} = send_dm(ctx.deniz, c.id, "hi")
     end
 
     test "after a block nobody can write, but the history stays", ctx do
       friends(ctx.ayse, ctx.cem)
       {:ok, c} = Social.open_direct(ctx.ayse, ctx.cem.id)
-      {:ok, _} = Social.send_message(ctx.cem, c.id, "selam")
+      {:ok, _} = send_dm(ctx.cem, c.id, "selam")
 
       :ok = Social.block(ctx.ayse, ctx.cem.id)
-      assert {:error, :cannot_message} = Social.send_message(ctx.cem, c.id, "hey")
-      assert {:error, :cannot_message} = Social.send_message(ctx.ayse, c.id, "hey")
+      assert {:error, :cannot_message} = send_dm(ctx.cem, c.id, "hey")
+      assert {:error, :cannot_message} = send_dm(ctx.ayse, c.id, "hey")
       assert {:ok, %{messages: [_]}} = Social.list_messages(ctx.cem, c.id)
       assert {:error, :cannot_message} = Social.open_direct(ctx.cem, ctx.ayse.id)
     end
@@ -168,11 +174,11 @@ defmodule Nosilence.SocialTest do
     test "authors edit (three times) and delete their own messages only", ctx do
       friends(ctx.ayse, ctx.cem)
       {:ok, c} = Social.open_direct(ctx.ayse, ctx.cem.id)
-      {:ok, m} = Social.send_message(ctx.ayse, c.id, "v0")
+      {:ok, m} = send_dm(ctx.ayse, c.id, "v0")
 
-      assert {:error, :forbidden} = Social.edit_message(ctx.cem, m.id, "nope")
-      for v <- 1..3, do: assert({:ok, _} = Social.edit_message(ctx.ayse, m.id, "v#{v}"))
-      assert {:error, :edit_limit} = Social.edit_message(ctx.ayse, m.id, "v4")
+      assert {:error, :forbidden} = edit_dm(ctx.cem, m.id, "nope")
+      for v <- 1..3, do: assert({:ok, _} = edit_dm(ctx.ayse, m.id, "v#{v}"))
+      assert {:error, :edit_limit} = edit_dm(ctx.ayse, m.id, "v4")
 
       assert {:error, :forbidden} = Social.delete_message(ctx.cem, m.id)
       assert :ok = Social.delete_message(ctx.ayse, m.id)
@@ -248,15 +254,15 @@ defmodule Nosilence.SocialTest do
       # Ayşe writes to Cem: Cem may answer, and open the conversation again.
       {:ok, c} = Social.open_direct(ayse, ctx.cem.id)
       [%{can_write: false}] = Social.list_conversations(ctx.cem)
-      {:ok, _} = Social.send_message(ayse, c.id, "hi Cem")
+      {:ok, _} = send_dm(ayse, c.id, "hi Cem")
       assert [%{can_write: true}] = Social.list_conversations(ctx.cem)
-      assert {:ok, _} = Social.send_message(ctx.cem, c.id, "hi Ayşe")
+      assert {:ok, _} = send_dm(ctx.cem, c.id, "hi Ayşe")
       assert {:ok, %{id: same}} = Social.open_direct(ctx.cem, ayse.id)
       assert same == c.id
 
       # A block always wins.
       :ok = Social.block(ayse, ctx.cem.id)
-      assert {:error, :cannot_message} = Social.send_message(ctx.cem, c.id, "still?")
+      assert {:error, :cannot_message} = send_dm(ctx.cem, c.id, "still?")
       assert [%{can_write: false}] = Social.list_conversations(ctx.cem)
     end
   end

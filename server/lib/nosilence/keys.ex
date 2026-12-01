@@ -31,7 +31,7 @@ defmodule Nosilence.Keys do
 
     # New public keys: members' apps seal the communities' keys to them (ADR 0030).
     with {:ok, keys} <- result do
-      Nosilence.CommunityKeys.account_keys_changed(user)
+      Nosilence.GroupKeys.account_keys_changed(user)
       {:ok, keys}
     end
   end

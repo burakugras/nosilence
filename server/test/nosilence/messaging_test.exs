@@ -36,6 +36,7 @@ defmodule Nosilence.MessagingTest do
 
     for i <- 1..55 do
       Repo.insert!(%Message{
+        key_version: 1,
         channel_id: ch.id,
         author_id: owner.id,
         content: "m#{i}",
@@ -97,7 +98,13 @@ defmodule Nosilence.MessagingTest do
     assert :ok = Messaging.delete_message(ctx.owner, by_member2.id)
     assert {:error, :not_found} = Messaging.delete_message(confirmed_user_fixture(), by_owner.id)
     assert {:error, :not_found} = Messaging.delete_message(ctx.owner, by_member.id)
-    assert [%Message{content: "owner"}] = Repo.all(Message)
+
+    assert [
+             %Message{
+               key_version: 1,
+               content: "owner"
+             }
+           ] = Repo.all(Message)
   end
 
   test "new and deleted messages are announced to the community", %{text_channel: ch} = ctx do

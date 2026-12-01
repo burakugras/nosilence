@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageApi } from '../communities/TextChannel'
 import { request } from './http'
-import type { Message, MessagePage } from './messages'
+import type { Message, MessagePage, SealedBody } from './messages'
 import type { Person } from './social'
 
 export type ConversationSummary = {
@@ -55,33 +55,18 @@ export const asMessage = ({ conversation_id, ...m }: ConversationMessage): Messa
   channel_id: conversation_id,
 })
 
-/** The chat view's API for a conversation (same view as community text channels). */
-export const conversationApi: MessageApi = {
+/**
+ * A conversation's message functions as the server offers them (ADR 0031).
+ * Messages are sealed and opened by `keys/sealedMessages.ts`, which the chat
+ * view uses; sending and editing take only sealed bodies.
+ */
+export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
   list: async (id, before) => {
     const page = await request<Omit<MessagePage, 'messages'> & { messages: ConversationMessage[] }>(
       `/api/conversations/${id}/messages` + (before ? `?before=${encodeURIComponent(before)}` : ''),
     )
     return { ...page, messages: page.messages.map(asMessage) }
   },
-  // Conversations have no "everyone"/"here": only named people.
-  send: async (id, text, { mentions, reply_to, attachments } = {}) =>
-    asMessage(
-      (
-        await request<{ message: ConversationMessage }>(`/api/conversations/${id}/messages`, {
-          method: 'POST',
-          body: { text, mentions, reply_to, attachments },
-        })
-      ).message,
-    ),
-  edit: async (messageId, text, { mentions } = {}) =>
-    asMessage(
-      (
-        await request<{ message: ConversationMessage }>(`/api/conversation-messages/${messageId}`, {
-          method: 'PATCH',
-          body: { text, mentions },
-        })
-      ).message,
-    ),
   reactors: (messageId, emoji) =>
     request(`/api/conversation-messages/${messageId}/reactions/${encodeURIComponent(emoji)}`),
   react: (messageId, emoji, add) =>
@@ -105,3 +90,24 @@ export const conversationApi: MessageApi = {
       body: { message_id: messageId },
     }),
 }
+
+/** Sends a sealed message. Conversations have no "everyone"/"here": only named people. */
+export const sendConversationSealed = async (id: string, body: SealedBody) =>
+  asMessage(
+    (
+      await request<{ message: ConversationMessage }>(`/api/conversations/${id}/messages`, {
+        method: 'POST',
+        body: { ...body, mention: undefined },
+      })
+    ).message,
+  )
+
+export const editConversationSealed = async (messageId: string, body: SealedBody) =>
+  asMessage(
+    (
+      await request<{ message: ConversationMessage }>(`/api/conversation-messages/${messageId}`, {
+        method: 'PATCH',
+        body: { ...body, mention: undefined },
+      })
+    ).message,
+  )

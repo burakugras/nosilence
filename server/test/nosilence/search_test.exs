@@ -155,20 +155,27 @@ defmodule Nosilence.SearchTest do
 
       Repo.insert!(
         %ConversationMessage{
+          key_version: 1,
           conversation_id: c.id,
           author_id: ctx.owner.id,
-          content: "Adres: Kadıköy"
+          content: "Adres: Kadıköy",
+          search_tokens: [tok("kadikoy")]
         },
         log: false
       )
 
-      assert {:ok, %{messages: [found]}} = Search.in_conversations(ctx.member, "kadikoy")
+      # Each conversation has its own keys: fingerprints per conversation and version.
+      tokens = %{c.id => %{"1" => [tok("kadikoy")]}}
+      assert {:ok, %{messages: [found]}} = Search.in_conversations(ctx.member, "", tokens)
       assert found.conversation_id == c.id
 
+      assert texts(Search.in_conversations(ctx.member, "", %{c.id => %{"2" => [tok("kadikoy")]}})) ==
+               []
+
       outsider = confirmed_user_fixture()
-      assert texts(Search.in_conversations(outsider, "kadikoy")) == []
+      assert texts(Search.in_conversations(outsider, "", tokens)) == []
       # Conversations have no channels: `in:` alone asks for nothing.
-      assert {:error, {:invalid, "q"}} = Search.in_conversations(ctx.member, "in:#genel")
+      assert {:error, {:invalid, "q"}} = Search.in_conversations(ctx.member, "in:#genel", nil)
     end
   end
 end

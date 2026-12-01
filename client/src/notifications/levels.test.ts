@@ -96,11 +96,14 @@ describe('notification levels (ADR 0018)', () => {
     setLevelsForTests([{ type: 'conversation', id: 'd1', level: 'none', until: null }])
     const dm = { conversation_id: 'd1', text: 'x', author: { id: 'a', display_name: 'A' } }
     emitUserEventForTests('dm_created', dm)
+    await settle()
     expect(show).toHaveBeenCalledTimes(2)
     emitUserEventForTests('dm_created', { ...dm, conversation_id: 'd2' })
+    await settle()
     expect(show).toHaveBeenCalledTimes(3)
     // The user's own message never notifies.
     emitUserEventForTests('dm_created', { ...dm, author: { id: 'me', display_name: 'Me' } })
+    await settle()
     expect(show).toHaveBeenCalledTimes(3)
     stop()
   })

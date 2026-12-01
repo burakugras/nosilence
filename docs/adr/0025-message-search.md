@@ -60,3 +60,6 @@ Channel messages are end-to-end encrypted (ADR 0030). Burak chose a blind index 
 searching on the device: the apps send keyed fingerprints of word starts, and the
 server matches them without seeing words. Conversations keep this ADR's search until
 they are encrypted too.
+
+Since ADR 0031 conversations use the blind index too, and the server's word index
+(the `search` columns and their trigger) is gone: the server reads no message text.

@@ -50,9 +50,13 @@ defmodule NosilenceWeb.SearchControllerTest do
 
     assert %{"error" => "invalid q"} = search.(%{q: ""}) |> json_response(422)
 
+    # Conversations: fingerprints per conversation; none of the member's match.
     assert %{"results" => [], "has_more" => false} =
              authed(ctx.member)
-             |> get(~p"/api/conversations/search?q=bulusma")
+             |> post(~p"/api/conversations/search", %{
+               q: "",
+               tokens: %{Ecto.UUID.generate() => %{"1" => [token]}}
+             })
              |> json_response(200)
   end
 end

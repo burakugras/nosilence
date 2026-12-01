@@ -13,13 +13,14 @@ import {
 import {
   addMembers,
   asMessage,
-  conversationApi,
   removeMember,
   renameGroup,
   type ConversationMessage,
   type ConversationSummary,
 } from '../api/conversations'
 import { ApiError } from '../api/http'
+import { refreshKeyring } from '../keys/groupKeys'
+import { conversationMessages, openMessage } from '../keys/sealedMessages'
 import { listFriends, type Person } from '../api/social'
 import { TextChannel } from '../communities/TextChannel'
 import { FormMessage } from '../components/Field'
@@ -54,11 +55,27 @@ export function ConversationPage({
   const [generation, setGeneration] = useState(0)
   const handlers = useRef(new Set<(event: LiveEvent) => void>())
 
+  // Opening a sealed message may wait for its key: events keep their order.
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const place = useMemo(() => ({ kind: 'conversation' as const, id }), [id])
+
   // The user's topic, as the chat view's live events.
   useUserEvents((event, payload) => {
     if (event === 'joined') return setGeneration((g) => g + 1)
     const m = payload as ConversationMessage & { id: string }
     if (m?.conversation_id !== id) return
+    // Keys given to this user (ADR 0031) open locked messages: the view
+    // reloads once they are in (keys/conversationKeys.ts loads them).
+    if (event.startsWith('conversation_key')) {
+      if (
+        event === 'conversation_keys_shared' &&
+        (payload as { user_id?: string }).user_id === currentUserId
+      )
+        void refreshKeyring(place)
+          .then(() => setGeneration((g) => g + 1))
+          .catch(() => undefined)
+      return
+    }
     const reaction = payload as {
       message_id: string
       emoji: string
@@ -75,7 +92,17 @@ export function ConversationPage({
             : event === 'dm_reaction_changed'
               ? { type: 'reaction_changed', ...reaction, channel_id: id }
               : undefined
-    if (live) handlers.current.forEach((h) => h(live))
+    if (!live) return
+    queue.current = queue.current
+      .then(async () =>
+        live.type === 'message_created' || live.type === 'message_updated'
+          ? { ...live, message: await openMessage(place, live.message) }
+          : live,
+      )
+      .then(
+        (e) => handlers.current.forEach((h) => h(e)),
+        () => undefined,
+      )
   })
 
   const subscribe = useCallback((handler: (event: LiveEvent) => void) => {
@@ -86,17 +113,17 @@ export function ConversationPage({
   }, [])
   const live = useMemo(() => ({ generation, subscribe }), [generation, subscribe])
 
-  // Reading here lowers the unread badge.
-  const api = useMemo(
-    () => ({
-      ...conversationApi,
+  // Sealed and opened on the device (ADR 0031); reading lowers the unread badge.
+  const api = useMemo(() => {
+    const sealed = conversationMessages(id)
+    return {
+      ...sealed,
       markRead: async (conversationId: string, messageId: string) => {
-        await conversationApi.markRead(conversationId, messageId)
+        await sealed.markRead(conversationId, messageId)
         refreshSoon()
       },
-    }),
-    [],
-  )
+    }
+  }, [id])
 
   if (conversations === undefined)
     return (
@@ -144,14 +171,9 @@ export function ConversationPage({
       }
       focusId={focusId}
       notice={
-        <>
-          <p className="not-e2ee">
-            Messages here are not end-to-end encrypted yet: the Nosilence server can read them.
-          </p>
-          {conversation.kind === 'group' && (
-            <GroupDetails conversation={conversation} currentUserId={currentUserId} />
-          )}
-        </>
+        conversation.kind === 'group' && (
+          <GroupDetails conversation={conversation} currentUserId={currentUserId} />
+        )
       }
       currentUserId={currentUserId}
       canDeleteAny={false}

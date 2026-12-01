@@ -3,13 +3,13 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CommunityKeyState, Envelope } from '../api/communityKeys'
+import type { Envelope, KeyState } from '../api/groupKeys'
 import { ApiError } from '../api/http'
 import { accountPublic, initSync, newAccountSecret } from '../e2ee/mls-pkg/nosilence_mls.js'
 import { checkKeys, resetAccountKeysForTests } from './accountKeys'
 import { toBase64 } from './base64'
-import { openMessage, openText, sealMessage, searchTokens } from './channelMessages'
-import { forgetKeyrings, keyring, refreshKeyring } from './communityKeys'
+import { openMessage, openText, sealMessage, searchTokens } from './sealedMessages'
+import { forgetKeyrings, keyring, refreshKeyring } from './groupKeys'
 import { memoryStore, type KeyStore } from './keyStore'
 
 /**
@@ -25,8 +25,8 @@ const server = {
 }
 const stored = (version: number, userId: string) => server.envelopes.get(`${version}|${userId}`)
 
-vi.mock('../api/communityKeys', () => ({
-  communityKeyState: async (): Promise<CommunityKeyState> => {
+vi.mock('../api/groupKeys', () => ({
+  keyState: async (): Promise<KeyState> => {
     const mine = [...server.envelopes.values()].filter((e) => e.user_id === server.me)
     const have = mine.map((e) => e.version)
     return {
@@ -46,8 +46,8 @@ vi.mock('../api/communityKeys', () => ({
         .filter((p) => have.length > 0 && p.versions.length > 0),
     }
   },
-  createCommunityKey: async (
-    _c: string,
+  createKey: async (
+    _p: unknown,
     version: number,
     envelopes: Record<string, { sealed: string; signature: string }>,
   ) => {
@@ -65,8 +65,8 @@ vi.mock('../api/communityKeys', () => ({
     server.version = version
     server.rotation = false
   },
-  shareCommunityKeys: async (
-    _c: string,
+  shareKeys: async (
+    _p: unknown,
     envelopes: { user_id: string; version: number; sealed: string; signature: string }[],
   ) => {
     for (const e of envelopes)
@@ -105,7 +105,7 @@ async function as(id: string) {
   await checkKeys({ id, email: `${id}@example.com`, display_name: id })
 }
 
-const C = 'community-1'
+const C = { kind: 'community' as const, id: 'community-1' }
 const CH = 'channel-1'
 
 /** What the server stores and sends back for a sealed message. */
@@ -208,5 +208,21 @@ describe('channel messages (ADR 0030)', () => {
 
     await as('deniz')
     expect(await openText(C, CH, before)).toBe('eski mesaj')
+  })
+})
+
+describe('conversation messages (ADR 0031)', () => {
+  const D = { kind: 'conversation' as const, id: 'conversation-1' }
+
+  it('work the same way, and their keys are bound to the conversation', async () => {
+    await as('ayse')
+    const sealed = await sealMessage(D, D.id, 'Yarın görüşelim')
+
+    await as('burak')
+    expect(await openText(D, D.id, sealed)).toBe('Yarın görüşelim')
+    // Not in another conversation…
+    expect(await openText(D, 'conversation-2', sealed)).toBeNull()
+    // …and the envelopes made for it open nothing in a community of the same id.
+    expect(await openText({ kind: 'community', id: D.id }, D.id, sealed)).toBeNull()
   })
 })

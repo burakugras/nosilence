@@ -10,9 +10,6 @@ import type { Message } from './messages'
 export type CommunityHit = Message & { channel: { id: string; name: string } }
 export type SearchPage<T> = { results: T[]; has_more: boolean }
 
-const query = (q: string, before?: string) =>
-  `?q=${encodeURIComponent(q)}` + (before ? `&before=${encodeURIComponent(before)}` : '')
-
 /**
  * Messages in a community's text channels, newest first; `before` pages back.
  * They are end-to-end encrypted (ADR 0030): `q` carries only the filters
@@ -29,6 +26,16 @@ export const searchCommunity = (
     body: { q: filters, tokens, ...(before ? { before } : {}) },
   })
 
-/** Messages in the user's conversations, newest first. */
-export const searchConversations = (q: string, before?: string) =>
-  request<SearchPage<ConversationMessage>>(`/api/conversations/search${query(q, before)}`)
+/**
+ * Messages in the user's conversations, newest first (ADR 0031): `filters`
+ * as for a community, the words as fingerprints per conversation and key version.
+ */
+export const searchConversations = (
+  filters: string,
+  tokens: Record<string, Record<string, string[]>>,
+  before?: string,
+) =>
+  request<SearchPage<ConversationMessage>>('/api/conversations/search', {
+    method: 'POST',
+    body: { q: filters, tokens, ...(before ? { before } : {}) },
+  })

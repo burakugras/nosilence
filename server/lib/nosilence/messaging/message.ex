@@ -3,7 +3,7 @@ defmodule Nosilence.Messaging.Message do
   @moduledoc """
   A channel message. `content` is the ciphertext the author's app sealed with
   the community's key version `key_version` (`encryption` "community",
-  ADR 0030); "none" marks plain UTF-8 text, which channels no longer accept.
+  ADR 0030).
   """
   use Ecto.Schema
 
@@ -12,7 +12,7 @@ defmodule Nosilence.Messaging.Message do
 
   schema "messages" do
     field :content, :binary
-    field :encryption, :string, default: "none"
+    field :encryption, :string, default: "community"
     field :device_id, :string
     field :key_version, :integer
     # The blind index: keyed fingerprints of word starts, made by the app.

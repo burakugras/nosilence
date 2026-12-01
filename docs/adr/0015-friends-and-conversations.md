@@ -79,3 +79,8 @@ choosing the same name again changes nothing. A change within the week is refuse
 with the date it becomes possible (`username_changeable_at`, also in the user's
 payload while it is ahead); the settings say so and keep the button off until then.
 Frequent changes make people hard to recognise and @mentions confusing.
+
+## Amendment (2026-12-02)
+
+Direct and group conversations are end-to-end encrypted (ADR 0031); the notice that
+they were not is gone. Someone added to a group reads its history.

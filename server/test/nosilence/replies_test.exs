@@ -91,12 +91,14 @@ defmodule Nosilence.RepliesTest do
     {:ok, :requested} = Social.request_friend(ctx.owner, "member")
     :ok = Social.accept_friend(ctx.member, ctx.owner.id)
     {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
-    {:ok, original} = Social.send_message(ctx.owner, c.id, "hey")
-    {:ok, reply} = Social.send_message(ctx.member, c.id, "yo", %{"reply_to" => original.id})
+    {:ok, original} = send_dm(ctx.owner, c.id, "hey")
+    {:ok, reply} = send_dm(ctx.member, c.id, "yo", %{"reply_to" => original.id})
 
     assert reply.mentions == [ctx.owner.id]
 
-    assert %{reply_to: %{text: "hey", author: %{display_name: "Owner"}}} =
+    sealed = Base.encode64("hey")
+
+    assert %{reply_to: %{ciphertext: ^sealed, author: %{display_name: "Owner"}}} =
              Social.to_payload(reply)
   end
 end
