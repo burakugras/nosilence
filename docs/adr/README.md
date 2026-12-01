@@ -55,3 +55,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0030](0030-encrypted-channel-messages.md) | End-to-end encrypted channel messages |
 | [0031](0031-encrypted-conversations.md) | End-to-end encrypted conversations |
 | [0032](0032-key-escrow.md) | The server keeps an escrow of keys |
+| [0033](0033-history-around-a-message.md) | Opening an old message with its surroundings |

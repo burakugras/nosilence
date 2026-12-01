@@ -42,7 +42,8 @@ conversations, the friends page): Enter searches, Escape closes. Results take th
 members column's place (a floating panel in narrow windows): the place (#channel or
 "With Ayşe"), the author, the time and the text with the found words marked. A click
 opens the message in its channel or conversation, loading older pages until it is
-there (up to 1000 messages back), and lights it up.
+there (up to 1000 messages back), and lights it up. (Since ADR 0033 a message of any
+age opens with its surroundings in one request.)
 
 ## Consequences
 
@@ -51,7 +52,7 @@ there (up to 1000 messages back), and lights it up.
 - Client: `api/search.ts`, `search/` (store, sources, words, field, panel); TextChannel
   opens at `?m=<message>`.
 - Results older than 1000 messages in their channel are shown in the panel but cannot
-  be opened in place yet (Deferred in the roadmap).
+  be opened in place yet (Deferred in the roadmap; done by ADR 0033).
 
 
 ## Amendment (2026-12-01)

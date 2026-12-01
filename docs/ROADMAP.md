@@ -146,7 +146,6 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Global push-to-talk through a keyboard hook (keys pass through, more buttons) once the installer is signed | Phase 9 | After Phase 12 |
 | Community emoji, skin tones and emoji newer than Unicode 12.0 (Windows 10 cannot draw them) | Phase 11b-1 | After the MVP |
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
-| Opening search results more than 1000 messages back in their channel (load the history around a message, ADR 0025) | Search (2026-11-29) | When needed |
 | Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
 | End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
 | Camera in voice calls (Burak, 2026-11-30: not now) | Screen sharing (2026-11-30) | Later |

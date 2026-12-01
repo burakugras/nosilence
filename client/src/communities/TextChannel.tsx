@@ -23,6 +23,7 @@ import {
   reactToMessage,
   sendMessage,
   type Message,
+  type MessagePage,
   type Reaction,
   listPins,
   pinMessage,
@@ -55,9 +56,6 @@ import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
 import { formatTime } from '../ui/dates'
 
 /** How many older pages a click on a reply may load to find its original. */
-const MAX_JUMP_PAGES = 5
-// A search result can be older: up to twenty pages (1000 messages) back.
-const MAX_FOCUS_PAGES = 20
 
 /** Messages by the same person within this time are shown as one group. */
 const GROUP_MS = 5 * 60 * 1000
@@ -166,6 +164,8 @@ export function TextChannel({
   focusId,
 }: Props) {
   const [history, setHistory] = useState<History>()
+  // Something new arrived while an older part of the history was shown.
+  const [newerArrived, setNewerArrived] = useState(false)
   const [text, setText] = useState('')
   // The @word being typed and the highlighted suggestion (ADR 0017).
   const [typing, setTyping] = useState<{ start: number; query: string; index: number } | null>(null)
@@ -320,6 +320,9 @@ export function TextChannel({
       }
       const first = item(el, unread[0].id)
       el.scrollTop = first ? first.offsetTop - el.offsetTop : el.scrollHeight
+      // Again once the "New" line is drawn: it is taller, and near the end it
+      // would push the last unread messages out of sight.
+      scrollToUnseen.current = true
       setUnseenIds(unread.map((m) => m.id))
       setFirstUnseenId(unread[0].id)
       setMoreUnreadAbove(hasMore && (readSeq === undefined || readSeq < messages[0].seq))
@@ -328,6 +331,15 @@ export function TextChannel({
       window.setTimeout(markSeen, OPENING_TINT_MS)
     }
   }, [messages, hasMore, currentUserId, markSeen])
+
+  const scrollToUnseen = useRef(false)
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!el || !scrollToUnseen.current || !firstUnseenId) return
+    scrollToUnseen.current = false
+    const first = item(el, firstUnseenId)
+    if (first) el.scrollTop = first.offsetTop - el.offsetTop
+  }, [firstUnseenId])
 
   const noneUnseen = unseenIds.length === 0
   useLayoutEffect(() => {
@@ -369,6 +381,8 @@ export function TextChannel({
       .then((page) => {
         if (!active) return
         setHistory((current) => {
+          // An older part of the history is shown: "Jump to present" brings the latest.
+          if (current?.hasNewer) return current
           // Only the first load sets the starting point; reconnects keep the view.
           if (!current) {
             opening.current = { read: page.read ?? null }
@@ -401,6 +415,9 @@ export function TextChannel({
           noteTyping(channel.id, event.user_id, event.display_name)
         if (event.type === 'message_created' && event.message.channel_id === channel.id) {
           if (event.message.author) stopTyping(channel.id, event.message.author.id)
+          // An older part of the history is shown: a new message would leave a
+          // gap. "Jump to present" says something new arrived.
+          if (historyNow.current?.hasNewer) return setNewerArrived(true)
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
@@ -507,10 +524,6 @@ export function TextChannel({
     requestAnimationFrame(() => composer.current?.focus())
   }
 
-  /**
-   * Scrolls to the original of a reply and lights it up for a moment. If it is
-   * further back, loads older pages first: at most five (250 messages).
-   */
   // A search result opened here: once the messages are in, scroll to it, then
   // take it out of the address (so opening the same result again works).
   const loaded = messages !== undefined
@@ -522,9 +535,7 @@ export function TextChannel({
     }
     if (!loaded || focused.current === focusId) return
     focused.current = focusId
-    void jumpTo(focusId, MAX_FOCUS_PAGES).then(() =>
-      navigate(window.location.pathname, { replace: true }),
-    )
+    void jumpTo(focusId).then(() => navigate(window.location.pathname, { replace: true }))
     // `jumpTo` reads the latest history through refs; only these start a jump.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusId, loaded])
@@ -540,34 +551,72 @@ export function TextChannel({
     }
   }
 
-  async function jumpTo(id: string, maxPages = MAX_JUMP_PAGES) {
-    for (let pages = 0; ; pages++) {
-      const el = list.current && item(list.current, id)
-      if (el) {
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-        el.classList.remove('flash')
-        // Restart the animation even if it ran a moment ago.
-        void el.offsetWidth
-        el.classList.add('flash')
-        window.setTimeout(() => el.classList.remove('flash'), 1600)
-        return
-      }
-      const h = historyNow.current
-      if (pages >= maxPages || !h?.hasMore || !h.messages.length) break
-      try {
-        const page = await api.list(channel.id, h.messages[0].id)
-        heightBeforeOlder.current = list.current?.scrollHeight
-        setHistory((cur) => ({
-          messages: merge(cur?.messages ?? [], page.messages),
-          hasMore: page.has_more,
-        }))
-        // Let the older messages render before looking again.
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      } catch {
-        break
-      }
+  /** Lights up a message in the list for a moment; false if it is not there. */
+  function flash(id: string) {
+    const el = list.current && item(list.current, id)
+    if (!el) return false
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.classList.remove('flash')
+    // Restart the animation even if it ran a moment ago.
+    void el.offsetWidth
+    el.classList.add('flash')
+    window.setTimeout(() => el.classList.remove('flash'), 1600)
+    return true
+  }
+
+  /** Shows a page in place of what is shown, starting fresh (nothing unseen). */
+  function showPage(page: MessagePage) {
+    heightBeforeOlder.current = undefined
+    setUnseenIds([])
+    setFirstUnseenId(undefined)
+    setMoreUnreadAbove(false)
+    setNewerArrived(false)
+    setHistory({ messages: page.messages, hasMore: page.has_more, hasNewer: !!page.has_newer })
+  }
+
+  const nextFrame = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+  /**
+   * Scrolls to a message (an original, a pin, a search result) and lights it
+   * up. One not in the list opens with its surroundings, however old it is.
+   */
+  async function jumpTo(id: string) {
+    if (flash(id)) return
+    try {
+      showPage(await api.list(channel.id, { around: id }))
+      await nextFrame()
+      if (!flash(id)) setMessage('That message could not be found.')
+    } catch {
+      setMessage('That message could not be found.')
     }
-    setMessage('That message is too far back to show.')
+  }
+
+  /** The latest messages again, scrolled to the end. */
+  async function jumpToPresent() {
+    try {
+      showPage(await api.list(channel.id))
+      await nextFrame()
+      const el = list.current
+      if (el) el.scrollTop = el.scrollHeight
+    } catch {
+      setMessage('Could not load messages.')
+    }
+  }
+
+  async function loadNewer() {
+    if (!messages?.length) return
+    try {
+      const page = await api.list(channel.id, { after: messages[messages.length - 1].id })
+      setHistory((h) => ({
+        messages: merge(h?.messages ?? [], page.messages),
+        hasMore: h?.hasMore ?? true,
+        hasNewer: !!page.has_newer,
+      }))
+      if (!page.has_newer) setNewerArrived(false)
+    } catch {
+      setMessage('Could not load newer messages.')
+    }
   }
 
   async function loadOlder() {
@@ -578,6 +627,7 @@ export function TextChannel({
       setHistory((h) => ({
         messages: merge(h?.messages ?? [], page.messages),
         hasMore: page.has_more,
+        hasNewer: h?.hasNewer,
       }))
     } catch {
       setMessage('Could not load older messages.')
@@ -607,9 +657,12 @@ export function TextChannel({
         ...(attachments.length ? { attachments } : {}),
       })
       // Your own message always brings you to the end.
-      scrollToEnd.current = true
-      update((ms) => merge(ms, [sentMessage]))
-      setSent((n) => n + 1)
+      if (historyNow.current?.hasNewer) await jumpToPresent()
+      else {
+        scrollToEnd.current = true
+        update((ms) => merge(ms, [sentMessage]))
+        setSent((n) => n + 1)
+      }
       signal.reset()
       setText('')
       setFiles([])
@@ -949,8 +1002,24 @@ export function TextChannel({
                 </li>
               )
             })}
+            {history?.hasNewer && (
+              <li className="load-older">
+                <button type="button" className="secondary" onClick={() => void loadNewer()}>
+                  Load newer messages
+                </button>
+              </li>
+            )}
           </ol>
-          {unseenIds.length > 0 && (
+          {history?.hasNewer && (
+            <button
+              type="button"
+              className={newerArrived ? 'new-messages' : 'new-messages secondary'}
+              onClick={() => void jumpToPresent()}
+            >
+              {newerArrived ? 'New messages · Jump to present' : 'Jump to present'} ↓
+            </button>
+          )}
+          {!history?.hasNewer && unseenIds.length > 0 && (
             <button type="button" className="new-messages" onClick={jumpToFirstUnseen}>
               {unseenIds.length === 1 && !moreAbove
                 ? '1 new message'

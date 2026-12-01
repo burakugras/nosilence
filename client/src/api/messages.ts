@@ -57,13 +57,31 @@ export type Message = {
 /** Where the user stopped reading the channel, or null if never. */
 export type ReadPosition = { message_id: string; seq: number } | null
 
-export type MessagePage = { messages: Message[]; has_more: boolean; read?: ReadPosition }
+export type MessagePage = {
+  messages: Message[]
+  /** Older messages remain. */
+  has_more: boolean
+  /** Newer messages remain: the page does not reach the present. */
+  has_newer?: boolean
+  read?: ReadPosition
+}
 
-/** One page of history, oldest first; `before` is a message id for older pages. */
-export const listMessages = (channelId: string, before?: string) =>
-  request<MessagePage>(
-    `/api/channels/${channelId}/messages` + (before ? `?before=${encodeURIComponent(before)}` : ''),
-  )
+/**
+ * Which page of history: the latest (nothing), the one `before` a message,
+ * the one `after` it, or the one `around` it (half a page on each side).
+ */
+export type PageCursor = { before?: string; after?: string; around?: string }
+
+/** `?before=…` for a cursor, or nothing for the latest page. */
+export function cursorQuery(cursor: PageCursor | string | undefined) {
+  const c = typeof cursor === 'string' ? { before: cursor } : (cursor ?? {})
+  const [key, id] = Object.entries(c).find(([, v]) => v) ?? []
+  return key ? `?${key}=${encodeURIComponent(id!)}` : ''
+}
+
+/** One page of history, oldest first (see `PageCursor`; a string is `before`). */
+export const listMessages = (channelId: string, cursor?: PageCursor | string) =>
+  request<MessagePage>(`/api/channels/${channelId}/messages` + cursorQuery(cursor))
 
 export const sendMessage = async (channelId: string, text: string, mentions: Mentions = {}) =>
   (

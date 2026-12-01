@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Message, MessagePage } from '../api/messages'
 
-export type History = { messages: Message[]; hasMore: boolean }
+/**
+ * The messages shown, oldest first. `hasMore`: older ones remain;
+ * `hasNewer`: an older part of the history is shown (a jump to an old
+ * message), and newer ones remain up to the present.
+ */
+export type History = { messages: Message[]; hasMore: boolean; hasNewer?: boolean }
 
 // The server's sequence number decides; time and id only for messages without one.
 const byTime = (a: Message, b: Message) =>
