@@ -3,6 +3,7 @@ defmodule NosilenceWeb.CommunityController do
   use NosilenceWeb, :controller
 
   alias Nosilence.Communities
+  alias Nosilence.Communities.Categories
   alias Nosilence.Voice
   alias NosilenceWeb.ChangesetJSON
 
@@ -49,7 +50,7 @@ defmodule NosilenceWeb.CommunityController do
   end
 
   def show(conn, %{"id" => id}) do
-    with {:ok, %{community: c, channels: channels, membership: m}} <-
+    with {:ok, %{community: c, categories: categories, channels: channels, membership: m}} <-
            Communities.get_community(conn.assigns.current_user, id) do
       text_ids = for ch <- channels, ch.kind == "text", do: ch.id
       unread = Nosilence.Messaging.unread_counts(conn.assigns.current_user, text_ids)
@@ -57,6 +58,7 @@ defmodule NosilenceWeb.CommunityController do
 
       json(conn, %{
         community: %{id: c.id, name: c.name, role: m.role},
+        categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
           Enum.map(channels, fn ch ->
             json = channel_json(ch)
@@ -162,5 +164,55 @@ defmodule NosilenceWeb.CommunityController do
     end
   end
 
-  defp channel_json(ch), do: %{id: ch.id, name: ch.name, kind: ch.kind, capacity: ch.capacity}
+  defp channel_json(ch),
+    do: %{
+      id: ch.id,
+      name: ch.name,
+      kind: ch.kind,
+      capacity: ch.capacity,
+      category_id: ch.category_id
+    }
+
+  # Categories and the channel list's order (ADR 0036). Owner only.
+
+  def create_category(conn, %{"id" => id} = params) do
+    case Categories.create(conn.assigns.current_user, id, params["name"]) do
+      {:ok, cat} ->
+        conn |> put_status(:created) |> json(%{category: %{id: cat.id, name: cat.name}})
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        conn |> put_status(:unprocessable_entity) |> json(ChangesetJSON.errors(cs))
+
+      error ->
+        error
+    end
+  end
+
+  def rename_category(conn, %{"category_id" => id} = params) do
+    case Categories.rename(conn.assigns.current_user, id, params["name"]) do
+      {:ok, cat} ->
+        json(conn, %{category: %{id: cat.id, name: cat.name}})
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        conn |> put_status(:unprocessable_entity) |> json(ChangesetJSON.errors(cs))
+
+      error ->
+        error
+    end
+  end
+
+  def delete_category(conn, %{"category_id" => id}) do
+    with :ok <- Categories.delete(conn.assigns.current_user, id),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def set_layout(conn, %{"id" => id} = params) do
+    with :ok <-
+           Categories.set_layout(
+             conn.assigns.current_user,
+             id,
+             Map.take(params, ["categories", "channels"])
+           ),
+         do: send_resp(conn, :no_content, "")
+  end
 end

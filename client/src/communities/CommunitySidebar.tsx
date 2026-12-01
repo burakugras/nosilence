@@ -21,12 +21,14 @@ import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
 import type { OnlineMember } from '../gateway/types'
 import { useCommunity } from './communityContext'
+import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
 
 /**
- * A community's channel column (ADR 0016): its name with a menu, text channels
- * with unread counts, voice channels with the people in them. Clicking a voice
- * channel joins it.
+ * A community's channel column (ADR 0016): its name with a menu, then its
+ * channels by category (ADR 0036): text channels with unread counts, voice
+ * channels with the people in them. Clicking a voice channel joins it; a
+ * category's name collapses it.
  */
 export function CommunitySidebar({
   join = requestChannelJoin,
@@ -34,8 +36,17 @@ export function CommunitySidebar({
   join?: typeof requestChannelJoin
 }) {
   const view = useCommunity()
-  const { community, channels, live, currentUserId, canModerate, unread, mentions, openTextId } =
-    view
+  const {
+    community,
+    categories,
+    channels,
+    live,
+    currentUserId,
+    canModerate,
+    unread,
+    mentions,
+    openTextId,
+  } = view
   useLevels()
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
   const [communityBell, setCommunityBell] = useState<HTMLElement | null>(null)
@@ -75,7 +86,7 @@ export function CommunitySidebar({
   }
 
   const text = channels.filter((c) => c.kind === 'text')
-  const voice = channels.filter((c) => c.kind === 'voice')
+  const collapsed = useCollapsedCategories()
   const waiting = notificationCount(
     text.map((c) => ({
       level: channelLevel(community.id, c.id),
@@ -83,6 +94,137 @@ export function CommunitySidebar({
       mentions: mentions[c.id] ?? 0,
     })),
   )
+
+  const textRow = (c: Extract<Channel, { kind: 'text' }>) => {
+    const count = unread[c.id] ?? 0
+    const mentioned = mentions[c.id] ?? 0
+    const level = channelLevel(community.id, c.id)
+    const muted = level === 'none'
+    return (
+      <li key={c.id} className="channel-entry">
+        <Link
+          to={`/c/${community.id}/${c.id}`}
+          className={['side-item', count > 0 && !muted && 'unread', muted && 'muted']
+            .filter(Boolean)
+            .join(' ')}
+          aria-current={c.id === openTextId ? 'page' : undefined}
+          aria-label={
+            `#${c.name}` +
+            (mentioned > 0 ? `, ${mentioned} mentions` : '') +
+            (count > 0 ? `, ${count} unread` : '') +
+            (muted ? ', muted' : '')
+          }
+        >
+          <Icon name="hash" />
+          <span className="name">{c.name}</span>
+          {mentioned > 0 ? (
+            <span className="unread-count mention-count" aria-hidden="true">
+              {mentioned >= 100 ? '99+' : mentioned}
+            </span>
+          ) : (
+            count > 0 &&
+            !muted && (
+              <span className="unread-count" aria-hidden="true">
+                {count >= 100 ? '99+' : count}
+              </span>
+            )
+          )}
+        </Link>
+        <button
+          type="button"
+          className="icon-button channel-bell"
+          aria-label={`Notifications for #${c.name}`}
+          aria-haspopup="dialog"
+          title="Notifications"
+          onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
+        >
+          <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+        </button>
+      </li>
+    )
+  }
+
+  const voiceRow = (c: Extract<Channel, { kind: 'voice' }>) => {
+    const inside = live.online.filter((m) => m.voice_channel_id === c.id)
+    const current = call?.channel.id === c.id
+    return (
+      <li key={c.id}>
+        <button
+          type="button"
+          className="side-item"
+          aria-current={current ? 'page' : undefined}
+          aria-label={current ? `${c.name} (joined)` : `Join ${c.name}`}
+          disabled={joining !== undefined}
+          onClick={() => void joinChannel(c)}
+        >
+          <Icon name="speaker" />
+          <span className="name">{c.name}</span>
+          <span className="capacity">
+            {joining === c.id ? 'Joining…' : `${inside.length}/${c.capacity}`}
+          </span>
+        </button>
+        {inside.length > 0 && (
+          <ul className="voice-people" aria-label={`In ${c.name}`}>
+            {inside.map((m) => (
+              <li key={m.id} className={speaking.includes(m.id) ? 'speaking' : undefined}>
+                <VoicePerson
+                  person={m}
+                  me={m.id === currentUserId}
+                  speaking={speaking.includes(m.id)}
+                  mutedForMe={!!peopleAudio[m.id]?.muted}
+                  onOpen={(anchor) =>
+                    setAudioFor(audioFor?.person.id === m.id ? null : { person: m, anchor })
+                  }
+                />
+                {m.screen_sharing &&
+                  (current && m.id !== currentUserId ? (
+                    <button
+                      type="button"
+                      className="live-pill"
+                      aria-label={`Watch ${m.display_name}'s screen`}
+                      title="Watch"
+                      onClick={() => watchScreen(m.id)}
+                    >
+                      LIVE
+                    </button>
+                  ) : m.id === currentUserId ? (
+                    <span className="live-pill" title="You are sharing your screen">
+                      LIVE
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="live-pill"
+                      aria-label={`Join ${c.name} and watch ${m.display_name}'s screen`}
+                      title="Join and watch"
+                      disabled={joining !== undefined}
+                      onClick={() => void joinChannel(c).then((ok) => ok && watchScreen(m.id))}
+                    >
+                      LIVE
+                    </button>
+                  ))}
+                {canModerate && m.id !== currentUserId && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Disconnect ${m.display_name}`}
+                    title="Disconnect from voice"
+                    onClick={() =>
+                      void disconnectVoice(community.id, m.id).catch((e) =>
+                        setMessage(e instanceof ApiError ? e.message : 'Could not disconnect.'),
+                      )
+                    }
+                  >
+                    <Icon name="close" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    )
+  }
 
   return (
     <>
@@ -129,146 +271,41 @@ export function CommunitySidebar({
       )}
 
       <nav className="side-list" aria-label={`${community.name} channels`}>
-        <p className="section-title">Text channels</p>
-        <ul className="plain-list" aria-label="Text channels">
-          {text.map((c) => {
-            const count = unread[c.id] ?? 0
-            const mentioned = mentions[c.id] ?? 0
-            const level = channelLevel(community.id, c.id)
-            const muted = level === 'none'
-            return (
-              <li key={c.id} className="channel-entry">
-                <Link
-                  to={`/c/${community.id}/${c.id}`}
-                  className={['side-item', count > 0 && !muted && 'unread', muted && 'muted']
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-current={c.id === openTextId ? 'page' : undefined}
-                  aria-label={
-                    `#${c.name}` +
-                    (mentioned > 0 ? `, ${mentioned} mentions` : '') +
-                    (count > 0 ? `, ${count} unread` : '') +
-                    (muted ? ', muted' : '')
-                  }
-                >
-                  <Icon name="hash" />
-                  <span className="name">{c.name}</span>
-                  {mentioned > 0 ? (
-                    <span className="unread-count mention-count" aria-hidden="true">
-                      {mentioned >= 100 ? '99+' : mentioned}
-                    </span>
-                  ) : (
-                    count > 0 &&
-                    !muted && (
-                      <span className="unread-count" aria-hidden="true">
-                        {count >= 100 ? '99+' : count}
-                      </span>
-                    )
-                  )}
-                </Link>
+        {groups(categories, channels).map(({ category, channels: inGroup }) => {
+          if (!category && inGroup.length === 0) return null
+          const label = category?.name ?? 'Channels'
+          const closed = !!category && collapsed.has(category.id)
+          // A collapsed category still shows what needs the user: unread or
+          // mentioning channels, the open one, and voice channels in use.
+          const shown = closed
+            ? inGroup.filter((c) =>
+                c.kind === 'text'
+                  ? c.id === openTextId ||
+                    (mentions[c.id] ?? 0) > 0 ||
+                    ((unread[c.id] ?? 0) > 0 && channelLevel(community.id, c.id) !== 'none')
+                  : call?.channel.id === c.id ||
+                    live.online.some((m) => m.voice_channel_id === c.id),
+              )
+            : inGroup
+          return (
+            <section key={category?.id ?? 'loose'} className="channel-group">
+              {category && (
                 <button
                   type="button"
-                  className="icon-button channel-bell"
-                  aria-label={`Notifications for #${c.name}`}
-                  aria-haspopup="dialog"
-                  title="Notifications"
-                  onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
+                  className="section-title category-toggle"
+                  aria-expanded={!closed}
+                  onClick={() => toggleCategory(category.id)}
                 >
-                  <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+                  <Icon name="chevron" />
+                  {category.name}
                 </button>
-              </li>
-            )
-          })}
-        </ul>
-
-        <p className="section-title">Voice channels</p>
-        <ul className="plain-list" aria-label="Voice channels">
-          {voice.map((c) => {
-            const inside = live.online.filter((m) => m.voice_channel_id === c.id)
-            const current = call?.channel.id === c.id
-            return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className="side-item"
-                  aria-current={current ? 'page' : undefined}
-                  aria-label={current ? `${c.name} (joined)` : `Join ${c.name}`}
-                  disabled={joining !== undefined}
-                  onClick={() => void joinChannel(c)}
-                >
-                  <Icon name="speaker" />
-                  <span className="name">{c.name}</span>
-                  <span className="capacity">
-                    {joining === c.id ? 'Joining…' : `${inside.length}/${c.capacity}`}
-                  </span>
-                </button>
-                {inside.length > 0 && (
-                  <ul className="voice-people" aria-label={`In ${c.name}`}>
-                    {inside.map((m) => (
-                      <li key={m.id} className={speaking.includes(m.id) ? 'speaking' : undefined}>
-                        <VoicePerson
-                          person={m}
-                          me={m.id === currentUserId}
-                          speaking={speaking.includes(m.id)}
-                          mutedForMe={!!peopleAudio[m.id]?.muted}
-                          onOpen={(anchor) =>
-                            setAudioFor(audioFor?.person.id === m.id ? null : { person: m, anchor })
-                          }
-                        />
-                        {m.screen_sharing &&
-                          (current && m.id !== currentUserId ? (
-                            <button
-                              type="button"
-                              className="live-pill"
-                              aria-label={`Watch ${m.display_name}'s screen`}
-                              title="Watch"
-                              onClick={() => watchScreen(m.id)}
-                            >
-                              LIVE
-                            </button>
-                          ) : m.id === currentUserId ? (
-                            <span className="live-pill" title="You are sharing your screen">
-                              LIVE
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="live-pill"
-                              aria-label={`Join ${c.name} and watch ${m.display_name}'s screen`}
-                              title="Join and watch"
-                              disabled={joining !== undefined}
-                              onClick={() =>
-                                void joinChannel(c).then((ok) => ok && watchScreen(m.id))
-                              }
-                            >
-                              LIVE
-                            </button>
-                          ))}
-                        {canModerate && m.id !== currentUserId && (
-                          <button
-                            type="button"
-                            className="icon-button"
-                            aria-label={`Disconnect ${m.display_name}`}
-                            title="Disconnect from voice"
-                            onClick={() =>
-                              void disconnectVoice(community.id, m.id).catch((e) =>
-                                setMessage(
-                                  e instanceof ApiError ? e.message : 'Could not disconnect.',
-                                ),
-                              )
-                            }
-                          >
-                            <Icon name="close" />
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+              )}
+              <ul className="plain-list" aria-label={label}>
+                {shown.map((c) => (c.kind === 'text' ? textRow(c) : voiceRow(c)))}
+              </ul>
+            </section>
+          )
+        })}
         <FormMessage reserve={false} text={message} />
       </nav>
       {audioFor && (

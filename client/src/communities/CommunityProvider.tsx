@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import {
   getCommunity,
   listMembers,
+  type Category,
   type Channel,
   type CommunitySummary,
   type Member,
@@ -12,8 +13,9 @@ import { useCommunityLive } from '../gateway/useCommunityLive'
 import { rememberAvatars } from '../ui/avatars'
 import { CommunityContext, type CommunityView } from './communityContext'
 import { setCommunityUnread, setOpenChannel } from './communityList'
+import { latestOnly, STALE } from './latestOnly'
 
-type Loaded = { community: CommunitySummary; channels: Channel[] }
+type Loaded = { community: CommunitySummary; categories?: Category[]; channels: Channel[] }
 
 /** How long the members column waits for who is online before showing everyone. */
 const PRESENCE_WAIT_MS = 1500
@@ -56,9 +58,13 @@ export function CommunityProvider({
   // Unread messages that mention the user, per text channel (ADR 0018).
   const [mentions, setMentions] = useState<Record<string, number>>({})
 
+  // Several reloads can overlap (a change and its live event): only the
+  // latest one asked for counts, so an older answer never undoes a newer one.
+  const [load] = useState(() => latestOnly(getCommunity))
   const reload = useCallback(() => {
-    getCommunity(communityId)
+    load(communityId)
       .then((loaded) => {
+        if (loaded === STALE) return
         setData(loaded)
         setUnread(
           Object.fromEntries(
@@ -72,7 +78,7 @@ export function CommunityProvider({
         )
       })
       .catch(() => setData(null))
-  }, [communityId])
+  }, [communityId, load])
   useEffect(reload, [reload])
 
   useEffect(() => {
@@ -186,6 +192,7 @@ export function CommunityProvider({
     const myRole = data.community.role
     return {
       community: data.community,
+      categories: data.categories ?? [],
       channels: data.channels,
       myRole,
       isOwner: myRole === 'owner',

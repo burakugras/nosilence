@@ -86,6 +86,11 @@ defmodule NosilenceWeb.Router do
     put "/communities/:id/members/:user_id/timeout", ModerationController, :timeout
     get "/communities/:id/moderation-log", ModerationController, :log
     post "/communities/:id/channels/order", CommunityController, :reorder_channels
+    # Channel categories and the list's order (ADR 0036).
+    post "/communities/:id/categories", CommunityController, :create_category
+    put "/communities/:id/layout", CommunityController, :set_layout
+    patch "/categories/:category_id", CommunityController, :rename_category
+    delete "/categories/:category_id", CommunityController, :delete_category
     get "/communities/:id/ownership", OwnershipController, :show
     post "/communities/:id/ownership", OwnershipController, :offer
     delete "/communities/:id/ownership", OwnershipController, :cancel

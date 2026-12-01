@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react'
 import { useSubmit } from '../accounts/useSubmit'
-import { createChannel, type ChannelKind } from '../api/communities'
+import { createChannel, type Category, type ChannelKind } from '../api/communities'
 import { Field, FormMessage } from '../components/Field'
 import { capacityError, collect, nameError } from '../validation'
 
 export function CreateChannelForm({
   communityId,
+  categories = [],
   onCreated,
 }: {
   communityId: string
+  /** Where it can go (ADR 0036); "auto" puts it with its kind's channels. */
+  categories?: Category[]
   onCreated: () => void
 }) {
+  const [category, setCategory] = useState('auto')
   const [name, setName] = useState('')
   const [kind, setKind] = useState<ChannelKind>('text')
   const [capacity, setCapacity] = useState('8')
@@ -29,6 +33,7 @@ export function CreateChannelForm({
           name: name.trim(),
           kind,
           ...(kind === 'voice' ? { capacity: Number(capacity) } : {}),
+          ...(category === 'auto' ? {} : { category_id: category === 'none' ? '' : category }),
         })
         setName('')
         onCreated()
@@ -47,6 +52,24 @@ export function CreateChannelForm({
         <option value="text">Text</option>
         <option value="voice">Voice</option>
       </select>
+      {categories.length > 0 && (
+        <>
+          <label htmlFor="channel-category">Category</label>
+          <select
+            id="channel-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="auto">With the other {kind} channels</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="none">No category</option>
+          </select>
+        </>
+      )}
       <Field
         label="New channel name"
         maxLength={64}

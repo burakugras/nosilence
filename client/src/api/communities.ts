@@ -11,13 +11,18 @@ export type CommunitySummary = {
   /** Unread messages that mention the user (up to 100). */
   mentions?: number
 }
+/** A named group of channels, text and voice alike (ADR 0036). */
+export type Category = { id: string; name: string }
+
+/** `category_id`: its category, or null (shown above all categories). */
 export type Channel =
-  | { id: string; name: string; kind: 'voice'; capacity: number }
+  | { id: string; name: string; kind: 'voice'; capacity: number; category_id?: string | null }
   | {
       id: string
       name: string
       kind: 'text'
       capacity: null
+      category_id?: string | null
       unread?: number
       /** Unread messages that mention the user (ADR 0018). */
       mentions?: number
@@ -47,7 +52,9 @@ export const createCommunity = async (name: string) =>
   ).community
 
 export const getCommunity = (id: string) =>
-  request<{ community: CommunitySummary; channels: Channel[] }>(`/api/communities/${id}`)
+  request<{ community: CommunitySummary; categories?: Category[]; channels: Channel[] }>(
+    `/api/communities/${id}`,
+  )
 
 /** Renames a community (owner only). */
 export const renameCommunity = (id: string, name: string) =>
@@ -70,7 +77,8 @@ export const removeMember = (id: string, userId: string) =>
 
 export const createChannel = async (
   id: string,
-  channel: { name: string; kind: ChannelKind; capacity?: number },
+  /** `category_id`: "" for none; left out, the category of its kind's channels. */
+  channel: { name: string; kind: ChannelKind; capacity?: number; category_id?: string },
 ) =>
   (
     await request<{ channel: Channel }>(`/api/communities/${id}/channels`, {
@@ -134,6 +142,32 @@ export const reorderChannels = (communityId: string, ids: string[]) =>
     method: 'POST',
     body: { ids },
   })
+
+// --- Categories and the channel list's order (ADR 0036). Owner only. ---
+
+export const createCategory = async (communityId: string, name: string) =>
+  (
+    await request<{ category: Category }>(`/api/communities/${communityId}/categories`, {
+      method: 'POST',
+      body: { name },
+    })
+  ).category
+
+export const renameCategory = (categoryId: string, name: string) =>
+  request<void>(`/api/categories/${categoryId}`, { method: 'PATCH', body: { name } })
+
+/** Its channels stay, above all categories. */
+export const deleteCategory = (categoryId: string) =>
+  request<void>(`/api/categories/${categoryId}`, { method: 'DELETE' })
+
+/** The whole order: every category, and every channel with its category. */
+export type Layout = {
+  categories: string[]
+  channels: { id: string; category_id: string | null }[]
+}
+
+export const setLayout = (communityId: string, layout: Layout) =>
+  request<void>(`/api/communities/${communityId}/layout`, { method: 'PUT', body: layout })
 
 export type Transfer = {
   id: string

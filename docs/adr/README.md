@@ -58,3 +58,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0033](0033-history-around-a-message.md) | Opening an old message with its surroundings |
 | [0034](0034-bans-timeouts-and-moderation-log.md) | Bans, timeouts and a moderation log |
 | [0035](0035-message-formatting-and-links.md) | Message formatting and links |
+| [0036](0036-channel-categories.md) | Channel categories |
