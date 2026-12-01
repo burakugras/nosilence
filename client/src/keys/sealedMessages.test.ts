@@ -3,30 +3,72 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Envelope, KeyState } from '../api/groupKeys'
+import type { Envelope, KeyState, Place } from '../api/groupKeys'
 import { ApiError } from '../api/http'
-import { accountPublic, initSync, newAccountSecret } from '../e2ee/mls-pkg/nosilence_mls.js'
+import {
+  accountPublic,
+  initSync,
+  newAccountSecret,
+  openSealed,
+  sealTo,
+  sign,
+} from '../e2ee/mls-pkg/nosilence_mls.js'
 import { checkKeys, resetAccountKeysForTests } from './accountKeys'
-import { toBase64 } from './base64'
+import { fromBase64, toBase64 } from './base64'
 import { openMessage, openText, sealMessage, searchTokens } from './sealedMessages'
-import { forgetKeyrings, keyring, refreshKeyring } from './groupKeys'
+import { forgetKeyrings, refreshKeyring } from './groupKeys'
 import { memoryStore, type KeyStore } from './keyStore'
 
 /**
- * The server's side of ADR 0030, in memory: it keeps sealed envelopes and
- * checks versions, but never sees a key.
+ * The server's side of ADR 0030 and 0032, in memory: it keeps sealed
+ * envelopes, checks versions, and gives members the versions they lack from
+ * its escrow (a real key pair here).
  */
 const server = {
   version: null as number | null,
   rotation: false,
   members: {} as Record<string, string>,
   envelopes: new Map<string, Envelope & { user_id: string }>(),
+  escrows: new Map<number, string>(),
   me: '',
+}
+let escrowSecret: Uint8Array
+const te = new TextEncoder()
+
+vi.mock('../api/keys', () => ({
+  escrowKey: () => Promise.resolve(toBase64(accountPublic(escrowSecret))),
+}))
+
+/** What the server does when a member's app asks: seal from the escrow what they lack. */
+function grant(place: Place) {
+  const pub = server.members[server.me]
+  for (const [version, escrow] of server.escrows) {
+    if (!pub || stored(version, server.me)) continue
+    const raw = openSealed(
+      escrowSecret,
+      fromBase64(escrow),
+      te.encode(`nosilence ${place.kind} key escrow v1|${place.id}|${version}`),
+    )
+    const context = te.encode(`nosilence ${place.kind} key v1|${place.id}|${version}|${server.me}`)
+    const sealed = sealTo(fromBase64(pub), raw, context)
+    const both = new Uint8Array(context.length + sealed.length)
+    both.set(context)
+    both.set(sealed, context.length)
+    server.envelopes.set(`${version}|${server.me}`, {
+      version,
+      user_id: server.me,
+      sealed: toBase64(sealed),
+      signature: toBase64(sign(escrowSecret, both)),
+      sealed_by: null,
+      sealer_public_key: null,
+    })
+  }
 }
 const stored = (version: number, userId: string) => server.envelopes.get(`${version}|${userId}`)
 
 vi.mock('../api/groupKeys', () => ({
-  keyState: async (): Promise<KeyState> => {
+  keyState: async (place: Place): Promise<KeyState> => {
+    grant(place)
     const mine = [...server.envelopes.values()].filter((e) => e.user_id === server.me)
     const have = mine.map((e) => e.version)
     return {
@@ -34,7 +76,9 @@ vi.mock('../api/groupKeys', () => ({
       rotation_needed: server.rotation,
       envelopes: mine.map((e) => ({
         ...e,
-        sealer_public_key: e.sealed_by ? server.members[e.sealed_by] : null,
+        sealer_public_key: e.sealed_by
+          ? server.members[e.sealed_by]
+          : toBase64(accountPublic(escrowSecret)),
       })),
       members: server.members,
       pending: Object.entries(server.members)
@@ -50,6 +94,7 @@ vi.mock('../api/groupKeys', () => ({
     _p: unknown,
     version: number,
     envelopes: Record<string, { sealed: string; signature: string }>,
+    escrow: string,
   ) => {
     const same = Object.keys(envelopes).sort().join() === Object.keys(server.members).sort().join()
     if (version !== (server.version ?? 0) + 1 || !same)
@@ -62,9 +107,11 @@ vi.mock('../api/groupKeys', () => ({
         sealed_by: server.me,
         sealer_public_key: null,
       })
+    server.escrows.set(version, escrow)
     server.version = version
     server.rotation = false
   },
+  setEscrow: async () => undefined,
   shareKeys: async (
     _p: unknown,
     envelopes: { user_id: string; version: number; sealed: string; signature: string }[],
@@ -82,6 +129,7 @@ beforeAll(() => {
   initSync({
     module: readFileSync(new URL('../e2ee/mls-pkg/nosilence_mls_bg.wasm', import.meta.url)),
   })
+  escrowSecret = newAccountSecret()
 })
 
 type Person = { id: string; store: KeyStore }
@@ -123,6 +171,7 @@ const wire = (id: string, sealed: Awaited<ReturnType<typeof sealMessage>>) => ({
 beforeEach(async () => {
   Object.assign(server, { version: null, rotation: false, members: {}, me: '' })
   server.envelopes.clear()
+  server.escrows.clear()
   people.clear()
   await person('ayse')
   await person('burak')
@@ -193,21 +242,31 @@ describe('channel messages (ADR 0030)', () => {
     expect(await openText(C, CH, after)).toBe('cem gittikten sonra')
   })
 
-  it('a new member gets the earlier keys from a member’s app and reads the history', async () => {
+  it('a new member reads the history at once, from the escrow: no member has to be online', async () => {
     await as('ayse')
     const before = await sealMessage(C, CH, 'eski mesaj')
+    expect(server.escrows.has(1)).toBe(true)
 
     await person('deniz')
     await as('deniz')
-    expect((await openMessage(C, wire('m1', before))).locked).toBe(true)
-
-    // Ayşe's app loads the keys (on a join event), seals them to Deniz.
-    await as('ayse')
-    await keyring(C)
-    await vi.waitFor(() => expect(stored(1, 'deniz')).toBeDefined())
-
-    await as('deniz')
     expect(await openText(C, CH, before)).toBe('eski mesaj')
+    expect(stored(1, 'deniz')?.sealed_by).toBeNull()
+  })
+})
+
+describe('a key nobody can give (made before the escrow)', () => {
+  it('the member who cannot open the current version makes the next one and sends', async () => {
+    await as('ayse')
+    await sealMessage(C, CH, 'eski')
+    // As if made before the escrow, and Burak's envelope sealed to keys he lost.
+    server.escrows.clear()
+    server.envelopes.delete('1|burak')
+
+    await as('burak')
+    const sealed = await sealMessage(C, CH, 'yeniden başlıyoruz')
+    expect(sealed.key_version).toBe(2)
+    await as('ayse')
+    expect(await openText(C, CH, sealed)).toBe('yeniden başlıyoruz')
   })
 })
 

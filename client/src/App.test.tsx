@@ -11,7 +11,7 @@ vi.mock('./gateway/userLive', () => ({
   onUserEvent: () => () => {},
   useUserEvents: () => {},
 }))
-// No account has keys on the server: a Google account sets a message password.
+// No account has keys on the server yet.
 vi.mock('./api/keys', () => ({ myKeys: () => Promise.resolve(null) }))
 vi.mock('./api/conversations', () => ({ listConversations: () => Promise.resolve([]) }))
 vi.mock('./api/communities', () => ({
@@ -31,11 +31,10 @@ describe('App', () => {
     resetAccountKeysForTests(store)
   })
 
-  it('a Google account without keys sets a message password before anything else', async () => {
+  it('a device without the keys opens them first, asking nothing (ADR 0032)', async () => {
     render(<App loadUser={() => Promise.resolve({ ...user, id: 'g1', key_salt: null })} />)
-    expect(
-      await screen.findByRole('heading', { name: 'Set a message password' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Opening your messages|could not be opened/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
     expect(screen.queryByRole('link', { name: 'Ekip' })).toBeNull()
   })
 

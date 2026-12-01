@@ -26,18 +26,28 @@ export type KeyState = {
   envelopes: Envelope[]
   /** Members with account keys: user id => public key (Base64). */
   members: Record<string, string>
-  /** Members lacking versions the user holds. */
+  /** Members lacking versions the user holds (versions without an escrow). */
   pending: { user_id: string; public_key: string; versions: number[] }[]
+  /** Versions the user holds that are not sealed to the server's escrow yet. */
+  missing_escrow?: number[]
 }
 
 export const keyState = (place: Place) => request<KeyState>(base(place))
 
-/** A new version, sealed to every member: user id => sealed box and signature. */
+/**
+ * A new version, sealed to every member (user id => sealed box and signature)
+ * and to the server's escrow (ADR 0032).
+ */
 export const createKey = (
   place: Place,
   version: number,
   envelopes: Record<string, { sealed: string; signature: string }>,
-) => request<void>(base(place), { method: 'POST', body: { version, envelopes } })
+  escrow: string,
+) => request<void>(base(place), { method: 'POST', body: { version, envelopes, escrow } })
+
+/** A version made before the escrow, sealed to it (once). */
+export const setEscrow = (place: Place, version: number, escrow: string) =>
+  request<void>(`${base(place)}/escrow`, { method: 'POST', body: { version, escrow } })
 
 /** Versions for members who lack them. */
 export const shareKeys = (

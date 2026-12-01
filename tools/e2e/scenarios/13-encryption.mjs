@@ -45,6 +45,12 @@ export default {
     await C.getByRole("list", { name: "Messages" })
       .locator("li", { hasText: word })
       .waitFor({ timeout: 20_000 });
+    // Given by the server from its escrow (ADR 0032), not by a member's app.
+    const theirKeys = await call(`/api/communities/${t.community.id}/keys`, { cookie: c.cookie });
+    t.expect(
+      theirKeys.envelopes.length > 0 && theirKeys.envelopes.every((e) => e.sealed_by === null),
+      "the new member's keys came from the server's escrow",
+    );
 
     // A removes them: the next message goes with a new key.
     await call(`/api/communities/${t.community.id}/members/${c.user.id}`, {

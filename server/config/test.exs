@@ -91,6 +91,9 @@ config :nosilence, Nosilence.RateLimit,
 # Test-only key for traffic log encryption (not a secret; production uses TRAFFIC_LOG_KEY).
 config :nosilence, Nosilence.TrafficLog, key: "H6pa5hGOzb/K7QR2tb+gC2wHj210nch6XTkOsaZal80="
 
+# Test-only escrow seed (ADR 0032; not a secret; production uses ESCROW_SEED).
+config :nosilence, Nosilence.Escrow, seed: "lCVh6aSHmsQystn05BOLko2phSH72FhuxIQnmhmYrRE="
+
 config :nosilence, Nosilence.Retention, enabled: false
 
 # Check LiveKit participants against MLS sessions quickly in tests.

@@ -328,33 +328,16 @@ async function open(b, user, url) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log(`[${user.name}] page error:`, e.message))
   await page.goto(url)
-  await openKeys(page, user, url)
+  await openKeys(page)
   return page
 }
 
 /**
- * A new browser has no account keys (ADR 0029): the password opens them. An
- * account that never made them signs in through the sign-in page once.
+ * A new browser gets the account's keys from the server's escrow (ADR 0032)
+ * with nothing asked; wait until the app is there.
  */
-async function openKeys(page, user, url) {
-  const gate = page.getByRole('heading', { name: 'Enter your password' })
-  const app = page.getByRole('navigation', { name: 'Communities' })
-  await Promise.race([gate.waitFor({ timeout: 20000 }), app.waitFor({ timeout: 20000 })])
-  if (!(await gate.isVisible())) return
-  await page.getByLabel('Password', { exact: true }).fill(user.password)
-  await page.getByRole('button', { name: 'Open my messages' }).click()
-  const again = page.getByRole('alert').filter({ hasText: 'sign in again' })
-  await Promise.race([app.waitFor({ timeout: 20000 }), again.waitFor({ timeout: 20000 })])
-  if (!(await again.isVisible())) return
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.getByLabel('Email').fill(user.email)
-  await page.getByLabel('Password', { exact: true }).fill(user.password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await app.waitFor({ timeout: 20000 })
-  // Signing out ended the session the API calls used: take the new one.
-  const session = (await page.context().cookies()).find((c) => c.name === '_nosilence_session')
-  user.cookie = `${session.name}=${session.value}`
-  await page.goto(url)
+async function openKeys(page) {
+  await page.getByRole('navigation', { name: 'Communities' }).waitFor({ timeout: 20000 })
 }
 
 // The layout of ADR 0016: voice channels in the channel column, the call's

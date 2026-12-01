@@ -35,7 +35,8 @@ defmodule NosilenceWeb.GroupKeysController do
         pending:
           Enum.map(state.pending, fn p ->
             %{user_id: p.user_id, public_key: Base.encode64(p.public_key), versions: p.versions}
-          end)
+          end),
+        missing_escrow: state.missing_escrow
       })
     end
   end
@@ -44,8 +45,15 @@ defmodule NosilenceWeb.GroupKeysController do
   def create(conn, %{"version" => version, "envelopes" => envelopes} = params)
       when is_map(envelopes) do
     with {:ok, decoded} <- decode_map(envelopes),
+         {:ok, escrow} <- b64(params["escrow"]) |> invalid("escrow"),
          :ok <-
-           GroupKeys.create_version(conn.assigns.current_user, place(params), version, decoded) do
+           GroupKeys.create_version(
+             conn.assigns.current_user,
+             place(params),
+             version,
+             decoded,
+             escrow
+           ) do
       send_resp(conn, :created, "")
     end
   end
@@ -61,6 +69,20 @@ defmodule NosilenceWeb.GroupKeysController do
   end
 
   def share(_conn, _params), do: {:error, {:invalid, "envelopes"}}
+
+  @doc "A version made before the escrow, sealed to it (ADR 0032): `version`, `escrow`."
+  def escrow(conn, %{"version" => version, "escrow" => escrow} = params)
+      when is_integer(version) do
+    with {:ok, sealed} <- b64(escrow) |> invalid("escrow"),
+         :ok <- GroupKeys.set_escrow(conn.assigns.current_user, place(params), version, sealed) do
+      send_resp(conn, :no_content, "")
+    end
+  end
+
+  def escrow(_conn, _params), do: {:error, {:invalid, "escrow"}}
+
+  defp invalid({:ok, value}, _field), do: {:ok, value}
+  defp invalid(_, field), do: {:error, {:invalid, field}}
 
   defp decode_map(envelopes) do
     Enum.reduce_while(envelopes, {:ok, %{}}, fn

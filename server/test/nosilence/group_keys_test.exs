@@ -5,20 +5,27 @@ defmodule Nosilence.GroupKeysTest do
   import Nosilence.AccountsFixtures
   import Nosilence.CommunitiesFixtures
 
-  alias Nosilence.{Communities, GroupKeys, Keys}
+  alias Nosilence.{Communities, Escrow, GroupKeys, Keys}
 
   # An account key pair as the app makes it (ADR 0029); only its size matters here.
-  defp give_keys(user, byte) do
+  defp give_keys(user, byte), do: give_keys(user, :binary.copy(<<byte>>, 64), :x)
+
+  defp give_keys(user, public_key, _) do
     {:ok, _} =
       Keys.put(user, %{
-        "public_key" => :binary.copy(<<byte>>, 64),
-        "vault" => "sealed",
-        "vault_salt" => :binary.copy(<<0>>, 16),
-        "vault_secret" => "password"
+        "public_key" => public_key,
+        "escrow" => "sealed to the escrow"
       })
 
     user
   end
+
+  # A version's key sealed to the escrow, as the app does (ADR 0032).
+  defp escrow(place, version, raw \\ :binary.copy(<<9>>, 32)),
+    do: Escrow.seal_to(Escrow.public_key(), raw, GroupKeys.escrow_context(place, version))
+
+  defp create(user, place, version, envelopes),
+    do: GroupKeys.create_version(user, place, version, envelopes, escrow(place, version))
 
   defp envelope(byte), do: {:binary.copy(<<byte>>, 80), :binary.copy(<<byte>>, 64)}
 
@@ -37,16 +44,16 @@ defmodule Nosilence.GroupKeysTest do
 
     # Every member with account keys must get one, no one else.
     assert {:error, :stale_key} =
-             GroupKeys.create_version(ctx.owner, place, 1, %{ctx.owner.id => envelope(1)})
+             create(ctx.owner, place, 1, %{ctx.owner.id => envelope(1)})
 
     assert {:error, :stale_key} =
-             GroupKeys.create_version(ctx.owner, place, 2, %{
+             create(ctx.owner, place, 2, %{
                ctx.owner.id => envelope(1),
                ctx.member.id => envelope(2)
              })
 
     :ok =
-      GroupKeys.create_version(ctx.owner, place, 1, %{
+      create(ctx.owner, place, 1, %{
         ctx.owner.id => envelope(1),
         ctx.member.id => envelope(2)
       })
@@ -63,7 +70,7 @@ defmodule Nosilence.GroupKeysTest do
 
     # Someone else's app was first: the second gets stale_key and asks again.
     assert {:error, :stale_key} =
-             GroupKeys.create_version(ctx.member, place, 1, %{
+             create(ctx.member, place, 1, %{
                ctx.owner.id => envelope(3),
                ctx.member.id => envelope(4)
              })
@@ -72,54 +79,85 @@ defmodule Nosilence.GroupKeysTest do
     assert {:error, :not_found} = GroupKeys.state(confirmed_user_fixture(), place)
   end
 
-  test "a new member is pending until a member's app gives them the versions", ctx do
-    id = ctx.community.id
-    place = {:community, id}
+  test "a new member gets the versions from the escrow as soon as their app asks", ctx do
+    place = {:community, ctx.community.id}
+    raw = :binary.copy(<<42>>, 32)
 
     :ok =
-      GroupKeys.create_version(ctx.owner, place, 1, %{
-        ctx.owner.id => envelope(1),
-        ctx.member.id => envelope(2)
-      })
+      GroupKeys.create_version(
+        ctx.owner,
+        place,
+        1,
+        %{ctx.owner.id => envelope(1), ctx.member.id => envelope(2)},
+        escrow(place, 1, raw)
+      )
+
+    # A real X25519 key, to open what the server seals.
+    {x_public, x_secret} = :crypto.generate_key(:ecdh, :x25519)
+    newcomer = confirmed_user_fixture() |> give_keys(x_public <> :binary.copy(<<0>>, 32), :x)
+    :ok = join_fixture(ctx.owner, ctx.community, newcomer)
+
+    # An escrowed version is the server's to give: members' apps are not asked.
+    assert {:ok, %{pending: []}} = GroupKeys.state(ctx.member, place)
+
+    {:ok, theirs} = GroupKeys.state(newcomer, place)
+
+    assert [%{version: 1, sealed_by: nil, sealed: sealed, signature: sig, sealer_public_key: k}] =
+             theirs.envelopes
+
+    assert k == Escrow.public_key()
+    context = GroupKeys.envelope_context(place, 1, newcomer.id)
+    <<_x::binary-32, ed_public::binary-32>> = k
+    assert :crypto.verify(:eddsa, :none, context <> sealed, sig, [ed_public, :ed25519])
+
+    <<ephemeral::binary-32, nonce::binary-12, rest::binary>> = sealed
+    shared = :crypto.compute_key(:ecdh, ephemeral, x_secret, :x25519)
+    prk = :crypto.mac(:hmac, :sha256, ephemeral <> x_public, shared)
+    key = :crypto.mac(:hmac, :sha256, prk, "nosilence sealed box v1" <> <<1>>)
+    size = byte_size(rest) - 16
+    <<body::binary-size(^size), tag::binary-16>> = rest
+
+    assert ^raw =
+             :crypto.crypto_one_time_aead(:aes_256_gcm, key, nonce, body, context, tag, false)
+
+    assert {:ok, %{pending: []}} = GroupKeys.state(ctx.member, place)
+  end
+
+  test "a version made before the escrow: members' apps give it, and seal it to the escrow once",
+       ctx do
+    place = {:community, ctx.community.id}
+
+    :ok =
+      create(ctx.owner, place, 1, %{ctx.owner.id => envelope(1), ctx.member.id => envelope(2)})
+
+    # As if made before the escrow existed.
+    Repo.update_all(GroupKeys.Key, set: [escrow: nil])
 
     newcomer = confirmed_user_fixture() |> give_keys(5)
     :ok = join_fixture(ctx.owner, ctx.community, newcomer)
-
-    {:ok, state} = GroupKeys.state(ctx.member, place)
-    assert [%{user_id: user_id, versions: [1]}] = state.pending
-    assert user_id == newcomer.id
-
-    # Nothing to give before holding a version; only members receive.
     {:ok, theirs} = GroupKeys.state(newcomer, place)
-    assert theirs.envelopes == [] and theirs.pending == []
+    assert theirs.envelopes == []
+
+    assert {:ok, %{pending: [%{versions: [1]}], missing_escrow: [1]}} =
+             GroupKeys.state(ctx.member, place)
 
     {s, sig} = envelope(6)
 
     assert {:error, {:invalid, "envelopes"}} =
              GroupKeys.share(newcomer, place, [{newcomer.id, 1, s, sig}])
 
-    assert {:error, {:invalid, "envelopes"}} =
-             GroupKeys.share(ctx.member, place, [{confirmed_user_fixture().id, 1, s, sig}])
-
     :ok = GroupKeys.share(ctx.member, place, [{newcomer.id, 1, s, sig}])
     {:ok, theirs} = GroupKeys.state(newcomer, place)
     assert [%{version: 1, sealed: ^s}] = theirs.envelopes
-    assert {:ok, %{pending: []}} = GroupKeys.state(ctx.member, place)
 
-    # New account keys (they started over): pending again until sealed anew.
-    {:ok, _} =
-      Keys.put(
-        newcomer,
-        %{
-          "public_key" => :binary.copy(<<7>>, 64),
-          "vault" => "sealed",
-          "vault_salt" => :binary.copy(<<0>>, 16),
-          "vault_secret" => "password"
-        },
-        replace: true
-      )
+    # Sealed to the escrow by a holder; a wrong box or a non-holder is refused.
+    assert {:error, {:invalid, "escrow"}} = GroupKeys.set_escrow(ctx.member, place, 1, "nope")
 
-    assert {:ok, %{pending: [%{versions: [1]}]}} = GroupKeys.state(ctx.member, place)
+    assert {:error, :not_found} =
+             GroupKeys.set_escrow(confirmed_user_fixture(), place, 1, escrow(place, 1))
+
+    :ok = GroupKeys.set_escrow(ctx.member, place, 1, escrow(place, 1))
+    assert {:ok, %{missing_escrow: []}} = GroupKeys.state(ctx.member, place)
   end
 
   test "after someone leaves or is removed, sending needs the next version", ctx do
@@ -132,7 +170,7 @@ defmodule Nosilence.GroupKeysTest do
     :ok = join_fixture(ctx.owner, ctx.community, ctx.member)
 
     :ok =
-      GroupKeys.create_version(ctx.owner, place, 1, %{
+      create(ctx.owner, place, 1, %{
         ctx.owner.id => envelope(1),
         ctx.member.id => envelope(2)
       })
@@ -143,7 +181,7 @@ defmodule Nosilence.GroupKeysTest do
     assert {1, true} = GroupKeys.current(place)
 
     # The next version goes only to who is still there.
-    :ok = GroupKeys.create_version(ctx.owner, place, 2, %{ctx.owner.id => envelope(3)})
+    :ok = create(ctx.owner, place, 2, %{ctx.owner.id => envelope(3)})
     assert_receive %Phoenix.Socket.Broadcast{event: "key_changed", payload: %{version: 2}}
     assert {2, false} = GroupKeys.current(place)
   end
@@ -171,7 +209,7 @@ defmodule Nosilence.GroupKeysTest do
       assert {:error, :not_found} = GroupKeys.state(confirmed_user_fixture(), place)
 
       :ok =
-        GroupKeys.create_version(ctx.owner, place, 1, %{
+        create(ctx.owner, place, 1, %{
           ctx.owner.id => envelope(1),
           ctx.member.id => envelope(2),
           ctx.third.id => envelope(3)
@@ -196,15 +234,16 @@ defmodule Nosilence.GroupKeysTest do
       :ok = Nosilence.Social.accept_friend(fourth, ctx.owner.id)
       :ok = Nosilence.Social.add_members(ctx.owner, ctx.group.id, [fourth.id])
       assert_receive %Phoenix.Socket.Broadcast{event: "conversation_keys_needed"}
-      assert {:ok, %{pending: [%{versions: [1]} = p]}} = GroupKeys.state(ctx.member, place)
-      assert p.user_id == fourth.id
+      # The server gives them version 1 from the escrow when their app asks.
+      assert {:ok, %{pending: []}} = GroupKeys.state(ctx.member, place)
+      assert {:ok, %{envelopes: [%{version: 1, sealed_by: nil}]}} = GroupKeys.state(fourth, place)
     end
 
     test "deleting an account leaves its groups, with a new key due", ctx do
       place = {:conversation, ctx.group.id}
 
       :ok =
-        GroupKeys.create_version(ctx.owner, place, 1, %{
+        create(ctx.owner, place, 1, %{
           ctx.owner.id => envelope(1),
           ctx.member.id => envelope(2),
           ctx.third.id => envelope(3)

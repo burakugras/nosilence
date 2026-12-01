@@ -5,8 +5,11 @@ defmodule Nosilence.GroupKeys do
   *place*, `{:community, id}` or `{:conversation, id}`. Members' apps make
   each key version and seal it to every member's account key (ADR 0029); the
   server keeps the sealed envelopes and hands each member their own. It never
-  sees a key. A new member gets the earlier versions from a member's app;
-  after someone leaves, the next message goes with a new version.
+  sees a key unless it opens its escrow: each version is also sealed to the
+  server's escrow key (ADR 0032), so the server gives members the versions
+  they lack itself, at once, when their app asks (no member has to be
+  online). Without an escrow, a member's app gives them. After someone
+  leaves, the next message goes with a new version.
   """
   import Ecto.Query
 
@@ -32,6 +35,8 @@ defmodule Nosilence.GroupKeys do
       field :conversation_id, :binary_id
       field :version, :integer
       field :created_by, :binary_id
+      # The version's key sealed to the server's escrow (ADR 0032).
+      field :escrow, :binary
       timestamps(type: :utc_datetime_usec, updated_at: false)
     end
   end
@@ -98,6 +103,18 @@ defmodule Nosilence.GroupKeys do
         do: Events.to_user(user_id, "conversation_" <> event, payload)
   end
 
+  ## Contexts (the apps use the same: keys/groupKeys.ts)
+
+  defp kind({kind, _}), do: Atom.to_string(kind)
+
+  @doc "What an envelope is bound to: its place, version and recipient."
+  def envelope_context({_, id} = place, version, user_id),
+    do: "nosilence #{kind(place)} key v1|#{id}|#{version}|#{user_id}"
+
+  @doc "What a version's escrow is bound to."
+  def escrow_context({_, id} = place, version),
+    do: "nosilence #{kind(place)} key escrow v1|#{id}|#{version}"
+
   ## Keys
 
   @doc "The newest key version (nil before the first) and whether a new one is due."
@@ -117,6 +134,8 @@ defmodule Nosilence.GroupKeys do
   """
   def state(%User{} = user, place) do
     with :ok <- authorize(user, place) do
+      # Versions the user lacks come from the escrow, now (ADR 0032).
+      grant(place, user.id)
       {version, due} = current(place)
       mine = my_envelopes(user.id, place)
       have = mine |> Enum.map(& &1.version) |> MapSet.new()
@@ -127,10 +146,98 @@ defmodule Nosilence.GroupKeys do
          rotation_needed: due,
          envelopes: mine,
          members: member_keys(place),
-         pending: pending(place, have)
+         # Members' apps give only versions without an escrow; the server
+         # gives the others itself (ADR 0032).
+         pending: pending(place, MapSet.difference(have, escrowed(place))),
+         missing_escrow:
+           Repo.all(
+             from k in keys_of(place),
+               where: is_nil(k.escrow) and k.version in ^MapSet.to_list(have),
+               select: k.version
+           )
        }}
     end
   end
+
+  @doc """
+  Seals, from the escrow, every version `user_id` lacks (or holds sealed to an
+  account key they no longer use) to their account key, signed by the escrow.
+  Versions without an escrow are left to members' apps.
+  """
+  def grant(place, user_id) do
+    with %AccountKeys{public_key: public_key} <- Repo.get(AccountKeys, user_id) do
+      rows =
+        Repo.all(
+          from k in keys_of(place),
+            left_join: e in Envelope,
+            on: e.key_id == k.id and e.user_id == ^user_id,
+            where:
+              not is_nil(k.escrow) and
+                (is_nil(e.key_id) or e.recipient_public_key != ^public_key),
+            select: k
+        )
+        |> Enum.flat_map(fn k ->
+          case Nosilence.Escrow.open(k.escrow, escrow_context(place, k.version)) do
+            {:ok, raw} ->
+              context = envelope_context(place, k.version, user_id)
+              sealed = Nosilence.Escrow.seal_to(public_key, raw, context)
+
+              [
+                %{
+                  key_id: k.id,
+                  user_id: user_id,
+                  sealed: sealed,
+                  signature: Nosilence.Escrow.sign(context <> sealed),
+                  sealed_by: nil,
+                  recipient_public_key: public_key,
+                  inserted_at: DateTime.utc_now()
+                }
+              ]
+
+            :error ->
+              []
+          end
+        end)
+
+      if rows != [] do
+        Repo.insert_all(Envelope, rows,
+          on_conflict: {:replace, [:sealed, :signature, :sealed_by, :recipient_public_key]},
+          conflict_target: [:key_id, :user_id]
+        )
+      end
+    end
+
+    :ok
+  end
+
+  @doc """
+  A version made before the escrow, sealed to it by a member's app that holds
+  it (once): from then on the server gives it to members itself.
+  """
+  def set_escrow(%User{} = user, place, version, sealed)
+      when is_integer(version) and is_binary(sealed) and byte_size(sealed) <= 256 do
+    with :ok <- authorize(user, place),
+         {:ok, _} <-
+           Nosilence.Escrow.open(sealed, escrow_context(place, version)) |> ok_or(:invalid),
+         %Key{id: id} <-
+           Repo.one(
+             from k in keys_of(place),
+               join: e in Envelope,
+               on: e.key_id == k.id and e.user_id == ^user.id,
+               where: k.version == ^version and is_nil(k.escrow)
+           ) || {:error, :not_found} do
+      Repo.update_all(from(k in Key, where: k.id == ^id), set: [escrow: sealed])
+      :ok
+    else
+      {:error, :invalid} -> {:error, {:invalid, "escrow"}}
+      error -> error
+    end
+  end
+
+  def set_escrow(_user, _place, _version, _sealed), do: {:error, {:invalid, "escrow"}}
+
+  defp ok_or({:ok, value}, _reason), do: {:ok, value}
+  defp ok_or(_, reason), do: {:error, reason}
 
   defp my_envelopes(user_id, place) do
     Repo.all(
@@ -149,7 +256,18 @@ defmodule Nosilence.GroupKeys do
           sealer_public_key: a.public_key
         }
     )
+    # Sealed by the server from the escrow: its escrow key signed them.
+    |> Enum.map(fn
+      %{sealed_by: nil} = e -> %{e | sealer_public_key: Nosilence.Escrow.public_key()}
+      e -> e
+    end)
   end
+
+  defp escrowed(place),
+    do:
+      MapSet.new(
+        Repo.all(from k in keys_of(place), where: not is_nil(k.escrow), select: k.version)
+      )
 
   # Members who have account keys: user id => public key.
   defp member_keys(place) do
@@ -188,12 +306,17 @@ defmodule Nosilence.GroupKeys do
 
   @doc """
   Stores a new key version made by the user's app, sealed to every member who
-  has account keys (`envelopes`: user id => {sealed, signature}). `version`
-  must be the next one; whoever is second gets `{:error, :stale_key}`.
+  has account keys (`envelopes`: user id => {sealed, signature}) and to the
+  escrow (`escrow`, ADR 0032). `version` must be the next one; whoever is
+  second gets `{:error, :stale_key}`.
   """
-  def create_version(%User{} = user, {_, id} = place, version, envelopes)
-      when is_integer(version) and is_map(envelopes) do
+  def create_version(%User{} = user, {_, id} = place, version, envelopes, escrow)
+      when is_integer(version) and is_map(envelopes) and is_binary(escrow) and
+             byte_size(escrow) <= 256 do
     with :ok <- authorize(user, place),
+         {:ok, _} <-
+           Nosilence.Escrow.open(escrow, escrow_context(place, version))
+           |> ok_or({:invalid, "escrow"}),
          {current, _} = current(place),
          true <- version == (current || 0) + 1 || {:error, :stale_key},
          members = member_keys(place),
@@ -202,7 +325,7 @@ defmodule Nosilence.GroupKeys do
               Map.has_key?(members, user.id)) || {:error, :stale_key},
          {:ok, rows} <- envelope_rows(user, envelopes, members) do
       Repo.transaction(fn ->
-        key = Repo.insert!(key_struct(place, version, user.id))
+        key = Repo.insert!(%{key_struct(place, version, user.id) | escrow: escrow})
         Repo.insert_all(Envelope, Enum.map(rows, &Map.put(&1, :key_id, key.id)))
 
         Repo.update_all(from(o in owner_table(place), where: o.id == ^id),
@@ -218,7 +341,8 @@ defmodule Nosilence.GroupKeys do
     Ecto.ConstraintError -> {:error, :stale_key}
   end
 
-  def create_version(_user, _place, _version, _envelopes), do: {:error, {:invalid, "keys"}}
+  def create_version(_user, _place, _version, _envelopes, _escrow),
+    do: {:error, {:invalid, "keys"}}
 
   @doc """
   Gives members versions they lack (`envelopes`: list of {user_id, version,

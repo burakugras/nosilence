@@ -65,6 +65,11 @@ if config_env() == :prod do
   # Keep it out of the database host's backups; losing it makes old records unreadable.
   config :nosilence, Nosilence.TrafficLog, key: System.fetch_env!("TRAFFIC_LOG_KEY")
 
+  # The server's escrow of account and message keys (ADR 0032): 32 random
+  # bytes, Base64. Losing it loses nothing the apps hold; changing it means
+  # keys sealed to the old one can no longer be recovered by the server.
+  config :nosilence, Nosilence.Escrow, seed: System.fetch_env!("ESCROW_SEED")
+
   config :nosilence, Nosilence.Accounts.Google,
     client_id: System.get_env("GOOGLE_CLIENT_ID"),
     client_secret: System.get_env("GOOGLE_CLIENT_SECRET")

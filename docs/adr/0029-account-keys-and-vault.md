@@ -72,3 +72,9 @@ might be mistyped.
   sent, that a second device gets the same keys and that signing out removes them;
   netlab derives login keys the same way.
 - Until E2 nothing is encrypted to these keys yet; every account gets them first.
+
+## Amendment (2026-12-03)
+
+Since ADR 0032 the server keeps an escrow of account and message keys, so a forgotten
+password loses nothing and new members never wait: text is encrypted, but not end to
+end. The message password and the screens for a reset password are gone; the vault stays.

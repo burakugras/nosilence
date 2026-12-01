@@ -50,3 +50,9 @@ accept only sealed messages (database constraints). The migration cannot be reve
 - `tools/e2e` checks that a direct message and a group hold only ciphertext, that
   someone added reads the history, that a removal changes the key, and that search
   across conversations finds a message; netlab checks the notice is gone.
+
+## Amendment (2026-12-03)
+
+Since ADR 0032 the server keeps an escrow of account and message keys, so a forgotten
+password loses nothing and new members never wait: text is encrypted, but not end to
+end.

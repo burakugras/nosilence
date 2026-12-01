@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Nosilence.Keys do
   @moduledoc """
-  Account keys for end-to-end encrypted text (ADR 0029). The server keeps each
-  account's public keys and its vault, sealed on the device; it can open
-  neither the vault nor anything encrypted to those keys.
+  Account keys (ADR 0029). The server keeps each account's public keys, its
+  vault (sealed on the device with the password) and its escrow: the secret
+  keys sealed to the server's escrow key (ADR 0032), which the server opens
+  for a signed-in user whose device has no keys yet, whatever happened to
+  their password.
   """
   alias Nosilence.Accounts.User
   alias Nosilence.Keys.AccountKeys
@@ -13,9 +15,8 @@ defmodule Nosilence.Keys do
   def get(%User{id: id}), do: Repo.get(AccountKeys, id)
 
   @doc """
-  Stores the user's first keys. With `replace: true` new keys take the place of
-  the old ones (the user started over without the old password); whatever was
-  encrypted to the old keys can no longer be opened.
+  Stores the user's first keys. With `replace: true` the row is replaced: the
+  same keys with a new vault (after a password reset), or new keys.
   """
   def put(%User{id: id} = user, attrs, opts \\ []) do
     result =
@@ -25,7 +26,11 @@ defmodule Nosilence.Keys do
 
         existing ->
           if Keyword.get(opts, :replace, false),
-            do: existing |> AccountKeys.changeset(attrs) |> Repo.update(),
+            # A whole new row: nothing of the old one (its vault) carries over.
+            do:
+              %AccountKeys{user_id: id, inserted_at: existing.inserted_at}
+              |> AccountKeys.changeset(attrs)
+              |> Repo.insert(on_conflict: :replace_all, conflict_target: :user_id),
             else: {:error, :keys_exist}
       end
 
@@ -33,6 +38,23 @@ defmodule Nosilence.Keys do
     with {:ok, keys} <- result do
       Nosilence.GroupKeys.account_keys_changed(user)
       {:ok, keys}
+    end
+  end
+
+  @doc "What the escrow is bound to for an account."
+  def escrow_context(user_id), do: "nosilence account escrow v1|" <> user_id
+
+  @doc """
+  The user's secret keys from the escrow (ADR 0032): for a signed-in user's
+  new device, or after the password was reset. `{:ok, secret}` or
+  `{:error, :not_found}` before the first device made keys.
+  """
+  def recover(%User{id: id} = user) do
+    with %AccountKeys{escrow: sealed} when is_binary(sealed) <- get(user),
+         {:ok, secret} <- Nosilence.Escrow.open(sealed, escrow_context(id)) do
+      {:ok, secret}
+    else
+      _ -> {:error, :not_found}
     end
   end
 

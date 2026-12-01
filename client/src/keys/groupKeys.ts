@@ -2,17 +2,24 @@
 /**
  * The message keys of a place, a community (ADR 0030) or a conversation
  * (ADR 0031), on this device. Each version is 32 random bytes made by a
- * member's app and sealed to every member's account
- * key (ADR 0029); the server keeps only the sealed envelopes. From a version
- * the app derives an AES-GCM key for messages and an HMAC key for the blind
- * search index.
+ * member's app, sealed to every member's account key (ADR 0029) and to the
+ * server's escrow (ADR 0032). From a version the app derives an AES-GCM key
+ * for messages and an HMAC key for the blind search index.
  *
- * The app also does the members' share of the work: it seals the versions it
- * holds to members who lack them (new members, or members who started over
- * with new account keys), and makes the next version when it sends the
- * first message after someone left.
+ * With the escrow the server gives members the versions they lack when
+ * their app asks. The app also seals versions made before the escrow to it,
+ * gives them to members who lack them, and makes the next version when it
+ * sends the first message after someone left.
  */
-import { createKey, keyState, shareKeys, type KeyState, type Place } from '../api/groupKeys'
+import {
+  createKey,
+  keyState,
+  setEscrow,
+  shareKeys,
+  type KeyState,
+  type Place,
+} from '../api/groupKeys'
+import { escrowKey } from '../api/keys'
 import { ApiError } from '../api/http'
 import { loadWasm } from '../e2ee/wasm'
 import { accountKeys } from './accountKeys'
@@ -40,6 +47,24 @@ const encoder = new TextEncoder()
 /** What an envelope is bound to: its place, version and recipient. */
 export const envelopeContext = (place: Place, version: number, userId: string) =>
   encoder.encode(`nosilence ${place.kind} key v1|${place.id}|${version}|${userId}`)
+
+/** What a version's escrow is bound to (ADR 0032). */
+const escrowContext = (place: Place, version: number) =>
+  encoder.encode(`nosilence ${place.kind} key escrow v1|${place.id}|${version}`)
+
+/** `raw` sealed to the server's escrow. */
+async function sealToEscrow(place: Place, version: number, raw: Uint8Array) {
+  const wasm = await loadWasm()
+  return toBase64(wasm.sealTo(fromBase64(await escrowKey()), raw, escrowContext(place, version)))
+}
+
+/** Versions made before the escrow, sealed to it once by an app that holds them. */
+async function backfillEscrow(ring: Keyring, state: KeyState) {
+  for (const version of state.missing_escrow ?? []) {
+    const key = ring.keys.get(version)
+    if (key) await setEscrow(ring.place, version, await sealToEscrow(ring.place, version, key.raw))
+  }
+}
 
 /** One cache entry per place. */
 const placeKey = (place: Place) => `${place.kind}:${place.id}`
@@ -156,6 +181,7 @@ async function load(place: Place) {
   const ring = await open(state, place)
   // Others' share of the work happens in the background; reading goes on.
   void sharePending(ring, state).catch(() => undefined)
+  void backfillEscrow(ring, state).catch(() => undefined)
   return ring
 }
 
@@ -199,9 +225,11 @@ export class WaitingForKey extends ApiError {
  */
 export async function sendingKey(place: Place): Promise<{ version: number; key: VersionKey }> {
   let ring = await keyring(place)
+  // A new version when there is none, someone left, or nobody can give this
+  // member the current one (made before the escrow, its holders' keys gone).
   // Twice at most: a member who joined meanwhile makes the first attempt stale.
-  for (let i = 0; i < 2 && (ring.version === null || ring.rotationNeeded); i++)
-    ring = await rotate(ring)
+  const needsNew = (r: Keyring) => r.version === null || r.rotationNeeded || !r.keys.has(r.version)
+  for (let i = 0; i < 2 && needsNew(ring); i++) ring = await rotate(ring)
   const key = ring.version === null ? undefined : ring.keys.get(ring.version)
   if (!key) throw new WaitingForKey()
   return { version: ring.version!, key }
@@ -215,7 +243,7 @@ async function rotate(ring: Keyring): Promise<Keyring> {
   for (const [userId, publicKey] of Object.entries(ring.members))
     envelopes[userId] = await seal(ring.place, version, raw, userId, publicKey)
   try {
-    await createKey(ring.place, version, envelopes)
+    await createKey(ring.place, version, envelopes, await sealToEscrow(ring.place, version, raw))
   } catch (e) {
     // Another member's app made it first, or the members changed: take theirs.
     if (!(e instanceof ApiError && e.status === 409)) throw e

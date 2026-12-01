@@ -65,3 +65,9 @@ text (a fingerprint covers only a word's first 12 letters).
   longer accept plain text). Conversations stay plain until E3; their search too.
 - `tools/e2e` sends through the composer and checks that the server holds no text,
   that a new member reads the history, and that a removal changes the key.
+
+## Amendment (2026-12-03)
+
+Since ADR 0032 the server keeps an escrow of account and message keys, so a forgotten
+password loses nothing and new members never wait: text is encrypted, but not end to
+end.
