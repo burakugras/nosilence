@@ -6,6 +6,7 @@ import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
 import { channelApi } from '../keys/sealedMessages'
 import { TextChannel } from './TextChannel'
+import { useTimeoutNote } from './timeouts'
 
 /**
  * The middle of a community (ADR 0016): what members should know about its
@@ -24,6 +25,8 @@ export function CommunityMain({
 }) {
   const view = useCommunity()
   const channel = view.channels.find((c) => c.id === view.openTextId)
+  // Timed out (ADR 0034): reading only until it ends.
+  const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
 
   return (
     <>
@@ -71,6 +74,7 @@ export function CommunityMain({
           canPin={view.canModerate}
           onTyping={() => view.live.typing(channel.id)}
           canMentionEveryone={view.canModerate}
+          closed={timedOut}
         />
       ) : (
         <>

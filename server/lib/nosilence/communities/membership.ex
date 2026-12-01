@@ -11,6 +11,8 @@ defmodule Nosilence.Communities.Membership do
 
   schema "memberships" do
     field :role, :string
+    # A timeout (ADR 0034): until then, reading only.
+    field :timed_out_until, :utc_datetime
     belongs_to :community, Nosilence.Communities.Community
     belongs_to :user, Nosilence.Accounts.User
     timestamps(type: :utc_datetime)

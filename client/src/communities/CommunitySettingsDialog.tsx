@@ -21,12 +21,13 @@ import { refreshCommunities } from './communityList'
 import { CreateChannelForm } from './CreateChannelForm'
 import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
+import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
 
 /**
  * Everything about running a community, out of the way of the chat (ADR
  * 0016). Sections depend on the role: channels and ownership for the owner,
- * members and invites for moderators too.
+ * members, invites, bans and the moderation log for moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
   const view = useCommunity()
@@ -37,6 +38,8 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     ...(isOwner ? [{ id: 'channels', label: 'Channels' }] : []),
     ...(canModerate ? [{ id: 'members', label: 'Members and roles' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
+    ...(canModerate ? [{ id: 'bans', label: 'Bans' }] : []),
+    ...(canModerate ? [{ id: 'moderation-log', label: 'Moderation log' }] : []),
     ...(isOwner ? [{ id: 'ownership', label: 'Ownership' }] : []),
   ]
   const current = sections.some((s) => s.id === section) ? section : 'overview'
@@ -61,6 +64,18 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
             online={view.online}
             refreshKey={view.members.length}
           />
+        </>
+      )}
+      {current === 'bans' && (
+        <>
+          <h2>Bans</h2>
+          <BansSection communityId={community.id} />
+        </>
+      )}
+      {current === 'moderation-log' && (
+        <>
+          <h2>Moderation log</h2>
+          <ModerationLogSection communityId={community.id} />
         </>
       )}
       {current === 'invites' && (

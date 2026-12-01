@@ -2141,6 +2141,58 @@ button.voice-person:focus-visible {
   padding: var(--space-4);
 }
 
+/* Bans and the moderation log (ADR 0034): what, then when and why. */
+.moderation-entry {
+  display: grid;
+  gap: 2px;
+}
+
+.timed-out-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--danger);
+}
+
+.timed-out-note svg {
+  width: 14px;
+  height: 14px;
+}
+
+.timed-out-until {
+  margin-left: var(--space-2);
+  font-size: var(--text-s);
+}
+
+.moderation-entry .muted {
+  font-size: var(--text-s);
+}
+
+/* Timing out or banning a member (ADR 0034). */
+.member .timed-out {
+  display: inline-flex;
+  color: var(--danger);
+}
+
+.member .timed-out svg {
+  width: 14px;
+  height: 14px;
+}
+
+.moderation-menu {
+  width: 320px;
+  padding: var(--space-4);
+}
+
+.moderation-menu .moderation-hint {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.moderation-menu .popover-actions {
+  margin-top: 0;
+}
+
 .level-cards {
   display: grid;
   gap: var(--space-2);

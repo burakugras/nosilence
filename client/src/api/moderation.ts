@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/** Bans, timeouts and the moderation log of a community (ADR 0034). */
+import { request } from './http'
+
+export type Ban = {
+  user: { id: string; display_name: string; username: string | null }
+  banned_by: string | null
+  reason: string | null
+  banned_at: string
+}
+
+export type LogEntry = {
+  id: string
+  action: 'remove' | 'ban' | 'unban' | 'timeout' | 'end_timeout'
+  /** Who did it (null: their account is gone). */
+  actor: string | null
+  target: { id: string | null; display_name: string | null; username: string | null }
+  reason: string | null
+  details: { until?: string; deleted_messages?: number }
+  at: string
+}
+
+/** What a ban may delete with it. */
+export type DeleteMessages = 'none' | '1h' | '24h' | '7d'
+
+export const listBans = async (communityId: string) =>
+  (await request<{ bans: Ban[] }>(`/api/communities/${communityId}/bans`)).bans
+
+export const ban = (
+  communityId: string,
+  userId: string,
+  options: { reason?: string; delete_messages: DeleteMessages },
+) =>
+  request<void>(`/api/communities/${communityId}/bans/${userId}`, {
+    method: 'PUT',
+    body: options,
+  })
+
+export const unban = (communityId: string, userId: string) =>
+  request<void>(`/api/communities/${communityId}/bans/${userId}`, { method: 'DELETE' })
+
+/** Times a member out for `seconds`, or ends a timeout (0). */
+export const timeOut = async (
+  communityId: string,
+  userId: string,
+  seconds: number,
+  reason?: string,
+) =>
+  (
+    await request<{ timed_out_until: string | null }>(
+      `/api/communities/${communityId}/members/${userId}/timeout`,
+      { method: 'PUT', body: { seconds, reason } },
+    )
+  ).timed_out_until
+
+export const moderationLog = (communityId: string) =>
+  request<{ entries: LogEntry[]; kept_days: number }>(
+    `/api/communities/${communityId}/moderation-log`,
+  )

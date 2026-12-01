@@ -133,7 +133,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Production server address in `client/.env.desktop` and the desktop CSP | Phase 6 | Phase 12 |
 | macOS app: check WebKit (WKWebView) with microphone and E2EE first | Phase 6 | After the MVP |
 | Disk encryption for the database and backups | Phase 4 | Phase 12 |
-| Legal review of retention periods (traffic logs 1 year, metadata 30 days) | Phase 0 | Phase 12 |
+| Legal review of retention periods (traffic logs 1 year, metadata 30 days, moderation log 90 days) | Phase 0 | Phase 12 |
 | Hosting choice (VPS) | Phase 0 | Phase 12 |
 | Contributor licence agreement before accepting outside contributions | Phase 0 | First outside contribution |
 | Whether to move to `AGPL-3.0-or-later` | Phase 0 | When a new AGPL version is published |

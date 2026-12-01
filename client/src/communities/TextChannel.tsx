@@ -446,6 +446,11 @@ export function TextChannel({
           update((ms) => ms.filter((m) => m.id !== event.id))
           setPinsVersion((v) => v + 1)
         }
+        if (event.type === 'messages_deleted') {
+          const gone = new Set(event.ids)
+          update((ms) => ms.filter((m) => !gone.has(m.id)))
+          setPinsVersion((v) => v + 1)
+        }
         // A deleted account: its messages go, or stay as from "Deleted user".
         if (event.type === 'account_deleted')
           update((ms) =>

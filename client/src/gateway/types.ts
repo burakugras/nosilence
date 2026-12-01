@@ -24,13 +24,15 @@ export type OnlineMember = {
 export type LiveEvent =
   | { type: 'message_created'; message: Message }
   | { type: 'message_deleted'; id: string; channel_id: string }
+  /** A ban deleted what someone wrote recently (ADR 0034). */
+  | { type: 'messages_deleted'; ids: string[] }
   | { type: 'member_joined'; user_id: string; display_name: string }
   | { type: 'member_removed'; user_id: string }
   | { type: 'account_deleted'; user_id: string; messages_deleted: boolean }
   | { type: 'channel_created'; channel: Channel }
   | { type: 'channels_changed' }
   | { type: 'community_updated'; community_id: string; name: string }
-  | { type: 'member_updated'; user_id: string; role: string }
+  | { type: 'member_updated'; user_id: string; role: string; timed_out_until?: string | null }
   | { type: 'ownership_changed' }
   | { type: 'message_updated'; message: Message }
   | {

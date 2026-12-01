@@ -3,8 +3,8 @@ defmodule Nosilence.Communities.Policy do
   @moduledoc """
   The one place that answers "may this member do this?" (ADR 0005, 0012).
 
-  Three fixed roles. Moderators help run a community (invites, removing members,
-  deleting messages, disconnecting people from voice) but cannot change its
+  Three fixed roles. Moderators help run a community (invites, removing, banning
+  and timing out members, deleting messages, disconnecting people from voice) but cannot change its
   structure, roles or ownership, so a moderator can never take a community over.
   Acting on another person also needs a higher rank (`outranks?/2`).
   """
@@ -18,6 +18,9 @@ defmodule Nosilence.Communities.Policy do
           | :leave
           | :manage_invites
           | :remove_member
+          | :ban_member
+          | :timeout_member
+          | :view_moderation_log
           | :delete_any_message
           | :mention_everyone
           | :pin_message
@@ -34,6 +37,9 @@ defmodule Nosilence.Communities.Policy do
                [
                  :manage_invites,
                  :remove_member,
+                 :ban_member,
+                 :timeout_member,
+                 :view_moderation_log,
                  :delete_any_message,
                  :disconnect_voice,
                  :mention_everyone,
