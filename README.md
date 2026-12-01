@@ -5,8 +5,10 @@ Fast, secure voice chat for small communities. Work in progress.
 ## Goals
 
 - **Private by design:** nobody outside a conversation can access what is said in it.
-  Voice calls are end-to-end encrypted from the first release; end-to-end encrypted
-  text messages follow in a later phase. Conversations are never made public or indexed.
+  Voice calls are end-to-end encrypted. Text messages and files are encrypted on the
+  device, with an escrow of keys on the server so a forgotten password loses nothing
+  (ADR 0032): the server could read them, so they are not called end-to-end encrypted.
+  Conversations are never made public or indexed.
 - **Low latency:** mouth-to-ear latency under 150 ms (p95), joining a room in under
   2 seconds, recovering from short network drops in under 3 seconds.
 - **Start small, grow later:** voice rooms of up to 8 people at first, configurable.

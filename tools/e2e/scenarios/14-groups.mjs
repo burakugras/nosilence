@@ -75,6 +75,12 @@ export default {
     await D.getByRole("list", { name: "Messages" })
       .locator("li", { hasText: `grup ${word}` })
       .waitFor({ timeout: 20_000 });
+    // Given by the server from its escrow (ADR 0032), not by a member's app.
+    const theirKeys = await call(`/api/conversations/${group}/keys`, { cookie: d.cookie });
+    t.expect(
+      theirKeys.envelopes.length > 0 && theirKeys.envelopes.every((e) => e.sealed_by === null),
+      "the new member's keys came from the server's escrow",
+    );
 
     // C is removed: the next message goes with a new key.
     const before = (await messages(t.a, group))[0].key_version;

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule NosilenceWeb.KeysController do
-  @moduledoc "The signed-in user's account keys and vault (ADR 0029)."
+  @moduledoc "The signed-in user's account keys, vault (ADR 0029) and escrow (ADR 0032)."
   use NosilenceWeb, :controller
 
   alias Nosilence.Keys
@@ -32,13 +32,41 @@ defmodule NosilenceWeb.KeysController do
     end
   end
 
+  @doc """
+  The user's secret keys from the server's escrow (ADR 0032), for a device
+  that cannot open the vault: a new one, or after a password reset.
+  """
+  def recover(conn, _params) do
+    user = conn.assigns.current_user
+
+    with :ok <- Nosilence.RateLimit.hit(:key_recover, user.id),
+         {:ok, secret} <- Keys.recover(user) do
+      json(conn, %{secret: Base.encode64(secret)})
+    else
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "no keys yet"})
+      {:error, :rate_limited, _ms} -> conn |> put_status(429) |> json(%{error: "too many tries"})
+    end
+  end
+
+  @doc "The server's escrow public key, which the apps seal keys to."
+  def escrow(conn, _params),
+    do: json(conn, %{public_key: Base.encode64(Nosilence.Escrow.public_key())})
+
+  # Required: the public key and escrow; the vault is optional.
   defp decode(params) do
-    Enum.reduce_while(~w(public_key vault vault_salt), {:ok, %{}}, fn field, {:ok, acc} ->
-      with value when is_binary(value) <- params[field],
-           {:ok, bytes} <- Base.decode64(value) do
-        {:cont, {:ok, Map.put(acc, field, bytes)}}
-      else
-        _ -> {:halt, :error}
+    Enum.reduce_while(~w(public_key escrow vault vault_salt), {:ok, %{}}, fn field, {:ok, acc} ->
+      case params[field] do
+        nil ->
+          {:cont, {:ok, acc}}
+
+        value when is_binary(value) ->
+          case Base.decode64(value) do
+            {:ok, bytes} -> {:cont, {:ok, Map.put(acc, field, bytes)}}
+            :error -> {:halt, :error}
+          end
+
+        _ ->
+          {:halt, :error}
       end
     end)
     |> case do
@@ -50,8 +78,9 @@ defmodule NosilenceWeb.KeysController do
   defp payload(keys) do
     %{
       public_key: Base.encode64(keys.public_key),
-      vault: Base.encode64(keys.vault),
-      vault_salt: Base.encode64(keys.vault_salt),
+      has_escrow: not is_nil(keys.escrow),
+      vault: keys.vault && Base.encode64(keys.vault),
+      vault_salt: keys.vault_salt && Base.encode64(keys.vault_salt),
       vault_secret: keys.vault_secret
     }
   end

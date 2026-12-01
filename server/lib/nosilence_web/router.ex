@@ -61,6 +61,8 @@ defmodule NosilenceWeb.Router do
     get "/me", SessionController, :show
     get "/me/keys", KeysController, :show
     put "/me/keys", KeysController, :put
+    post "/me/keys/recover", KeysController, :recover
+    get "/keys/escrow", KeysController, :escrow
 
     get "/communities", CommunityController, :index
     post "/communities", CommunityController, :create
@@ -73,6 +75,7 @@ defmodule NosilenceWeb.Router do
     get "/communities/:id/keys", GroupKeysController, :show
     post "/communities/:id/keys", GroupKeysController, :create
     post "/communities/:id/keys/share", GroupKeysController, :share
+    post "/communities/:id/keys/escrow", GroupKeysController, :escrow
     delete "/communities/:id/members/:user_id", CommunityController, :remove_member
     patch "/communities/:id/members/:user_id", CommunityController, :set_role
     delete "/communities/:id/voice/:user_id", CommunityController, :disconnect_voice
@@ -162,6 +165,7 @@ defmodule NosilenceWeb.Router do
     get "/conversations/:conversation_id/keys", GroupKeysController, :show
     post "/conversations/:conversation_id/keys", GroupKeysController, :create
     post "/conversations/:conversation_id/keys/share", GroupKeysController, :share
+    post "/conversations/:conversation_id/keys/escrow", GroupKeysController, :escrow
     get "/conversations/:id/pins", ConversationController, :pinned
     put "/conversation-messages/:message_id/pin", ConversationController, :pin
     delete "/conversation-messages/:message_id/pin", ConversationController, :unpin

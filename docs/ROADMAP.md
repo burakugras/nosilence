@@ -107,8 +107,11 @@ the password opens the keys (ADR 0029). In five parts, each its own pull request
   history (ADR 0031).
 - **E4:** conversations' search through the blind index; drop the server's plain text
   and search columns. Done within E3 (ADR 0031).
-- **E5:** opening the vault from another signed-in device; verifying people.
-**Done:** the server cannot read messages, files or their keys.
+- **E5:** replaced (Burak, 2026-12-02): a forgotten password must lose nothing, so the
+  server keeps an escrow of keys (ADR 0032); text is encrypted but not end to end.
+  Verifying people is deferred.
+**Done:** messages and files are encrypted on the device; the server holds an escrow of
+the keys (ADR 0032).
 
 ### Phase 12: Release (M)
 Server hosting, HTTPS, TURN, backups, legal texts with legal review, in-app
@@ -145,5 +148,6 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
 | Opening search results more than 1000 messages back in their channel (load the history around a message, ADR 0025) | Search (2026-11-29) | When needed |
 | Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
+| End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
 | Camera in voice calls (Burak, 2026-11-30: not now) | Screen sharing (2026-11-30) | Later |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |

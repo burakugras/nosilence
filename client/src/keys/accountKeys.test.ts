@@ -5,38 +5,60 @@ import { argon2Sync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '../api/accounts'
-import type { StoredKeys } from '../api/keys'
-import { derivePasswordKeys, initSync } from '../e2ee/mls-pkg/nosilence_mls.js'
+import type { KeysUpload, StoredKeys } from '../api/keys'
+import {
+  accountPublic,
+  derivePasswordKeys,
+  initSync,
+  newAccountSecret,
+  openSealed,
+} from '../e2ee/mls-pkg/nosilence_mls.js'
 import {
   accountKeys,
   afterPasswordSignIn,
   checkKeys,
-  createWithMessagePassword,
   forgetKeys,
   resetAccountKeysForTests,
-  startOver,
-  unlock,
-  WrongSecret,
 } from './accountKeys'
+import { fromBase64, toBase64 } from './base64'
 import { memoryStore } from './keyStore'
 import { newSalt, passwordKeys } from './passwordKeys'
 
-// The server's copy of the keys, as /api/me/keys keeps it.
-let server: StoredKeys | null = null
+// The server's side (ADR 0029, 0032), in memory, with a real escrow key pair.
+let escrowSecret: Uint8Array
+let server: (KeysUpload & { user_id: string }) | null = null
+let saves = 0
 vi.mock('../api/keys', () => ({
-  myKeys: () => Promise.resolve(server),
-  saveMyKeys: (keys: StoredKeys, replace: boolean) => {
+  escrowKey: () => Promise.resolve(toBase64(accountPublic(escrowSecret))),
+  myKeys: (): Promise<StoredKeys | null> =>
+    Promise.resolve(
+      server && {
+        public_key: server.public_key,
+        has_escrow: !!server.escrow,
+        vault: server.vault ?? null,
+        vault_salt: server.vault_salt ?? null,
+        vault_secret: server.vault_secret ?? null,
+      },
+    ),
+  saveMyKeys: (keys: KeysUpload, replace: boolean) => {
     if (server && !replace) return Promise.reject(new Error('conflict'))
-    server = keys
+    saves++
+    server = { ...keys, user_id: 'u1' }
     return Promise.resolve(keys)
+  },
+  recoverKeys: () => {
+    if (!server?.escrow) return Promise.resolve(null)
+    const context = new TextEncoder().encode(`nosilence account escrow v1|${server.user_id}`)
+    return Promise.resolve(toBase64(openSealed(escrowSecret, fromBase64(server.escrow), context)))
   },
 }))
 
-// Real Argon2id and AES-GCM (the WebAssembly module built from client/mls).
+// Real Argon2id, AES-GCM and sealed boxes (the WebAssembly module built from client/mls).
 beforeAll(() => {
   initSync({
     module: readFileSync(new URL('../e2ee/mls-pkg/nosilence_mls_bg.wasm', import.meta.url)),
   })
+  escrowSecret = newAccountSecret()
 })
 
 /** A new device: nothing stored locally. */
@@ -56,6 +78,7 @@ const passwordUser = async (): Promise<User> => ({
 
 beforeEach(() => {
   server = null
+  saves = 0
   newDevice()
 })
 
@@ -75,61 +98,49 @@ describe('the login key', () => {
   })
 })
 
-describe('account keys (ADR 0029)', () => {
-  it('a password account makes its keys at the first sign-in; another device opens them', async () => {
+describe('account keys (ADR 0029, 0032)', () => {
+  it('made at the first sign-in, sealed to the escrow and in the vault; another device opens the vault', async () => {
     const user = await passwordUser()
     await signInWith(user, 'correct horse battery')
     const first = accountKeys()
     expect(first?.secret).toHaveLength(64)
-    expect(server?.vault_secret).toBe('password')
+    expect(server?.escrow && server.vault_secret).toBe('password')
 
     newDevice()
+    saves = 0
     await signInWith(user, 'correct horse battery')
     expect(accountKeys()?.secret).toEqual(first?.secret)
-    expect(accountKeys()?.publicKey).toEqual(first?.publicKey)
+    expect(saves).toBe(0)
   })
 
-  it('a Google account sets a message password, which opens its keys elsewhere', async () => {
-    const user = { id: 'g1', email: 'g@example.com', display_name: 'G', key_salt: null }
-    await checkKeys(user)
-    expect(accountKeys()).toBeUndefined()
-    await createWithMessagePassword(user, 'my message password')
-    const first = accountKeys()
-
-    newDevice()
-    await checkKeys(user)
-    expect(accountKeys()).toBeUndefined()
-    await expect(unlock(user, 'wrong message password')).rejects.toBeInstanceOf(WrongSecret)
-    await unlock(user, 'my message password')
-    expect(accountKeys()?.secret).toEqual(first?.secret)
-  })
-
-  it('after a password reset the previous password still opens them, or the user starts over', async () => {
+  it('a forgotten password loses nothing: the escrow gives the same keys, and the vault is resealed', async () => {
     const user = await passwordUser()
     await signInWith(user, 'the old password')
     const old = accountKeys()
 
-    // Reset: a new salt and password; the vault is still sealed with the old one.
+    // Reset: a new salt and password, and a new device.
     newDevice()
     const reset = { ...user, key_salt: await newSalt() }
     await signInWith(reset, 'the new password')
-    expect(accountKeys()).toBeUndefined()
-    await unlock(reset, 'the old password')
     expect(accountKeys()?.secret).toEqual(old?.secret)
-    // Now sealed with the new password: another device opens them at sign-in.
-    newDevice()
-    await signInWith(reset, 'the new password')
-    expect(accountKeys()?.secret).toEqual(old?.secret)
+    expect(server?.vault_salt).toBe(reset.key_salt)
 
-    // Or new keys, sealed with the password just used to sign in.
+    // The vault now opens with the new password on its own.
     newDevice()
     await signInWith(reset, 'the new password')
-    await startOver(reset)
-    expect(accountKeys()?.publicKey).not.toEqual(old?.publicKey)
-    const fresh = accountKeys()
+    expect(accountKeys()?.secret).toEqual(old?.secret)
+  })
+
+  it('an account without a password (Google) gets its keys with no step, on any device', async () => {
+    const user = { id: 'u1', email: 'g@example.com', display_name: 'G', key_salt: null }
+    await checkKeys(user)
+    const first = accountKeys()
+    expect(first).toBeDefined()
+    expect(server?.vault).toBeUndefined()
+
     newDevice()
-    await signInWith(reset, 'the new password')
-    expect(accountKeys()?.publicKey).toEqual(fresh?.publicKey)
+    await checkKeys(user)
+    expect(accountKeys()?.secret).toEqual(first?.secret)
   })
 
   it('signing out forgets them on this device', async () => {

@@ -165,7 +165,7 @@ export default function App({ loadUser = currentUser }: Props) {
     return <AuthLayout>{page}</AuthLayout>
   }
 
-  // This device opens the account's end-to-end encrypted messages first (ADR 0029).
+  // This device gets the account's keys first: vault or escrow (ADR 0029, 0032).
   if (keys.status !== 'ready' || accountKeys()?.userId !== user.id)
     return (
       <AuthLayout>

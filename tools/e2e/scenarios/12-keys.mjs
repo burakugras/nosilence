@@ -52,7 +52,18 @@ export default {
 
     const onSecond = await savedKeys(page, t.a.user.id);
     t.expect(onSecond?.secret === onFirst.secret, "the new device has the same keys");
+    // The escrow (ADR 0032): a device that cannot open the vault (a forgotten
+    // password, a new device) gets the same keys from the server.
+    const { secret } = await call("/api/me/keys/recover", {
+      method: "POST",
+      cookie: device.cookie,
+    });
+    t.expect(
+      Buffer.from(secret, "base64").toString("hex") === onFirst.secret,
+      "the server's escrow gives back the same keys",
+    );
     const { keys } = await call("/api/me/keys", { cookie: device.cookie });
+    t.expect(keys.has_escrow === true, "the keys are sealed to the escrow");
     const serverPublic = Buffer.from(keys.public_key, "base64").toString("hex");
     t.expect(serverPublic === onSecond.publicKey, "they match the public key on the server");
     t.expect(

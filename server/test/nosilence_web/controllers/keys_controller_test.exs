@@ -12,12 +12,13 @@ defmodule NosilenceWeb.KeysControllerTest do
     |> put_req_cookie(NosilenceWeb.UserAuth.cookie_name(), Accounts.create_session(user))
   end
 
-  defp keys(byte, secret \\ "password") do
+  defp keys(byte) do
     %{
       public_key: Base.encode64(:binary.copy(<<byte>>, 64)),
+      escrow: Base.encode64(:binary.copy(<<byte>>, 120)),
       vault: Base.encode64(:binary.copy(<<byte>>, 100)),
       vault_salt: Base.encode64(:binary.copy(<<byte>>, 16)),
-      vault_secret: secret
+      vault_secret: "password"
     }
   end
 
@@ -49,15 +50,18 @@ defmodule NosilenceWeb.KeysControllerTest do
       assert %{"keys" => stored} =
                authed(user) |> put(~p"/api/me/keys", keys(1)) |> json_response(200)
 
-      assert stored == keys(1) |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      expected = keys(1) |> Map.delete(:escrow) |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      assert Map.delete(stored, "has_escrow") == expected and stored["has_escrow"]
       assert %{"keys" => ^stored} = authed(user) |> get(~p"/api/me/keys") |> json_response(200)
 
       assert json_response(authed(user) |> put(~p"/api/me/keys", keys(2)), 409)
 
-      assert %{"keys" => %{"public_key" => replaced}} =
-               authed(user)
-               |> put(~p"/api/me/keys", Map.put(keys(2, "message_password"), :replace, true))
-               |> json_response(200)
+      # Replaced without a vault (an account without a password keeps none).
+      no_vault =
+        keys(2) |> Map.drop([:vault, :vault_salt, :vault_secret]) |> Map.put(:replace, true)
+
+      assert %{"keys" => %{"public_key" => replaced, "vault" => nil}} =
+               authed(user) |> put(~p"/api/me/keys", no_vault) |> json_response(200)
 
       assert replaced == keys(2).public_key
       # Another account has none of them.
@@ -72,9 +76,48 @@ defmodule NosilenceWeb.KeysControllerTest do
                authed(user) |> put(~p"/api/me/keys", bad) |> json_response(422)
 
       assert %{"errors" => %{"vault_secret" => _}} =
-               authed(user) |> put(~p"/api/me/keys", keys(1, "pin")) |> json_response(422)
+               authed(user)
+               |> put(~p"/api/me/keys", %{keys(1) | vault_secret: "pin"})
+               |> json_response(422)
+
+      assert %{"errors" => %{"escrow" => _}} =
+               authed(user)
+               |> put(~p"/api/me/keys", Map.delete(keys(1), :escrow))
+               |> json_response(422)
 
       assert json_response(authed(user) |> put(~p"/api/me/keys", %{keys(1) | vault: "%%"}), 422)
+    end
+  end
+
+  describe "the escrow (ADR 0032)" do
+    test "gives a signed-in user their secret keys back, whatever happened to the password" do
+      user = confirmed_user_fixture()
+      secret = :crypto.strong_rand_bytes(64)
+
+      sealed =
+        Nosilence.Escrow.seal_to(
+          Nosilence.Escrow.public_key(),
+          secret,
+          Nosilence.Keys.escrow_context(user.id)
+        )
+
+      assert json_response(authed(user) |> post(~p"/api/me/keys/recover"), 404)
+      body = %{keys(1) | escrow: Base.encode64(sealed)}
+      assert authed(user) |> put(~p"/api/me/keys", body) |> json_response(200)
+
+      assert %{"secret" => got} =
+               authed(user) |> post(~p"/api/me/keys/recover") |> json_response(200)
+
+      assert Base.decode64!(got) == secret
+      # Another account's escrow does not open as this one's.
+      other = confirmed_user_fixture()
+      assert authed(other) |> put(~p"/api/me/keys", body) |> json_response(200)
+      assert json_response(authed(other) |> post(~p"/api/me/keys/recover"), 404)
+
+      assert %{"public_key" => key} =
+               authed(user) |> get(~p"/api/keys/escrow") |> json_response(200)
+
+      assert Base.decode64!(key) == Nosilence.Escrow.public_key()
     end
   end
 end

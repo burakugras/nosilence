@@ -90,6 +90,9 @@ config :nosilence,
 # Dev-only key for traffic log encryption (not a secret; production uses TRAFFIC_LOG_KEY).
 config :nosilence, Nosilence.TrafficLog, key: "/pl4TSHxCBoHsPMB/0FNHynrxquYEA5vfNoqTKIPUk4="
 
+# Dev-only escrow seed (ADR 0032; not a secret; production uses ESCROW_SEED).
+config :nosilence, Nosilence.Escrow, seed: "+lF+mAzSJHUUzmwzDonjGLO5mvyqb82rVVkX+W5NIz8="
+
 # The attachments store in Docker (infra/docker-compose.yml): development keys
 # unless infra/.env sets its own.
 config :nosilence, Nosilence.Storage,

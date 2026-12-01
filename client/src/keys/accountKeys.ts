@@ -1,36 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The account's keys on this device (ADR 0029). Signing in with a password
- * opens the vault on the way; a device that has no keys yet (Google sign-in,
- * a cleared browser, a reset password) asks for what opens it.
+ * The account's keys on this device (ADR 0029, 0032). Signing in with the
+ * password opens the vault on the way. Any other device without keys (Google
+ * sign-in, a cleared browser, a reset password) gets them from the server's
+ * escrow, so nobody is ever asked for anything and nothing is lost. The
+ * vault stays sealed with the current password: without the escrow it would
+ * be what opens the keys (end-to-end encryption, ADR 0029).
  */
 import { useSyncExternalStore } from 'react'
 import type { User } from '../api/accounts'
-import { ApiError } from '../api/http'
-import { myKeys, saveMyKeys, type StoredKeys } from '../api/keys'
+import { escrowKey, myKeys, recoverKeys, saveMyKeys, type StoredKeys } from '../api/keys'
 import { loadWasm } from '../e2ee/wasm'
 import { fromBase64, toBase64 } from './base64'
 import { indexedDbStore, type KeyStore, type SavedKeys } from './keyStore'
-import { newSalt, passwordKeys } from './passwordKeys'
 
-export type KeysState =
-  | { status: 'checking' }
-  | { status: 'ready' }
-  /** No keys yet and no password to make them with: the user sets a message password. */
-  | { status: 'create' }
-  /**
-   * The vault is there but this device cannot open it yet. `previous`: it was
-   * sealed with an earlier password (the password was reset since).
-   */
-  | { status: 'unlock'; secret: StoredKeys['vault_secret']; previous: boolean }
-  | { status: 'failed' }
+export type KeysState = { status: 'checking' } | { status: 'ready' } | { status: 'failed' }
 
 /** The vault's first byte: its format. */
 const VAULT_FORMAT = 1
 
 let state: KeysState = { status: 'checking' }
 let current: (SavedKeys & { userId: string }) | undefined
-/** The vault key from the last password sign-in, for starting over without asking again. */
+/** The vault key and salt from the last password sign-in on this device. */
 let signedInWith: { userId: string; vaultKey: Uint8Array; salt: string } | undefined
 let store: KeyStore = indexedDbStore
 const listeners = new Set<() => void>()
@@ -52,169 +43,109 @@ export const useAccountKeys = () =>
 /** The signed-in account's keys on this device, once ready. */
 export const accountKeys = () => current
 
+const encoder = new TextEncoder()
+const escrowContext = (userId: string) => encoder.encode(`nosilence account escrow v1|${userId}`)
+
 async function keep(userId: string, keys: SavedKeys) {
   current = { userId, ...keys }
   await store.put(userId, keys)
   set({ status: 'ready' })
 }
 
-/** New account keys sealed with `vaultKey`; stored on the server, then kept here. */
-async function create(
-  user: User,
-  vaultKey: Uint8Array,
-  vaultSalt: string,
-  secretKind: StoredKeys['vault_secret'],
-  replace = false,
-) {
+/** The password vault, when this device signed in with the password. */
+async function vaultFor(user: User, secret: Uint8Array) {
+  const s = signedInWith
+  if (!s || s.userId !== user.id || s.salt !== user.key_salt) return {}
   const wasm = await loadWasm()
-  const secret = wasm.newAccountSecret()
-  const publicKey = wasm.accountPublic(secret)
+  return {
+    vault: toBase64(wasm.sealVault(s.vaultKey, Uint8Array.of(VAULT_FORMAT, ...secret))),
+    vault_salt: s.salt,
+    vault_secret: 'password' as const,
+  }
+}
+
+/** Stores the account's keys: sealed to the escrow, and in a vault when there is a password. */
+async function upload(user: User, secret: Uint8Array, publicKey: Uint8Array, replace: boolean) {
+  const wasm = await loadWasm()
+  const escrow = wasm.sealTo(fromBase64(await escrowKey()), secret, escrowContext(user.id))
   await saveMyKeys(
     {
       public_key: toBase64(publicKey),
-      vault: toBase64(wasm.sealVault(vaultKey, Uint8Array.of(VAULT_FORMAT, ...secret))),
-      vault_salt: vaultSalt,
-      vault_secret: secretKind,
+      escrow: toBase64(escrow),
+      ...(await vaultFor(user, secret)),
     },
     replace,
   )
+}
+
+/** New account keys, the first time. */
+async function create(user: User) {
+  const wasm = await loadWasm()
+  const secret = wasm.newAccountSecret()
+  const publicKey = wasm.accountPublic(secret)
+  await upload(user, secret, publicKey, false)
   await keep(user.id, { secret, publicKey })
 }
 
-/** Opens a vault with its key; false if the key is wrong. */
-async function open(user: User, stored: StoredKeys, vaultKey: Uint8Array) {
-  const wasm = await loadWasm()
-  let plain: Uint8Array
+/** Opens the vault with the vault key from signing in; null if it does not open. */
+async function fromVault(stored: StoredKeys, vaultKey: Uint8Array) {
+  if (!stored.vault) return null
   try {
-    plain = wasm.openVault(vaultKey, fromBase64(stored.vault))
+    const plain = (await loadWasm()).openVault(vaultKey, fromBase64(stored.vault))
+    return plain[0] === VAULT_FORMAT ? plain.slice(1) : null
   } catch {
-    return false
+    return null
   }
-  if (plain[0] !== VAULT_FORMAT) return false
-  const secret = plain.slice(1)
-  await keep(user.id, { secret, publicKey: fromBase64(stored.public_key) })
-  return true
 }
 
-/** Decides what this device needs for `user`: nothing, a password, or new keys. */
+/**
+ * The keys of an account that has them, on a device that does not: from the
+ * vault when this device just signed in with the password that seals it,
+ * else from the escrow. Then the server's copy is brought up to date: an
+ * escrow if it had none, a vault sealed with the current password.
+ */
+async function open(user: User, stored: StoredKeys) {
+  const s = signedInWith?.userId === user.id ? signedInWith : undefined
+  const sameSalt = s && stored.vault_salt === s.salt
+  let secret = sameSalt ? await fromVault(stored, s.vaultKey) : null
+  if (!secret) {
+    const recovered = await recoverKeys()
+    secret = recovered ? fromBase64(recovered) : null
+  }
+  if (!secret) {
+    // Made before the escrow and its vault cannot be opened: new keys. The
+    // places' keys come back from the server's escrow (ADR 0032).
+    const wasm = await loadWasm()
+    const fresh = wasm.newAccountSecret()
+    const freshPublic = wasm.accountPublic(fresh)
+    await upload(user, fresh, freshPublic, true)
+    return keep(user.id, { secret: fresh, publicKey: freshPublic })
+  }
+  const publicKey = fromBase64(stored.public_key)
+  await keep(user.id, { secret, publicKey })
+  const vaultStale = !!s && !sameSalt
+  if (!stored.has_escrow || vaultStale)
+    await upload(user, secret, publicKey, true).catch(() => undefined)
+}
+
+/** Makes sure this device has the account's keys; nothing is asked of the user. */
 export async function checkKeys(user: User) {
   set({ status: 'checking' })
   try {
     const saved = await store.get(user.id)
     if (saved) return void (await keep(user.id, saved))
     const stored = await myKeys()
-    if (!stored)
-      return set(
-        user.key_salt
-          ? { status: 'unlock', secret: 'password', previous: false }
-          : { status: 'create' },
-      )
-    set({
-      status: 'unlock',
-      secret: stored.vault_secret,
-      previous: stored.vault_secret === 'password' && stored.vault_salt !== user.key_salt,
-    })
+    if (!stored) await create(user)
+    else await open(user, stored)
   } catch {
     set({ status: 'failed' })
   }
 }
 
-/**
- * Right after signing in with a password: makes the account's keys the first
- * time, or opens the vault. Anything else is left to `checkKeys`.
- */
+/** Right after signing in with a password: the vault key opens the keys on the way. */
 export async function afterPasswordSignIn(user: User, vaultKey: Uint8Array, salt: string) {
   signedInWith = { userId: user.id, vaultKey, salt }
-  try {
-    if (await store.get(user.id)) return
-    const stored = await myKeys()
-    if (!stored) await create(user, vaultKey, salt, 'password')
-    else if (stored.vault_secret === 'password' && stored.vault_salt === salt)
-      await open(user, stored, vaultKey)
-  } catch {
-    // The key screen takes over.
-  }
-}
-
-export class WrongSecret extends ApiError {
-  constructor() {
-    super('That password does not open your messages.', 0)
-  }
-}
-
-/** Something only a fresh sign-in with the password can do. */
-export class SignInAgain extends ApiError {
-  constructor() {
-    super('Sign out, then sign in again with your password.', 0)
-  }
-}
-
-/**
- * Password accounts make or replace their keys only with the vault key of a
- * sign-in on this device: a typed password the server checked, so the new
- * vault is never sealed with a mistyped one.
- */
-function fromSignIn(user: User) {
-  if (!signedInWith || signedInWith.userId !== user.id || signedInWith.salt !== user.key_salt)
-    throw new SignInAgain()
-  return signedInWith.vaultKey
-}
-
-/** Opens the vault with what the user typed. */
-export async function unlock(user: User, typed: string) {
-  const stored = await myKeys()
-  if (!stored) {
-    // A password account without keys: made from its last sign-in.
-    if (!user.key_salt) throw new ApiError('This account has no keys yet.', 0)
-    return create(user, fromSignIn(user), user.key_salt, 'password')
-  }
-  const { vaultKey } = await passwordKeys(typed, stored.vault_salt)
-  if (!(await open(user, stored, vaultKey))) throw new WrongSecret()
-  // Opened with the password from before a reset: seal the same keys with the
-  // current one, so no other device asks for the old password again.
-  if (stored.vault_secret === 'password' && stored.vault_salt !== user.key_salt) {
-    try {
-      await reseal(stored, fromSignIn(user), user.key_salt!)
-    } catch {
-      // Not signed in with the password on this device: the next sign-in does it.
-    }
-  }
-}
-
-/** The account's keys, unchanged, in a vault sealed with another key. */
-async function reseal(stored: StoredKeys, vaultKey: Uint8Array, vaultSalt: string) {
-  const wasm = await loadWasm()
-  const secret = accountKeys()!.secret
-  await saveMyKeys(
-    {
-      public_key: stored.public_key,
-      vault: toBase64(wasm.sealVault(vaultKey, Uint8Array.of(VAULT_FORMAT, ...secret))),
-      vault_salt: vaultSalt,
-      vault_secret: 'password',
-    },
-    true,
-  )
-}
-
-/** A Google account's first keys, sealed with a message password it chose. */
-export async function createWithMessagePassword(user: User, messagePassword: string) {
-  const salt = await newSalt()
-  const { vaultKey } = await passwordKeys(messagePassword, salt)
-  await create(user, vaultKey, salt, 'message_password')
-}
-
-/**
- * New keys in place of ones nobody can open any more (the old password is
- * gone). Password accounts seal them with the password they just signed in
- * with; others with a new message password (`secret`). What was encrypted to
- * the old keys stays unreadable.
- */
-export async function startOver(user: User, secret?: string) {
-  if (user.key_salt) return create(user, fromSignIn(user), user.key_salt, 'password', true)
-  if (!secret) throw new ApiError('Choose a message password.', 0)
-  const salt = await newSalt()
-  const { vaultKey } = await passwordKeys(secret, salt)
-  await create(user, vaultKey, salt, 'message_password', true)
+  await checkKeys(user)
 }
 
 /** Signing out: this device forgets the keys. */
