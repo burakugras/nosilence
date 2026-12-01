@@ -5,6 +5,8 @@ defmodule NosilenceWeb.ConversationController do
 
   alias Nosilence.Social
 
+  alias NosilenceWeb.SealedParams
+
   action_fallback NosilenceWeb.FallbackController
 
   def index(conn, _params),
@@ -52,7 +54,12 @@ defmodule NosilenceWeb.ConversationController do
 
   def send_message(conn, %{"id" => id} = params) do
     with {:ok, message} <-
-           Social.send_message(conn.assigns.current_user, id, params["text"], mentions(params)),
+           Social.send_message(
+             conn.assigns.current_user,
+             id,
+             SealedParams.ciphertext(params),
+             SealedParams.params(params)
+           ),
          do: conn |> put_status(:created) |> json(%{message: Social.to_payload(message, [])})
   end
 
@@ -63,7 +70,12 @@ defmodule NosilenceWeb.ConversationController do
 
   def update_message(conn, %{"message_id" => id} = params) do
     with {:ok, message} <-
-           Social.edit_message(conn.assigns.current_user, id, params["text"], mentions(params)),
+           Social.edit_message(
+             conn.assigns.current_user,
+             id,
+             SealedParams.ciphertext(params),
+             SealedParams.params(params)
+           ),
          do: json(conn, %{message: Social.to_payload(message)})
   end
 
@@ -101,6 +113,4 @@ defmodule NosilenceWeb.ConversationController do
     with :ok <- Social.pin(conn.assigns.current_user, id, false),
          do: send_resp(conn, :no_content, "")
   end
-
-  defp mentions(params), do: Map.take(params, ["mentions", "reply_to", "attachments"])
 end

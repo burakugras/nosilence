@@ -28,7 +28,12 @@ defmodule NosilenceWeb.SearchController do
 
   def conversations(conn, params) do
     with {:ok, page} <-
-           Search.in_conversations(conn.assigns.current_user, params["q"], params["before"]) do
+           Search.in_conversations(
+             conn.assigns.current_user,
+             params["q"],
+             params["tokens"],
+             params["before"]
+           ) do
       json(conn, %{
         results: Enum.map(page.messages, &Social.to_payload/1),
         has_more: page.has_more

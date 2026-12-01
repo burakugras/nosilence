@@ -157,7 +157,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
   }
 }
 
-/** Events on the user's own topic (ADR 0014, ADR 0015, ADR 0017). */
+/** Events on the user's own topic (ADR 0014, ADR 0015, ADR 0017, ADR 0031). */
 const USER_EVENTS = [
   'notify',
   'friends_changed',
@@ -172,6 +172,11 @@ const USER_EVENTS = [
   'friend_presence',
   'dm_typing',
   'community_renamed',
+  // A conversation's keys (ADR 0031).
+  'conversation_key_changed',
+  'conversation_key_rotation_needed',
+  'conversation_keys_shared',
+  'conversation_keys_needed',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 

@@ -103,9 +103,10 @@ the password opens the keys (ADR 0029). In five parts, each its own pull request
 - **E1:** account keys and the vault, login keys in place of passwords (ADR 0029).
 - **E2:** encrypted community channels: community keys for members, new members get the
   earlier keys, a removal changes the key; search through a blind index (ADR 0030).
-- **E3:** encrypted direct and group conversations.
+- **E3:** encrypted direct and group conversations; a member added to a group reads the
+  history (ADR 0031).
 - **E4:** conversations' search through the blind index; drop the server's plain text
-  and search columns.
+  and search columns. Done within E3 (ADR 0031).
 - **E5:** opening the vault from another signed-in device; verifying people.
 **Done:** the server cannot read messages, files or their keys.
 

@@ -54,9 +54,11 @@ defmodule NosilenceWeb.SocialControllerTest do
     %{"conversation" => %{"id" => id}} =
       authed(ayse) |> post(~p"/api/conversations", %{user_id: cem.id}) |> json_response(200)
 
-    assert %{"message" => %{"text" => "merhaba", "id" => message_id}} =
+    sealed = Base.encode64("merhaba")
+
+    assert %{"message" => %{"ciphertext" => ^sealed, "key_version" => 1, "id" => message_id}} =
              authed(ayse)
-             |> post(~p"/api/conversations/#{id}/messages", %{text: "merhaba"})
+             |> post(~p"/api/conversations/#{id}/messages", sealed_dm_body(id, "merhaba"))
              |> json_response(201)
 
     assert %{"conversations" => [%{"id" => ^id, "unread" => 1, "kind" => "direct"}]} =
@@ -66,7 +68,7 @@ defmodule NosilenceWeb.SocialControllerTest do
            |> post(~p"/api/conversations/#{id}/read", %{message_id: message_id})
            |> response(204)
 
-    assert %{"messages" => [%{"text" => "merhaba"}], "read" => %{"message_id" => ^message_id}} =
+    assert %{"messages" => [%{"ciphertext" => ^sealed}], "read" => %{"message_id" => ^message_id}} =
              authed(cem) |> get(~p"/api/conversations/#{id}/messages") |> json_response(200)
 
     # Blocked: the history stays, writing is refused.

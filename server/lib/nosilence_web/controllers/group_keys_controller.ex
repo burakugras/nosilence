@@ -1,18 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-defmodule NosilenceWeb.CommunityKeysController do
+defmodule NosilenceWeb.GroupKeysController do
   @moduledoc """
-  A community's message keys (ADR 0030), as sealed envelopes: the user's own,
-  new versions made by a member's app, and versions given to members who lack
-  them. Keys themselves never reach the server.
+  The message keys of a community (ADR 0030) or a conversation (ADR 0031), as
+  sealed envelopes: the user's own, new versions made by a member's app, and
+  versions given to members who lack them. Keys themselves never reach the
+  server. The route names the place: `/communities/:id/keys` or
+  `/conversations/:conversation_id/keys`.
   """
   use NosilenceWeb, :controller
 
-  alias Nosilence.CommunityKeys
+  alias Nosilence.GroupKeys
 
   action_fallback NosilenceWeb.FallbackController
 
-  def show(conn, %{"id" => id}) do
-    with {:ok, state} <- CommunityKeys.state(conn.assigns.current_user, id) do
+  defp place(%{"conversation_id" => id}), do: {:conversation, id}
+  defp place(%{"id" => id}), do: {:community, id}
+
+  def show(conn, params) do
+    with {:ok, state} <- GroupKeys.state(conn.assigns.current_user, place(params)) do
       json(conn, %{
         version: state.version,
         rotation_needed: state.rotation_needed,
@@ -36,10 +41,11 @@ defmodule NosilenceWeb.CommunityKeysController do
   end
 
   @doc "A new key version: `version` and `envelopes` (user id => sealed and signature)."
-  def create(conn, %{"id" => id, "version" => version, "envelopes" => envelopes})
+  def create(conn, %{"version" => version, "envelopes" => envelopes} = params)
       when is_map(envelopes) do
     with {:ok, decoded} <- decode_map(envelopes),
-         :ok <- CommunityKeys.create_version(conn.assigns.current_user, id, version, decoded) do
+         :ok <-
+           GroupKeys.create_version(conn.assigns.current_user, place(params), version, decoded) do
       send_resp(conn, :created, "")
     end
   end
@@ -47,9 +53,9 @@ defmodule NosilenceWeb.CommunityKeysController do
   def create(_conn, _params), do: {:error, {:invalid, "envelopes"}}
 
   @doc "Versions for members who lack them: a list of user id, version, sealed, signature."
-  def share(conn, %{"id" => id, "envelopes" => envelopes}) when is_list(envelopes) do
+  def share(conn, %{"envelopes" => envelopes} = params) when is_list(envelopes) do
     with {:ok, decoded} <- decode_list(envelopes),
-         :ok <- CommunityKeys.share(conn.assigns.current_user, id, decoded) do
+         :ok <- GroupKeys.share(conn.assigns.current_user, place(params), decoded) do
       send_resp(conn, :no_content, "")
     end
   end

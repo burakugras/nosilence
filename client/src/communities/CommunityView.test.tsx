@@ -92,7 +92,7 @@ vi.mock('../api/messages', () => ({
 }))
 
 // The screens, not the encryption (keys/*.test.ts covers it): messages as they are.
-vi.mock('../keys/channelMessages', async () => {
+vi.mock('../keys/sealedMessages', async () => {
   const api = await import('../api/messages')
   return {
     channelApi: () => ({

@@ -25,9 +25,6 @@ defmodule Nosilence.Messaging do
 
   # Channel messages are sealed with a community key version (ADR 0030).
   @encryption "community"
-  @max_ciphertext 65_536
-  @max_tokens 600
-  @token ~r/^[A-Za-z0-9_-]{11}$/
 
   @doc """
   One page of a text channel's history, oldest first. `"before"` (a message id)
@@ -105,31 +102,9 @@ defmodule Nosilence.Messaging do
     end
   end
 
-  @doc """
-  Checks an encrypted message: ciphertext of a sane size, sealed with the
-  community's current key (a new one is due after someone left), and a blind
-  index of well-formed tokens. `{:error, :stale_key}` makes the app fetch the
-  keys, or make the next version, and send again.
-  """
-  def sealed(channel, content, params) do
-    {current, due} = Nosilence.CommunityKeys.current(channel.community_id)
-    tokens = params["search_tokens"] || []
-
-    cond do
-      not is_binary(content) or byte_size(content) not in 1..@max_ciphertext ->
-        {:error, {:invalid, "ciphertext"}}
-
-      is_nil(current) or due or params["key_version"] != current ->
-        {:error, :stale_key}
-
-      not is_list(tokens) or length(tokens) > @max_tokens or
-          not Enum.all?(tokens, &(is_binary(&1) and Regex.match?(@token, &1))) ->
-        {:error, {:invalid, "search_tokens"}}
-
-      true ->
-        {:ok, %{content: content, key_version: current, search_tokens: Enum.uniq(tokens)}}
-    end
-  end
+  @doc "Checks a channel message's ciphertext, key version and blind index (`GroupKeys.sealed/3`)."
+  def sealed(channel, content, params),
+    do: Nosilence.GroupKeys.sealed({:community, channel.community_id}, content, params)
 
   ## Read state (ADR 0010)
 
@@ -602,18 +577,14 @@ defmodule Nosilence.Messaging do
   end
 
   @doc """
-  A message's content for the apps: `text` while it is plain (conversations,
-  until ADR 0030 reaches them), else the `ciphertext` (Base64) and the
-  `key_version` it was sealed with, which only members' apps can open.
+  A message's content for the apps: the `ciphertext` (Base64) and the
+  `key_version` it was sealed with, which only members' apps can open
+  (ADR 0030, 0031).
   """
-  def content_payload(%{encryption: "none", content: content}), do: %{text: content}
-
   def content_payload(%{content: content, key_version: version}),
     do: %{ciphertext: Base.encode64(content), key_version: version}
 
   ## Replies (ADR 0021)
-
-  @reply_snippet 120
 
   @doc """
   The message `params["reply_to"]` names, which must be in the same place
@@ -703,11 +674,7 @@ defmodule Nosilence.Messaging do
     }
   end
 
-  # One line in the app: the start of a plain text is enough; a ciphertext
-  # goes whole, for the app to open.
-  defp reply_content(%{encryption: "none", content: content}),
-    do: %{text: String.slice(content, 0, @reply_snippet)}
-
+  # The original's ciphertext goes whole, for the app to open.
   defp reply_content(original), do: content_payload(original)
 
   @doc false

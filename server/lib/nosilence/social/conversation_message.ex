@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Nosilence.Social.ConversationMessage do
   @moduledoc """
-  A message in a conversation. Same envelope as channel messages
-  (`Nosilence.Messaging.Message`): plain text today (`encryption: "none"`),
-  ready for end-to-end encrypted text later (ADR 0015).
+  A message in a conversation: like channel messages, `content` is the
+  ciphertext sealed with the conversation's key version `key_version`
+  (`encryption` "conversation", ADR 0031).
   """
   use Ecto.Schema
 
@@ -12,7 +12,10 @@ defmodule Nosilence.Social.ConversationMessage do
 
   schema "conversation_messages" do
     field :content, :binary
-    field :encryption, :string, default: "none"
+    field :encryption, :string, default: "conversation"
+    field :key_version, :integer
+    # The blind index: keyed fingerprints of word starts, made by the app.
+    field :search_tokens, {:array, :string}, default: []
     field :seq, :integer, read_after_writes: true
     field :edited_at, :utc_datetime_usec
     field :edit_count, :integer, default: 0

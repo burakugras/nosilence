@@ -73,7 +73,7 @@ export const sendMessage = async (channelId: string, text: string, mentions: Men
     })
   ).message
 
-/** What an encrypted channel message carries (ADR 0030); see `keys/channelMessages.ts`. */
+/** What an encrypted channel message carries (ADR 0030); see `keys/sealedMessages.ts`. */
 export type SealedBody = {
   ciphertext: string
   key_version: number

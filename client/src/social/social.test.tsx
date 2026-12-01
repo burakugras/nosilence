@@ -51,6 +51,15 @@ const direct: ConversationSummary = {
   unread: 0,
 }
 
+// The screens, not the encryption (keys/*.test.ts covers it): messages as they are.
+vi.mock('../keys/sealedMessages', async () => {
+  const { conversationApi } = await import('../api/conversations')
+  return {
+    conversationMessages: () => conversationApi,
+    openMessage: (_p: unknown, m: unknown) => Promise.resolve(m),
+  }
+})
+
 vi.mock('../api/conversations', async (original) => ({
   ...(await original<typeof import('../api/conversations')>()),
   listConversations: () => Promise.resolve([direct]),
@@ -123,12 +132,12 @@ describe('social pages', () => {
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
   })
 
-  it('a conversation shows its messages, live ones, and that it is not end-to-end encrypted', async () => {
+  it('a conversation shows its messages and live ones, end-to-end encrypted (ADR 0031)', async () => {
     await refreshConversations(() => Promise.resolve([direct]))
     render(<ConversationPage id="d1" currentUserId="u1" />)
     expect(await screen.findByText('selam')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Ayşe' })).toBeInTheDocument()
-    expect(screen.getByText(/not end-to-end encrypted/)).toBeInTheDocument()
+    expect(screen.queryByText(/not end-to-end encrypted/)).toBeNull()
 
     act(() =>
       emitUserEventForTests('dm_created', {

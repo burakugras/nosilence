@@ -70,9 +70,9 @@ defmodule NosilenceWeb.Router do
     get "/communities/:id/members", CommunityController, :members
     get "/communities/:id/notifications", CommunityController, :notifications
     post "/communities/:id/search", SearchController, :community
-    get "/communities/:id/keys", CommunityKeysController, :show
-    post "/communities/:id/keys", CommunityKeysController, :create
-    post "/communities/:id/keys/share", CommunityKeysController, :share
+    get "/communities/:id/keys", GroupKeysController, :show
+    post "/communities/:id/keys", GroupKeysController, :create
+    post "/communities/:id/keys/share", GroupKeysController, :share
     delete "/communities/:id/members/:user_id", CommunityController, :remove_member
     patch "/communities/:id/members/:user_id", CommunityController, :set_role
     delete "/communities/:id/voice/:user_id", CommunityController, :disconnect_voice
@@ -136,7 +136,7 @@ defmodule NosilenceWeb.Router do
     delete "/blocks/:user_id", SocialController, :unblock
 
     get "/conversations", ConversationController, :index
-    get "/conversations/search", SearchController, :conversations
+    post "/conversations/search", SearchController, :conversations
     post "/conversations", ConversationController, :create
     patch "/conversations/:id", ConversationController, :rename
     post "/conversations/:id/members", ConversationController, :add_members
@@ -159,6 +159,9 @@ defmodule NosilenceWeb.Router do
         ConversationController,
         :reactors
 
+    get "/conversations/:conversation_id/keys", GroupKeysController, :show
+    post "/conversations/:conversation_id/keys", GroupKeysController, :create
+    post "/conversations/:conversation_id/keys/share", GroupKeysController, :share
     get "/conversations/:id/pins", ConversationController, :pinned
     put "/conversation-messages/:message_id/pin", ConversationController, :pin
     delete "/conversation-messages/:message_id/pin", ConversationController, :unpin

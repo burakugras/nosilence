@@ -9,10 +9,10 @@ defmodule Nosilence.Search do
   "gelmek"). `from:@username` keeps one author; in a community, `in:#channel`
   keeps one channel. People the user blocked are left out (ADR 0019).
 
-  Channel messages are end-to-end encrypted (ADR 0030): their search matches
-  the blind index the apps make (keyed fingerprints of word starts), never
-  words. Conversations are searched by their plain text until they are
-  encrypted too.
+  Messages are end-to-end encrypted (ADR 0030, 0031): search matches the
+  blind index the apps make (keyed fingerprints of word starts), never
+  words. `parse/1` still reads the query's filters and, for the apps' tests,
+  its words.
   """
   import Ecto.Query
 
@@ -105,7 +105,7 @@ defmodule Nosilence.Search do
         |> in_channel(search.in)
         |> fingerprints(tokens)
 
-      {:ok, page(query, Message, %{search | terms: []}, user, cursor, [:author, :channel])}
+      {:ok, page(query, Message, search, user, cursor, [:author, :channel])}
     end
   end
 
@@ -158,11 +158,17 @@ defmodule Nosilence.Search do
     where(query, ^matches)
   end
 
-  @doc "Messages in the user's conversations, like `in_community/4` (no `in:`)."
-  def in_conversations(%User{} = user, q, before \\ nil) do
-    with {:ok, search} <- parse(q),
+  @doc """
+  Messages in the user's conversations (ADR 0031), like `in_community/5`
+  (no `in:`). Each conversation has its own keys, so `tokens` maps a
+  conversation id to its key versions' fingerprints of the query's words.
+  """
+  def in_conversations(%User{} = user, q, tokens, before \\ nil) do
+    with {:ok, tokens} <- conversation_tokens(tokens),
+         {:ok, search} <- filters(q, tokens),
          search = %{search | in: nil},
-         :ok <- if(asks_nothing?(search), do: {:error, {:invalid, "q"}}, else: :ok),
+         :ok <-
+           if(tokens == %{} and is_nil(search.from), do: {:error, {:invalid, "q"}}, else: :ok),
          :ok <- allowed(user),
          {:ok, cursor} <- cursor("conversation_messages", before) do
       query =
@@ -171,17 +177,52 @@ defmodule Nosilence.Search do
           on: cm.conversation_id == m.conversation_id,
           where: cm.user_id == type(^user.id, Ecto.UUID)
         )
+        |> conversation_fingerprints(tokens)
 
       {:ok, page(query, ConversationMessage, search, user, cursor, [:author])}
     end
   end
 
-  # Finds the page's ids without loading the index (the query is schemaless,
-  # as the search column is not part of the schemas), then loads the messages.
+  @max_conversations 200
+
+  # Conversation id => key version => one fingerprint per word.
+  defp conversation_tokens(nil), do: {:ok, %{}}
+
+  defp conversation_tokens(map) when is_map(map) and map_size(map) <= @max_conversations do
+    Enum.reduce_while(map, {:ok, %{}}, fn {id, versions}, {:ok, acc} ->
+      with {:ok, id} <- Ecto.UUID.cast(id),
+           {:ok, versions} when versions != %{} <- tokens(versions) do
+        {:cont, {:ok, Map.put(acc, id, versions)}}
+      else
+        _ -> {:halt, {:error, {:invalid, "tokens"}}}
+      end
+    end)
+  end
+
+  defp conversation_tokens(_), do: {:error, {:invalid, "tokens"}}
+
+  defp conversation_fingerprints(query, tokens) when tokens == %{}, do: query
+
+  defp conversation_fingerprints(query, tokens) do
+    matches =
+      for {id, versions} <- tokens, {version, list} <- versions, reduce: false do
+        acc ->
+          dynamic(
+            [m],
+            ^acc or
+              (field(m, :conversation_id) == type(^id, Ecto.UUID) and
+                 field(m, :key_version) == ^version and
+                 fragment("? @> ?", field(m, :search_tokens), type(^list, {:array, :string})))
+          )
+      end
+
+    where(query, ^matches)
+  end
+
+  # Finds the page's ids with a schemaless query, then loads the messages.
   defp page(query, schema, search, user, cursor, preloads) do
     ids =
       query
-      |> words(search.terms)
       |> author(search.from)
       |> not_blocked(Social.blocked_ids(user.id))
       |> before(cursor)
@@ -205,14 +246,6 @@ defmodule Nosilence.Search do
       |> Messaging.with_reply_previews(schema)
 
     %{messages: messages, has_more: length(ids) > @page}
-  end
-
-  defp words(query, []), do: query
-
-  defp words(query, terms) do
-    # Terms are letters and digits only, so they are safe inside the quotes.
-    tsquery = Enum.map_join(terms, " & ", &"'#{&1}':*")
-    where(query, [m], fragment("? @@ to_tsquery('simple', ?)", m.search, ^tsquery))
   end
 
   defp author(query, nil), do: query

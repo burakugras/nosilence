@@ -7,7 +7,7 @@
  * notification names the author and channel but not the text: Windows keeps
  * notifications in its history, where anyone at the screen can read them.
  */
-import { openText } from '../keys/channelMessages'
+import { openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
 import type { MessageNotice } from '../gateway/types'
@@ -86,7 +86,10 @@ export function noticeToNotification(
 /** A direct or group message, as the user's topic delivers it. */
 type DirectMessage = {
   conversation_id: string
+  /** Opened on the device from `ciphertext` (ADR 0031). */
   text: string
+  ciphertext?: string
+  key_version?: number
   author: { id: string; display_name: string } | null
   mentions?: string[]
 }
@@ -123,7 +126,7 @@ export function startMessageNotifications(
       const level = channelLevel(notice.community_id, notice.channel_id)
       if (!notifies(level, !!notice.mentioned)) return
       // The text arrives sealed (ADR 0030): opened here, on the device.
-      void openText(notice.community_id, notice.channel_id, notice)
+      void openText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice)
         .catch(() => null)
         .then((text) => {
           const shown = noticeToNotification({ ...notice, text: text ?? '' }, settings, focused)
@@ -139,11 +142,19 @@ export function startMessageNotifications(
       if (message.author?.id === userId) return
       const level = conversationLevel(message.conversation_id)
       if (!notifies(level, (message.mentions ?? []).includes(userId))) return
-      const shown = directMessageNotification(message, settings, focused)
-      if (shown)
-        void show(shown.title, shown.body, () =>
-          navigate(`/messages/${message.conversation_id}`),
-        ).catch(() => undefined)
+      // Sealed (ADR 0031): opened here, on the device.
+      const where = message.conversation_id
+      void openText({ kind: 'conversation', id: where }, where, message)
+        .catch(() => null)
+        .then((text) => {
+          const shown = directMessageNotification(
+            { ...message, text: text ?? '' },
+            settings,
+            focused,
+          )
+          if (shown) return show(shown.title, shown.body, () => navigate(`/messages/${where}`))
+        })
+        .catch(() => undefined)
     }
   })
 }

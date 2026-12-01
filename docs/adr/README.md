@@ -53,3 +53,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0028](0028-end-to-end-checks.md) | End-to-end checks before every pull request |
 | [0029](0029-account-keys-and-vault.md) | Account keys and the key vault |
 | [0030](0030-encrypted-channel-messages.md) | End-to-end encrypted channel messages |
+| [0031](0031-encrypted-conversations.md) | End-to-end encrypted conversations |

@@ -115,7 +115,7 @@ defmodule Nosilence.AttachmentsTest do
     {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
 
     id = upload(ctx.owner, 30)
-    {:ok, m} = Social.send_message(ctx.owner, c.id, "bak", %{"attachments" => [meta(id)]})
+    {:ok, m} = send_dm(ctx.owner, c.id, "bak", %{"attachments" => [meta(id)]})
     assert [%{"id" => ^id}] = Social.to_payload(m).attachments
 
     # An upload never sent, an hour on: removed with its object.

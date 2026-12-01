@@ -66,3 +66,4 @@ conversation or account, are removed with their objects by the daily clean-up
 In channels, the files' names, types, sizes and keys now travel inside the message's
 ciphertext (ADR 0030); the server keeps only the file ids, so files in channels are
 end-to-end encrypted. Conversations follow with E3.
+Since ADR 0031 the same holds in conversations: every file is end-to-end encrypted.

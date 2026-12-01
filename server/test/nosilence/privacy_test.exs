@@ -59,7 +59,12 @@ defmodule Nosilence.PrivacyTest do
     assert Enum.map(members, & &1.display_name) == ["Friend"]
 
     # The conversation keeps its flow: the message is there, with no author.
-    assert %Message{author_id: nil, content: "my words"} = Repo.get(Message, ctx.kept.id)
+    assert %Message{
+             key_version: 1,
+             author_id: nil,
+             content: "my words"
+           } = Repo.get(Message, ctx.kept.id)
+
     # Legally required traffic records outlive the account.
     assert [_] = TrafficLog.for_user(ctx.leaver.id)
   end
@@ -85,7 +90,13 @@ defmodule Nosilence.PrivacyTest do
              Privacy.delete_account(ctx.leaver, confirm(ctx.leaver, %{"delete_messages" => true}))
 
     refute Repo.get(Message, ctx.kept.id)
-    assert [%Message{content: "a reply"}] = Repo.all(Message)
+
+    assert [
+             %Message{
+               key_version: 1,
+               content: "a reply"
+             }
+           ] = Repo.all(Message)
   end
 
   test "accounts without a password (Google) confirm with the email only", ctx do

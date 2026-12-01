@@ -150,7 +150,7 @@ defmodule Nosilence.Communities do
       Repo.delete!(target)
       Events.broadcast(target.community_id, "member_removed", %{user_id: target.user_id})
       # What follows goes with a new key they never get (ADR 0030).
-      Nosilence.CommunityKeys.rotation_needed(target.community_id)
+      Nosilence.GroupKeys.rotation_needed({:community, target.community_id})
       {:ok, %{voice_rooms: voice_rooms(target.community_id)}}
     end
   end
@@ -194,7 +194,7 @@ defmodule Nosilence.Communities do
     with {:ok, membership} <- authorize(user, community_id, :leave) do
       Repo.delete!(membership)
       Events.broadcast(membership.community_id, "member_removed", %{user_id: user.id})
-      Nosilence.CommunityKeys.rotation_needed(membership.community_id)
+      Nosilence.GroupKeys.rotation_needed({:community, membership.community_id})
       :ok
     end
   end

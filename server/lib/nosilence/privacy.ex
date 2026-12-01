@@ -59,6 +59,8 @@ defmodule Nosilence.Privacy do
             end)
 
           for id <- member_of, do: :ok = Communities.leave_community(user, id)
+          # Their groups go on with a new key they never get (ADR 0031).
+          Nosilence.Social.leave_all_groups(user)
 
           if attrs["delete_messages"] == true do
             Messaging.delete_messages_by(user)
@@ -86,9 +88,6 @@ defmodule Nosilence.Privacy do
     messages_deleted = attrs["delete_messages"] == true
 
     for id <- member_of do
-      # Their envelopes went with the account; new messages get a new key (ADR 0030).
-      Nosilence.CommunityKeys.rotation_needed(id)
-
       Events.broadcast(id, "account_deleted", %{
         user_id: user.id,
         messages_deleted: messages_deleted

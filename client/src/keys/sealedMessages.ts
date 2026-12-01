@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * End-to-end encrypted channel messages (ADR 0030). The app seals the text
- * and the files' descriptions (with their keys) with the community's key;
- * the server stores and relays the ciphertext with the key version, plus a
- * blind index for search: keyed fingerprints of word starts.
+ * End-to-end encrypted messages, in community channels (ADR 0030) and in
+ * conversations (ADR 0031). The app seals the text and the files'
+ * descriptions (with their keys) with the place's key; the server stores and
+ * relays the ciphertext with the key version, plus a blind index for search:
+ * keyed fingerprints of word starts.
  *
  * Messages are opened here, at the edge, so the screens keep working with
  * plain `Message`s. A message whose key has not reached the user yet shows
  * as locked.
  */
 import type { AttachmentMeta } from '../attachments/files'
+import {
+  conversationApi,
+  editConversationSealed,
+  sendConversationSealed,
+} from '../api/conversations'
+import type { Place } from '../api/groupKeys'
 import { ApiError } from '../api/http'
 import {
   deleteMessage,
@@ -24,23 +31,29 @@ import {
   type Mentions,
   type Message,
   type ReplyPreview,
+  type SealedBody,
 } from '../api/messages'
 import type { MessageApi } from '../communities/TextChannel'
 import { fold } from '../search/terms'
 import { fromBase64, toBase64 } from './base64'
-import { keyring, refreshKeyring, sendingKey, versionKey } from './communityKeys'
+import { keyring, refreshKeyring, sendingKey, versionKey } from './groupKeys'
+
+export type { Place }
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
-/** A message as the server sends it: plain (`text`) or sealed. */
+/** A message as the server sends it: sealed, or plain in tests' fakes. */
 export type Sealed = { ciphertext?: string; key_version?: number; text?: string }
 
 /** What travels inside the ciphertext. */
 type Inside = { v: 1; t: string; a?: Omit<AttachmentMeta, 'url'>[] }
 
-/** Bound into every message: it cannot be moved to another channel. */
-const messageContext = (channelId: string) => encoder.encode(`nosilence message v1|${channelId}`)
+/**
+ * Bound into every message: its channel or conversation (`where`), so it
+ * cannot be moved to another.
+ */
+const messageContext = (where: string) => encoder.encode(`nosilence message v1|${where}`)
 
 const NONCE = 12
 /** Word starts indexed per word, and fingerprints per message (the server allows 600). */
@@ -75,14 +88,14 @@ async function indexTokens(key: CryptoKey, text: string) {
   return Promise.all(kept.map((s) => fingerprint(key, s)))
 }
 
-/** Seals a message for a channel with the community's sending key. */
+/** Seals a message for `where` (a channel or conversation) with the place's sending key. */
 export async function sealMessage(
-  communityId: string,
-  channelId: string,
+  place: Place,
+  where: string,
   text: string,
   attachments: AttachmentMeta[] = [],
 ) {
-  const { version, key } = await sendingKey(communityId)
+  const { version, key } = await sendingKey(place)
   const inside: Inside = {
     v: 1,
     t: text,
@@ -91,7 +104,7 @@ export async function sealMessage(
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE))
   const sealed = new Uint8Array(
     await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: nonce, additionalData: messageContext(channelId) },
+      { name: 'AES-GCM', iv: nonce, additionalData: messageContext(where) },
       key.message,
       encoder.encode(JSON.stringify(inside)),
     ),
@@ -107,18 +120,14 @@ export async function sealMessage(
 }
 
 /** Opens a sealed content; null when this device lacks its key, or it was changed. */
-async function openInside(communityId: string, channelId: string, sealed: Sealed) {
+async function openInside(place: Place, where: string, sealed: Sealed) {
   if (!sealed.ciphertext || sealed.key_version === undefined) return null
-  const key = await versionKey(communityId, sealed.key_version).catch(() => undefined)
+  const key = await versionKey(place, sealed.key_version).catch(() => undefined)
   if (!key) return null
   try {
     const bytes = fromBase64(sealed.ciphertext)
     const plain = await crypto.subtle.decrypt(
-      {
-        name: 'AES-GCM',
-        iv: bytes.slice(0, NONCE),
-        additionalData: messageContext(channelId),
-      },
+      { name: 'AES-GCM', iv: bytes.slice(0, NONCE), additionalData: messageContext(where) },
       key.message,
       bytes.slice(NONCE),
     )
@@ -129,28 +138,28 @@ async function openInside(communityId: string, channelId: string, sealed: Sealed
   }
 }
 
-/** The text of a sealed (or plain) content, or null if it cannot be opened yet. */
-export async function openText(communityId: string, channelId: string, sealed: Sealed) {
+/** The text of a sealed content, or null if it cannot be opened yet. */
+export async function openText(place: Place, where: string, sealed: Sealed) {
   if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text
-  return (await openInside(communityId, channelId, sealed))?.t ?? null
+  return (await openInside(place, where, sealed))?.t ?? null
 }
 
 type WireMessage = Omit<Message, 'text' | 'reply_to'> &
   Sealed & { reply_to?: (Omit<ReplyPreview, 'text'> & Sealed) | null }
 
-/** A message as the screens show it: opened, its files with their links. */
-export async function openMessage(communityId: string, wire: WireMessage): Promise<Message> {
+/**
+ * A message as the screens show it: opened, its files with their links.
+ * `channel_id` is its channel, or its conversation (see `asMessage`).
+ */
+export async function openMessage(place: Place, wire: WireMessage): Promise<Message> {
   if (!wire.ciphertext) return wire as Message
-  const inside = await openInside(communityId, wire.channel_id, wire)
+  const inside = await openInside(place, wire.channel_id, wire)
   const links = new Map((wire.attachments ?? []).map((a) => [a.id, a.url]))
   const { ciphertext: _c, key_version: _v, reply_to, ...rest } = wire
   let reply: ReplyPreview | null | undefined = reply_to as ReplyPreview | null | undefined
   if (reply_to?.ciphertext) {
     const { ciphertext: _rc, key_version: _rv, ...preview } = reply_to
-    reply = {
-      ...preview,
-      text: (await openText(communityId, wire.channel_id, reply_to)) ?? '',
-    }
+    reply = { ...preview, text: (await openText(place, wire.channel_id, reply_to)) ?? '' }
   }
   return {
     ...rest,
@@ -162,8 +171,8 @@ export async function openMessage(communityId: string, wire: WireMessage): Promi
 }
 
 /** Fingerprints of the searched words, for every key version this device holds. */
-export async function searchTokens(communityId: string, terms: string[]) {
-  const ring = await keyring(communityId)
+export async function searchTokens(place: Place, terms: string[]) {
+  const ring = await keyring(place)
   const out: Record<string, string[]> = {}
   for (const [version, key] of ring.keys)
     out[version] = await Promise.all(
@@ -172,13 +181,13 @@ export async function searchTokens(communityId: string, terms: string[]) {
   return out
 }
 
-/** Sends again once if the community's key changed meanwhile. */
-async function withFreshKey<T>(communityId: string, act: () => Promise<T>): Promise<T> {
+/** Sends again once if the place's key changed meanwhile. */
+async function withFreshKey<T>(place: Place, act: () => Promise<T>): Promise<T> {
   try {
     return await act()
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 409)) throw e
-    await refreshKeyring(communityId)
+    await refreshKeyring(place)
     return act()
   }
 }
@@ -191,49 +200,78 @@ const sealedBody = (mentions: Mentions) => ({
   attachments: mentions.attachments?.map((a) => ({ id: a.id })),
 })
 
+/** How a place's messages reach the server, sealed. */
+type Transport = Omit<MessageApi, 'send' | 'edit'> & {
+  sendSealed: (where: string, body: SealedBody) => Promise<Message>
+  editSealed: (messageId: string, body: SealedBody) => Promise<Message>
+}
+
+const CHANNEL: Transport = {
+  list: listMessages,
+  sendSealed,
+  editSealed,
+  remove: deleteMessage,
+  markRead,
+  react: reactToMessage,
+  reactors: listReactors,
+  pins: listPins,
+  pin: pinMessage,
+}
+
+const conversationTransport = (): Transport => ({
+  ...conversationApi,
+  sendSealed: sendConversationSealed,
+  editSealed: editConversationSealed,
+})
+
 const apis = new Map<string, MessageApi>()
 
-/** The message functions of a community text channel, sealing and opening. */
-export function channelApi(communityId: string, channelId: string): MessageApi {
-  const cached = apis.get(`${communityId}/${channelId}`)
+/** The message functions of `where` in `place`, sealing and opening. */
+function sealedApi(place: Place, where: string, transport: Transport): MessageApi {
+  const cacheKey = `${place.kind}:${place.id}/${where}`
+  const cached = apis.get(cacheKey)
   if (cached) return cached
   // The files of the messages shown, so an edit keeps them inside the new ciphertext.
   const files = new Map<string, AttachmentMeta[]>()
   const open = async (m: Message) => {
-    const opened = await openMessage(communityId, m as WireMessage)
+    const opened = await openMessage(place, m as WireMessage)
     if (opened.attachments?.length) files.set(opened.id, opened.attachments)
     return opened
   }
   const api: MessageApi = {
+    ...transport,
     list: async (id, before) => {
-      const page = await listMessages(id, before)
+      const page = await transport.list(id, before)
       return { ...page, messages: await Promise.all(page.messages.map(open)) }
     },
     send: (id, text, mentions = {}) =>
-      withFreshKey(communityId, async () =>
+      withFreshKey(place, async () =>
         open(
-          await sendSealed(id, {
-            ...(await sealMessage(communityId, id, text, mentions.attachments)),
+          await transport.sendSealed(id, {
+            ...(await sealMessage(place, where, text, mentions.attachments)),
             ...sealedBody(mentions),
           }),
         ),
       ),
     edit: (messageId, text, mentions = {}) =>
-      withFreshKey(communityId, async () =>
+      withFreshKey(place, async () =>
         open(
-          await editSealed(messageId, {
-            ...(await sealMessage(communityId, channelId, text, files.get(messageId))),
+          await transport.editSealed(messageId, {
+            ...(await sealMessage(place, where, text, files.get(messageId))),
             ...sealedBody(mentions),
           }),
         ),
       ),
-    remove: deleteMessage,
-    markRead,
-    react: reactToMessage,
-    reactors: listReactors,
-    pins: async (id) => Promise.all((await listPins(id)).map(open)),
-    pin: pinMessage,
+    pins: async (id) => Promise.all((await transport.pins(id)).map(open)),
   }
-  apis.set(`${communityId}/${channelId}`, api)
+  apis.set(cacheKey, api)
   return api
 }
+
+/** A community text channel's message functions (ADR 0030). */
+export const channelApi = (communityId: string, channelId: string) =>
+  sealedApi({ kind: 'community', id: communityId }, channelId, CHANNEL)
+
+/** A conversation's message functions (ADR 0031). */
+export const conversationMessages = (conversationId: string) =>
+  sealedApi({ kind: 'conversation', id: conversationId }, conversationId, conversationTransport())

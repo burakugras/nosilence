@@ -17,6 +17,7 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | direct messages | a direct message arrives with Home's unread count |
 | username | at most once a week: a second change is refused and the settings say when it opens |
 | encryption | the server holds only ciphertext; a member who joins later reads the history once a member's app gives them the key; after a removal, new messages go with a new key |
+| encrypted conversations | a direct message and a group hold only ciphertext; someone added to the group reads its history; a removal changes the key; search across conversations finds a message |
 | account keys | the password is never sent; a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their

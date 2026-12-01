@@ -104,14 +104,17 @@ export function AppLayout({
   )
   const conversationSearch = useMemo(
     () =>
-      conversationsSource((id) => {
-        const c = conversationsNow()?.find((x) => x.id === id)
-        if (!c) return 'Conversation'
-        // Direct: "With Ayşe", so it does not read like the author's name.
-        return c.kind === 'direct'
-          ? `With ${conversationTitle(c, user.id)}`
-          : conversationTitle(c, user.id)
-      }),
+      conversationsSource(
+        (id) => {
+          const c = conversationsNow()?.find((x) => x.id === id)
+          if (!c) return 'Conversation'
+          // Direct: "With Ayşe", so it does not read like the author's name.
+          return c.kind === 'direct'
+            ? `With ${conversationTitle(c, user.id)}`
+            : conversationTitle(c, user.id)
+        },
+        () => (conversationsNow() ?? []).map((c) => c.id),
+      ),
     [user.id],
   )
   const searchSource =

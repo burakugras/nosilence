@@ -73,6 +73,7 @@ defmodule Nosilence.ReadStateTest do
 
     for i <- 1..105 do
       Repo.insert!(%Messaging.Message{
+        key_version: 1,
         channel_id: ch.id,
         author_id: ctx.owner.id,
         content: "#{i}"

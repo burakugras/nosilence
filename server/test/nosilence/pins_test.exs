@@ -21,7 +21,13 @@ defmodule Nosilence.PinsTest do
   end
 
   defp message(ch, author, text),
-    do: Repo.insert!(%Message{channel_id: ch.id, author_id: author.id, content: text})
+    do:
+      Repo.insert!(%Message{
+        key_version: 1,
+        channel_id: ch.id,
+        author_id: author.id,
+        content: text
+      })
 
   describe "channels (ADR 0023)" do
     test "moderators and the owner pin; members only see", %{text_channel: ch} = ctx do
@@ -87,6 +93,7 @@ defmodule Nosilence.PinsTest do
     test "any member pins; others are told", %{conversation: c} = ctx do
       m =
         Repo.insert!(%ConversationMessage{
+          key_version: 1,
           conversation_id: c.id,
           author_id: ctx.owner.id,
           content: "address"

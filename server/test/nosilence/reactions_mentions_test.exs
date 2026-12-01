@@ -159,7 +159,7 @@ defmodule Nosilence.ReactionsMentionsTest do
       outsider = confirmed_user_fixture()
 
       {:ok, m} =
-        Social.send_message(ctx.owner, ctx.conversation.id, "hey", %{
+        send_dm(ctx.owner, ctx.conversation.id, "hey", %{
           "mentions" => [ctx.member.id, outsider.id]
         })
 
@@ -172,7 +172,7 @@ defmodule Nosilence.ReactionsMentionsTest do
     end
 
     test "no reactions once the direct conversation is blocked", ctx do
-      {:ok, m} = Social.send_message(ctx.owner, ctx.conversation.id, "hey")
+      {:ok, m} = send_dm(ctx.owner, ctx.conversation.id, "hey")
       :ok = Social.block(ctx.owner, ctx.member.id)
       assert {:error, :cannot_message} = Social.react(ctx.member, m.id, "👍", true)
     end
