@@ -627,6 +627,32 @@ button.side-header:hover {
   margin: 0;
 }
 
+/* A category's name collapses it (ADR 0036). */
+.category-toggle {
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding-left: 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.category-toggle:hover {
+  color: var(--text);
+}
+
+.category-toggle svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.category-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
 .side-item {
   display: flex;
   align-items: center;
@@ -1487,6 +1513,100 @@ button.voice-person:focus-visible {
 
 .channel-row .actions button {
   padding: var(--space-1) var(--space-3);
+}
+
+/* The owner's channel layout (ADR 0036): drag by the grip, or the buttons. */
+.channel-layout {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.layout-group {
+  padding: 0 var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.layout-group.drop-here {
+  border-color: var(--accent);
+}
+
+.layout-category,
+.channel-row {
+  cursor: grab;
+}
+
+.layout-category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-s);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.layout-category.loose {
+  color: var(--text-muted);
+  cursor: auto;
+}
+
+.layout-category .actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  font-size: var(--text-m);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.layout-category .actions button {
+  padding: var(--space-1) var(--space-3);
+}
+
+.channel-row .channel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.channel-row .channel-name svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.channel-row .actions select {
+  max-width: 160px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.grip {
+  color: var(--text-faint);
+  letter-spacing: -2px;
+  user-select: none;
+}
+
+/* Where a dragged item will land: a line above. */
+.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.layout-empty {
+  margin: var(--space-2) 0;
+  font-size: var(--text-s);
+}
+
+.layout-end {
+  padding: var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--text-s);
 }
 
 .invite-link input {

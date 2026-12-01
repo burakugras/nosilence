@@ -1,24 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react'
-import {
-  deleteChannel,
-  deleteCommunity,
-  renameCommunity,
-  leaveCommunity,
-  renameChannel,
-  reorderChannels,
-  type Channel,
-} from '../api/communities'
+import { deleteCommunity, renameCommunity, leaveCommunity } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
-import { Icon } from '../ui/Icon'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { useCommunity } from './communityContext'
 import { ROLE_LABEL } from './roles'
 import { refreshCommunities } from './communityList'
-import { CreateChannelForm } from './CreateChannelForm'
+import { ChannelsSection } from './ChannelsSection'
 import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
@@ -53,7 +44,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
       onClose={closeDialog}
     >
       {current === 'overview' && <Overview />}
-      {current === 'channels' && <Channels />}
+      {current === 'channels' && <ChannelsSection />}
       {current === 'members' && (
         <>
           <h2>Members and roles</h2>
@@ -154,99 +145,6 @@ function Overview() {
         </button>
         <FormMessage text={error} />
       </div>
-    </>
-  )
-}
-
-/** The owner's channel list: order, rename, delete, create. */
-function Channels() {
-  const { community, channels, reload } = useCommunity()
-  const [message, setMessage] = useState<string>()
-
-  async function run(action: () => Promise<unknown>, failure: string) {
-    setMessage(undefined)
-    try {
-      await action()
-    } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : failure)
-    }
-  }
-
-  // Move a channel up or down among channels of its kind.
-  function move(channel: Channel, step: -1 | 1) {
-    const same = channels.filter((c) => c.kind === channel.kind)
-    const other = same[same.findIndex((c) => c.id === channel.id) + step]
-    if (!other) return
-    const ids = channels.map((c) => c.id)
-    const a = ids.indexOf(channel.id)
-    const b = ids.indexOf(other.id)
-    ;[ids[a], ids[b]] = [ids[b], ids[a]]
-    void run(() => reorderChannels(community.id, ids), 'Could not move the channel.')
-  }
-
-  function rename(channel: Channel) {
-    const name = window.prompt('New channel name', channel.name)?.trim()
-    if (!name || name === channel.name) return
-    void run(() => renameChannel(channel.id, name), 'Could not rename the channel.')
-  }
-
-  function remove(channel: Channel) {
-    const what = channel.kind === 'text' ? ' and all its messages' : ''
-    if (!window.confirm(`Delete the channel "${channel.name}"${what}? This cannot be undone.`))
-      return
-    void run(() => deleteChannel(channel.id), 'Could not delete the channel.')
-  }
-
-  const group = (kind: Channel['kind'], title: string) => {
-    const list = channels.filter((c) => c.kind === kind)
-    return (
-      <>
-        <h3>{title}</h3>
-        {list.map((c, i) => (
-          <div key={c.id} className="channel-row">
-            <span>
-              {kind === 'text' ? '#' : <Icon name="speaker" />} {c.name}
-            </span>
-            <span className="actions">
-              <button
-                type="button"
-                className="secondary"
-                aria-label={`Move ${c.name} up`}
-                disabled={i === 0}
-                onClick={() => move(c, -1)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                aria-label={`Move ${c.name} down`}
-                disabled={i === list.length - 1}
-                onClick={() => move(c, 1)}
-              >
-                ↓
-              </button>
-              <button type="button" className="secondary" onClick={() => rename(c)}>
-                Rename
-              </button>
-              <button type="button" className="quiet-danger" onClick={() => remove(c)}>
-                Delete
-              </button>
-            </span>
-          </div>
-        ))}
-      </>
-    )
-  }
-
-  return (
-    <>
-      <h2>Channels</h2>
-      {group('text', 'Text channels')}
-      {group('voice', 'Voice channels')}
-      <FormMessage text={message} />
-      <h3>New channel</h3>
-      <CreateChannelForm communityId={community.id} onCreated={reload} />
     </>
   )
 }

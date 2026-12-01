@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext } from 'react'
-import type { Channel, CommunitySummary, Member, Role } from '../api/communities'
+import type { Category, Channel, CommunitySummary, Member, Role } from '../api/communities'
 import type { CommunityLive } from '../gateway/useCommunityLive'
 import type { OnlineMember } from '../gateway/types'
 import type { Mentionable } from './mentions'
@@ -11,6 +11,8 @@ import type { Mentionable } from './mentions'
  */
 export type CommunityView = {
   community: CommunitySummary
+  /** In order (ADR 0036); channels name theirs. */
+  categories: Category[]
   channels: Channel[]
   myRole: Role
   isOwner: boolean

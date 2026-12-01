@@ -91,3 +91,8 @@ communities and channels alike.
 
 Moderators and the owner can also time out and ban, by the same rule as removing
 (ADR 0034). Removals now go to the community's moderation log.
+
+## Amendment (2026-12-01, channel categories)
+
+Channels can be grouped in categories, which the owner creates, renames, deletes and
+orders with the channels (ADR 0036). Still owner only.

@@ -12,7 +12,17 @@ defmodule Nosilence.Communities do
 
   alias Ecto.Multi
   alias Nosilence.Accounts.User
-  alias Nosilence.Communities.{Channel, Community, Invite, Membership, Policy}
+
+  alias Nosilence.Communities.{
+    Categories,
+    Category,
+    Channel,
+    Community,
+    Invite,
+    Membership,
+    Policy
+  }
+
   alias Nosilence.Events
   alias Nosilence.Repo
 
@@ -21,18 +31,29 @@ defmodule Nosilence.Communities do
 
   ## Communities
 
-  @doc "Creates a community owned by `user`, with one voice and one text channel."
+  @doc """
+  Creates a community owned by `user`: a "Text channels" category with a text
+  channel and a "Voice channels" category with a voice channel (ADR 0036).
+  """
   def create_community(%User{} = user, attrs) do
     Multi.new()
     |> Multi.insert(:community, Community.changeset(%Community{}, attrs))
     |> Multi.insert(:membership, fn %{community: c} ->
       %Membership{community_id: c.id, user_id: user.id, role: "owner"}
     end)
-    |> Multi.insert(:channel, fn %{community: c} ->
-      Channel.changeset(%Channel{community_id: c.id}, %{"name" => "General", "kind" => "voice"})
+    |> Multi.insert(:text_category, fn %{community: c} ->
+      %Category{community_id: c.id, name: "Text channels", position: 1}
     end)
-    |> Multi.insert(:text_channel, fn %{community: c} ->
-      Channel.changeset(%Channel{community_id: c.id}, %{"name" => "general", "kind" => "text"})
+    |> Multi.insert(:voice_category, fn %{community: c} ->
+      %Category{community_id: c.id, name: "Voice channels", position: 2}
+    end)
+    |> Multi.insert(:channel, fn %{community: c, voice_category: cat} ->
+      %Channel{community_id: c.id, category_id: cat.id, position: 2}
+      |> Channel.changeset(%{"name" => "General", "kind" => "voice"})
+    end)
+    |> Multi.insert(:text_channel, fn %{community: c, text_category: cat} ->
+      %Channel{community_id: c.id, category_id: cat.id, position: 1}
+      |> Channel.changeset(%{"name" => "general", "kind" => "text"})
     end)
     |> Repo.transaction()
     |> case do
@@ -66,7 +87,7 @@ defmodule Nosilence.Communities do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
-  @doc "The community, its channels and the user's membership, for members only."
+  @doc "The community, its categories and channels and the user's membership, for members only."
   def get_community(%User{} = user, community_id) do
     with {:ok, membership} <- authorize(user, community_id, :view) do
       community = Repo.get!(Community, community_id)
@@ -78,7 +99,13 @@ defmodule Nosilence.Communities do
             order_by: [ch.position, ch.inserted_at, ch.name]
         )
 
-      {:ok, %{community: community, channels: channels, membership: membership}}
+      {:ok,
+       %{
+         community: community,
+         categories: Categories.list(community.id),
+         channels: channels,
+         membership: membership
+       }}
     end
   end
 
@@ -204,7 +231,8 @@ defmodule Nosilence.Communities do
   ## Channels
 
   def create_channel(%User{} = user, community_id, attrs) do
-    with {:ok, membership} <- authorize(user, community_id, :create_channel) do
+    with {:ok, membership} <- authorize(user, community_id, :create_channel),
+         {:ok, category_id} <- channel_category(membership.community_id, attrs) do
       last =
         Repo.one(
           from ch in Channel,
@@ -212,7 +240,11 @@ defmodule Nosilence.Communities do
             select: max(ch.position)
         ) || 0
 
-      %Channel{community_id: membership.community_id, position: last + 1}
+      %Channel{
+        community_id: membership.community_id,
+        position: last + 1,
+        category_id: category_id
+      }
       |> Channel.changeset(Map.take(attrs, ["name", "kind", "capacity"]))
       |> Repo.insert()
       |> tap(fn
@@ -221,12 +253,23 @@ defmodule Nosilence.Communities do
             id: ch.id,
             name: ch.name,
             kind: ch.kind,
-            capacity: ch.capacity
+            capacity: ch.capacity,
+            category_id: ch.category_id
           })
 
         _ ->
           :ok
       end)
+    end
+  end
+
+  # The chosen category (any of the community's, or none with ""), else the
+  # one where channels of this kind are (ADR 0036).
+  defp channel_category(community_id, attrs) do
+    case Map.fetch(attrs, "category_id") do
+      {:ok, ""} -> {:ok, nil}
+      {:ok, id} -> Categories.check(community_id, id)
+      :error -> {:ok, Categories.default_for(community_id, attrs["kind"] || "voice")}
     end
   end
 

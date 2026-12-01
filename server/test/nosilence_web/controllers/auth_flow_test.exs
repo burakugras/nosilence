@@ -56,8 +56,11 @@ defmodule NosilenceWeb.AuthFlowTest do
 
     shown = build_conn() |> with_session(signed_in) |> get(~p"/api/communities/#{community_id}")
 
-    assert %{"channels" => [%{"id" => channel_id, "name" => "General"}, %{"kind" => "text"}]} =
-             json_response(shown, 200)
+    # The two categories a new community starts with (ADR 0036).
+    assert %{
+             "categories" => [%{"name" => "Text channels"}, %{"name" => "Voice channels"}],
+             "channels" => [%{"kind" => "text"}, %{"id" => channel_id, "name" => "General"}]
+           } = json_response(shown, 200)
 
     Nosilence.LiveKitStub.room_with([])
 
