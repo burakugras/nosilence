@@ -4,6 +4,7 @@ import type { Message } from '../api/messages'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { when } from './when'
+import { plainText } from './format'
 
 /**
  * The pinned messages of a channel or conversation (ADR 0023), the latest
@@ -40,7 +41,7 @@ export function PinsPanel({
                 <button
                   type="button"
                   className="pin-item"
-                  aria-label={`${name}: ${m.text}. Show the message`}
+                  aria-label={`${name}: ${plainText(m.text)}. Show the message`}
                   onClick={() => onJump(m.id)}
                 >
                   <Avatar
@@ -54,7 +55,7 @@ export function PinsPanel({
                       <strong>{name}</strong>
                       <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                     </span>
-                    <span className="pin-text">{m.text || 'Attachment'}</span>
+                    <span className="pin-text">{plainText(m.text) || 'Attachment'}</span>
                   </span>
                 </button>
                 {canPin && (
@@ -111,7 +112,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
       <button
         type="button"
         className="pinned-current"
-        aria-label={`Pinned message ${at + 1} of ${pins.length}, ${name}: ${m.text}`}
+        aria-label={`Pinned message ${at + 1} of ${pins.length}, ${name}: ${plainText(m.text)}`}
         onClick={() => {
           onJump(m.id)
           setStep(at + 1)
@@ -121,7 +122,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
         {/* Keyed, so each change fades in. */}
         <span className="pinned-shown" key={m.id}>
           <strong>{name}</strong>
-          <span className="text">{(m.text || 'Attachment').replace(/\s+/g, ' ')}</span>
+          <span className="text">{(plainText(m.text) || 'Attachment').replace(/\s+/g, ' ')}</span>
         </span>
       </button>
       {pins.length > 1 && (
