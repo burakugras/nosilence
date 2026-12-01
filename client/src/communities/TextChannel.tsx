@@ -641,26 +641,37 @@ export function TextChannel({
     }
   }
 
-  async function send(event?: FormEvent) {
+  // Messages go one after another, in the order they were sent: a second
+  // Enter while the first is on its way waits for it.
+  const sendQueue = useRef<Promise<void>>(Promise.resolve())
+
+  function send(event?: FormEvent) {
     event?.preventDefault()
     if (wait.secondsLeft > 0) return
     // With files, the text may be empty.
     const error = files.length > 0 && !text.trim() ? undefined : messageError(text)
     if (error) return setMessage(error)
+    const what = { text, files, replyTo }
+    sendQueue.current = sendQueue.current.then(() => sendOne(what))
+  }
+
+  async function sendOne(what: { text: string; files: File[]; replyTo: typeof replyTo }) {
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
     setSending(true)
     try {
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
-      for (const [i, f] of files.entries()) {
-        setUploading(files.length > 1 ? `Uploading ${i + 1}/${files.length}…` : 'Uploading…')
+      for (const [i, f] of what.files.entries()) {
+        setUploading(
+          what.files.length > 1 ? `Uploading ${i + 1}/${what.files.length}…` : 'Uploading…',
+        )
         attachments.push(await upload(f))
       }
       setUploading(undefined)
-      const sentMessage = await api.send(channel.id, text.trim(), {
-        ...mentionsIn(text, people, canMentionEveryone),
-        reply_to: replyTo?.id ?? null,
+      const sentMessage = await api.send(channel.id, what.text.trim(), {
+        ...mentionsIn(what.text, people, canMentionEveryone),
+        reply_to: what.replyTo?.id ?? null,
         ...(attachments.length ? { attachments } : {}),
       })
       // Your own message always brings you to the end.
@@ -671,9 +682,10 @@ export function TextChannel({
         setSent((n) => n + 1)
       }
       signal.reset()
-      setText('')
-      setFiles([])
-      setReplyTo(null)
+      // Only what was sent goes: anything typed since stays in the box.
+      setText((t) => (t === what.text ? '' : t))
+      setFiles((f) => (f === what.files ? [] : f))
+      setReplyTo((r) => (r === what.replyTo ? null : r))
       setMessage(undefined)
     } catch (e) {
       setUploading(undefined)
@@ -753,7 +765,7 @@ export function TextChannel({
     // Enter sends; Shift+Enter starts a new line.
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
-      void send()
+      send()
     }
   }
 
@@ -1131,7 +1143,7 @@ export function TextChannel({
           <>
             <form
               className={problem ? 'composer has-error' : 'composer'}
-              onSubmit={(e) => void send(e)}
+              onSubmit={(e) => send(e)}
               aria-label="Send a message"
             >
               {typing && suggested.length > 0 && (

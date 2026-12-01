@@ -67,3 +67,10 @@ new messages elsewhere arrive on the user's own topic.
 Form messages keep a line of their own even when empty (`FormMessage`, `.message-slot`),
 so a result or an error appearing does not push the page below it (Burak: things kept
 jumping). Where nothing follows, at the end of a popover, they take no room until shown.
+
+## Amendment (2026-12-02)
+
+The voice channel one is in no longer looks selected like the open text channel
+(Burak: the two looked both chosen). It turns green and says "Connected" in place of
+its count; the grey "selected" background, and `aria-current`, stay for the open text
+channel only.

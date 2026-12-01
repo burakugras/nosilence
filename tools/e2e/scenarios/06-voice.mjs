@@ -9,6 +9,17 @@ export default {
     const { A, B } = t;
     await joinVoice(t, A);
     await joinVoice(t, B);
+    // The channel one is in looks "connected", not selected like the open
+    // text channel: only the text channel is the current page.
+    const side = A.locator(".side-list");
+    const joined = side.getByRole("button", { name: /, connected$/ });
+    await joined.waitFor({ timeout: 10_000 });
+    t.expect(
+      (await joined.getAttribute("aria-current")) === null &&
+        (await joined.textContent()).includes("Connected") &&
+        (await side.locator("[aria-current='page']").count()) === 1,
+      "the voice channel shows Connected; only the text channel is selected",
+    );
     t.expect(
       await A.evaluate(() => window.__nosilenceRoom?.isE2EEEnabled),
       "the call is end-to-end encrypted",
