@@ -151,16 +151,21 @@ export function CommunitySidebar({
       <li key={c.id}>
         <button
           type="button"
-          className="side-item"
-          aria-current={current ? 'page' : undefined}
-          aria-label={current ? `${c.name} (joined)` : `Join ${c.name}`}
+          // In the call: green and "Connected", not the grey of the open
+          // text channel, so the two never look both selected.
+          className={current ? 'side-item joined' : 'side-item'}
+          aria-label={current ? `${c.name}, connected` : `Join ${c.name}`}
           disabled={joining !== undefined}
           onClick={() => void joinChannel(c)}
         >
           <Icon name="speaker" />
           <span className="name">{c.name}</span>
           <span className="capacity">
-            {joining === c.id ? 'Joining…' : `${inside.length}/${c.capacity}`}
+            {joining === c.id
+              ? 'Joining…'
+              : current
+                ? 'Connected'
+                : `${inside.length}/${c.capacity}`}
           </span>
         </button>
         {inside.length > 0 && (
