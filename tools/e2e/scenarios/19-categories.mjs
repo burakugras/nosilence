@@ -79,12 +79,12 @@ export default {
       10_000,
     );
     const oyunList = nav.getByRole("list", { name: "Oyun" });
-    await oyunList.getByRole("button", { name: /General/ }).waitFor();
+    await oyunList.getByRole("button", { name: /^Join General/ }).waitFor();
     await nav.getByRole("list", { name: "Channels" }).getByRole("link", { name: /^#general/ }).waitFor();
 
     // B collapses Oyun: its channels hide, and it stays so after a reload.
     await nav.getByRole("button", { name: "Oyun" }).click();
-    await oyunList.getByRole("button", { name: /General/ }).waitFor({ state: "detached" });
+    await oyunList.getByRole("button", { name: /^Join General/ }).waitFor({ state: "detached" });
     await B.reload();
     await nav.getByRole("button", { name: "Oyun", expanded: false }).waitFor({ timeout: 10_000 });
     t.expect(

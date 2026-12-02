@@ -31,12 +31,12 @@ export type CommunityView = {
   membersReady: boolean
   /** Members who can be mentioned with @username (ADR 0017). */
   people: Mentionable[]
-  /** Unread messages per text channel. */
+  /** Unread messages per channel (voice channels' chats too, ADR 0037). */
   unread: Record<string, number>
-  /** Unread messages that mention the user, per text channel (ADR 0018). */
+  /** Unread messages that mention the user, per channel (ADR 0018). */
   mentions: Record<string, number>
-  /** The text channel on screen. */
-  openTextId: string | undefined
+  /** The channel whose messages are on screen: text, or a voice channel's chat. */
+  openChannelId: string | undefined
   reportUnread: (count: number) => void
   reload: () => void
   /** Changes when the transfer of ownership changed (OwnershipSection reloads). */

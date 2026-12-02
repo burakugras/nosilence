@@ -152,7 +152,7 @@ defmodule Nosilence.NotificationSettings do
 
   defp belongs(user, "channel", id) do
     case Communities.authorize_channel(user, id, :view) do
-      {:ok, %{kind: "text"}, _} -> :ok
+      {:ok, _channel, _} -> :ok
       _ -> {:error, :not_found}
     end
   end

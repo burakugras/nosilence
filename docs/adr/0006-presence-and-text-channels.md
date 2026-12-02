@@ -59,3 +59,5 @@ or resetting a password closes all of the user's live connections.
 - Database and backup encryption at rest is deferred to phase 8; E2EE text comes after
   the MVP.
 - The desktop app will need its origin allowed on the gateway (phase 6).
+
+**Amended by ADR 0037 (2026-12-02):** voice channels hold messages too (a voice channel's chat).

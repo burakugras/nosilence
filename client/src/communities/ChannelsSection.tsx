@@ -114,8 +114,12 @@ export function ChannelsSection() {
   }
 
   function removeChannel(channel: Channel) {
-    const what = channel.kind === 'text' ? ' and all its messages' : ''
-    if (!window.confirm(`Delete the channel "${channel.name}"${what}? This cannot be undone.`))
+    // A voice channel's chat goes with it too (ADR 0037).
+    if (
+      !window.confirm(
+        `Delete the channel "${channel.name}" and all its messages? This cannot be undone.`,
+      )
+    )
       return
     void run(() => deleteChannel(channel.id), 'Could not delete the channel.')
   }

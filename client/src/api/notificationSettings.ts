@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from './http'
+import type { ChannelKind } from './communities'
 
 /** How something notifies (ADR 0018): every message, mentions only, or nothing. */
 export type Level = 'all' | 'mentions' | 'none'
@@ -31,6 +32,8 @@ export type RecentNotification = {
   message_id: string
   channel_id: string
   channel_name: string
+  /** A voice channel's chat (ADR 0037) is named differently. */
+  channel_kind?: ChannelKind
   author: { id: string; display_name: string; avatar?: number | null }
   /** Opened on the device from `ciphertext` (ADR 0030). */
   text: string

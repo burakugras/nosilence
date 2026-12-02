@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import { listRecentNotifications, type RecentNotification } from '../api/notificationSettings'
+import { channelPlace } from '../communities/channelName'
 import { openText } from '../keys/sealedMessages'
 import { plainText } from '../communities/format'
 
@@ -94,7 +95,7 @@ export function NotificationList({
               <button
                 type="button"
                 className={n.unread ? 'notification-row unread' : 'notification-row'}
-                title={`${n.author.display_name} in #${n.channel_name}: ${plainText(n.text ?? '')}`}
+                title={`${n.author.display_name} in ${channelPlace(n.channel_name, n.channel_kind)}: ${plainText(n.text ?? '')}`}
                 onClick={() => {
                   onClose()
                   navigate(`/c/${communityId}/${n.channel_id}`)
@@ -108,7 +109,7 @@ export function NotificationList({
                 />
                 <span className="line">
                   <strong>{n.author.display_name}</strong>
-                  <span className="where"> · #{n.channel_name}</span>
+                  <span className="where"> · {channelPlace(n.channel_name, n.channel_kind)}</span>
                   <span className="what">
                     : {(plainText(n.text ?? '') || 'Sent a file').replace(/\s+/g, ' ')}
                   </span>

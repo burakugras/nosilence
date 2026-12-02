@@ -20,6 +20,7 @@ import { usePeopleAudio } from '../voice/peopleAudio'
 import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
 import type { OnlineMember } from '../gateway/types'
+import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
@@ -27,8 +28,8 @@ import { refreshCommunities } from './communityList'
 /**
  * A community's channel column (ADR 0016): its name with a menu, then its
  * channels by category (ADR 0036): text channels with unread counts, voice
- * channels with the people in them. Clicking a voice channel joins it; a
- * category's name collapses it.
+ * channels with the people in them and a button to their chat (ADR 0037).
+ * Clicking a voice channel joins it; a category's name collapses it.
  */
 export function CommunitySidebar({
   join = requestChannelJoin,
@@ -45,7 +46,7 @@ export function CommunitySidebar({
     canModerate,
     unread,
     mentions,
-    openTextId,
+    openChannelId,
   } = view
   useLevels()
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
@@ -85,10 +86,9 @@ export function CommunitySidebar({
     }
   }
 
-  const text = channels.filter((c) => c.kind === 'text')
   const collapsed = useCollapsedCategories()
   const waiting = notificationCount(
-    text.map((c) => ({
+    channels.map((c) => ({
       level: channelLevel(community.id, c.id),
       unread: unread[c.id] ?? 0,
       mentions: mentions[c.id] ?? 0,
@@ -107,7 +107,7 @@ export function CommunitySidebar({
           className={['side-item', count > 0 && !muted && 'unread', muted && 'muted']
             .filter(Boolean)
             .join(' ')}
-          aria-current={c.id === openTextId ? 'page' : undefined}
+          aria-current={c.id === openChannelId ? 'page' : undefined}
           aria-label={
             `#${c.name}` +
             (mentioned > 0 ? `, ${mentioned} mentions` : '') +
@@ -147,27 +147,69 @@ export function CommunitySidebar({
   const voiceRow = (c: Extract<Channel, { kind: 'voice' }>) => {
     const inside = live.online.filter((m) => m.voice_channel_id === c.id)
     const current = call?.channel.id === c.id
+    const count = unread[c.id] ?? 0
+    const mentioned = mentions[c.id] ?? 0
+    const level = channelLevel(community.id, c.id)
+    const muted = level === 'none'
+    const shownCount = mentioned > 0 ? mentioned : muted ? 0 : count
     return (
-      <li key={c.id}>
-        <button
-          type="button"
-          // In the call: green and "Connected", not the grey of the open
-          // text channel, so the two never look both selected.
-          className={current ? 'side-item joined' : 'side-item'}
-          aria-label={current ? `${c.name}, connected` : `Join ${c.name}`}
-          disabled={joining !== undefined}
-          onClick={() => void joinChannel(c)}
-        >
-          <Icon name="speaker" />
-          <span className="name">{c.name}</span>
-          <span className="capacity">
-            {joining === c.id
-              ? 'Joining…'
-              : current
-                ? 'Connected'
-                : `${inside.length}/${c.capacity}`}
-          </span>
-        </button>
+      <li key={c.id} className="voice-entry">
+        <div className="voice-line">
+          <button
+            type="button"
+            // In the call: green and "Connected", not the grey of the open
+            // text channel, so the two never look both selected.
+            className={current ? 'side-item joined' : 'side-item'}
+            aria-label={current ? `${c.name}, connected` : `Join ${c.name}`}
+            disabled={joining !== undefined}
+            onClick={() => void joinChannel(c)}
+          >
+            <Icon name="speaker" />
+            <span className="name">{c.name}</span>
+            <span className="capacity">
+              {joining === c.id
+                ? 'Joining…'
+                : current
+                  ? 'Connected'
+                  : `${inside.length}/${c.capacity}`}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="icon-button channel-bell"
+            aria-label={`Notifications for ${c.name} chat`}
+            aria-haspopup="dialog"
+            title="Notifications"
+            onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
+          >
+            <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+          </button>
+          {/* Its chat (ADR 0037): opens in the middle, joined or not. */}
+          <Link
+            to={`/c/${community.id}/${c.id}`}
+            className={['icon-button', 'voice-chat', count > 0 && !muted && 'unread']
+              .filter(Boolean)
+              .join(' ')}
+            aria-current={c.id === openChannelId ? 'page' : undefined}
+            aria-label={
+              `${c.name} chat` +
+              (mentioned > 0 ? `, ${mentioned} mentions` : '') +
+              (count > 0 ? `, ${count} unread` : '') +
+              (muted ? ', muted' : '')
+            }
+            title="Chat"
+          >
+            <Icon name="chat" />
+            {shownCount > 0 && (
+              <span
+                className={mentioned > 0 ? 'unread-count mention-count' : 'unread-count'}
+                aria-hidden="true"
+              >
+                {shownCount >= 100 ? '99+' : shownCount}
+              </span>
+            )}
+          </Link>
+        </div>
         {inside.length > 0 && (
           <ul className="voice-people" aria-label={`In ${c.name}`}>
             {inside.map((m) => (
@@ -283,13 +325,14 @@ export function CommunitySidebar({
           // A collapsed category still shows what needs the user: unread or
           // mentioning channels, the open one, and voice channels in use.
           const shown = closed
-            ? inGroup.filter((c) =>
-                c.kind === 'text'
-                  ? c.id === openTextId ||
-                    (mentions[c.id] ?? 0) > 0 ||
-                    ((unread[c.id] ?? 0) > 0 && channelLevel(community.id, c.id) !== 'none')
-                  : call?.channel.id === c.id ||
-                    live.online.some((m) => m.voice_channel_id === c.id),
+            ? inGroup.filter(
+                (c) =>
+                  c.id === openChannelId ||
+                  (mentions[c.id] ?? 0) > 0 ||
+                  ((unread[c.id] ?? 0) > 0 && channelLevel(community.id, c.id) !== 'none') ||
+                  (c.kind === 'voice' &&
+                    (call?.channel.id === c.id ||
+                      live.online.some((m) => m.voice_channel_id === c.id))),
               )
             : inGroup
           return (
@@ -327,7 +370,7 @@ export function CommunitySidebar({
         <NotificationMenu
           type="channel"
           id={bell.channel.id}
-          name={`#${bell.channel.name}`}
+          name={channelPlace(bell.channel.name, bell.channel.kind)}
           defaultLabel={LEVEL_LABEL[communityLevel(community.id)]}
           anchor={bell.anchor}
           onClose={() => setBell(null)}

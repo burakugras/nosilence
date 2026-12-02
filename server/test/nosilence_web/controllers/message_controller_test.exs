@@ -73,8 +73,8 @@ defmodule NosilenceWeb.MessageControllerTest do
     shown = authed(ctx.member) |> get(~p"/api/communities/#{ctx.community.id}")
     channels = json_response(shown, 200)["channels"]
     assert %{"unread" => 1} = Enum.find(channels, &(&1["id"] == ch.id))
-    # Voice channels have no unread count.
-    refute Map.has_key?(Enum.find(channels, &(&1["kind"] == "voice")), "unread")
+    # Voice channels have their chat's count too (ADR 0037).
+    assert %{"unread" => 0} = Enum.find(channels, &(&1["kind"] == "voice"))
 
     assert authed(ctx.member)
            |> post(~p"/api/channels/#{ch.id}/read", %{message_id: id})

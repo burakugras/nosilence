@@ -77,11 +77,11 @@ defmodule Nosilence.Communities do
     )
   end
 
-  @doc "Text channel ids per community, `%{community_id => [channel_id]}`."
-  def text_channels_of(community_ids) do
+  @doc "Ids of the channels holding messages (all of them) per community, `%{community_id => [channel_id]}`."
+  def message_channels_of(community_ids) do
     Repo.all(
       from c in Channel,
-        where: c.community_id in ^community_ids and c.kind == "text",
+        where: c.community_id in ^community_ids,
         select: {c.community_id, c.id}
     )
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))

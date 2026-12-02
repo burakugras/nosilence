@@ -5,6 +5,7 @@
  * their text until they are encrypted too. Both give the same shape.
  */
 import { searchCommunity, searchConversations } from '../api/search'
+import { channelPlace } from '../communities/channelName'
 import { openMessage, searchTokens } from '../keys/sealedMessages'
 import { asMessage } from '../api/conversations'
 import { fold, searchTerms } from './terms'
@@ -50,7 +51,7 @@ export const communitySource =
           text: m.text,
           author: m.author,
           inserted_at: m.inserted_at,
-          place: `#${channel.name}`,
+          place: channelPlace(channel.name, channel.kind),
           href: `/c/${communityId}/${channel.id}?m=${m.id}`,
         })),
       hasMore: page.has_more,
