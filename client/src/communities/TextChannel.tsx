@@ -183,6 +183,9 @@ export function TextChannel({
   useEffect(() => {
     historyNow.current = history
   })
+  // Live messages that arrived while the latest page was on its way: the page
+  // may have been read before they were stored, so they are added to it.
+  const arrivedDuringLoad = useRef<Map<string, Message> | null>(null)
   // Where the reaction picker is open: the message and the button it hangs on.
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   // Files about to be sent with the next message (ADR 0027), and the upload's progress.
@@ -378,10 +381,15 @@ export function TextChannel({
   // Latest page on open and after every reconnect.
   useEffect(() => {
     let active = true
+    const arrived = new Map<string, Message>()
+    arrivedDuringLoad.current = arrived
     api
       .list(channel.id)
       .then((page) => {
         if (!active) return
+        if (arrivedDuringLoad.current === arrived) arrivedDuringLoad.current = null
+        const inPage = new Set(page.messages.map((m) => m.id))
+        const missing = [...arrived.values()].filter((m) => !inPage.has(m.id))
         setHistory((current) => {
           // An older part of the history is shown: "Jump to present" brings the latest.
           if (current?.hasNewer) return current
@@ -390,7 +398,8 @@ export function TextChannel({
             opening.current = { read: page.read ?? null }
             savedSeq.current = page.read?.seq ?? -1
           }
-          return reconcile(current, page)
+          const next = reconcile(current, page)
+          return missing.length > 0 ? { ...next, messages: merge(missing, next.messages) } : next
         })
       })
       .catch(() => active && setMessage('Could not load messages.'))
@@ -420,6 +429,7 @@ export function TextChannel({
           // An older part of the history is shown: a new message would leave a
           // gap. "Jump to present" says something new arrived.
           if (historyNow.current?.hasNewer) return setNewerArrived(true)
+          arrivedDuringLoad.current?.set(event.message.id, event.message)
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
@@ -445,11 +455,13 @@ export function TextChannel({
             ),
           )
         if (event.type === 'message_deleted' && event.channel_id === channel.id) {
+          arrivedDuringLoad.current?.delete(event.id)
           update((ms) => ms.filter((m) => m.id !== event.id))
           setPinsVersion((v) => v + 1)
         }
         if (event.type === 'messages_deleted') {
           const gone = new Set(event.ids)
+          gone.forEach((id) => arrivedDuringLoad.current?.delete(id))
           update((ms) => ms.filter((m) => !gone.has(m.id)))
           setPinsVersion((v) => v + 1)
         }

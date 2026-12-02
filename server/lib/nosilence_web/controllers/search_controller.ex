@@ -19,7 +19,11 @@ defmodule NosilenceWeb.SearchController do
       json(conn, %{
         results:
           Enum.map(page.messages, fn m ->
-            Map.put(Messaging.to_payload(m), :channel, %{id: m.channel.id, name: m.channel.name})
+            Map.put(Messaging.to_payload(m), :channel, %{
+              id: m.channel.id,
+              name: m.channel.name,
+              kind: m.channel.kind
+            })
           end),
         has_more: page.has_more
       })

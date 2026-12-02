@@ -14,19 +14,21 @@ export type CommunitySummary = {
 /** A named group of channels, text and voice alike (ADR 0036). */
 export type Category = { id: string; name: string }
 
-/** `category_id`: its category, or null (shown above all categories). */
+/**
+ * `category_id`: its category, or null (shown above all categories). Text and
+ * voice channels alike hold messages (a voice channel's chat, ADR 0037).
+ */
+type ChannelBase = {
+  id: string
+  name: string
+  category_id?: string | null
+  unread?: number
+  /** Unread messages that mention the user (ADR 0018). */
+  mentions?: number
+}
 export type Channel =
-  | { id: string; name: string; kind: 'voice'; capacity: number; category_id?: string | null }
-  | {
-      id: string
-      name: string
-      kind: 'text'
-      capacity: null
-      category_id?: string | null
-      unread?: number
-      /** Unread messages that mention the user (ADR 0018). */
-      mentions?: number
-    }
+  | (ChannelBase & { kind: 'voice'; capacity: number })
+  | (ChannelBase & { kind: 'text'; capacity: null })
 export type ChannelKind = Channel['kind']
 export type Member = {
   user_id: string

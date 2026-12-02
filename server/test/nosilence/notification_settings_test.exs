@@ -58,9 +58,8 @@ defmodule Nosilence.NotificationSettingsTest do
     assert {:error, :not_found} =
              NotificationSettings.put(stranger, "channel", ch.id, %{"level" => "none"})
 
-    # Voice channels have no messages to notify about.
-    assert {:error, :not_found} =
-             NotificationSettings.put(ctx.member, "channel", voice.id, %{"level" => "none"})
+    # Voice channels hold messages too (ADR 0037).
+    assert :ok = NotificationSettings.put(ctx.member, "channel", voice.id, %{"level" => "none"})
 
     assert {:error, {:invalid, "type"}} =
              NotificationSettings.put(ctx.member, "server", c.id, %{"level" => "none"})

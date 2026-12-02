@@ -231,8 +231,15 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
       assert_reply ref, :ok
       refute_broadcast "typing", %{}
 
-      # A voice channel, or one of another community: refused.
-      ref = push(socket, "typing", %{"channel_id" => ctx.channel.id})
+      # A voice channel's chat too (ADR 0037).
+      voice = ctx.channel.id
+      ref = push(socket, "typing", %{"channel_id" => voice})
+      assert_reply ref, :ok
+      assert_broadcast "typing", %{channel_id: ^voice}
+
+      # One of another community: refused.
+      other = community_fixture(confirmed_user_fixture())
+      ref = push(socket, "typing", %{"channel_id" => other.text_channel.id})
       assert_reply ref, :error
 
       member = Nosilence.Repo.get!(Nosilence.Accounts.User, member_id)

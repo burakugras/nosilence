@@ -66,16 +66,8 @@ export function CommunityProvider({
       .then((loaded) => {
         if (loaded === STALE) return
         setData(loaded)
-        setUnread(
-          Object.fromEntries(
-            loaded.channels.flatMap((c) => (c.kind === 'text' ? [[c.id, c.unread ?? 0]] : [])),
-          ),
-        )
-        setMentions(
-          Object.fromEntries(
-            loaded.channels.flatMap((c) => (c.kind === 'text' ? [[c.id, c.mentions ?? 0]] : [])),
-          ),
-        )
+        setUnread(Object.fromEntries(loaded.channels.map((c) => [c.id, c.unread ?? 0])))
+        setMentions(Object.fromEntries(loaded.channels.map((c) => [c.id, c.mentions ?? 0])))
       })
       .catch(() => setData(null))
   }, [communityId, load])
@@ -93,24 +85,29 @@ export function CommunityProvider({
   const live = useCommunityLive(communityId, onRemoved)
   const { subscribe } = live
 
-  const textChannels = data?.channels.filter((c) => c.kind === 'text') ?? []
-  const openTextId = textChannels.some((c) => c.id === channelId) ? channelId : textChannels[0]?.id
+  // Any channel's messages can be open (a voice channel's chat, ADR 0037);
+  // without one in the address, the first text channel.
+  const channels = data?.channels ?? []
+  const openChannelId = channels.some((c) => c.id === channelId)
+    ? channelId
+    : channels.find((c) => c.kind === 'text')?.id
 
   useEffect(() => {
-    setOpenChannel(openTextId)
+    setOpenChannel(openChannelId)
     return () => setOpenChannel(undefined)
-  }, [openTextId])
+  }, [openChannelId])
 
   // The open channel's mentions are on screen: they never count while it is
   // open (even if a reload brings the server's count back), and stay cleared
   // after leaving it.
   useEffect(() => {
-    if (!openTextId) return
-    return () => setMentions((m) => (m[openTextId] ? { ...m, [openTextId]: 0 } : m))
-  }, [openTextId])
+    if (!openChannelId) return
+    return () => setMentions((m) => (m[openChannelId] ? { ...m, [openChannelId]: 0 } : m))
+  }, [openChannelId])
   const shownMentions = useMemo(
-    () => (openTextId && mentions[openTextId] ? { ...mentions, [openTextId]: 0 } : mentions),
-    [mentions, openTextId],
+    () =>
+      openChannelId && mentions[openChannelId] ? { ...mentions, [openChannelId]: 0 } : mentions,
+    [mentions, openChannelId],
   )
 
   useEffect(
@@ -118,7 +115,7 @@ export function CommunityProvider({
       subscribe((event) => {
         if (
           event.type === 'message_created' &&
-          event.message.channel_id !== openTextId &&
+          event.message.channel_id !== openChannelId &&
           event.message.author?.id !== currentUserId
         )
           setUnread((u) => ({
@@ -127,7 +124,7 @@ export function CommunityProvider({
           }))
         if (
           event.type === 'message_created' &&
-          event.message.channel_id !== openTextId &&
+          event.message.channel_id !== openChannelId &&
           event.message.author?.id !== currentUserId &&
           !isBlocked(event.message.author?.id) &&
           (!!event.message.mention || (event.message.mentions ?? []).includes(currentUserId))
@@ -153,7 +150,7 @@ export function CommunityProvider({
               : d,
           )
       }),
-    [subscribe, openTextId, currentUserId, reload],
+    [subscribe, openChannelId, currentUserId, reload],
   )
 
   // The rail shows this community's totals.
@@ -165,10 +162,10 @@ export function CommunityProvider({
 
   const reportUnread = useCallback(
     (count: number) => {
-      if (openTextId)
-        setUnread((u) => (u[openTextId] === count ? u : { ...u, [openTextId]: count }))
+      if (openChannelId)
+        setUnread((u) => (u[openChannelId] === count ? u : { ...u, [openChannelId]: count }))
     },
-    [openTextId],
+    [openChannelId],
   )
 
   // Invisible people in voice are connected but shown offline (ADR 0017).
@@ -206,7 +203,7 @@ export function CommunityProvider({
       people,
       unread,
       mentions: shownMentions,
-      openTextId,
+      openChannelId,
       reportUnread,
       reload,
       ownershipKey,
@@ -223,7 +220,7 @@ export function CommunityProvider({
     people,
     unread,
     shownMentions,
-    openTextId,
+    openChannelId,
     reportUnread,
     reload,
     ownershipKey,

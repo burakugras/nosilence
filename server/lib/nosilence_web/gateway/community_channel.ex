@@ -118,7 +118,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
       true ->
         case Communities.authorize_channel(socket.assigns.user, channel_id, :send_message) do
-          {:ok, %{kind: "text", community_id: cid}, _} when cid == socket.assigns.community_id ->
+          {:ok, %{community_id: cid}, _} when cid == socket.assigns.community_id ->
             broadcast_from(socket, "typing", %{
               channel_id: channel_id,
               user_id: socket.assigns.user.id,

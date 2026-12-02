@@ -100,7 +100,7 @@ defmodule Nosilence.Search do
         from(m in "messages",
           join: c in "channels",
           on: c.id == m.channel_id,
-          where: c.community_id == type(^community_id, Ecto.UUID) and c.kind == "text"
+          where: c.community_id == type(^community_id, Ecto.UUID)
         )
         |> in_channel(search.in)
         |> fingerprints(tokens)

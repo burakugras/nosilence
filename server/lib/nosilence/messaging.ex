@@ -32,7 +32,7 @@ defmodule Nosilence.Messaging do
   read: read}` where `read` is where the user stopped reading (or nil).
   """
   def list_messages(%User{} = user, channel_id, opts \\ %{}) do
-    with {:ok, channel, _} <- text_channel(user, channel_id, :view),
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view),
          {:ok, page} <- history(Message, :channel_id, channel.id, opts) do
       messages = with_reply_previews(page.messages, Message)
 
@@ -129,7 +129,7 @@ defmodule Nosilence.Messaging do
   `"reply_to"` id and the `"attachments"` ids. The server cannot read the text.
   """
   def send_message(%User{} = user, channel_id, content, params \\ %{}) do
-    with {:ok, channel, membership} <- text_channel(user, channel_id, :send_message),
+    with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
          {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
@@ -176,7 +176,7 @@ defmodule Nosilence.Messaging do
   (never backwards). `:ok`, or `{:error, :not_found}`.
   """
   def mark_read(%User{} = user, channel_id, message_id) do
-    with {:ok, channel, _} <- text_channel(user, channel_id, :view),
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view),
          {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <-
            Repo.one(from m in Message, where: m.id == ^id and m.channel_id == ^channel.id) do
@@ -281,8 +281,8 @@ defmodule Nosilence.Messaging do
       channels =
         Repo.all(
           from ch in Nosilence.Communities.Channel,
-            where: ch.community_id == ^community_id and ch.kind == "text",
-            select: {ch.id, ch.name}
+            where: ch.community_id == ^community_id,
+            select: {ch.id, {ch.name, ch.kind}}
         )
 
       by_level =
@@ -320,7 +320,9 @@ defmodule Nosilence.Messaging do
          |> Map.merge(%{
            message_id: m.id,
            channel_id: m.channel_id,
-           channel_name: names[m.channel_id],
+           channel_name: elem(names[m.channel_id], 0),
+           # A voice channel's chat (ADR 0037) is named differently.
+           channel_kind: elem(names[m.channel_id], 1),
            author: author(m.author),
            inserted_at: m.inserted_at,
            unread: is_nil(read_seq) or m.seq > read_seq,
@@ -366,7 +368,7 @@ defmodule Nosilence.Messaging do
   def edit_message(%User{} = user, message_id, content, params \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{author_id: author} = message when author == user.id <- Repo.get(Message, id),
-         {:ok, channel, membership} <- text_channel(user, message.channel_id, :send_message),
+         {:ok, channel, membership} <- message_channel(user, message.channel_id, :send_message),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
          {1, [message]} <- count_edit(message.id, sealed, ids, scope) do
@@ -462,7 +464,7 @@ defmodule Nosilence.Messaging do
   def react(%User{} = user, message_id, emoji, add?) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- Repo.get(Message, id),
-         {:ok, channel, _} <- text_channel(user, message.channel_id, :send_message),
+         {:ok, channel, _} <- message_channel(user, message.channel_id, :send_message),
          {:ok, changed?} <- Reactions.set(:channel, message.id, user.id, emoji, add?) do
       if changed? do
         Events.broadcast(channel.community_id, "reaction_changed", %{
@@ -494,7 +496,7 @@ defmodule Nosilence.Messaging do
   def pin(%User{} = user, message_id, pin?) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- Repo.get(Message, id),
-         {:ok, channel, membership} <- text_channel(user, message.channel_id, :view),
+         {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
          true <- Policy.can?(membership, :pin_message) || {:error, :forbidden},
          {:ok, message, changed?} <- set_pin(Message, :channel_id, message, pin?) do
       if changed?,
@@ -514,7 +516,7 @@ defmodule Nosilence.Messaging do
 
   @doc "The pinned messages of a text channel, the latest pinned first."
   def list_pinned(%User{} = user, channel_id) do
-    with {:ok, channel, _} <- text_channel(user, channel_id, :view) do
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view) do
       {:ok, pinned(Message, :channel_id, channel.id)}
     end
   end
@@ -562,7 +564,7 @@ defmodule Nosilence.Messaging do
   def delete_message(%User{} = user, message_id) do
     with {:ok, _} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- Repo.get(Message, message_id),
-         {:ok, channel, membership} <- text_channel(user, message.channel_id, :view) do
+         {:ok, channel, membership} <- message_channel(user, message.channel_id, :view) do
       if message.author_id == user.id or Policy.can?(membership, :delete_any_message) do
         Nosilence.Attachments.delete_for(:message, message.id)
         Repo.delete!(message)
@@ -763,7 +765,7 @@ defmodule Nosilence.Messaging do
   def reactors(%User{} = user, message_id, emoji) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- Repo.get(Message, id),
-         {:ok, _, _} <- text_channel(user, message.channel_id, :view) do
+         {:ok, _, _} <- message_channel(user, message.channel_id, :view) do
       {:ok, Reactions.reactors(:channel, message.id, emoji)}
     else
       _ -> {:error, :not_found}
@@ -773,13 +775,9 @@ defmodule Nosilence.Messaging do
   @doc "The author as messages show them: name and picture version."
   def author(%User{} = u), do: %{id: u.id, display_name: u.display_name, avatar: u.avatar_version}
 
-  defp text_channel(user, channel_id, action) do
-    case Communities.authorize_channel(user, channel_id, action) do
-      {:ok, %{kind: "text"} = channel, membership} -> {:ok, channel, membership}
-      {:ok, _voice, _} -> {:error, :not_found}
-      error -> error
-    end
-  end
+  # Text and voice channels alike hold messages (ADR 0037).
+  defp message_channel(user, channel_id, action),
+    do: Communities.authorize_channel(user, channel_id, action)
 
   @doc """
   Checks and trims a message text (also for conversation messages): `{:ok, text}`

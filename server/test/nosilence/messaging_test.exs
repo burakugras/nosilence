@@ -109,9 +109,11 @@ defmodule Nosilence.MessagingTest do
     assert {:error, :not_found} = Messaging.list_messages(ctx.member, ch.id)
   end
 
-  test "voice channels do not take messages", %{channel: voice, owner: owner} do
-    assert {:error, :not_found} = send_text(owner, voice.id, "hi")
-    assert {:error, :not_found} = Messaging.list_messages(owner, voice.id)
+  test "voice channels hold messages too (ADR 0037)", %{channel: voice} = ctx do
+    {:ok, _} = send_text(ctx.owner, voice.id, "in the call")
+    {:ok, %{messages: [m]}} = Messaging.list_messages(ctx.member, voice.id)
+    assert m.channel_id == voice.id
+    assert Messaging.unread_counts(ctx.member, [voice.id])[voice.id] == 1
   end
 
   test "a message must be a ciphertext sealed with the current key (ADR 0030)",

@@ -3,11 +3,12 @@
  * Message search on the server (ADR 0025, 0030). Screens use
  * `search/sources.ts`, not this file.
  */
+import type { ChannelKind } from './communities'
 import type { ConversationMessage } from './conversations'
 import { request } from './http'
 import type { Message } from './messages'
 
-export type CommunityHit = Message & { channel: { id: string; name: string } }
+export type CommunityHit = Message & { channel: { id: string; name: string; kind?: ChannelKind } }
 export type SearchPage<T> = { results: T[]; has_more: boolean }
 
 /**

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Channel } from '../api/communities'
+import type { Channel, ChannelKind } from '../api/communities'
 import type { Message } from '../api/messages'
 import type { Status } from '../presence/status'
 
@@ -106,6 +106,7 @@ export type MessageNotice = {
   community_name: string
   channel_id: string
   channel_name: string
+  channel_kind?: ChannelKind
   author_name: string
   /** Plain text, or the ciphertext the app opens (ADR 0030). */
   text?: string

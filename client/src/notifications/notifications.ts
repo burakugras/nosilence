@@ -7,6 +7,7 @@
  * notification names the author and channel but not the text: Windows keeps
  * notifications in its history, where anyone at the screen can read them.
  */
+import { channelPlace } from '../communities/channelName'
 import { openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
@@ -75,7 +76,7 @@ export function noticeToNotification(
   appFocused: boolean,
 ): { title: string; body: string } | null {
   if (!settings.enabled || appFocused) return null
-  const title = `${notice.author_name} in #${notice.channel_name}`
+  const title = `${notice.author_name} in ${channelPlace(notice.channel_name, notice.channel_kind)}`
   if (!settings.preview) return { title, body: notice.community_name }
   // A message that is only files (ADR 0027) still says something.
   const text =

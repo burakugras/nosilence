@@ -12,7 +12,7 @@ defmodule NosilenceWeb.CommunityController do
   def index(conn, _params) do
     user = conn.assigns.current_user
     communities = Communities.list_communities(user)
-    channels = Communities.text_channels_of(Enum.map(communities, & &1.community.id))
+    channels = Communities.message_channels_of(Enum.map(communities, & &1.community.id))
     all_channels = channels |> Map.values() |> List.flatten()
     unread = Nosilence.Messaging.unread_counts(user, all_channels)
     mentions = Nosilence.Messaging.mention_counts(user, all_channels)
@@ -52,20 +52,16 @@ defmodule NosilenceWeb.CommunityController do
   def show(conn, %{"id" => id}) do
     with {:ok, %{community: c, categories: categories, channels: channels, membership: m}} <-
            Communities.get_community(conn.assigns.current_user, id) do
-      text_ids = for ch <- channels, ch.kind == "text", do: ch.id
-      unread = Nosilence.Messaging.unread_counts(conn.assigns.current_user, text_ids)
-      mentions = Nosilence.Messaging.mention_counts(conn.assigns.current_user, text_ids)
+      ids = Enum.map(channels, & &1.id)
+      unread = Nosilence.Messaging.unread_counts(conn.assigns.current_user, ids)
+      mentions = Nosilence.Messaging.mention_counts(conn.assigns.current_user, ids)
 
       json(conn, %{
         community: %{id: c.id, name: c.name, role: m.role},
         categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
           Enum.map(channels, fn ch ->
-            json = channel_json(ch)
-
-            if ch.kind == "text",
-              do: Map.merge(json, %{unread: unread[ch.id], mentions: mentions[ch.id]}),
-              else: json
+            Map.merge(channel_json(ch), %{unread: unread[ch.id], mentions: mentions[ch.id]})
           end)
       })
     end

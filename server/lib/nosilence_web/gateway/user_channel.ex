@@ -151,6 +151,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
           community_name: names.community_name,
           channel_id: message.channel_id,
           channel_name: names.channel_name,
+          channel_kind: names.channel_kind,
           author_name: message.author.display_name,
           text: message[:text],
           ciphertext: message[:ciphertext],
@@ -290,7 +291,8 @@ defmodule NosilenceWeb.Gateway.UserChannel do
               select: %{
                 community_id: c.id,
                 community_name: c.name,
-                channel_name: ch.name
+                channel_name: ch.name,
+                channel_kind: ch.kind
               }
           )
 
