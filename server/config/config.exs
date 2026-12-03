@@ -110,7 +110,9 @@ config :nosilence, Nosilence.RateLimit,
   # message searches per user (ADR 0025)
   search: [limit: 20, window: 10_000, penalty: 10_000],
   # attachment uploads per user (ADR 0027): ten a minute
-  upload: [limit: 10, window: 60_000]
+  upload: [limit: 10, window: 60_000],
+  # pages and pictures fetched for link previews per user (ADR 0041)
+  link_preview: [limit: 20, window: 60_000]
 
 # Text messages (limits are configuration, see docs/ROADMAP.md rule 6).
 config :nosilence, Nosilence.Messaging, max_message_length: 2000, page_size: 50
@@ -144,7 +146,9 @@ config :phoenix, :filter_parameters, [
   # "token" above already covers the search tokens
   "ciphertext",
   "vault",
-  "envelopes"
+  "envelopes",
+  # a link being previewed (ADR 0041)
+  "url"
 ]
 
 # Import environment specific config. This must remain at the bottom

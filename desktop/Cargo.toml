@@ -35,6 +35,10 @@ form_urlencoded = "1"
 # nosilence:// invite links (ADR 0018): one running app, which gets the link.
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-deep-link = "2"
+# Link previews (ADR 0041): the same HTTP client and TLS the updater uses.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+url = "2"
 
 # Push-to-talk: polls the state of the chosen keys (src/ptt.rs).
 [target.'cfg(windows)'.dependencies]

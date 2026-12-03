@@ -55,6 +55,25 @@ export async function fetchBlob(path: string, fetchFn: typeof fetch = fetch): Pr
  * cookie that the browser sends by itself (same origin); this code never sees
  * it. The desktop app sends its stored token as a bearer header instead.
  */
+/** Posts JSON and returns the answer's bytes and type (a picture), or null. */
+export async function postForBlob(path: string, body: unknown): Promise<Blob | null> {
+  const token = await sessionToken()
+  try {
+    const response = await fetch(apiOrigin + path, {
+      method: 'POST',
+      credentials: isDesktop ? 'omit' : 'same-origin',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    })
+    return response.ok ? await response.blob() : null
+  } catch {
+    return null
+  }
+}
+
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const { method = 'GET', body, fetchFn = fetch, keepalive } = options
   const token = await sessionToken()

@@ -34,6 +34,9 @@ defmodule NosilenceWeb.FallbackController do
         "a message can have at most #{Nosilence.Reactions.max_kinds()} different reactions"
       )
 
+  def call(conn, {:error, :preview_failed}),
+    do: error(conn, :unprocessable_entity, "No preview for this link.")
+
   def call(conn, {:error, :poll_ended}),
     do: error(conn, :unprocessable_entity, "This poll has ended.")
 
