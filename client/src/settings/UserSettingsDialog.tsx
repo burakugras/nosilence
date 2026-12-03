@@ -30,7 +30,7 @@ export function UserSettingsDialog({
   const { micTrack, noiseFailed } = useCallState()
   const sections: ModalSection[] = [
     { id: 'profile', label: 'Profile' },
-    { id: 'voice', label: 'Voice' },
+    { id: 'voice', label: 'Voice and video' },
     { id: 'notifications', label: 'Notifications' },
     { id: 'privacy', label: 'Username and privacy' },
     { id: 'appearance', label: 'Appearance' },
@@ -50,7 +50,7 @@ export function UserSettingsDialog({
       {current === 'profile' && <ProfileSection user={user} onChange={onUserChange} />}
       {current === 'voice' && (
         <>
-          <h2>Voice</h2>
+          <h2>Voice and video</h2>
           <p className="muted">These settings belong to this device and browser.</p>
           {/* In a call, the meter shows the microphone actually being sent. */}
           <VoiceSettingsPanel liveTrack={micTrack} noiseFailed={noiseFailed} />

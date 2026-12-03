@@ -148,7 +148,6 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
 | Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
 | End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
-| Camera in voice calls (Burak, 2026-11-30: not now) | Screen sharing (2026-11-30) | Later |
-| Link previews (a title and picture card): fetching one shows the reader's address to the site or the message to our server, so it needs its own decision (ADR 0035) | Formatting (2026-12-01) | When Burak decides |
 | GIF search (KLIPY): its terms forbid searching through our server and storing its GIFs without written approval; Burak asks KLIPY (developers@klipy.com). If approved, a search tab in the GIF picker, GIFs sent as encrypted files (ADR 0042) | GIFs (2026-12-03) | When KLIPY answers |
+| Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |

@@ -20,6 +20,7 @@ describe('voice settings', () => {
     expect(getVoiceSettings()).toEqual({
       microphoneId: '',
       speakerId: '',
+      cameraId: '',
       mode: 'voice',
       pushKeys: ['Ctrl', 'Shift'],
       noise: 'standard',

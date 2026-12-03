@@ -16,7 +16,9 @@ import {
   Room,
   RoomEvent,
   Track,
+  VideoPresets,
   type Participant,
+  type VideoTrack,
 } from 'livekit-client'
 import { useEffect, useRef, useState } from 'react'
 import type { VoiceJoin } from '../api/voice'
@@ -28,6 +30,8 @@ import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
+import { endCamera, reportCamera, reportCameraVideos, setCameraHandler } from './camera'
+import { CameraStage } from './CameraStage'
 import { watchPushToTalk } from './pushToTalk'
 import { canFilterNoise, NoiseFilterProcessor } from './noiseFilter'
 import { DEFAULT_AUDIO, usePeopleAudio } from './peopleAudio'
@@ -67,8 +71,9 @@ function createRoom() {
     // Others' audio through Web Audio, so each person's volume can go above
     // 100 % (ADR 0024); the speaker is chosen on the mix (see Microphone).
     webAudioMix: true,
-    // Shared screens (ADR 0026): video reaches only those who watch it, and
-    // the sharer sends nothing while nobody does.
+    // Shared screens (ADR 0026) and cameras (ADR 0044): video reaches only
+    // those who show it, at the size they show it, and nothing is sent while
+    // nobody does.
     adaptiveStream: true,
     dynacast: true,
     e2ee: {
@@ -193,6 +198,8 @@ export function VoiceRoom({
           <CallAudio deafened={deafened} />
           <ScreenShare />
           <StreamView />
+          <Camera />
+          <CameraStage selfId={join.identity} />
         </>
       )}
     </LiveKitRoom>
@@ -427,6 +434,71 @@ function ScreenShare() {
       endScreenShare()
     }
   }, [room])
+  return null
+}
+
+/**
+ * The camera (ADR 0044): off when the call starts, on when the voice panel
+ * asks, with the chosen device. Sent in three layers (180p, 360p, 720p at
+ * 30 frames), encrypted like the voice; each viewer gets the layer that fits
+ * where they show it. Reports every camera video in the call for the cards.
+ */
+function Camera() {
+  const room = useRoomContext()
+  const { cameraId } = useVoiceSettings()
+  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false })
+
+  useEffect(() => {
+    setCameraHandler(async (on) => {
+      await room.localParticipant.setCameraEnabled(
+        on,
+        {
+          deviceId: getVoiceSettings().cameraId || undefined,
+          resolution: VideoPresets.h720.resolution,
+        },
+        {
+          simulcast: true,
+          videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+          videoEncoding: VideoPresets.h720.encoding,
+        },
+      )
+      reportCamera(room.localParticipant.isCameraEnabled)
+    })
+    // Also a camera that stopped by itself (unplugged).
+    const changed = (pub: { source: Track.Source }) =>
+      pub.source === Track.Source.Camera && reportCamera(room.localParticipant.isCameraEnabled)
+    room.on(RoomEvent.LocalTrackPublished, changed)
+    room.on(RoomEvent.LocalTrackUnpublished, changed)
+    room.on(RoomEvent.TrackMuted, changed)
+    room.on(RoomEvent.TrackUnmuted, changed)
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, changed)
+      room.off(RoomEvent.LocalTrackUnpublished, changed)
+      room.off(RoomEvent.TrackMuted, changed)
+      room.off(RoomEvent.TrackUnmuted, changed)
+      endCamera()
+    }
+  }, [room])
+
+  // Another camera chosen in the settings while it is on.
+  const chosen = useRef(cameraId)
+  useEffect(() => {
+    if (cameraId === chosen.current) return
+    chosen.current = cameraId
+    if (room.localParticipant.isCameraEnabled)
+      void room.switchActiveDevice('videoinput', cameraId || 'default').catch(() => {})
+  }, [room, cameraId])
+
+  // Everyone's camera video now (muted ones left out), for the cards.
+  useEffect(() => {
+    const videos: Record<string, VideoTrack> = {}
+    for (const t of tracks) {
+      const video = t.publication?.videoTrack
+      if (video && !t.publication.isMuted) videos[t.participant.identity] = video
+    }
+    reportCameraVideos(videos)
+  }, [tracks])
+
   return null
 }
 

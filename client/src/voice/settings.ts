@@ -2,7 +2,7 @@
 /**
  * Voice settings of this device (ADR 0013): microphone, speaker, how the user
  * talks (voice activity or push-to-talk), the push-to-talk keys and the noise
- * suppression (ADR 0024). Kept in localStorage: they describe this machine's
+ * suppression (ADR 0024) and the camera (ADR 0044). Kept in localStorage: they describe this machine's
  * hardware, not the account.
  */
 import { useSyncExternalStore } from 'react'
@@ -60,6 +60,8 @@ export type VoiceSettings = {
   /** Empty: the system default device. */
   microphoneId: string
   speakerId: string
+  /** The camera for video in calls (ADR 0044); empty: the system default. */
+  cameraId: string
   mode: TalkMode
   /** Key ids (see `keyId`), all held together to talk. */
   pushKeys: string[]
@@ -70,6 +72,7 @@ export type VoiceSettings = {
 export const DEFAULT_SETTINGS: VoiceSettings = {
   microphoneId: '',
   speakerId: '',
+  cameraId: '',
   mode: 'voice',
   pushKeys: ['Ctrl', 'Shift'],
   noise: 'standard',
@@ -141,6 +144,7 @@ function read(): VoiceSettings {
     return {
       microphoneId: typeof raw.microphoneId === 'string' ? raw.microphoneId : '',
       speakerId: typeof raw.speakerId === 'string' ? raw.speakerId : '',
+      cameraId: typeof raw.cameraId === 'string' ? raw.cameraId : '',
       mode: raw.mode === 'push' ? 'push' : 'voice',
       pushKeys: keys.length > 0 ? keys : DEFAULT_SETTINGS.pushKeys,
       noise: raw.noise === 'off' || raw.noise === 'strong' ? raw.noise : 'standard',

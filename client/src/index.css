@@ -3470,9 +3470,49 @@ button.live-pill:hover {
   filter: brightness(1.1);
 }
 
-.voice-panel .icon-button.active {
+.voice-panel {
+  flex-wrap: wrap;
+}
+
+/* Camera and screen, named, on a row of their own (ADR 0044). */
+.voice-panel-media {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+}
+
+.media-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.media-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.media-button:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.media-button.active {
   background: color-mix(in srgb, var(--success) 22%, transparent);
   color: var(--success);
+}
+
+.media-button .live-pill {
+  height: 15px;
+  line-height: 15px;
 }
 
 /* The watched screen covers the page's main column; nothing behind moves. */
@@ -3705,6 +3745,66 @@ button.live-pill:hover {
   font-size: var(--text-s);
 }
 
+/* Camera video on a call card (ADR 0044): the card's width, 16:9. */
+.voice-card.has-video {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+}
+
+.voice-card-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: #000;
+  cursor: zoom-in;
+}
+
+.voice-card-video.on-stage {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  cursor: zoom-out;
+}
+
+.voice-card-video .camera-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.voice-card-video .voice-card-live {
+  left: var(--space-2);
+  bottom: var(--space-2);
+  transform: none;
+  box-shadow: none;
+}
+
+/* The user's own camera, as in a mirror (others see it as it is). */
+.camera-video.mirrored {
+  transform: scaleX(-1);
+}
+
+.camera-stage .stream-view-header .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* The camera preview in the voice settings. */
+.camera-preview {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-m);
+  background: #000;
+  object-fit: cover;
+}
+
 /* The quality menu when sharing starts. */
 .live-menu {
   width: 260px;
@@ -3768,19 +3868,6 @@ button.live-pill:hover {
   border-color: var(--success);
   background: color-mix(in srgb, var(--success) 20%, transparent);
   color: var(--success);
-}
-
-/* The red LIVE pill in the panel's place of the share button. */
-.live-pill.panel-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  line-height: 24px;
-  cursor: pointer;
 }
 
 .quality-choices button {

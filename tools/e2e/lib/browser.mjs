@@ -61,7 +61,7 @@ export async function launch({ headful }) {
 export async function signedInPage(browser, who, errors, watch = () => {}) {
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 900 },
-    permissions: ["microphone"],
+    permissions: ["microphone", "camera"],
     acceptDownloads: true,
   });
   await ctx.addInitScript(() => {
