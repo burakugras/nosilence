@@ -29,7 +29,9 @@ export default {
 
     // B sees the formatting.
     const list = B.getByRole("list", { name: "Messages" });
-    await list.locator("strong", { hasText: `kalın ${tag}` }).waitFor({ timeout: 10_000 });
+    await list
+      .locator("strong", { hasText: `kalın ${tag}` })
+      .waitFor({ timeout: 10_000 });
     const item = list.locator("li", { hasText: `alıntı ${tag}` }).last();
     await item.waitFor({ timeout: 10_000 });
     await item.locator("blockquote", { hasText: `alıntı ${tag}` }).waitFor();
@@ -38,11 +40,18 @@ export default {
     await item.locator("pre code", { hasText: "**olduğu gibi**" }).waitFor();
 
     // The spoiler hides its text until it is selected.
-    const spoiler = item.getByRole("button", { name: "Spoiler, select to show" });
+    const spoiler = item.getByRole("button", {
+      name: "Spoiler, select to show",
+    });
     const hidden = await spoiler.evaluate(
       (el) => getComputedStyle(el.firstElementChild).visibility,
     );
     t.expect(hidden === "hidden", `the spoiler hides its text (${hidden})`);
+    const label = await spoiler.evaluate(
+      (el) => getComputedStyle(el, "::after").content,
+    );
+    t.expect(label === '"SPOILER"', `a closed spoiler says SPOILER (${label})`);
+    await item.screenshot({ path: `${t.results}/spoiler-closed.png` });
     await spoiler.click();
     await item.locator(".spoiler.shown", { hasText: `sır ${tag}` }).waitFor();
 
@@ -56,6 +65,9 @@ export default {
     const opener = await tab.evaluate(() => window.opener === null);
     t.expect(opener, "the new tab cannot reach the app");
     await tab.close();
-    t.expect(B.url().startsWith(APP + t.channelUrl()), "the app stays where it was");
+    t.expect(
+      B.url().startsWith(APP + t.channelUrl()),
+      "the app stays where it was",
+    );
   },
 };
