@@ -24,6 +24,7 @@ defmodule Nosilence.Communities.Policy do
           | :delete_any_message
           | :mention_everyone
           | :pin_message
+          | :manage_emoji
           | :disconnect_voice
           | :create_channel
           | :manage_channels
@@ -43,7 +44,8 @@ defmodule Nosilence.Communities.Policy do
                  :delete_any_message,
                  :disconnect_voice,
                  :mention_everyone,
-                 :pin_message
+                 :pin_message,
+                 :manage_emoji
                ]
 
   @spec can?(Membership.t() | nil, action()) :: boolean()

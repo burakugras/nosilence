@@ -48,8 +48,8 @@ defmodule Nosilence.Reactions do
   Adds (`true`) or removes (`false`) the user's `emoji` on a message.
   `{:ok, changed?}`, or `{:error, reason}`.
   """
-  def set(kind, message_id, user_id, emoji, add?) do
-    with :ok <- check_emoji(emoji),
+  def set(kind, message_id, user_id, emoji, add?, community_id \\ nil) do
+    with :ok <- check_emoji(emoji, add?, community_id),
          :ok <- allowed(user_id) do
       if add?,
         do: add(schema(kind), message_id, user_id, emoji),
@@ -150,7 +150,18 @@ defmodule Nosilence.Reactions do
     )
   end
 
-  defp check_emoji(emoji),
+  # A community's own emoji (ADR 0038), `"c:" <> id`, only on its messages; one
+  # deleted since can still be taken back (its reactions went with it anyway).
+  defp check_emoji("c:" <> id = emoji, add?, community_id) when is_binary(community_id) do
+    ok? =
+      if add?,
+        do: Nosilence.CommunityEmoji.reaction?(community_id, emoji),
+        else: Ecto.UUID.cast(id) != :error
+
+    if ok?, do: :ok, else: {:error, {:invalid, "emoji"}}
+  end
+
+  defp check_emoji(emoji, _add?, _community_id),
     do: if(Nosilence.Emoji.allowed?(emoji), do: :ok, else: {:error, {:invalid, "emoji"}})
 
   defp allowed(user_id) do

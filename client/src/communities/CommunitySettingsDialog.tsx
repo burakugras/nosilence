@@ -10,6 +10,7 @@ import { useCommunity } from './communityContext'
 import { ROLE_LABEL } from './roles'
 import { refreshCommunities } from './communityList'
 import { ChannelsSection } from './ChannelsSection'
+import { EmojiSection } from './EmojiSection'
 import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
@@ -18,7 +19,7 @@ import { OwnershipSection } from './OwnershipSection'
 /**
  * Everything about running a community, out of the way of the chat (ADR
  * 0016). Sections depend on the role: channels and ownership for the owner,
- * members, invites, bans and the moderation log for moderators too.
+ * members, emoji, invites, bans and the moderation log for moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
   const view = useCommunity()
@@ -28,6 +29,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     { id: 'overview', label: 'Overview' },
     ...(isOwner ? [{ id: 'channels', label: 'Channels' }] : []),
     ...(canModerate ? [{ id: 'members', label: 'Members and roles' }] : []),
+    ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
     ...(canModerate ? [{ id: 'bans', label: 'Bans' }] : []),
     ...(canModerate ? [{ id: 'moderation-log', label: 'Moderation log' }] : []),
@@ -67,6 +69,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
         <>
           <h2>Moderation log</h2>
           <ModerationLogSection communityId={community.id} />
+        </>
+      )}
+      {current === 'emoji' && (
+        <>
+          <h2>Emoji</h2>
+          <EmojiSection communityId={community.id} />
         </>
       )}
       {current === 'invites' && (

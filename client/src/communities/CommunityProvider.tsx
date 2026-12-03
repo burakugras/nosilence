@@ -14,6 +14,8 @@ import { rememberAvatars } from '../ui/avatars'
 import { CommunityContext, type CommunityView } from './communityContext'
 import { setCommunityUnread, setOpenChannel } from './communityList'
 import { latestOnly, STALE } from './latestOnly'
+import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
+import { CustomEmojiContext } from './customEmojiContext'
 
 type Loaded = { community: CommunitySummary; categories?: Category[]; channels: Channel[] }
 
@@ -142,6 +144,7 @@ export function CommunityProvider({
         }
         if (event.type === 'account_deleted') setMembersKey((k) => k + 1)
         if (event.type === 'channels_changed' || event.type === 'community_updated') reload()
+        if (event.type === 'emoji_changed') void reloadCustomEmoji(communityId)
         if (event.type === 'ownership_changed') setOwnershipKey((k) => k + 1)
         if (event.type === 'channel_created')
           setData((d) =>
@@ -150,7 +153,7 @@ export function CommunityProvider({
               : d,
           )
       }),
-    [subscribe, openChannelId, currentUserId, reload],
+    [subscribe, openChannelId, currentUserId, reload, communityId],
   )
 
   // The rail shows this community's totals.
@@ -182,6 +185,17 @@ export function CommunityProvider({
   useEffect(
     () => rememberAvatars(members.map((m) => ({ id: m.user_id, avatar: m.avatar }))),
     [members],
+  )
+
+  // The community's own emoji (ADR 0038), for its messages, reactions and
+  // pickers; loaded again after reconnecting (keys may have arrived since).
+  const emoji = useCustomEmoji(communityId)
+  useEffect(() => {
+    if (live.generation > 1) void reloadCustomEmoji(communityId)
+  }, [communityId, live.generation])
+  const customEmoji = useMemo(
+    () => ({ list: emoji.list, byId: new Map(emoji.list.map((e) => [e.id, e])) }),
+    [emoji.list],
   )
 
   const view = useMemo<CommunityView | null>(() => {
@@ -228,5 +242,9 @@ export function CommunityProvider({
 
   if (data === undefined) return <>{loading}</>
   if (!view) return <>{notFound}</>
-  return <CommunityContext.Provider value={view}>{children}</CommunityContext.Provider>
+  return (
+    <CommunityContext.Provider value={view}>
+      <CustomEmojiContext.Provider value={customEmoji}>{children}</CustomEmojiContext.Provider>
+    </CommunityContext.Provider>
+  )
 }

@@ -71,26 +71,41 @@ const toBase64 = (bytes: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
 const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
+/** Encrypts bytes with a new key: the ciphertext, and the key and nonce (base64). */
+export async function encrypt(plain: ArrayBuffer) {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)
+  return {
+    cipher,
+    key: toBase64(await crypto.subtle.exportKey('raw', key)),
+    iv: toBase64(iv),
+  }
+}
+
+/** Puts encrypted bytes in the store through a signed upload link. */
+export async function putInStore(uploadUrl: string, cipher: ArrayBuffer) {
+  const put = await fetch(uploadUrl, { method: 'PUT', body: cipher })
+  if (!put.ok) throw new Error('upload failed')
+}
+
 /** Encrypts, asks for an upload link and puts the bytes in the store. */
 export async function upload(file: File): Promise<AttachmentMeta> {
   const p = await prepare(file)
   const plain = await p.blob.arrayBuffer()
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt'])
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)
+  const { cipher, key, iv } = await encrypt(plain)
   const { id, upload_url } = await request<{ id: string; upload_url: string }>('/api/attachments', {
     method: 'POST',
     body: { bytes: cipher.byteLength },
   })
-  const put = await fetch(upload_url, { method: 'PUT', body: cipher })
-  if (!put.ok) throw new Error('upload failed')
+  await putInStore(upload_url, cipher)
   return {
     id,
     name: p.name,
     type: p.type,
     size: plain.byteLength,
-    key: toBase64(await crypto.subtle.exportKey('raw', key)),
-    iv: toBase64(iv),
+    key,
+    iv,
     ...(p.width ? { width: p.width, height: p.height } : {}),
   }
 }

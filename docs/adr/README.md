@@ -60,3 +60,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0035](0035-message-formatting-and-links.md) | Message formatting and links |
 | [0036](0036-channel-categories.md) | Channel categories |
 | [0037](0037-voice-channel-chat.md) | A voice channel's chat |
+| [0038](0038-community-emoji-and-skin-tones.md) | Community emoji, skin tones and emoji in the composer |

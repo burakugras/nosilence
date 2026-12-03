@@ -17,6 +17,7 @@ defmodule Nosilence.Retention do
       traffic_logs: Nosilence.TrafficLog.delete_expired(),
       metrics: Nosilence.Metrics.delete_expired(),
       attachments: Nosilence.Attachments.delete_unowned(),
+      community_emoji: Nosilence.CommunityEmoji.delete_unfinished(),
       moderation_log: Nosilence.Moderation.delete_old_log()
     }
 

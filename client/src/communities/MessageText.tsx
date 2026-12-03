@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type ReactNode } from 'react'
 import { openLink } from '../platform'
-import { parseMessage, type Node } from './format'
+import { CustomEmojiImage } from '../ui/CustomEmojiImage'
+import { useCustomEmojiView, type CustomEmojiView } from './customEmojiContext'
+import { onlyEmoji, parseMessage, type Node } from './format'
 import { splitMentions } from './mentions'
 
 type Mentions = { names: string[]; everyone: 'everyone' | 'here' | null | undefined }
+type Context = Mentions & { emoji: CustomEmojiView }
 
 /**
  * A message's text with its formatting (ADR 0035) and mentions, drawn as
@@ -20,10 +23,11 @@ export function MessageText({
   /** After the text, e.g. "(edited)". */
   children?: ReactNode
 }) {
-  const mentions = { names, everyone }
+  const emoji = useCustomEmojiView()
+  const context = { names, everyone, emoji }
   const blocks = parseMessage(text)
   return (
-    <div className="message-text">
+    <div className={onlyEmoji(text.trim()) ? 'message-text only-emoji' : 'message-text'}>
       {blocks.map((b, i) => {
         const last = i === blocks.length - 1
         if (b.type === 'codeblock')
@@ -34,7 +38,7 @@ export function MessageText({
           )
         const content = (
           <>
-            {inline(b.children, mentions)}
+            {inline(b.children, context)}
             {last && children}
           </>
         )
@@ -49,7 +53,7 @@ export function MessageText({
   )
 }
 
-function inline(nodes: Node[], mentions: Mentions): ReactNode[] {
+function inline(nodes: Node[], mentions: Context): ReactNode[] {
   return nodes.map((n, i) => {
     switch (n.type) {
       case 'text':
@@ -64,6 +68,11 @@ function inline(nodes: Node[], mentions: Mentions): ReactNode[] {
         )
       case 'code':
         return <code key={i}>{n.text}</code>
+      case 'emoji': {
+        // One deleted since, or of another community: its name.
+        const found = mentions.emoji.byId.get(n.id)
+        return found ? <CustomEmojiImage key={i} emoji={found} /> : `:${n.name}:`
+      }
       case 'link':
         return (
           <a

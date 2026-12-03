@@ -2,6 +2,7 @@
 import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
 import { useBlocked } from '../social/friendsStore'
+import { flushSync } from 'react-dom'
 import {
   useCallback,
   useEffect,
@@ -55,6 +56,12 @@ import { mentionsIn, suggestions, typingMention, type Mentionable } from './ment
 import { MessageText } from './MessageText'
 import { formatShortcut, plainText } from './format'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
+import { customReactionId, toTyped, toWire } from './customEmojiText'
+import { useCustomEmojiView } from './customEmojiContext'
+import { emojiSuggestions, typingEmoji, type EmojiSuggestion } from './emojiSuggest'
+import { CustomEmojiImage } from '../ui/CustomEmojiImage'
+import { useEmojiGroups } from '../ui/emojiList'
+import { useSkinTone } from '../ui/skinTone'
 import { formatTime } from '../ui/dates'
 
 /** How many older pages a click on a reply may load to find its original. */
@@ -169,8 +176,23 @@ export function TextChannel({
   // Something new arrived while an older part of the history was shown.
   const [newerArrived, setNewerArrived] = useState(false)
   const [text, setText] = useState('')
-  // The @word being typed and the highlighted suggestion (ADR 0017).
-  const [typing, setTyping] = useState<{ start: number; query: string; index: number } | null>(null)
+  // The @word (ADR 0017) or :word (ADR 0038) being typed, and the highlighted suggestion.
+  const [typing, setTyping] = useState<{
+    kind: 'mention' | 'emoji'
+    start: number
+    query: string
+    index: number
+  } | null>(null)
+  // The community's own emoji (ADR 0038); none in conversations.
+  const customEmoji = useCustomEmojiView()
+  const emojiGroups = useEmojiGroups(typing?.kind === 'emoji')
+  const tone = useSkinTone()
+  // The emoji picker of the composer, and where the caret was when it opened.
+  const [emojiFor, setEmojiFor] = useState<{
+    anchor: HTMLElement
+    start: number
+    end: number
+  } | null>(null)
   // Others typing here, and the user's own signal (ADR 0022).
   const typers = useTyping(channel.id).filter((p) => p.id !== currentUserId)
   const typingNow = typingText(typers.map((p) => p.name))
@@ -681,7 +703,7 @@ export function TextChannel({
         attachments.push(await upload(f))
       }
       setUploading(undefined)
-      const sentMessage = await api.send(channel.id, what.text.trim(), {
+      const sentMessage = await api.send(channel.id, toWire(what.text.trim(), customEmoji.list), {
         ...mentionsIn(what.text, people, canMentionEveryone),
         reply_to: what.replyTo?.id ?? null,
         ...(attachments.length ? { attachments } : {}),
@@ -717,31 +739,62 @@ export function TextChannel({
 
   // Everyone but the writer and the people they blocked (ADR 0019).
   const blocked = useBlocked()
-  const suggested = typing
-    ? suggestions(
-        people.filter((p) => p.id !== currentUserId && !blocked.has(p.id)),
-        typing.query,
-        canMentionEveryone,
-      )
-    : []
+  const suggested: (Omit<EmojiSuggestion, 'glyph'> & {
+    detail?: string
+    glyph?: EmojiSuggestion['glyph']
+  })[] = !typing
+    ? []
+    : typing.kind === 'mention'
+      ? suggestions(
+          people.filter((p) => p.id !== currentUserId && !blocked.has(p.id)),
+          typing.query,
+          canMentionEveryone,
+        )
+      : emojiGroups
+        ? emojiSuggestions(typing.query, emojiGroups, customEmoji.list, tone)
+        : []
 
-  /** Follows the @word before the caret. */
+  /** Follows the @word or :word before the caret. */
   function onComposerChange(value: string, caret: number) {
     setText(value)
     if (value.trim() && onTyping) signal.typed(onTyping)
-    const found = typingMention(value, caret)
-    setTyping(found && { ...found, index: 0 })
+    const mention = typingMention(value, caret)
+    const emoji = mention ? null : typingEmoji(value, caret)
+    setTyping(
+      mention
+        ? { kind: 'mention', ...mention, index: 0 }
+        : emoji && { kind: 'emoji', ...emoji, index: 0 },
+    )
   }
 
-  /** Puts "@username " in place of the @word being typed. */
+  /** Puts "@username " or the emoji in place of the word being typed. */
   function pickSuggestion(insert: string) {
     if (!typing) return
     const end = typing.start + 1 + typing.query.length
-    const next = `${text.slice(0, typing.start)}@${insert} ${text.slice(end)}`
-    setText(next)
-    setTyping(null)
-    const caret = typing.start + insert.length + 2
-    requestAnimationFrame(() => composer.current?.setSelectionRange(caret, caret))
+    const put = typing.kind === 'mention' ? `@${insert} ` : `${insert} `
+    // Drawn at once, so the caret is in place before the next key.
+    flushSync(() => {
+      setText(`${text.slice(0, typing.start)}${put}${text.slice(end)}`)
+      setTyping(null)
+    })
+    const caret = typing.start + put.length
+    composer.current?.setSelectionRange(caret, caret)
+  }
+
+  /** The composer's emoji button: the emoji (or a community one's :name:) at the caret. */
+  function insertEmoji(picked: string) {
+    if (!emojiFor) return
+    const id = customReactionId(picked)
+    const found = id ? customEmoji.byId.get(id) : undefined
+    const put = found ? `:${found.name}:` : picked
+    const { start, end } = emojiFor
+    flushSync(() => {
+      setText((t) => `${t.slice(0, start)}${put}${t.slice(end)}`)
+      setEmojiFor(null)
+    })
+    const caret = start + put.length
+    composer.current?.focus()
+    composer.current?.setSelectionRange(caret, caret)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -982,7 +1035,11 @@ export function TextChannel({
                     {editingId === m.id ? (
                       <EditBox
                         edit={(id, value) =>
-                          api.edit(id, value, mentionsIn(value, people, canMentionEveryone))
+                          api.edit(
+                            id,
+                            toWire(value, customEmoji.list),
+                            mentionsIn(value, people, canMentionEveryone),
+                          )
                         }
                         message={m}
                         onDone={(edited) => {
@@ -1159,7 +1216,11 @@ export function TextChannel({
               aria-label="Send a message"
             >
               {typing && suggested.length > 0 && (
-                <ul className="mention-suggestions" role="listbox" aria-label="Mention someone">
+                <ul
+                  className="mention-suggestions"
+                  role="listbox"
+                  aria-label={typing.kind === 'mention' ? 'Mention someone' : 'Emoji'}
+                >
                   {suggested.map((s, i) => (
                     <li
                       key={s.key}
@@ -1171,6 +1232,15 @@ export function TextChannel({
                         pickSuggestion(s.insert)
                       }}
                     >
+                      {s.glyph !== undefined && (
+                        <span className="suggestion-glyph" aria-hidden="true">
+                          {typeof s.glyph === 'string' ? (
+                            s.glyph
+                          ) : (
+                            <CustomEmojiImage emoji={s.glyph} label={false} />
+                          )}
+                        </span>
+                      )}
                       <strong>{s.label}</strong>
                       {s.detail && <span className="muted">{s.detail}</span>}
                     </li>
@@ -1197,6 +1267,28 @@ export function TextChannel({
                   e.target.value = ''
                 }}
               />
+              <button
+                type="button"
+                className="icon-button emoji-button"
+                aria-label="Add emoji"
+                aria-haspopup="dialog"
+                aria-expanded={!!emojiFor}
+                title="Emoji"
+                onClick={(e) => {
+                  const box = composer.current
+                  setEmojiFor(
+                    emojiFor
+                      ? null
+                      : {
+                          anchor: e.currentTarget,
+                          start: box?.selectionStart ?? text.length,
+                          end: box?.selectionEnd ?? text.length,
+                        },
+                  )
+                }}
+              >
+                <Icon name="smile" />
+              </button>
               <textarea
                 onPaste={(e) => {
                   if (e.clipboardData.files.length === 0) return
@@ -1220,6 +1312,16 @@ export function TextChannel({
               </button>
             </form>
             <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
+            {emojiFor && (
+              <Popover
+                anchor={emojiFor.anchor}
+                label="Emoji"
+                className="reaction-popover composer-emoji"
+                onClose={() => setEmojiFor(null)}
+              >
+                <EmojiPicker onPick={insertEmoji} />
+              </Popover>
+            )}
           </>
         )}
       </div>
@@ -1243,6 +1345,9 @@ function ReactionButton({
   const [who, setWho] = useState<{ count: number; text: string } | null>(null)
   const [open, setOpen] = useState(false)
   const tip = useId()
+  const customId = customReactionId(r.emoji)
+  const custom = useCustomEmojiView().byId.get(customId ?? '')
+  const name = custom ? `:${custom.name}:` : r.emoji
 
   const show = () => {
     setOpen(true)
@@ -1253,13 +1358,14 @@ function ReactionButton({
       .catch(() => undefined)
   }
 
+  if (customId && !custom) return null
   return (
     <span className="reaction-wrap">
       <button
         type="button"
         className={r.me ? 'reaction mine' : 'reaction'}
         aria-pressed={r.me}
-        aria-label={`${r.emoji} ${r.count}${r.me ? ', including you' : ''}`}
+        aria-label={`${name} ${r.count}${r.me ? ', including you' : ''}`}
         aria-describedby={open && who ? tip : undefined}
         onClick={onToggle}
         onMouseEnter={show}
@@ -1267,11 +1373,14 @@ function ReactionButton({
         onFocus={show}
         onBlur={() => setOpen(false)}
       >
-        <span aria-hidden="true">{r.emoji}</span> {r.count}
+        <span aria-hidden="true">
+          {custom ? <CustomEmojiImage emoji={custom} label={false} /> : r.emoji}
+        </span>{' '}
+        {r.count}
       </button>
       {open && who && (
         <span id={tip} role="tooltip" className="reaction-tooltip">
-          {who.text} reacted with {r.emoji}
+          {who.text} reacted with {name}
         </span>
       )}
     </span>
@@ -1344,13 +1453,13 @@ function EditBox({
   edit: (id: string, text: string) => Promise<Message>
   onDone: (edited?: Message) => void
 }) {
-  const [text, setText] = useState(message.text)
+  const [text, setText] = useState(() => toTyped(message.text))
   const [error, setError] = useState<string>()
 
   async function save() {
     const problem = messageError(text)
     if (problem) return setError(problem)
-    if (text.trim() === message.text) return onDone()
+    if (text.trim() === toTyped(message.text)) return onDone()
     try {
       onDone(await edit(message.id, text.trim()))
     } catch (e) {

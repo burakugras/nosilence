@@ -73,3 +73,7 @@ used PATCH).
   deferred to 11b-2; community emoji and newer emoji until after the MVP.
 - When text becomes end-to-end encrypted, the mention ids stay visible to the server
   (who is mentioned, not what was said); that is the price of notifying them.
+
+**Amended by ADR 0038 (2026-12-03):** community emoji, one skin tone for all emoji that
+take one, and the picker in the composer as well. Emoji newer than Unicode 12.0 stay
+deferred.

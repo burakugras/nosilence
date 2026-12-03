@@ -31,6 +31,8 @@ export type LiveEvent =
   | { type: 'account_deleted'; user_id: string; messages_deleted: boolean }
   | { type: 'channel_created'; channel: Channel }
   | { type: 'channels_changed' }
+  /** The community's own emoji changed (ADR 0038). */
+  | { type: 'emoji_changed' }
   | { type: 'community_updated'; community_id: string; name: string }
   | { type: 'member_updated'; user_id: string; role: string; timed_out_until?: string | null }
   | { type: 'ownership_changed' }

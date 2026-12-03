@@ -144,7 +144,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Production webhook URL in the LiveKit configuration | Phase 7b | Phase 12 |
 | Offer the LiveKit fixes upstream (audio loss proxying in the server: a pull request with a test; the 2 s wait in livekit-client: an issue first, as their rules ask), after reading and signing LiveKit's contributor licence agreement; then drop `infra/livekit/` and `client/patches/` once LiveKit releases them | Phase 9 | Phase 12, right before the release (Burak, 2026-11-26); until then we run our own image and patch |
 | Global push-to-talk through a keyboard hook (keys pass through, more buttons) once the installer is signed | Phase 9 | After Phase 12 |
-| Community emoji, skin tones and emoji newer than Unicode 12.0 (Windows 10 cannot draw them) | Phase 11b-1 | After the MVP |
+| Emoji newer than Unicode 12.0 (Windows 10 cannot draw them); community emoji and skin tones are done (ADR 0038) | Phase 11b-1 | After the MVP |
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
 | Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
 | End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
