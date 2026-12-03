@@ -22,6 +22,8 @@ import {
   deleteMessage,
   editSealed,
   listMessages,
+  listThreadMessages,
+  markThreadRead,
   listPins,
   endPoll,
   listPollVoters,
@@ -189,6 +191,12 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
   }
 }
 
+/** Messages of a community's channels as they came from the server, opened. */
+export const openChannelMessages = (communityId: string, wire: Message[]) =>
+  Promise.all(
+    wire.map((m) => openMessage({ kind: 'community', id: communityId }, m as WireMessage)),
+  )
+
 /** Fingerprints of the searched words, for every key version this device holds. */
 export async function searchTokens(place: Place, terms: string[]) {
   const ring = await keyring(place)
@@ -258,9 +266,26 @@ const conversationTransport = (): Transport => ({
 
 const apis = new Map<string, MessageApi>()
 
+/**
+ * A thread's transport (ADR 0040): its pages, with the message it hangs from
+ * at the start; replies go into it; its own read position; no pins.
+ */
+const threadTransport = (root: string): Transport => ({
+  ...CHANNEL,
+  list: async (id, cursor) => {
+    const page = await listThreadMessages(id, root, cursor)
+    const first = !page.has_more && page.root ? [page.root] : []
+    return { ...page, messages: [...first, ...page.messages] }
+  },
+  sendSealed: (id, body) => sendSealed(id, { ...body, thread: root }),
+  markRead: (id, messageId) =>
+    messageId === root ? Promise.resolve() : markThreadRead(id, root, messageId),
+  pins: () => Promise.resolve([]),
+})
+
 /** The message functions of `where` in `place`, sealing and opening. */
-function sealedApi(place: Place, where: string, transport: Transport): MessageApi {
-  const cacheKey = `${place.kind}:${place.id}/${where}`
+function sealedApi(place: Place, where: string, transport: Transport, tag = ''): MessageApi {
+  const cacheKey = `${place.kind}:${place.id}/${where}${tag}`
   const cached = apis.get(cacheKey)
   if (cached) return cached
   // The files of the messages shown, so an edit keeps them inside the new ciphertext.
@@ -309,6 +334,15 @@ function sealedApi(place: Place, where: string, transport: Transport): MessageAp
 /** A community text channel's message functions (ADR 0030). */
 export const channelApi = (communityId: string, channelId: string) =>
   sealedApi({ kind: 'community', id: communityId }, channelId, CHANNEL)
+
+/** A thread's message functions: sealed as its channel's messages (ADR 0040). */
+export const threadApi = (communityId: string, channelId: string, rootId: string) =>
+  sealedApi(
+    { kind: 'community', id: communityId },
+    channelId,
+    threadTransport(rootId),
+    `#${rootId}`,
+  )
 
 /** A conversation's message functions (ADR 0031). */
 export const conversationMessages = (conversationId: string) =>

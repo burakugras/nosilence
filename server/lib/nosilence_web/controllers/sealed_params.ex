@@ -26,6 +26,7 @@ defmodule NosilenceWeb.SealedParams do
         "mention",
         "reply_to",
         "attachments",
-        "poll"
+        "poll",
+        "thread"
       ])
 end

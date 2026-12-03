@@ -17,7 +17,7 @@ defmodule Nosilence.Messaging do
   alias Nosilence.Events
   alias Nosilence.Communities.Membership
   alias Nosilence.Messaging.{Message, ReadState}
-  alias Nosilence.{Polls, Reactions, Repo}
+  alias Nosilence.{Polls, Reactions, Repo, Threads}
 
   # Control characters (except tab and newline) and bidirectional overrides,
   # which can make text display differently from what was sent.
@@ -29,21 +29,72 @@ defmodule Nosilence.Messaging do
   @doc """
   One page of a text channel's history, oldest first (see `history/4` for
   `opts`). Returns `%{messages: [...], has_more: boolean, has_newer: boolean,
-  read: read}` where `read` is where the user stopped reading (or nil).
+  read: read}` where `read` is where the user stopped reading (or nil), and
+  `threads_unread`, how many threads they follow have unread replies.
+
+  With `opts["thread"]`, a message's id, the page is of its thread (ADR 0040)
+  instead, with `root`, that message; the channel's own flow leaves threads'
+  replies out.
   """
   def list_messages(%User{} = user, channel_id, opts \\ %{}) do
     with {:ok, channel, _} <- message_channel(user, channel_id, :view),
-         {:ok, page} <- history(Message, :channel_id, channel.id, opts) do
-      messages = with_reply_previews(page.messages, Message)
+         {:ok, root} <- thread_root(channel.id, opts["thread"], user.id),
+         {:ok, page} <- page_of(channel, root, Map.delete(opts, "thread")) do
+      messages = with_threads(with_reply_previews(page.messages, Message), user.id)
+      shown = if root, do: [root | messages], else: messages
+
+      extra =
+        if root,
+          do: %{root: root, read: Threads.read_position(user.id, root.id)},
+          else: %{
+            read: read_state(user, channel.id),
+            threads_unread: Threads.unread_threads(user.id, channel.id)
+          }
 
       {:ok,
-       Map.merge(page, %{
+       page
+       |> Map.merge(%{
          messages: messages,
-         read: read_state(user, channel.id),
-         reactions: Reactions.summary(:channel, Enum.map(messages, & &1.id), user.id),
-         poll_votes: Polls.summary(:channel, messages, user.id)
-       })}
+         read: nil,
+         reactions: Reactions.summary(:channel, Enum.map(shown, & &1.id), user.id),
+         poll_votes: Polls.summary(:channel, shown, user.id)
+       })
+       |> Map.merge(extra)}
     end
+  end
+
+  defp page_of(channel, nil, opts),
+    do: history(Message, :channel_id, channel.id, opts, &where(&1, [m], is_nil(m.thread_id)))
+
+  defp page_of(_channel, root, opts), do: history(Message, :thread_id, root.id, opts)
+
+  # The message a thread hangs from: in the channel, not itself in a thread.
+  defp thread_root(_channel_id, nil, _user_id), do: {:ok, nil}
+
+  defp thread_root(channel_id, id, user_id) do
+    with {:ok, id} <- cast_id(id),
+         %Message{} = root <-
+           Repo.one(
+             from m in Message,
+               where: m.id == ^id and m.channel_id == ^channel_id and is_nil(m.thread_id),
+               preload: :author
+           ) do
+      [root] = with_threads(with_reply_previews([root], Message), user_id)
+      {:ok, root}
+    else
+      _ -> {:error, {:invalid, "thread"}}
+    end
+  end
+
+  defp cast_id(id) when is_binary(id), do: Ecto.UUID.cast(id)
+  defp cast_id(_), do: :error
+
+  # Sets each message's thread summary (`Threads.summaries/2`), as `user_id`
+  # sees it (nil: no one's following or unread).
+  defp with_threads(messages, user_id) do
+    ids = for m <- messages, is_nil(m.thread_id), do: m.id
+    found = Threads.summaries(user_id, ids)
+    Enum.map(messages, &%{&1 | thread_summary: Map.get(found, &1.id)})
   end
 
   @doc """
@@ -54,16 +105,16 @@ defmodule Nosilence.Messaging do
   half a page on each side (opening an old message, a search result or a pin).
   `{:error, {:invalid, key}}` for an unknown message.
   """
-  def history(schema, field, value, opts) do
+  def history(schema, field, value, opts, scope \\ & &1) do
     size = limits()[:page_size]
-    base = from(m in schema, where: field(m, ^field) == ^value, preload: :author)
+    base = from(m in schema, where: field(m, ^field) == ^value, preload: :author) |> scope.()
 
     case Map.take(opts, ["before", "after", "around"]) |> Enum.to_list() do
       [] ->
         {:ok, older(base, size)}
 
       [{key, id}] ->
-        with {:ok, seq} <- seq_of(schema, field, value, id) |> invalid(key) do
+        with {:ok, seq} <- seq_of(base, id) |> invalid(key) do
           case key do
             "before" -> {:ok, older(where(base, [m], m.seq < ^seq), size)}
             "after" -> {:ok, newer(where(base, [m], m.seq > ^seq), size)}
@@ -105,12 +156,10 @@ defmodule Nosilence.Messaging do
     }
   end
 
-  defp seq_of(schema, field, value, id) do
+  defp seq_of(base, id) do
     with {:ok, id} <- Ecto.UUID.cast(id),
          seq when is_integer(seq) <-
-           Repo.one(
-             from m in schema, where: m.id == ^id and field(m, ^field) == ^value, select: m.seq
-           ) do
+           Repo.one(from(m in exclude(base, :preload), where: m.id == ^id, select: m.seq)) do
       {:ok, seq}
     else
       _ -> :error
@@ -127,14 +176,17 @@ defmodule Nosilence.Messaging do
   current one), the blind index `"search_tokens"`, and (ADR 0017) the
   `"mentions"` (user ids the app picked out of the text) and `"mention"`
   (`"everyone"` or `"here"`, moderators and the owner only), the
-  `"reply_to"` id and the `"attachments"` ids. The server cannot read the text.
+  `"reply_to"` id and the `"attachments"` ids, and the `"thread"` (ADR 0040)
+  it is written in, if any. The server cannot read the text.
   """
   def send_message(%User{} = user, channel_id, content, params \\ %{}) do
     with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
+         {:ok, root} <- thread_root(channel.id, params["thread"], user.id),
          {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
          {:ok, original} <- reply_target(Message, :channel_id, channel.id, params),
+         :ok <- same_thread(original, root),
          {:ok, poll} <- Polls.prepare(params),
          :ok <- message_allowed(user) do
       ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
@@ -152,7 +204,8 @@ defmodule Nosilence.Messaging do
             mention_scope: scope,
             reply_to_id: original && original.id,
             attachments: files,
-            poll: poll
+            poll: poll,
+            thread_id: root && root.id
           },
           log: false
         )
@@ -160,13 +213,25 @@ defmodule Nosilence.Messaging do
         |> with_reply_preview(original)
 
       :ok = Nosilence.Attachments.bind(files, :message, message.id)
+
+      # Writing somewhere means you have caught up with it.
+      if root,
+        do: Threads.replied(root, message, ids),
+        else: advance_read(user.id, channel.id, message)
+
       Events.broadcast(channel.community_id, "message_created", to_payload(message))
       Nosilence.Metrics.count("messages")
-      # Writing in a channel means you have caught up with it.
-      advance_read(user.id, channel.id, message)
       {:ok, message}
     end
   end
+
+  # A reply (ADR 0021) answers a message of the same flow: the channel's own,
+  # or the same thread (its first message counts as part of it).
+  defp same_thread(nil, _root), do: :ok
+  defp same_thread(%{thread_id: nil}, nil), do: :ok
+  defp same_thread(%{id: id}, %{id: id}), do: :ok
+  defp same_thread(%{thread_id: id}, %{id: id}), do: :ok
+  defp same_thread(_original, _root), do: {:error, {:invalid, "reply_to"}}
 
   @doc "Checks a channel message's ciphertext, key version and blind index (`GroupKeys.sealed/3`)."
   def sealed(channel, content, params),
@@ -182,7 +247,10 @@ defmodule Nosilence.Messaging do
     with {:ok, channel, _} <- message_channel(user, channel_id, :view),
          {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <-
-           Repo.one(from m in Message, where: m.id == ^id and m.channel_id == ^channel.id) do
+           Repo.one(
+             from m in Message,
+               where: m.id == ^id and m.channel_id == ^channel.id and is_nil(m.thread_id)
+           ) do
       advance_read(user.id, channel.id, message)
       :ok
     else
@@ -236,7 +304,7 @@ defmodule Nosilence.Messaging do
           left_join: r in ReadState,
           on: r.channel_id == m.channel_id and r.user_id == ^user_id,
           where:
-            m.channel_id == ^channel_id and
+            m.channel_id == ^channel_id and is_nil(m.thread_id) and
               (is_nil(m.author_id) or m.author_id != ^user_id) and
               (is_nil(r.last_read_seq) or m.seq > r.last_read_seq),
           select: m.id,
@@ -249,6 +317,8 @@ defmodule Nosilence.Messaging do
   @doc """
   Unread messages from others that mention the user (by name, or everyone/here),
   per text channel, `%{channel_id => count}`, counted up to 100 (ADR 0018).
+  In a thread (ADR 0040) the count goes by the thread's read position, and
+  everyone/here reach only its followers.
   """
   def mention_counts(%User{id: user_id}, channel_ids) do
     blocked = Nosilence.Social.blocked_ids(user_id)
@@ -258,12 +328,17 @@ defmodule Nosilence.Messaging do
         from m in Message,
           left_join: r in ReadState,
           on: r.channel_id == m.channel_id and r.user_id == ^user_id,
+          left_join: f in Threads.Follow,
+          on: f.thread_id == m.thread_id and f.user_id == ^user_id,
           where:
             m.channel_id == ^channel_id and
               (is_nil(m.author_id) or (m.author_id != ^user_id and m.author_id not in ^blocked)) and
-              (is_nil(r.last_read_seq) or m.seq > r.last_read_seq) and
-              (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
-                 not is_nil(m.mention_scope)),
+              ((is_nil(m.thread_id) and (is_nil(r.last_read_seq) or m.seq > r.last_read_seq) and
+                  (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
+                     not is_nil(m.mention_scope))) or
+                 (not is_nil(m.thread_id) and m.seq > coalesce(f.last_read_seq, 0) and
+                    (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
+                       (not is_nil(m.mention_scope) and f.following)))),
           select: m.id,
           limit: @unread_cap
 
@@ -303,16 +378,22 @@ defmodule Nosilence.Messaging do
           from m in Message,
             left_join: r in ReadState,
             on: r.channel_id == m.channel_id and r.user_id == ^user_id,
+            left_join: f in Threads.Follow,
+            on: f.thread_id == m.thread_id and f.user_id == ^user_id,
             where:
               not is_nil(m.author_id) and m.author_id != ^user_id and m.author_id not in ^blocked and
-                (m.channel_id in ^all or
-                   (m.channel_id in ^mentions_only and
+                ((is_nil(m.thread_id) and
+                    (m.channel_id in ^all or
+                       (m.channel_id in ^mentions_only and
+                          (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
+                             not is_nil(m.mention_scope))))) or
+                   (not is_nil(m.thread_id) and
                       (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
-                         not is_nil(m.mention_scope)))),
+                         (f.following and (m.channel_id in ^all or m.channel_id in ^mentions_only))))),
             order_by: [desc: m.inserted_at, desc: m.seq],
             limit: @max_recent,
             preload: :author,
-            select: {m, r.last_read_seq}
+            select: {m, coalesce(f.last_read_seq, r.last_read_seq)}
         )
 
       {:ok,
@@ -323,6 +404,7 @@ defmodule Nosilence.Messaging do
          |> Map.merge(%{
            message_id: m.id,
            channel_id: m.channel_id,
+           thread_id: m.thread_id,
            channel_name: elem(names[m.channel_id], 0),
            # A voice channel's chat (ADR 0037) is named differently.
            channel_kind: elem(names[m.channel_id], 1),
@@ -370,7 +452,7 @@ defmodule Nosilence.Messaging do
   """
   def edit_message(%User{} = user, message_id, content, params \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
-         %Message{author_id: author} = message when author == user.id <- Repo.get(Message, id),
+         %Message{author_id: author} = message when author == user.id <- live(id),
          :ok <- not_a_poll(message),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :send_message),
          {:ok, sealed} <- sealed(channel, content, params),
@@ -471,7 +553,7 @@ defmodule Nosilence.Messaging do
   """
   def react(%User{} = user, message_id, emoji, add?) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
-         %Message{} = message <- Repo.get(Message, id),
+         %Message{} = message <- live(id),
          {:ok, channel, _} <- message_channel(user, message.channel_id, :send_message),
          {:ok, changed?} <-
            Reactions.set(:channel, message.id, user.id, emoji, add?, channel.community_id) do
@@ -574,6 +656,45 @@ defmodule Nosilence.Messaging do
     end
   end
 
+  ## Threads (ADR 0040)
+
+  @doc """
+  Moves the user's read position in the thread of `root_id` forward to
+  `message_id`, one of its replies. `:ok`, or `{:error, :not_found}`.
+  """
+  def mark_thread_read(%User{} = user, channel_id, root_id, message_id) do
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view),
+         {:ok, root} <- thread_root(channel.id, root_id, nil),
+         {:ok, id} <- cast_id(message_id),
+         seq when is_integer(seq) <-
+           Repo.one(
+             from m in Message, where: m.id == ^id and m.thread_id == ^root.id, select: m.seq
+           ) do
+      Threads.mark_read(user.id, root.id, seq)
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Follows (`true`) or stops following the thread of `root_id`."
+  def follow_thread(%User{} = user, channel_id, root_id, follow?) do
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view),
+         {:ok, root} <- thread_root(channel.id, root_id, nil) do
+      Threads.set_following(user.id, root, follow?)
+    else
+      {:error, {:invalid, _}} -> {:error, :not_found}
+      error -> error
+    end
+  end
+
+  @doc "A channel's threads, the latest reply first, with their summaries."
+  def list_threads(%User{} = user, channel_id) do
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view) do
+      {:ok,
+       channel.id |> Threads.roots() |> with_reply_previews(Message) |> with_threads(user.id)}
+    end
+  end
+
   ## Pins (ADR 0023)
 
   @max_pins 5
@@ -585,7 +706,7 @@ defmodule Nosilence.Messaging do
   """
   def pin(%User{} = user, message_id, pin?) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
-         %Message{} = message <- Repo.get(Message, id),
+         %Message{thread_id: nil} = message <- live(id),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
          true <- Policy.can?(membership, :pin_message) || {:error, :forbidden},
          {:ok, message, changed?} <- set_pin(Message, :channel_id, message, pin?) do
@@ -652,18 +773,12 @@ defmodule Nosilence.Messaging do
 
   @doc "Deletes a message. Authors delete their own; the owner can delete any."
   def delete_message(%User{} = user, message_id) do
-    with {:ok, _} <- Ecto.UUID.cast(message_id),
-         %Message{} = message <- Repo.get(Message, message_id),
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- live(id),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :view) do
       if message.author_id == user.id or Policy.can?(membership, :delete_any_message) do
-        Nosilence.Attachments.delete_for(:message, message.id)
-        Repo.delete!(message)
-
-        Events.broadcast(channel.community_id, "message_deleted", %{
-          id: message.id,
-          channel_id: channel.id
-        })
-
+        removed = remove_messages([message.id])
+        announce_removed(channel.community_id, removed)
         :ok
       else
         {:error, :forbidden}
@@ -672,6 +787,88 @@ defmodule Nosilence.Messaging do
       {:error, :forbidden} -> {:error, :forbidden}
       _ -> {:error, :not_found}
     end
+  end
+
+  # Not an emptied first message (ADR 0040).
+  defp live(id), do: Repo.one(from m in Message, where: m.id == ^id and is_nil(m.deleted_at))
+
+  @doc """
+  Deletes the messages `ids` with their files (ADR 0040): a thread's first
+  message whose thread still has others' replies is emptied instead (its
+  content, author, files, reactions and votes go; its place stays), and an
+  emptied one whose last reply goes is deleted. Returns `%{deleted: [%{id,
+  channel_id, thread_id}], emptied: [%Message{}]}` for the caller to announce.
+  """
+  def remove_messages([]), do: %{deleted: [], emptied: []}
+
+  def remove_messages(ids) do
+    kept =
+      Repo.all(
+        from m in Message,
+          where: m.thread_id in ^ids and m.id not in ^ids,
+          distinct: true,
+          select: m.thread_id
+      )
+
+    gone = ids -- kept
+    Enum.each(ids, &Nosilence.Attachments.delete_for(:message, &1))
+
+    {_, deleted} =
+      Repo.delete_all(
+        from(m in Message,
+          where: m.id in ^gone,
+          select: %{id: m.id, channel_id: m.channel_id, thread_id: m.thread_id}
+        )
+      )
+
+    {_, emptied} =
+      from(m in Message, where: m.id in ^kept, select: m)
+      |> Repo.update_all(
+        [
+          set: [
+            content: "",
+            search_tokens: [],
+            author_id: nil,
+            mentions: [],
+            mention_scope: nil,
+            attachments: [],
+            poll: nil,
+            pinned_at: nil,
+            reply_to_id: nil,
+            deleted_at: DateTime.utc_now()
+          ]
+        ],
+        log: false
+      )
+
+    Repo.delete_all(from r in Reactions.ChannelReaction, where: r.message_id in ^kept)
+    Repo.delete_all(from v in Polls.ChannelVote, where: v.message_id in ^kept)
+
+    # Emptied first messages left with no reply go too.
+    threads = for(%{thread_id: t} <- deleted, t, do: t) |> Enum.uniq()
+
+    {_, shells} =
+      Repo.delete_all(
+        from(r in Message,
+          as: :root,
+          where:
+            r.id in ^threads and not is_nil(r.deleted_at) and
+              not exists(from m in Message, where: m.thread_id == parent_as(:root).id),
+          select: %{id: r.id, channel_id: r.channel_id, thread_id: r.thread_id}
+        )
+      )
+
+    %{
+      deleted: deleted ++ shells,
+      emptied: with_threads(Enum.map(emptied, &%{&1 | author: nil}), nil)
+    }
+  end
+
+  @doc "Announces what `remove_messages/1` did to the community."
+  def announce_removed(community_id, %{deleted: deleted, emptied: emptied}) do
+    for d <- deleted, do: Events.broadcast(community_id, "message_deleted", d)
+    for m <- emptied, do: Events.broadcast(community_id, "message_updated", to_payload(m))
+    :ok
   end
 
   @doc "Every message the user wrote, for their data export."
@@ -700,10 +897,14 @@ defmodule Nosilence.Messaging do
     end)
   end
 
-  @doc "Deletes every message the user wrote (account deletion, if they ask for it)."
+  @doc """
+  Deletes every message the user wrote (account deletion, if they ask for it);
+  threads others replied in keep an emptied first message (ADR 0040).
+  """
   def delete_messages_by(%User{id: user_id}) do
-    {count, _} = Repo.delete_all(from m in Message, where: m.author_id == ^user_id)
-    count
+    ids = Repo.all(from m in Message, where: m.author_id == ^user_id, select: m.id)
+    %{deleted: deleted, emptied: emptied} = remove_messages(ids)
+    length(deleted) + length(emptied)
   end
 
   @doc """
@@ -727,11 +928,19 @@ defmodule Nosilence.Messaging do
       reactions: reactions,
       poll: m.poll,
       poll_votes: poll_votes,
+      thread_id: m.thread_id,
+      thread: thread_payload(m.thread_summary),
+      deleted: not is_nil(m.deleted_at),
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
     })
   end
+
+  defp thread_payload(nil), do: nil
+
+  defp thread_payload(t),
+    do: %{replies: t.replies, last_at: t.last_at, following: t.following, unread: t.unread}
 
   @doc """
   A message's content for the apps: the `ciphertext` (Base64) and the
@@ -816,6 +1025,9 @@ defmodule Nosilence.Messaging do
 
   def with_reply_preview(message, :deleted),
     do: %{message | reply_preview: %{id: message.reply_to_id, deleted: true}}
+
+  def with_reply_preview(message, %{deleted_at: %DateTime{}}),
+    do: with_reply_preview(message, :deleted)
 
   def with_reply_preview(message, original) do
     original = Repo.preload(original, :author)

@@ -34,6 +34,13 @@ defmodule Nosilence.Messaging.Message do
     field :mention_scope, :string
     # A poll (ADR 0039): its option count, kind and end; the words are sealed.
     field :poll, :map
+    # The message whose thread this reply is in (ADR 0040); nil in the
+    # channel's own flow. A thread's first message deleted while replies
+    # remain keeps its place, emptied, with `deleted_at` set.
+    belongs_to :thread, __MODULE__
+    field :deleted_at, :utc_datetime_usec
+    # Its thread's reply count and the viewer's state, for the app.
+    field :thread_summary, :map, virtual: true
     belongs_to :channel, Nosilence.Communities.Channel
     belongs_to :author, Nosilence.Accounts.User
     timestamps(type: :utc_datetime_usec, updated_at: false)

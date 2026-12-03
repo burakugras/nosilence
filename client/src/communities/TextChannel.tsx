@@ -71,6 +71,8 @@ import { PollDialog } from './PollDialog'
 import { PollView } from './PollView'
 import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
+import { ThreadsPanel } from './ThreadsPanel'
+import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
 
 /** How many older pages a click on a reply may load to find its original. */
 
@@ -163,6 +165,22 @@ type Props = {
   canPin?: boolean
   /** A message to scroll to once loaded (a search result, ADR 0025). */
   focusId?: string | null
+  /** This is a thread's panel (ADR 0040): the id of the message it hangs from. */
+  thread?: string
+  /** The message a thread hangs from, as it changes (a thread's panel). */
+  onRoot?: (root: Message) => void
+  /** A community channel's threads (ADR 0040). */
+  threads?: ThreadsControl
+  /** The reader started or stopped following a thread (in its panel). */
+  followChange?: { id: string; following: boolean }
+}
+
+/** What a channel needs for its threads (ADR 0040). */
+export type ThreadsControl = {
+  /** The thread open next to the channel, if any. */
+  openId?: string
+  onOpen: (root: Message) => void
+  list: () => Promise<Message[]>
 }
 
 export function TextChannel({
@@ -185,6 +203,10 @@ export function TextChannel({
   onTyping,
   canPin = false,
   focusId,
+  thread,
+  onRoot,
+  threads,
+  followChange,
 }: Props) {
   const [history, setHistory] = useState<History>()
   // Something new arrived while an older part of the history was shown.
@@ -210,7 +232,9 @@ export function TextChannel({
     end: number
   } | null>(null)
   // Others typing here, and the user's own signal (ADR 0022).
-  const typers = useTyping(channel.id).filter((p) => p.id !== currentUserId)
+  const typers = useTyping(thread ? `${channel.id}#${thread}` : channel.id).filter(
+    (p) => p.id !== currentUserId,
+  )
   const typingNow = typingText(typers.map((p) => p.name))
   const [signal] = useState(() => typingSignal(mayShowTyping))
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -248,6 +272,77 @@ export function TextChannel({
   const [message, setMessage] = useState<string>()
   const { generation, subscribe } = live
   const messages = history?.messages
+  // Threads (ADR 0040): the channel's list of them, reloaded a moment after
+  // something changes, and how many followed ones have unread replies.
+  const [threadList, setThreadList] = useState<Message[] | 'error'>()
+  const [threadsUnread, setThreadsUnread] = useState(0)
+  const [threadsVersion, setThreadsVersion] = useState(0)
+  const [threadsAnchor, setThreadsAnchor] = useState<HTMLElement | null>(null)
+  const openThreadId = threads?.openId
+  const openThread = useRef(openThreadId)
+  useEffect(() => {
+    openThread.current = openThreadId
+  })
+  const listThreads = useRef(threads?.list)
+  useEffect(() => {
+    listThreads.current = threads?.list
+  })
+  const hasThreads = !!threads
+  useEffect(() => {
+    if (!hasThreads || threadsVersion === 0) return
+    let active = true
+    const timer = window.setTimeout(() => {
+      listThreads
+        .current?.()
+        .then((ts) => {
+          if (!active) return
+          setThreadList(ts)
+          setThreadsUnread(unreadThreads(ts))
+        })
+        .catch(() => active && setThreadList('error'))
+    }, 1500)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [hasThreads, threadsVersion])
+  // A thread opened here is being read: its replies are not unread.
+  useEffect(() => {
+    if (!openThreadId) return
+    setHistory(
+      (h) =>
+        h && {
+          ...h,
+          messages: h.messages.map((m) =>
+            m.id === openThreadId && m.thread?.unread
+              ? { ...m, thread: { ...m.thread, unread: 0 } }
+              : m,
+          ),
+        },
+    )
+    setThreadsVersion((v) => v + 1)
+  }, [openThreadId])
+  const followed = followChange
+  useEffect(() => {
+    if (!followed) return
+    setHistory(
+      (h) =>
+        h && {
+          ...h,
+          messages: h.messages.map((m) =>
+            m.id === followed.id && m.thread
+              ? { ...m, thread: { ...m.thread, following: followed.following } }
+              : m,
+          ),
+        },
+    )
+    setThreadsVersion((v) => v + 1)
+  }, [followed])
+  // A thread's panel tells what its first message is now.
+  const root = thread ? messages?.find((m) => m.id === thread) : undefined
+  useEffect(() => {
+    if (root) onRoot?.(root)
+  }, [root, onRoot])
 
   const update = (change: (messages: Message[]) => Message[]) =>
     setHistory((h) => h && { ...h, messages: change(h.messages) })
@@ -436,6 +531,7 @@ export function TextChannel({
             opening.current = { read: page.read ?? null }
             savedSeq.current = page.read?.seq ?? -1
           }
+          if (page.threads_unread !== undefined) setThreadsUnread(page.threads_unread)
           const next = reconcile(current, page)
           return missing.length > 0 ? { ...next, messages: merge(missing, next.messages) } : next
         })
@@ -460,10 +556,32 @@ export function TextChannel({
   useEffect(
     () =>
       subscribe((event) => {
-        if (event.type === 'typing' && event.channel_id === channel.id)
+        if (event.type === 'typing' && event.channel_id === channel.id && !thread)
           noteTyping(channel.id, event.user_id, event.display_name)
         if (event.type === 'message_created' && event.message.channel_id === channel.id) {
-          if (event.message.author) stopTyping(channel.id, event.message.author.id)
+          const reply = event.message
+          // A thread's reply (ADR 0040): the channel shows only its count; a
+          // thread's panel only its own.
+          if (reply.thread_id && reply.thread_id !== thread) {
+            if (thread) return
+            if (reply.author) stopTyping(channel.id, reply.author.id)
+            update((ms) =>
+              ms.map((m) =>
+                m.id === reply.thread_id
+                  ? withThreadReply(m, reply, currentUserId, openThread.current)
+                  : m,
+              ),
+            )
+            return setThreadsVersion((v) => v + 1)
+          }
+          if (thread && reply.thread_id !== thread) return
+          if (thread)
+            update((ms) =>
+              ms.map((m) =>
+                m.id === thread ? withThreadReply(m, reply, currentUserId, thread) : m,
+              ),
+            )
+          if (!thread && event.message.author) stopTyping(channel.id, event.message.author.id)
           // An older part of the history is shown: a new message would leave a
           // gap. "Jump to present" says something new arrived.
           if (historyNow.current?.hasNewer) return setNewerArrived(true)
@@ -471,7 +589,12 @@ export function TextChannel({
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
-        if (event.type === 'message_updated' && event.message.channel_id === channel.id)
+        if (
+          event.type === 'message_updated' &&
+          event.message.channel_id === channel.id &&
+          !thread &&
+          !event.message.thread_id
+        )
           setPinsVersion((v) => v + 1)
         if (event.type === 'message_updated' && event.message.channel_id === channel.id)
           update((ms) =>
@@ -495,6 +618,13 @@ export function TextChannel({
         if (event.type === 'poll_changed' && event.channel_id === channel.id)
           update((ms) => ms.map((m) => applyPollEvent(m, event, currentUserId)))
         if (event.type === 'message_deleted' && event.channel_id === channel.id) {
+          // A thread's reply went: one fewer in its count (ADR 0040).
+          if (!thread && event.thread_id) {
+            update((ms) => ms.map((m) => (m.id === event.thread_id ? withoutThreadReply(m) : m)))
+            return setThreadsVersion((v) => v + 1)
+          }
+          if (thread && event.thread_id === thread)
+            update((ms) => ms.map((m) => (m.id === thread ? withoutThreadReply(m) : m)))
           arrivedDuringLoad.current?.delete(event.id)
           update((ms) => ms.filter((m) => m.id !== event.id))
           setPinsVersion((v) => v + 1)
@@ -513,7 +643,7 @@ export function TextChannel({
               : ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
           )
       }),
-    [subscribe, channel.id, currentUserId],
+    [subscribe, channel.id, currentUserId, thread],
   )
 
   // Save the read position: the newest message before the first one the reader
@@ -949,17 +1079,46 @@ export function TextChannel({
           {title}
         </h1>
         <span className="topic">{subtitle}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Pinned messages"
-          aria-haspopup="dialog"
-          aria-expanded={!!pinsAnchor}
-          title="Pinned messages"
-          onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
-        >
-          <Icon name="pin" />
-        </button>
+        {threads && (
+          <button
+            type="button"
+            className="icon-button with-badge"
+            aria-label={
+              threadsUnread > 0 ? `Threads, ${threadsUnread} with new replies` : 'Threads'
+            }
+            aria-haspopup="dialog"
+            aria-expanded={!!threadsAnchor}
+            title="Threads"
+            onClick={(e) => {
+              if (threadsAnchor) return setThreadsAnchor(null)
+              setThreadsAnchor(e.currentTarget)
+              setThreadList(undefined)
+              threads
+                .list()
+                .then((ts) => {
+                  setThreadList(ts)
+                  setThreadsUnread(unreadThreads(ts))
+                })
+                .catch(() => setThreadList('error'))
+            }}
+          >
+            <Icon name="thread" />
+            {threadsUnread > 0 && <span className="icon-badge">{threadsUnread}</span>}
+          </button>
+        )}
+        {!thread && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Pinned messages"
+            aria-haspopup="dialog"
+            aria-expanded={!!pinsAnchor}
+            title="Pinned messages"
+            onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
+          >
+            <Icon name="pin" />
+          </button>
+        )}
         {headerEnd}
       </header>
       {notice}
@@ -988,10 +1147,14 @@ export function TextChannel({
               const grouped =
                 !!prev &&
                 !m.reply_to &&
+                // A thread's first reply starts under its first message.
+                prev.id !== thread &&
                 prev.author?.id === m.author?.id &&
                 m.id !== firstUnseenId &&
                 new Date(m.inserted_at).getTime() - new Date(prev.inserted_at).getTime() < GROUP_MS
-              const name = m.author?.display_name ?? 'Deleted user'
+              const name = m.deleted
+                ? 'Deleted message'
+                : (m.author?.display_name ?? 'Deleted user')
               // A mention from someone the reader blocked does not stand out.
               const mentionsMe =
                 m.author?.id !== currentUserId &&
@@ -1009,6 +1172,8 @@ export function TextChannel({
                       mentionsMe && 'mentions-me',
                       m.reply_to && 'has-reply',
                       m.pinned && 'pinned',
+                      m.id === thread && 'thread-root',
+                      m.deleted && 'deleted',
                     ]
                       .filter(Boolean)
                       .join(' ') || undefined
@@ -1038,59 +1203,75 @@ export function TextChannel({
                         {m.pinned && <PinnedMark />}
                       </div>
                     )}
-                    <div className="message-actions">
-                      <button
-                        type="button"
-                        className="link-button"
-                        aria-label="Reply"
-                        onClick={() => startReply(m)}
-                      >
-                        Reply
-                      </button>
-                      {canPin && (
+                    {!m.deleted && (
+                      <div className="message-actions">
                         <button
                           type="button"
                           className="link-button"
-                          aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
-                          onClick={() => void togglePin(m)}
+                          aria-label="Reply"
+                          onClick={() => startReply(m)}
                         >
-                          {m.pinned ? 'Unpin' : 'Pin'}
+                          Reply
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="link-button"
-                        aria-label="Add reaction"
-                        aria-haspopup="dialog"
-                        onClick={(e) => setPicking({ id: m.id, anchor: e.currentTarget })}
-                      >
-                        React
-                      </button>
-                      {m.author?.id === currentUserId &&
-                        editingId !== m.id &&
-                        !m.poll &&
-                        (m.edits_left ?? 1) > 0 && (
+                        {threads && (
                           <button
                             type="button"
                             className="link-button"
-                            aria-label="Edit message"
-                            onClick={() => setEditingId(m.id)}
+                            aria-label={m.thread ? 'Open thread' : 'Start a thread'}
+                            onClick={() => threads.onOpen(m)}
                           >
-                            Edit
+                            Thread
                           </button>
                         )}
-                      {(canDeleteAny || m.author?.id === currentUserId) && (
+                        {canPin && (
+                          <button
+                            type="button"
+                            className="link-button"
+                            aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
+                            onClick={() => void togglePin(m)}
+                          >
+                            {m.pinned ? 'Unpin' : 'Pin'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="link-button"
-                          aria-label="Delete message"
-                          onClick={() => void remove(m)}
+                          aria-label="Add reaction"
+                          aria-haspopup="dialog"
+                          onClick={(e) => setPicking({ id: m.id, anchor: e.currentTarget })}
                         >
-                          Delete
+                          React
                         </button>
-                      )}
-                    </div>
-                    {editingId === m.id ? (
+                        {m.author?.id === currentUserId &&
+                          editingId !== m.id &&
+                          !m.poll &&
+                          (m.edits_left ?? 1) > 0 && (
+                            <button
+                              type="button"
+                              className="link-button"
+                              aria-label="Edit message"
+                              onClick={() => setEditingId(m.id)}
+                            >
+                              Edit
+                            </button>
+                          )}
+                        {(canDeleteAny || m.author?.id === currentUserId) && (
+                          <button
+                            type="button"
+                            className="link-button"
+                            aria-label="Delete message"
+                            onClick={() => void remove(m)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {m.deleted ? (
+                      <p className="message-text deleted-text">
+                        This message was deleted. Its thread stays.
+                      </p>
+                    ) : editingId === m.id ? (
                       <EditBox
                         edit={(id, value) =>
                           api.edit(
@@ -1153,6 +1334,20 @@ export function TextChannel({
                         ))}
                       </div>
                     )}
+                    {threads && m.thread && (
+                      <button
+                        type="button"
+                        className={m.id === openThreadId ? 'thread-summary open' : 'thread-summary'}
+                        onClick={() => threads.onOpen(m)}
+                      >
+                        <Icon name="thread" />
+                        <strong>{repliesText(m.thread.replies)}</strong>
+                        <span className="muted">Last reply {agoText(m.thread.last_at)}</span>
+                        {m.thread.following && m.thread.unread > 0 && (
+                          <span className="thread-new">{m.thread.unread} new</span>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </li>
               )
@@ -1183,6 +1378,22 @@ export function TextChannel({
             </button>
           )}
         </div>
+      )}
+      {threadsAnchor && threads && (
+        <Popover
+          anchor={threadsAnchor}
+          label="Threads"
+          className="pins-popover"
+          onClose={() => setThreadsAnchor(null)}
+        >
+          <ThreadsPanel
+            threads={threadList}
+            onOpen={(m) => {
+              setThreadsAnchor(null)
+              threads.onOpen(m)
+            }}
+          />
+        </Popover>
       )}
       {pinsAnchor && (
         <Popover

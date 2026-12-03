@@ -34,6 +34,8 @@ export type RecentNotification = {
   channel_name: string
   /** A voice channel's chat (ADR 0037) is named differently. */
   channel_kind?: ChannelKind
+  /** A thread's reply (ADR 0040): the thread it is in. */
+  thread_id?: string | null
   author: { id: string; display_name: string; avatar?: number | null }
   /** Opened on the device from `ciphertext` (ADR 0030). */
   text: string

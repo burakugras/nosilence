@@ -4252,3 +4252,138 @@ input[type='range'] {
   margin: var(--space-2) 0 0;
   font-size: var(--text-s);
 }
+
+/* ---- Threads (ADR 0040) -------------------------------------------------- */
+.channel-split {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.channel-split > .text-channel {
+  min-width: 0;
+}
+
+.thread-panel {
+  display: flex;
+  flex: none;
+  width: min(440px, 50%);
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  background: var(--bg-main);
+}
+
+.thread-panel > .text-channel {
+  min-width: 0;
+}
+
+.thread-panel > .text-channel .main-header h1 {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-panel .main-header .topic {
+  display: none;
+}
+
+.thread-panel .composer textarea::placeholder {
+  white-space: nowrap;
+}
+
+.thread-panel > .text-channel .main-header h1 svg {
+  margin-right: var(--space-2);
+  vertical-align: -3px;
+}
+
+/* Narrow windows: the thread takes the whole column. */
+@media (max-width: 1000px) {
+  .thread-panel {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    border-left: 0;
+    z-index: 5;
+  }
+}
+
+.thread-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg-elevated, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-s);
+  cursor: pointer;
+}
+
+.thread-summary:hover,
+.thread-summary.open {
+  border-color: var(--accent);
+}
+
+.thread-summary strong {
+  color: var(--accent);
+}
+
+.thread-new {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 18px;
+  color: #fff;
+  background: var(--danger);
+  white-space: nowrap;
+}
+
+.icon-button.with-badge {
+  position: relative;
+}
+
+.icon-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  color: #fff;
+  background: var(--danger);
+}
+
+/* The first message, above its replies. */
+.messages > li.thread-root {
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.message-text.deleted-text {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.threads-panel .thread-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-follow {
+  flex: none;
+  padding: 4px var(--space-2);
+  font-size: var(--text-s);
+}

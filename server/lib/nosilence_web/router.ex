@@ -122,6 +122,10 @@ defmodule NosilenceWeb.Router do
     get "/channels/:channel_id/messages", MessageController, :index
     post "/channels/:channel_id/messages", MessageController, :create
     post "/channels/:channel_id/read", MessageController, :read
+    get "/channels/:channel_id/threads", MessageController, :threads
+    post "/channels/:channel_id/threads/:thread_id/read", MessageController, :thread_read
+    put "/channels/:channel_id/threads/:thread_id/follow", MessageController, :follow_thread
+    delete "/channels/:channel_id/threads/:thread_id/follow", MessageController, :follow_thread
     patch "/messages/:id", MessageController, :update
     delete "/messages/:id", MessageController, :delete
     put "/messages/:id/reactions/:emoji", MessageController, :add_reaction

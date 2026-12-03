@@ -13,23 +13,41 @@ defmodule NosilenceWeb.MessageController do
            Messaging.list_messages(
              conn.assigns.current_user,
              channel_id,
-             Map.take(params, ["before", "after", "around"])
+             Map.take(params, ["before", "after", "around", "thread"])
            ) do
+      shown =
+        &Messaging.to_payload(
+          &1,
+          Map.get(page.reactions, &1.id, []),
+          Map.get(page.poll_votes, &1.id)
+        )
+
       json(conn, %{
-        messages:
-          Enum.map(
-            page.messages,
-            &Messaging.to_payload(
-              &1,
-              Map.get(page.reactions, &1.id, []),
-              Map.get(page.poll_votes, &1.id)
-            )
-          ),
+        messages: Enum.map(page.messages, shown),
         has_more: page.has_more,
         has_newer: page.has_newer,
-        read: page.read
+        read: page.read,
+        threads_unread: page[:threads_unread],
+        root: page[:root] && shown.(page.root)
       })
     end
+  end
+
+  def threads(conn, %{"channel_id" => channel_id}) do
+    with {:ok, roots} <- Messaging.list_threads(conn.assigns.current_user, channel_id),
+         do: json(conn, %{threads: Enum.map(roots, &Messaging.to_payload/1)})
+  end
+
+  def thread_read(conn, %{"channel_id" => c, "thread_id" => t, "message_id" => m}) do
+    with :ok <- Messaging.mark_thread_read(conn.assigns.current_user, c, t, m),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def follow_thread(conn, %{"channel_id" => c, "thread_id" => t}) do
+    follow? = conn.method == "PUT"
+
+    with :ok <- Messaging.follow_thread(conn.assigns.current_user, c, t, follow?),
+         do: send_resp(conn, :no_content, "")
   end
 
   def create(conn, %{"channel_id" => channel_id} = params) do

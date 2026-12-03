@@ -24,7 +24,7 @@ export type OnlineMember = {
 
 export type LiveEvent =
   | { type: 'message_created'; message: Message }
-  | { type: 'message_deleted'; id: string; channel_id: string }
+  | { type: 'message_deleted'; id: string; channel_id: string; thread_id?: string | null }
   /** A ban deleted what someone wrote recently (ADR 0034). */
   | { type: 'messages_deleted'; ids: string[] }
   | { type: 'member_joined'; user_id: string; display_name: string }
@@ -112,6 +112,8 @@ export type MessageNotice = {
   channel_id: string
   channel_name: string
   channel_kind?: ChannelKind
+  /** A thread's reply (ADR 0040): the thread it is in. */
+  thread_id?: string | null
   author_name: string
   /** Plain text, or the ciphertext the app opens (ADR 0030). */
   text?: string

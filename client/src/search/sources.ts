@@ -52,7 +52,8 @@ export const communitySource =
           author: m.author,
           inserted_at: m.inserted_at,
           place: channelPlace(channel.name, channel.kind),
-          href: `/c/${communityId}/${channel.id}?m=${m.id}`,
+          href:
+            `/c/${communityId}/${channel.id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
         })),
       hasMore: page.has_more,
     }

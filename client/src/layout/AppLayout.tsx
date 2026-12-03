@@ -67,6 +67,8 @@ export function AppLayout({
   const dialog = useOpenDialog()
   const search = useSearch()
   const focusId = params.get('m')
+  // A thread's reply (ADR 0040): the thread to open it in.
+  const focusThread = params.get('t')
 
   function toggleMembers() {
     if (narrow()) return toggleDrawer('members')
@@ -206,6 +208,7 @@ export function AppLayout({
             menuButton={menuButton}
             onToggleMembers={toggleMembers}
             focusId={focusId}
+            focusThread={focusThread}
           />,
           true,
         )}

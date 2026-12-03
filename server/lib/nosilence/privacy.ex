@@ -128,6 +128,7 @@ defmodule Nosilence.Privacy do
       },
       friends: Nosilence.Social.list_friends(user),
       read_positions: Messaging.read_states_of(user),
+      thread_follows: Nosilence.Threads.follows_of(user.id),
       invites_created: Communities.invites_created_by(user),
       # Bans, timeouts and removals by or about the user (ADR 0034, kept 90 days).
       moderation: Nosilence.Moderation.log_about(user),
