@@ -212,3 +212,11 @@ export function onDeepLink(handler: (url: string) => void): () => void {
     unlisten?.()
   }
 }
+
+/** Link previews on the desktop (ADR 0041): the app fetches the page itself. */
+export const desktopPreviewPage = (url: string) =>
+  invoke<{ url: string; html: string }>('preview_page', { url })
+
+/** A preview's picture fetched by the desktop app: its type and bytes (Base64). */
+export const desktopPreviewImage = (url: string) =>
+  invoke<{ type: string; data: string }>('preview_image', { url })

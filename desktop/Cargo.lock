@@ -2447,6 +2447,8 @@ dependencies = [
  "getrandom 0.3.4",
  "keyring",
  "open",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2458,6 +2460,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "url",
  "windows-sys 0.61.2",
 ]
 

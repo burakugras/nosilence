@@ -7,6 +7,7 @@
 // * sign in with Google through the system browser (RFC 8252 loopback + PKCE),
 // * live in the system tray, so closing the window does not end a call.
 
+mod preview;
 mod ptt;
 
 use base64::Engine;
@@ -268,7 +269,9 @@ pub fn run() {
             open_link,
             request_quit,
             quit_now,
-            ptt::set_push_to_talk
+            ptt::set_push_to_talk,
+            preview::preview_page,
+            preview::preview_image
         ])
         .setup(|app| {
             let show = MenuItem::with_id(app, "show", "Show Nosilence", true, None::<&str>)?;

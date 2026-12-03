@@ -202,6 +202,33 @@ describe('channel messages (ADR 0030)', () => {
     expect(await openText(C, 'channel-2', sealed)).toBeNull()
   })
 
+  it('a link card travels sealed, its picture as one of the files (ADR 0041)', async () => {
+    await as('ayse')
+    const picture = {
+      id: 'f1',
+      name: 'preview.webp',
+      type: 'image/webp',
+      size: 9,
+      key: 'k',
+      iv: 'i',
+    }
+    const link = {
+      url: 'https://example.org/catan',
+      title: 'Catan rules',
+      description: 'Ten minutes',
+      site: 'example.org',
+      image: { ...picture, url: 'https://store/old' },
+    }
+    const sealed = await sealMessage(C, CH, 'look https://example.org/catan', [], undefined, link)
+    expect(sealed.ciphertext).not.toContain('Catan')
+
+    await as('burak')
+    const opened = await openMessage(C, wire('m1', sealed))
+    expect(opened.link).toEqual({ ...link, image: { ...picture, url: 'https://store/f1' } })
+    // The picture is the card's, not one of the message's files.
+    expect(opened.attachments).toEqual([])
+  })
+
   it('an envelope the server made up (not signed by a member) is not used', async () => {
     await as('ayse')
     const sealed = await sealMessage(C, CH, 'gizli')

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AttachmentMeta } from '../attachments/files'
+import type { LinkPreview } from '../links/preview'
 import { request } from './http'
 
 /** One emoji on a message: how many put it there, and whether the user did. */
@@ -19,6 +20,8 @@ export type Mentions = {
   attachments?: AttachmentMeta[]
   /** A poll to make of the message (ADR 0039): the text is its question. */
   poll?: PollDraft
+  /** The card of the message's first link (ADR 0041), its picture sent. */
+  link?: LinkPreview
 }
 
 /** A new poll: its options (sealed with the text), the kind and how long it runs. */
@@ -81,6 +84,8 @@ export type Message = {
   thread?: ThreadSummary | null
   /** A thread's first message that was deleted: an empty shell. */
   deleted?: boolean
+  /** The card of its first link (ADR 0041), sealed with the text. */
+  link?: LinkPreview
 }
 
 export type ThreadSummary = {

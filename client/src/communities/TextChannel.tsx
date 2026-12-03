@@ -53,6 +53,7 @@ import {
   formatSize,
   MAX_FILES,
   upload,
+  uploadPrepared,
   type AttachmentMeta,
 } from '../attachments/files'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
@@ -72,9 +73,18 @@ import { PollView } from './PollView'
 import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
 import { ThreadsPanel } from './ThreadsPanel'
+import { LinkCard } from '../links/LinkCard'
+import {
+  firstLink,
+  makePreview,
+  usePreviewsOn,
+  type LinkDraft,
+  type LinkPreview,
+} from '../links/preview'
 import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
 
-/** How many older pages a click on a reply may load to find its original. */
+/** Wait this long after typing stops before making a link's preview. */
+const PREVIEW_AFTER_MS = 700
 
 /** Messages by the same person within this time are shown as one group. */
 const GROUP_MS = 5 * 60 * 1000
@@ -252,6 +262,24 @@ export function TextChannel({
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   // Files about to be sent with the next message (ADR 0027), and the upload's progress.
   const [files, setFiles] = useState<File[]>([])
+  // The card of the first link being written (ADR 0041), and links whose card
+  // the writer took off.
+  const [linkDraft, setLinkDraft] = useState<{ url: string; card: LinkDraft | null | 'loading' }>()
+  const [noPreview, setNoPreview] = useState<string[]>([])
+  const previews = usePreviewsOn()
+  const linkNow = previews && !closed ? firstLink(text) : undefined
+  const wanted = linkNow && !noPreview.includes(linkNow) ? linkNow : undefined
+  useEffect(() => {
+    if (wanted === linkDraft?.url) return
+    const timer = window.setTimeout(() => {
+      if (!wanted) return setLinkDraft(undefined)
+      setLinkDraft({ url: wanted, card: 'loading' })
+      void makePreview(wanted).then((card) =>
+        setLinkDraft((d) => (d?.url === wanted ? { url: wanted, card } : d)),
+      )
+    }, PREVIEW_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [wanted, linkDraft?.url])
   const [uploading, setUploading] = useState<string>()
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -833,11 +861,23 @@ export function TextChannel({
     // With files, the text may be empty.
     const error = files.length > 0 && !text.trim() ? undefined : messageError(text)
     if (error) return setMessage(error)
-    const what = { text, files, replyTo }
+    // A card still being made is left out: sending does not wait for it.
+    const card = linkDraft?.card && linkDraft.card !== 'loading' ? linkDraft.card : undefined
+    const what = {
+      text,
+      files,
+      replyTo,
+      card: card && firstLink(text) === card.url ? card : undefined,
+    }
     sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
 
-  async function sendOne(what: { text: string; files: File[]; replyTo: typeof replyTo }) {
+  async function sendOne(what: {
+    text: string
+    files: File[]
+    replyTo: typeof replyTo
+    card?: LinkDraft
+  }) {
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
     setSending(true)
@@ -851,10 +891,12 @@ export function TextChannel({
         attachments.push(await upload(f))
       }
       setUploading(undefined)
+      const link = what.card && (await sentCard(what.card))
       const sentMessage = await api.send(channel.id, toWire(what.text.trim(), customEmoji.list), {
         ...mentionsIn(what.text, people, canMentionEveryone),
         reply_to: what.replyTo?.id ?? null,
         ...(attachments.length ? { attachments } : {}),
+        ...(link ? { link } : {}),
       })
       // Your own message always brings you to the end.
       if (historyNow.current?.hasNewer) await jumpToPresent()
@@ -868,6 +910,7 @@ export function TextChannel({
       setText((t) => (t === what.text ? '' : t))
       setFiles((f) => (f === what.files ? [] : f))
       setReplyTo((r) => (r === what.replyTo ? null : r))
+      setNoPreview([])
       setMessage(undefined)
     } catch (e) {
       setUploading(undefined)
@@ -882,6 +925,16 @@ export function TextChannel({
       )
     } finally {
       setSending(false)
+    }
+  }
+
+  /** A card as it goes: its picture encrypted and stored; without it if that fails. */
+  async function sentCard({ picture, ...card }: LinkDraft): Promise<LinkPreview> {
+    if (!picture) return card
+    try {
+      return { ...card, image: await uploadPrepared(picture) }
+    } catch {
+      return card
     }
   }
 
@@ -1321,6 +1374,7 @@ export function TextChannel({
                         {m.edited_at && <span className="edited"> (edited)</span>}
                       </MessageText>
                     ) : null}
+                    {m.link && !m.deleted && <LinkCard link={m.link} />}
                     {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
                     {(m.reactions?.length ?? 0) > 0 && (
                       <div className="reactions" aria-label="Reactions">
@@ -1472,6 +1526,23 @@ export function TextChannel({
               </li>
             ))}
           </ul>
+        )}
+        {linkDraft?.card && !closed && (
+          <div className="link-draft">
+            {linkDraft.card === 'loading' ? (
+              <p className="muted link-draft-loading" role="status">
+                Making a preview of the link…
+              </p>
+            ) : (
+              <LinkCard
+                link={linkDraft.card}
+                onRemove={() => {
+                  setNoPreview((urls) => [...urls, linkDraft.url])
+                  setLinkDraft(undefined)
+                }}
+              />
+            )}
+          </div>
         )}
         {replyTo && !closed && (
           <div className="reply-bar">

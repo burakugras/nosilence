@@ -44,7 +44,7 @@ export function formatSize(bytes: number) {
 export const fileProblem = (file: File) =>
   file.size > MAX_FILE_BYTES ? `"${file.name}" is over 25 MB.` : undefined
 
-type Prepared = { blob: Blob; name: string; type: string; width?: number; height?: number }
+export type Prepared = { blob: Blob; name: string; type: string; width?: number; height?: number }
 
 /** A picture made at most 2048 px and saved again as WebP; other files as they are. */
 export async function prepare(file: File): Promise<Prepared> {
@@ -90,8 +90,11 @@ export async function putInStore(uploadUrl: string, cipher: ArrayBuffer) {
 }
 
 /** Encrypts, asks for an upload link and puts the bytes in the store. */
-export async function upload(file: File): Promise<AttachmentMeta> {
-  const p = await prepare(file)
+export const upload = async (file: File): Promise<AttachmentMeta> =>
+  uploadPrepared(await prepare(file))
+
+/** Uploads what `prepare` (or another resize, a link preview's picture) made. */
+export async function uploadPrepared(p: Prepared): Promise<AttachmentMeta> {
   const plain = await p.blob.arrayBuffer()
   const { cipher, key, iv } = await encrypt(plain)
   const { id, upload_url } = await request<{ id: string; upload_url: string }>('/api/attachments', {

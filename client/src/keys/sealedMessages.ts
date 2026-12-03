@@ -11,6 +11,7 @@
  * as locked.
  */
 import type { AttachmentMeta } from '../attachments/files'
+import type { LinkPreview } from '../links/preview'
 import {
   conversationApi,
   editConversationSealed,
@@ -58,6 +59,14 @@ type Inside = {
   a?: Omit<AttachmentMeta, 'url'>[]
   /** A poll's options (ADR 0039); the text is its question. */
   p?: string[]
+  /** The card of the first link (ADR 0041): its picture is a file like `a`'s. */
+  l?: {
+    u: string
+    t: string
+    d?: string
+    s?: string
+    i?: Omit<AttachmentMeta, 'url'>
+  }
 }
 
 /**
@@ -106,6 +115,7 @@ export async function sealMessage(
   text: string,
   attachments: AttachmentMeta[] = [],
   pollOptions?: string[],
+  link?: LinkPreview,
 ) {
   const { version, key } = await sendingKey(place)
   const inside: Inside = {
@@ -113,6 +123,7 @@ export async function sealMessage(
     t: text,
     ...(attachments.length > 0 ? { a: attachments.map(({ url: _url, ...meta }) => meta) } : {}),
     ...(pollOptions ? { p: pollOptions } : {}),
+    ...(link ? { l: sealedLink(link) } : {}),
   }
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE))
   const sealed = new Uint8Array(
@@ -131,6 +142,28 @@ export async function sealMessage(
     // The options are searchable with the question.
     search_tokens: await indexTokens(key.search, [text, ...(pollOptions ?? [])].join(' ')),
   }
+}
+
+const sealedLink = ({ url, title, description, site, image }: LinkPreview): Inside['l'] => {
+  const { url: _url, ...picture } = image ?? ({} as AttachmentMeta)
+  return {
+    u: url,
+    t: title,
+    ...(description ? { d: description } : {}),
+    ...(site ? { s: site } : {}),
+    ...(image ? { i: picture } : {}),
+  }
+}
+
+/** A sealed card as the screens show it, its picture with its link. */
+function openedLink(l: NonNullable<Inside['l']>, links: Map<string, string | undefined>) {
+  if (typeof l.u !== 'string' || !/^https:\/\//i.test(l.u) || typeof l.t !== 'string')
+    return undefined
+  const link: LinkPreview = { url: l.u, title: l.t }
+  if (typeof l.d === 'string') link.description = l.d
+  if (typeof l.s === 'string') link.site = l.s
+  if (l.i?.id) link.image = { ...l.i, url: links.get(l.i.id) }
+  return link
 }
 
 /** Opens a sealed content; null when this device lacks its key, or it was changed. */
@@ -186,6 +219,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     reply_to: reply,
     text: inside?.t ?? '',
     ...(wire.poll ? { poll: { ...wire.poll, choices: inside?.p ?? [] } } : {}),
+    ...(inside?.l ? { link: openedLink(inside.l, links) } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
     ...(inside ? {} : { locked: true }),
   }
@@ -219,12 +253,25 @@ async function withFreshKey<T>(place: Place, act: () => Promise<T>): Promise<T> 
   }
 }
 
+/** An edit keeps the card while the text still has its link. */
+const keptCard = (card: LinkPreview | undefined, text: string) =>
+  card && text.includes(card.url) ? card : undefined
+
+function fileIds(mentions: Mentions) {
+  const files = [
+    ...(mentions.attachments ?? []),
+    ...(mentions.link?.image ? [mentions.link.image] : []),
+  ]
+  return files.length > 0 ? files.map((a) => ({ id: a.id })) : undefined
+}
+
 const sealedBody = (mentions: Mentions) => ({
   mentions: mentions.mentions,
   mention: mentions.mention,
   reply_to: mentions.reply_to,
-  // Only the ids: names, types and keys are inside the ciphertext.
-  attachments: mentions.attachments?.map((a) => ({ id: a.id })),
+  // Only the ids: names, types and keys are inside the ciphertext. A link
+  // preview's picture is one of them (ADR 0041).
+  attachments: fileIds(mentions),
   // Only the shape: the options' words are inside the ciphertext.
   ...(mentions.poll
     ? {
@@ -290,9 +337,12 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
   if (cached) return cached
   // The files of the messages shown, so an edit keeps them inside the new ciphertext.
   const files = new Map<string, AttachmentMeta[]>()
+  // And their link cards (ADR 0041), kept while the link stays in the text.
+  const cards = new Map<string, LinkPreview>()
   const open = async (m: Message) => {
     const opened = await openMessage(place, m as WireMessage)
     if (opened.attachments?.length) files.set(opened.id, opened.attachments)
+    if (opened.link) cards.set(opened.id, opened.link)
     return opened
   }
   const api: MessageApi = {
@@ -311,6 +361,7 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
               text,
               mentions.attachments,
               mentions.poll?.options,
+              mentions.link,
             )),
             ...sealedBody(mentions),
           }),
@@ -320,7 +371,14 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
       withFreshKey(place, async () =>
         open(
           await transport.editSealed(messageId, {
-            ...(await sealMessage(place, where, text, files.get(messageId))),
+            ...(await sealMessage(
+              place,
+              where,
+              text,
+              files.get(messageId),
+              undefined,
+              keptCard(cards.get(messageId), text),
+            )),
             ...sealedBody(mentions),
           }),
         ),

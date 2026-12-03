@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { setUsername, updatePrivacy } from '../api/social'
 import { FormMessage } from '../components/Field'
 import { setShowTyping, useShowTyping } from '../typing/typingSetting'
+import { setPreviewsOn, usePreviewsOn } from '../links/preview'
 import { USERNAME_RULES, usernameError } from '../validation'
 import { formatDate } from '../ui/dates'
 
@@ -13,6 +14,7 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
   const [name, setName] = useState(user.username ?? '')
   const [message, setMessage] = useState<string>()
   const showTyping = useShowTyping()
+  const linkPreviews = usePreviewsOn()
 
   async function save(action: () => Promise<User>) {
     setMessage(undefined)
@@ -87,6 +89,14 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
           onChange={(e) => setShowTyping(e.target.checked)}
         />
         Show others when I'm typing (never while invisible; this device)
+      </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={linkPreviews}
+          onChange={(e) => setPreviewsOn(e.target.checked)}
+        />
+        Make previews for links I send (fetched by this app, never by readers; this device)
       </label>
       <FormMessage text={message} />
     </section>
