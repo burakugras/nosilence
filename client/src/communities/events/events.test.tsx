@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Channel, Member } from '../../api/communities'
+import type { CommunityEvent } from '../../api/events'
+import type { LiveEvent } from '../../gateway/types'
+import { eventNotification } from '../../notifications/notifications'
+import { EventsDialog } from './EventsDialog'
+import { useCommunityEvents } from './eventsStore'
+import { endAfter, moment, whenText } from './eventTime'
+
+const api = vi.hoisted(() => ({
+  createEvent: vi.fn(async () => ({})),
+  updateEvent: vi.fn(async () => ({})),
+  deleteEvent: vi.fn(async () => undefined),
+  startEvent: vi.fn(async () => undefined),
+  endEvent: vi.fn(async () => undefined),
+  setInterest: vi.fn(async () => undefined),
+  listEvents: vi.fn(),
+}))
+vi.mock('../../api/events', () => api)
+
+const voice: Channel = { id: 'v1', name: 'Lounge', kind: 'voice', capacity: 8 } as Channel
+const members = [
+  { user_id: 'me', display_name: 'Burak', role: 'member' },
+  { user_id: 'a', display_name: 'Ayşe', role: 'member' },
+] as Member[]
+
+const event = (change: Partial<CommunityEvent> = {}): CommunityEvent => ({
+  id: 'e1',
+  title: 'Game night',
+  description: 'Bring snacks',
+  channel_id: 'v1',
+  location: null,
+  starts_at: new Date(Date.now() + 3_600_000).toISOString(),
+  ends_at: null,
+  end_at: new Date(Date.now() + 4 * 3_600_000).toISOString(),
+  status: 'scheduled',
+  creator: { id: 'a', display_name: 'Ayşe' },
+  interested: ['a'],
+  ...change,
+})
+
+function dialog(events: CommunityEvent[], canManage: boolean, onJoin = vi.fn()) {
+  const onChanged = vi.fn()
+  render(
+    <EventsDialog
+      communityId="c1"
+      events={events}
+      channels={[voice]}
+      members={members}
+      currentUserId="me"
+      canManage={canManage}
+      onJoin={onJoin}
+      onChanged={onChanged}
+      onClose={() => {}}
+    />,
+  )
+  return { onChanged, onJoin }
+}
+
+afterEach(() => vi.clearAllMocks())
+
+describe('event times (ADR 0045)', () => {
+  it('reads the form in local time; an end earlier than the start is the next day', () => {
+    const start = moment('2026-12-06', '21:00')!
+    expect(start.getHours()).toBe(21)
+    expect(endAfter(start, '23:30')!.getDate()).toBe(6)
+    expect(endAfter(start, '01:00')!.getDate()).toBe(7)
+    expect(moment('', '21:00')).toBeUndefined()
+  })
+
+  it('says when in words', () => {
+    const now = new Date(2026, 11, 3, 12, 0)
+    expect(whenText(new Date(2026, 11, 3, 21, 0).toISOString(), null, now)).toBe('Today 21:00')
+    expect(
+      whenText(
+        new Date(2026, 11, 4, 21, 0).toISOString(),
+        new Date(2026, 11, 4, 23, 0).toISOString(),
+        now,
+      ),
+    ).toBe('Tomorrow 21:00–23:00')
+    expect(whenText(new Date(2027, 0, 8, 9, 5).toISOString(), null, now)).toBe('8 Jan 2027 09:05')
+  })
+})
+
+describe('the events dialog', () => {
+  it('a member sees the event, who is interested, and says they are too', async () => {
+    const { onChanged } = dialog([event()], false)
+    const card = screen.getByRole('listitem', { name: 'Game night' })
+    expect(card).toHaveTextContent('Lounge')
+    expect(card).toHaveTextContent('Bring snacks')
+    expect(card).toHaveTextContent('1 interested: Ayşe')
+    // No moderator controls, no New event.
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /New event/ })).toBeNull()
+
+    await act(async () =>
+      fireEvent.click(within(card).getByRole('button', { name: "I'm interested" })),
+    )
+    expect(api.setInterest).toHaveBeenCalledWith('e1', true)
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('a live event comes first with Join', () => {
+    const { onJoin } = dialog(
+      [
+        event({ id: 'later', title: 'Quiz', location: 'Online', channel_id: null }),
+        event({ status: 'live', interested: ['me', 'a'] }),
+      ],
+      false,
+    )
+    const cards = screen.getAllByRole('listitem')
+    expect(cards[0]).toHaveTextContent('Happening now')
+    expect(cards[0]).toHaveTextContent('2 interested: Burak, Ayşe')
+    expect(within(cards[0]).getByRole('button', { name: 'Interested' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(cards[1]).toHaveTextContent('Online')
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Join' }))
+    expect(onJoin).toHaveBeenCalledWith(voice)
+  })
+
+  it('a moderator creates an event in a voice channel', async () => {
+    dialog([], true)
+    expect(screen.getByText(/No events planned/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /New event/ }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: ' Movie night ' } })
+    fireEvent.change(screen.getByLabelText('Ends (optional)'), { target: { value: '23:30' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    expect(api.createEvent).toHaveBeenCalledWith(
+      'c1',
+      expect.objectContaining({
+        title: 'Movie night',
+        channel_id: 'v1',
+        location: null,
+        description: null,
+      }),
+    )
+    const [, fields] = api.createEvent.mock.calls[0] as unknown as [
+      string,
+      { starts_at: string; ends_at: string },
+    ]
+    expect(new Date(fields.ends_at) > new Date(fields.starts_at)).toBe(true)
+  })
+
+  it('a moderator writes a place, and a missing one is said', async () => {
+    dialog([], true)
+    fireEvent.click(screen.getByRole('button', { name: /New event/ }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Picnic' } })
+    fireEvent.click(screen.getByLabelText('Somewhere else'))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    expect(screen.getByText('Write where it is.')).toBeInTheDocument()
+    expect(api.createEvent).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Park' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    expect(api.createEvent).toHaveBeenCalledWith(
+      'c1',
+      expect.objectContaining({ channel_id: null, location: 'Park' }),
+    )
+  })
+
+  it('a moderator starts, ends and deletes', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    dialog([event(), event({ id: 'e2', title: 'Live one', status: 'live' })], true)
+    const [live, planned] = screen.getAllByRole('listitem')
+    await act(async () =>
+      fireEvent.click(within(planned).getByRole('button', { name: 'Start now' })),
+    )
+    expect(api.startEvent).toHaveBeenCalledWith('e1')
+    await act(async () => fireEvent.click(within(live).getByRole('button', { name: 'End event' })))
+    expect(api.endEvent).toHaveBeenCalledWith('e2')
+    await act(async () => fireEvent.click(within(planned).getByRole('button', { name: 'Delete' })))
+    expect(api.deleteEvent).toHaveBeenCalledWith('e1')
+  })
+})
+
+describe('keeping the list current', () => {
+  it('loads, and loads again when the events change or after a reconnect', async () => {
+    const handlers = new Set<(e: LiveEvent) => void>()
+    const subscribe = (h: (e: LiveEvent) => void) => {
+      handlers.add(h)
+      return () => {
+        handlers.delete(h)
+      }
+    }
+    const load = vi.fn(async () => [event()])
+    const { result, rerender } = renderHook(
+      ({ generation }) => useCommunityEvents('c1', { generation, subscribe }, load),
+      { initialProps: { generation: 0 } },
+    )
+    await vi.waitFor(() => expect(result.current.events).toHaveLength(1))
+    act(() => handlers.forEach((h) => h({ type: 'events_changed' })))
+    expect(load).toHaveBeenCalledTimes(2)
+    rerender({ generation: 1 })
+    expect(load).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('the notification when an event starts', () => {
+  const notice = {
+    event_id: 'e1',
+    community_id: 'c1',
+    community_name: 'Board Games',
+    title: 'Game night',
+    channel_id: 'v1',
+  }
+  it('names it, only while the app is in the background', () => {
+    const on = { enabled: true, preview: false }
+    expect(eventNotification(notice, on, false)).toEqual({
+      title: 'Game night is starting',
+      body: 'Event in Board Games',
+    })
+    expect(eventNotification(notice, on, true)).toBeNull()
+    expect(eventNotification(notice, { ...on, enabled: false }, false)).toBeNull()
+  })
+})

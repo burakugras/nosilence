@@ -18,6 +18,7 @@ defmodule Nosilence.Application do
       {Task, &Nosilence.Storage.ensure_bucket/0},
       Nosilence.Voice.Watchdog,
       Nosilence.Communities.SuccessionWorker,
+      Nosilence.ScheduledEvents.Worker,
       NosilenceWeb.Gateway.Presence,
       # One process per voice channel in use, ordering its MLS group changes.
       {Registry, keys: :unique, name: Nosilence.Voice.GroupRegistry},

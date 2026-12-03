@@ -4884,3 +4884,239 @@ span.gif-still {
   white-space: nowrap;
   font-size: var(--text-s);
 }
+
+/* ---- Scheduled events (ADR 0045) ------------------------------------------ */
+.events-entry {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.events-row .icon {
+  flex: none;
+}
+
+.events-count {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* What is happening now: a green strip with Join. */
+.event-live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 4px 4px 4px var(--space-2);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+.event-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 25%, transparent);
+}
+
+.event-live-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.event-live-label {
+  color: var(--success);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.event-live-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-live-join,
+.event-join {
+  flex: none;
+  padding: 4px 10px;
+  background: var(--success);
+  color: #fff;
+  font-size: var(--text-s);
+}
+
+.events-dialog {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.events-new {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+}
+
+.events-new .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.events-empty {
+  margin: var(--space-3) 0;
+  text-align: center;
+}
+
+.event-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-card {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+}
+
+.event-card.live {
+  border-color: var(--success);
+  box-shadow: 0 0 0 1px var(--success);
+}
+
+.event-card p,
+.event-card h3 {
+  margin: 0;
+}
+
+.event-when,
+.event-place,
+.event-interested {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.event-when .icon,
+.event-place .icon,
+.event-interested .icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.event-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-weight: 700;
+}
+
+.event-title {
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+
+.event-description {
+  color: var(--text);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.event-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.event-interested {
+  min-width: 0;
+}
+
+.event-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.event-interest {
+  padding: 4px 10px;
+  font-size: var(--text-s);
+}
+
+.event-interest.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.event-manage {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+
+.danger-link {
+  color: var(--danger);
+}
+
+.event-where {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.event-where legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.event-times {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.event-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+}

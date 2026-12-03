@@ -7,6 +7,7 @@
  * notification names the author and channel but not the text: Windows keeps
  * notifications in its history, where anyone at the screen can read them.
  */
+import type { EventStartedNotice } from '../api/events'
 import { channelPlace } from '../communities/channelName'
 import { openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
@@ -186,6 +187,18 @@ export function startMessageNotifications(
         })
         .catch(() => undefined)
     }
+    if (event === 'event_started') {
+      const notice = payload as EventStartedNotice
+      const shown = eventNotification(notice, settings, focused)
+      if (shown)
+        void show(shown.title, shown.body, () =>
+          navigate(
+            notice.channel_id
+              ? `/c/${notice.community_id}/${notice.channel_id}`
+              : `/c/${notice.community_id}`,
+          ),
+        )
+    }
     if (event === 'friend_requested') {
       const notice = payload as FriendRequestNotice
       if (isBlocked(notice.from.id)) return
@@ -193,6 +206,19 @@ export function startMessageNotifications(
       if (shown) void show(shown.title, shown.body, () => navigate('/'))
     }
   })
+}
+
+/**
+ * An event the user is interested in started (ADR 0045). Like a message's,
+ * not while the app is in front: the channel column shows it then.
+ */
+export function eventNotification(
+  notice: EventStartedNotice,
+  settings: NotificationSettings,
+  appFocused: boolean,
+): { title: string; body: string } | null {
+  if (!settings.enabled || appFocused) return null
+  return { title: `${notice.title} is starting`, body: `Event in ${notice.community_name}` }
 }
 
 /** Tests only. */

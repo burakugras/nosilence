@@ -67,3 +67,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0042](0042-gifs.md) | GIFs |
 | [0043](0043-saved-and-forwarded-messages.md) | Saved and forwarded messages |
 | [0044](0044-camera.md) | Camera in voice calls |
+| [0045](0045-scheduled-events.md) | Scheduled events |

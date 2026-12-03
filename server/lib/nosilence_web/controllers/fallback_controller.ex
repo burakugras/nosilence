@@ -45,6 +45,17 @@ defmodule NosilenceWeb.FallbackController do
         "You can save up to #{Nosilence.Saved.max()} messages. Remove some first."
       )
 
+  def call(conn, {:error, :too_many_events}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        "A community can have up to #{Nosilence.ScheduledEvents.max_open()} events. Delete one first."
+      )
+
+  def call(conn, {:error, :event_ended}),
+    do: error(conn, :unprocessable_entity, "This event has ended.")
+
   def call(conn, {:error, :poll_ended}),
     do: error(conn, :unprocessable_entity, "This poll has ended.")
 

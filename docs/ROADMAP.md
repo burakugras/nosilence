@@ -150,4 +150,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
 | GIF search (KLIPY): its terms forbid searching through our server and storing its GIFs without written approval; Burak asks KLIPY (developers@klipy.com). If approved, a search tab in the GIF picker, GIFs sent as encrypted files (ADR 0042) | GIFs (2026-12-03) | When KLIPY answers |
 | Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
+| Repeating events (weekly, daily): needs repeat rules, time zones and daylight saving; one-off events cover the start (ADR 0045) | Scheduled events (2026-12-04) | When Burak decides |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |
