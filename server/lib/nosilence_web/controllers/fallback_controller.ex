@@ -34,6 +34,9 @@ defmodule NosilenceWeb.FallbackController do
         "a message can have at most #{Nosilence.Reactions.max_kinds()} different reactions"
       )
 
+  def call(conn, {:error, :poll_ended}),
+    do: error(conn, :unprocessable_entity, "This poll has ended.")
+
   # The community's key changed, or a new one is due (ADR 0030): the app
   # fetches the keys (or makes the next one) and sends again.
   def call(conn, {:error, :stale_key}),

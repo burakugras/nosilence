@@ -32,6 +32,7 @@ import { SearchBox } from '../search/SearchBox'
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import type { PollEvent } from '../communities/polls'
 import { conversationTitle, refreshSoon, useConversations } from './conversationsStore'
 
 const MAX_GROUP = 10
@@ -91,7 +92,9 @@ export function ConversationPage({
             ? { type: 'message_deleted', id: m.id, channel_id: id }
             : event === 'dm_reaction_changed'
               ? { type: 'reaction_changed', ...reaction, channel_id: id }
-              : undefined
+              : event === 'dm_poll_changed'
+                ? { type: 'poll_changed', ...(payload as PollEvent), channel_id: id }
+                : undefined
     if (!live) return
     queue.current = queue.current
       .then(async () =>

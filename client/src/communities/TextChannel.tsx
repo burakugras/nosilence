@@ -20,10 +20,15 @@ import {
   editMessage,
   listMessages,
   listReactors,
+  endPoll,
+  listPollVoters,
+  votePoll,
   markRead,
   reactToMessage,
   sendMessage,
   type Message,
+  type PollDraft,
+  type PollVotes,
   type MessagePage,
   type Reaction,
   listPins,
@@ -62,6 +67,9 @@ import { emojiSuggestions, typingEmoji, type EmojiSuggestion } from './emojiSugg
 import { CustomEmojiImage } from '../ui/CustomEmojiImage'
 import { useEmojiGroups } from '../ui/emojiList'
 import { useSkinTone } from '../ui/skinTone'
+import { PollDialog } from './PollDialog'
+import { PollView } from './PollView'
+import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
 
 /** How many older pages a click on a reply may load to find its original. */
@@ -99,6 +107,9 @@ export type MessageApi = {
   markRead: typeof markRead
   react: typeof reactToMessage
   reactors: typeof listReactors
+  vote: typeof votePoll
+  endPoll: typeof endPoll
+  pollVoters: typeof listPollVoters
   pins: typeof listPins
   pin: typeof pinMessage
 }
@@ -111,6 +122,9 @@ const CHANNEL_API: MessageApi = {
   markRead,
   react: reactToMessage,
   reactors: listReactors,
+  vote: votePoll,
+  endPoll,
+  pollVoters: listPollVoters,
   pins: listPins,
   pin: pinMessage,
 }
@@ -187,6 +201,8 @@ export function TextChannel({
   const customEmoji = useCustomEmojiView()
   const emojiGroups = useEmojiGroups(typing?.kind === 'emoji')
   const tone = useSkinTone()
+  // Making a poll (ADR 0039).
+  const [makingPoll, setMakingPoll] = useState(false)
   // The emoji picker of the composer, and where the caret was when it opened.
   const [emojiFor, setEmojiFor] = useState<{
     anchor: HTMLElement
@@ -476,6 +492,8 @@ export function TextChannel({
                 : m,
             ),
           )
+        if (event.type === 'poll_changed' && event.channel_id === channel.id)
+          update((ms) => ms.map((m) => applyPollEvent(m, event, currentUserId)))
         if (event.type === 'message_deleted' && event.channel_id === channel.id) {
           arrivedDuringLoad.current?.delete(event.id)
           update((ms) => ms.filter((m) => m.id !== event.id))
@@ -834,6 +852,45 @@ export function TextChannel({
     }
   }
 
+  /** The user's choices on a poll: shown at once, undone if the server refuses. */
+  async function vote(m: Message, choices: number[]) {
+    if (!m.poll) return
+    const before = m.poll_votes ?? noVotes(m.poll)
+    const set = (votes: PollVotes) =>
+      update((ms) => ms.map((x) => (x.id === m.id ? { ...x, poll_votes: votes } : x)))
+    // At once, so a second click builds on the first.
+    set(withMyChoice(before, choices))
+    try {
+      await api.vote(m.id, choices)
+    } catch (e) {
+      set(before)
+      setMessage(e instanceof ApiError ? e.message : 'Could not vote.')
+    }
+  }
+
+  async function finishPoll(m: Message) {
+    if (!window.confirm('End this poll now? No one can vote after that.')) return
+    try {
+      await api.endPoll(m.id)
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'Could not end the poll.')
+    }
+  }
+
+  /** Sends a poll: the question is the message's text, the options are sealed with it. */
+  async function sendPoll(question: string, poll: PollDraft) {
+    const sentMessage = await api.send(channel.id, toWire(question, customEmoji.list), {
+      ...mentionsIn(question, people, canMentionEveryone),
+      poll,
+    })
+    if (historyNow.current?.hasNewer) await jumpToPresent()
+    else {
+      scrollToEnd.current = true
+      update((ms) => merge(ms, [sentMessage]))
+      setSent((n) => n + 1)
+    }
+  }
+
   /** Puts or takes back the user's reaction; shown at once, undone if the server refuses. */
   async function toggleReaction(m: Message, emoji: string) {
     const mine = m.reactions?.find((r) => r.emoji === emoji)?.me ?? false
@@ -1011,6 +1068,7 @@ export function TextChannel({
                       </button>
                       {m.author?.id === currentUserId &&
                         editingId !== m.id &&
+                        !m.poll &&
                         (m.edits_left ?? 1) > 0 && (
                           <button
                             type="button"
@@ -1056,6 +1114,22 @@ export function TextChannel({
                       <p className="message-text locked">
                         <Icon name="lock" /> Waiting for this community's key to open this message.
                       </p>
+                    ) : m.poll ? (
+                      <PollView
+                        message={{ ...m, poll: m.poll }}
+                        question={
+                          <MessageText
+                            text={m.text}
+                            names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                            everyone={m.mention}
+                          />
+                        }
+                        canEnd={canDeleteAny || m.author?.id === currentUserId}
+                        canVote={!closed}
+                        onVote={(choices) => void vote(m, choices)}
+                        onEnd={() => void finishPoll(m)}
+                        loadVoters={(option) => api.pollVoters(m.id, option)}
+                      />
                     ) : m.text || m.edited_at ? (
                       /* Formatted (ADR 0035), drawn as elements, never as HTML. */
                       <MessageText
@@ -1269,6 +1343,16 @@ export function TextChannel({
               />
               <button
                 type="button"
+                className="icon-button poll-button"
+                aria-label="Create a poll"
+                aria-haspopup="dialog"
+                title="Poll"
+                onClick={() => setMakingPoll(true)}
+              >
+                <Icon name="poll" />
+              </button>
+              <button
+                type="button"
                 className="icon-button emoji-button"
                 aria-label="Add emoji"
                 aria-haspopup="dialog"
@@ -1312,6 +1396,7 @@ export function TextChannel({
               </button>
             </form>
             <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
+            {makingPoll && <PollDialog onSend={sendPoll} onClose={() => setMakingPoll(false)} />}
             {emojiFor && (
               <Popover
                 anchor={emojiFor.anchor}

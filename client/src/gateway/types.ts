@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Channel, ChannelKind } from '../api/communities'
 import type { Message } from '../api/messages'
+import type { PollEvent } from '../communities/polls'
 import type { Status } from '../presence/status'
 
 /** Someone connected to the community right now. */
@@ -45,6 +46,8 @@ export type LiveEvent =
       user_id: string
       added: boolean
     }
+  /** Someone voted on a poll, or it ended early (ADR 0039). */
+  | ({ type: 'poll_changed'; channel_id: string } & PollEvent)
   | { type: 'typing'; channel_id: string; user_id: string; display_name: string }
   /** The community's keys changed (ADR 0030): a new version, keys given, someone left. */
   | { type: 'key_changed'; version: number }

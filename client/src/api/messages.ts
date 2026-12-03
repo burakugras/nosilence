@@ -17,7 +17,27 @@ export type Mentions = {
   reply_to?: string | null
   /** Files it carries (ADR 0027). */
   attachments?: AttachmentMeta[]
+  /** A poll to make of the message (ADR 0039): the text is its question. */
+  poll?: PollDraft
 }
+
+/** A new poll: its options (sealed with the text), the kind and how long it runs. */
+export type PollDraft = { options: string[]; multiple: boolean; duration: number | null }
+
+/**
+ * A message's poll (ADR 0039). The server knows only how many options there
+ * are; their words (choices) come from inside the sealed message.
+ */
+export type Poll = {
+  options: number
+  multiple: boolean
+  ends_at: string | null
+  ended_at: string | null
+  choices?: string[]
+}
+
+/** The votes on a poll: per option, how many people voted, and what the user picked. */
+export type PollVotes = { counts: number[]; voters: number; mine: number[] }
 
 /** What a reply shows of the message it answers; `deleted` once that is gone. */
 export type ReplyPreview = {
@@ -52,6 +72,9 @@ export type Message = {
   attachments?: AttachmentMeta[]
   /** End-to-end encrypted with a key this device does not hold yet (ADR 0030). */
   locked?: boolean
+  /** A poll (ADR 0039); its votes are missing in live events, like reactions. */
+  poll?: Poll | null
+  poll_votes?: PollVotes | null
 }
 
 /** Where the user stopped reading the channel, or null if never. */
@@ -100,6 +123,7 @@ export type SealedBody = {
   mention?: 'everyone' | 'here' | null
   reply_to?: string | null
   attachments?: { id: string }[]
+  poll?: { options: number; multiple: boolean; duration: number | null }
 }
 
 export const sendSealed = async (channelId: string, body: SealedBody) =>
@@ -141,6 +165,18 @@ export const reactToMessage = (id: string, emoji: string, add: boolean) =>
   request<void>(`/api/messages/${id}/reactions/${encodeURIComponent(emoji)}`, {
     method: add ? 'PUT' : 'DELETE',
   })
+
+/** Sets the user's choices on a poll (option numbers; none takes the vote back). */
+export const votePoll = (id: string, choices: number[]) =>
+  request<void>(`/api/messages/${id}/poll`, { method: 'PUT', body: { choices } })
+
+/** Ends a poll early: its author, or a moderator or the owner. */
+export const endPoll = (id: string) =>
+  request<void>(`/api/messages/${id}/poll/end`, { method: 'POST' })
+
+/** Who picked an option of a poll: the first names and how many in all. */
+export const listPollVoters = (id: string, option: number) =>
+  request<Reactors>(`/api/messages/${id}/poll/${option}`)
 
 /** The pinned messages of a channel, the latest pinned first (ADR 0023). */
 export const listPins = async (channelId: string) =>

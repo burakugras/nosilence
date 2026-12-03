@@ -23,11 +23,14 @@ import {
   editSealed,
   listMessages,
   listPins,
+  endPoll,
+  listPollVoters,
   listReactors,
   markRead,
   pinMessage,
   reactToMessage,
   sendSealed,
+  votePoll,
   type Mentions,
   type Message,
   type ReplyPreview,
@@ -47,7 +50,13 @@ const decoder = new TextDecoder()
 export type Sealed = { ciphertext?: string; key_version?: number; text?: string }
 
 /** What travels inside the ciphertext. */
-type Inside = { v: 1; t: string; a?: Omit<AttachmentMeta, 'url'>[] }
+type Inside = {
+  v: 1
+  t: string
+  a?: Omit<AttachmentMeta, 'url'>[]
+  /** A poll's options (ADR 0039); the text is its question. */
+  p?: string[]
+}
 
 /**
  * Bound into every message: its channel or conversation (`where`), so it
@@ -94,12 +103,14 @@ export async function sealMessage(
   where: string,
   text: string,
   attachments: AttachmentMeta[] = [],
+  pollOptions?: string[],
 ) {
   const { version, key } = await sendingKey(place)
   const inside: Inside = {
     v: 1,
     t: text,
     ...(attachments.length > 0 ? { a: attachments.map(({ url: _url, ...meta }) => meta) } : {}),
+    ...(pollOptions ? { p: pollOptions } : {}),
   }
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE))
   const sealed = new Uint8Array(
@@ -115,7 +126,8 @@ export async function sealMessage(
   return {
     ciphertext: toBase64(ciphertext),
     key_version: version,
-    search_tokens: await indexTokens(key.search, text),
+    // The options are searchable with the question.
+    search_tokens: await indexTokens(key.search, [text, ...(pollOptions ?? [])].join(' ')),
   }
 }
 
@@ -171,6 +183,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     ...rest,
     reply_to: reply,
     text: inside?.t ?? '',
+    ...(wire.poll ? { poll: { ...wire.poll, choices: inside?.p ?? [] } } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
     ...(inside ? {} : { locked: true }),
   }
@@ -204,6 +217,16 @@ const sealedBody = (mentions: Mentions) => ({
   reply_to: mentions.reply_to,
   // Only the ids: names, types and keys are inside the ciphertext.
   attachments: mentions.attachments?.map((a) => ({ id: a.id })),
+  // Only the shape: the options' words are inside the ciphertext.
+  ...(mentions.poll
+    ? {
+        poll: {
+          options: mentions.poll.options.length,
+          multiple: mentions.poll.multiple,
+          duration: mentions.poll.duration,
+        },
+      }
+    : {}),
 })
 
 /** How a place's messages reach the server, sealed. */
@@ -220,6 +243,9 @@ const CHANNEL: Transport = {
   markRead,
   react: reactToMessage,
   reactors: listReactors,
+  vote: votePoll,
+  endPoll,
+  pollVoters: listPollVoters,
   pins: listPins,
   pin: pinMessage,
 }
@@ -254,7 +280,13 @@ function sealedApi(place: Place, where: string, transport: Transport): MessageAp
       withFreshKey(place, async () =>
         open(
           await transport.sendSealed(id, {
-            ...(await sealMessage(place, where, text, mentions.attachments)),
+            ...(await sealMessage(
+              place,
+              where,
+              text,
+              mentions.attachments,
+              mentions.poll?.options,
+            )),
             ...sealedBody(mentions),
           }),
         ),

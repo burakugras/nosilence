@@ -127,6 +127,9 @@ defmodule NosilenceWeb.Router do
     put "/messages/:id/reactions/:emoji", MessageController, :add_reaction
     delete "/messages/:id/reactions/:emoji", MessageController, :remove_reaction
     get "/messages/:id/reactions/:emoji", MessageController, :reactors
+    put "/messages/:id/poll", MessageController, :vote
+    post "/messages/:id/poll/end", MessageController, :end_poll
+    get "/messages/:id/poll/:option", MessageController, :poll_voters
     get "/channels/:channel_id/pins", MessageController, :pinned
     put "/messages/:id/pin", MessageController, :pin
     delete "/messages/:id/pin", MessageController, :unpin
@@ -178,6 +181,10 @@ defmodule NosilenceWeb.Router do
     get "/conversation-messages/:message_id/reactions/:emoji",
         ConversationController,
         :reactors
+
+    put "/conversation-messages/:message_id/poll", ConversationController, :vote
+    post "/conversation-messages/:message_id/poll/end", ConversationController, :end_poll
+    get "/conversation-messages/:message_id/poll/:option", ConversationController, :poll_voters
 
     get "/conversations/:conversation_id/keys", GroupKeysController, :show
     post "/conversations/:conversation_id/keys", GroupKeysController, :create

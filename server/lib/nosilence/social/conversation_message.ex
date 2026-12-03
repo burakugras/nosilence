@@ -27,6 +27,8 @@ defmodule Nosilence.Social.ConversationMessage do
     # Its files: what the apps need to open them (ADR 0027).
     field :attachments, {:array, :map}, default: []
     field :mentions, {:array, :binary_id}, default: []
+    # A poll (ADR 0039), as on channel messages.
+    field :poll, :map
     belongs_to :conversation, Nosilence.Social.Conversation
     belongs_to :author, Nosilence.Accounts.User
     timestamps(type: :utc_datetime_usec, updated_at: false)

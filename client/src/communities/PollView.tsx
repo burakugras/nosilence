@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import type { Message, Poll, Reactors } from '../api/messages'
+import { noVotes, pollEnded, share, timeLeft, toggleChoice } from './polls'
+import { reactorsText } from './reactions'
+
+/** The time now, again every 30 seconds while `ticking` (a poll's time left). */
+function useNow(ticking: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!ticking) return
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [ticking])
+  return now
+}
+
+/**
+ * A poll in a message (ADR 0039): the question, each option with its share
+ * of the voters (shown to everyone), and who picked it on hover. Clicking an option votes (or
+ * takes the vote back); with several answers allowed, each one toggles.
+ */
+export function PollView({
+  message,
+  question: questionText,
+  canEnd,
+  canVote,
+  onVote,
+  onEnd,
+  loadVoters,
+}: {
+  message: Message & { poll: Poll }
+  /** The question, drawn as the message's text (formatting, mentions, emoji). */
+  question: ReactNode
+  /** The author, or a moderator or the owner in a community. */
+  canEnd: boolean
+  /** False when the user cannot write here (timed out, blocked). */
+  canVote: boolean
+  onVote: (choices: number[]) => void
+  onEnd: () => void
+  loadVoters: (option: number) => Promise<Reactors>
+}) {
+  const { poll } = message
+  const votes = message.poll_votes ?? noVotes(poll)
+  const now = useNow(!pollEnded(poll))
+  const ended = pollEnded(poll, now)
+  const voted = votes.mine.length > 0
+  const top = Math.max(...votes.counts)
+  const choices = poll.choices ?? []
+  const question = useId()
+
+  return (
+    <div className={ended ? 'poll ended' : 'poll'} role="group" aria-labelledby={question}>
+      <div id={question} className="poll-question">
+        {questionText}
+      </div>
+      <p className="poll-kind muted">
+        {poll.multiple ? 'Select one or more answers' : 'Select one answer'}
+      </p>
+      <div
+        className="poll-choices"
+        role={poll.multiple ? 'group' : 'radiogroup'}
+        aria-labelledby={question}
+      >
+        {choices.map((label, i) => (
+          <PollChoice
+            key={i}
+            label={label}
+            count={votes.counts[i] ?? 0}
+            percent={share(votes.counts[i] ?? 0, votes.voters)}
+            picked={votes.mine.includes(i)}
+            winner={ended && top > 0 && votes.counts[i] === top}
+            multiple={poll.multiple}
+            disabled={ended || !canVote}
+            onPick={() => onVote(toggleChoice(poll, votes.mine, i))}
+            loadVoters={() => loadVoters(i)}
+          />
+        ))}
+      </div>
+      <p className="poll-footer muted">
+        <span>
+          {votes.voters} {votes.voters === 1 ? 'vote' : 'votes'}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{timeLeft(poll, now)}</span>
+        {voted && !ended && canVote && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link-button" onClick={() => onVote([])}>
+              Remove vote
+            </button>
+          </>
+        )}
+        {canEnd && !ended && (
+          <>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="link-button" onClick={onEnd}>
+              End poll
+            </button>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function PollChoice({
+  label,
+  count,
+  percent,
+  picked,
+  winner,
+  multiple,
+  disabled,
+  onPick,
+  loadVoters,
+}: {
+  label: string
+  count: number
+  percent: number
+  picked: boolean
+  winner: boolean
+  multiple: boolean
+  disabled: boolean
+  onPick: () => void
+  loadVoters: () => Promise<Reactors>
+}) {
+  const [who, setWho] = useState<{ count: number; text: string } | null>(null)
+  const [open, setOpen] = useState(false)
+  const tip = useId()
+
+  const show = () => {
+    if (count === 0) return
+    setOpen(true)
+    if (who?.count === count) return
+    loadVoters()
+      .then((v) => setWho({ count, text: reactorsText(v) }))
+      .catch(() => undefined)
+  }
+
+  const classes = ['poll-choice', picked && 'picked', winner && 'winner'].filter(Boolean)
+  return (
+    <div className="poll-choice-wrap">
+      <button
+        type="button"
+        className={classes.join(' ')}
+        role={multiple ? 'checkbox' : 'radio'}
+        aria-checked={picked}
+        aria-label={`${label}, ${count} (${percent}%)`}
+        aria-describedby={open && who ? tip : undefined}
+        disabled={disabled}
+        onClick={onPick}
+        onMouseEnter={show}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={show}
+        onBlur={() => setOpen(false)}
+      >
+        <span className="poll-bar" style={{ width: `${percent}%` }} aria-hidden="true" />
+        <span className={multiple ? 'poll-mark square' : 'poll-mark'} aria-hidden="true" />
+        <span className="poll-label">{label}</span>
+        <span className="poll-count" aria-hidden="true">
+          {percent}% · {count}
+        </span>
+      </button>
+      {open && who && (
+        <span id={tip} role="tooltip" className="reaction-tooltip">
+          {who.text}
+        </span>
+      )}
+    </div>
+  )
+}

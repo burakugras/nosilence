@@ -11,6 +11,9 @@ vi.mock('../api/messages', () => ({
   markRead: () => Promise.resolve(),
   reactToMessage: () => Promise.resolve(),
   listReactors: () => Promise.resolve({ names: [], total: 0 }),
+  listPollVoters: () => Promise.resolve({ names: [], total: 0 }),
+  votePoll: () => Promise.resolve(),
+  endPoll: () => Promise.resolve(),
   listPins: () => Promise.resolve([]),
   pinMessage: () => Promise.resolve(),
   // Each send waits until the test answers it.
