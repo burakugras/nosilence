@@ -19,6 +19,7 @@ async function openedNotifications(communityId: string): Promise<RecentNotificat
   )
 }
 import { navigate } from '../router'
+import { threadLink } from '../communities/threads'
 import { Avatar } from '../ui/Avatar'
 import { Popover } from '../ui/Popover'
 import { formatDay, formatTime } from '../ui/dates'
@@ -98,7 +99,9 @@ export function NotificationList({
                 title={`${n.author.display_name} in ${channelPlace(n.channel_name, n.channel_kind)}: ${plainText(n.text ?? '')}`}
                 onClick={() => {
                   onClose()
-                  navigate(`/c/${communityId}/${n.channel_id}`)
+                  navigate(
+                    `/c/${communityId}/${n.channel_id}` + threadLink(n.message_id, n.thread_id),
+                  )
                 }}
               >
                 <Avatar

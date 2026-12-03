@@ -58,14 +58,18 @@ defmodule Nosilence.Moderation do
           deleted = delete_recent(cid, target.user_id, window)
 
           record(cid, actor, target.user_id, "ban", reason, %{
-            "deleted_messages" => length(deleted)
+            "deleted_messages" => length(deleted.deleted) + length(deleted.emptied)
           })
 
           deleted
         end)
 
       Events.broadcast(cid, "member_removed", %{user_id: target.user_id})
-      if deleted != [], do: Events.broadcast(cid, "messages_deleted", %{ids: deleted})
+
+      if deleted.deleted != [],
+        do: Events.broadcast(cid, "messages_deleted", %{ids: Enum.map(deleted.deleted, & &1.id)})
+
+      Nosilence.Messaging.announce_removed(cid, %{deleted: [], emptied: deleted.emptied})
       # What follows goes with a new key they never get (ADR 0030).
       Nosilence.GroupKeys.rotation_needed({:community, cid})
       {:ok, %{voice_rooms: Communities.voice_room_ids(cid)}}
@@ -213,8 +217,9 @@ defmodule Nosilence.Moderation do
   end
 
   # The target's messages in the community from the last `window` seconds,
-  # with their files. Returns their ids.
-  defp delete_recent(_community_id, _user_id, nil), do: []
+  # with their files (`Messaging.remove_messages/1`: threads others replied in
+  # keep an emptied first message).
+  defp delete_recent(_community_id, _user_id, nil), do: %{deleted: [], emptied: []}
 
   defp delete_recent(community_id, user_id, window) do
     since = DateTime.add(DateTime.utc_now(), -window)
@@ -229,9 +234,7 @@ defmodule Nosilence.Moderation do
           select: m.id
       )
 
-    Enum.each(ids, &Nosilence.Attachments.delete_for(:message, &1))
-    Repo.delete_all(from m in Message, where: m.id in ^ids)
-    ids
+    Nosilence.Messaging.remove_messages(ids)
   end
 
   defp delete_window(nil), do: {:ok, nil}

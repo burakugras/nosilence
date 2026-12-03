@@ -15,6 +15,7 @@ import { plainText } from '../communities/format'
 import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
 import { navigate } from '../router'
+import { threadLink } from '../communities/threads'
 import { showNotification } from '../platform'
 import { channelLevel, conversationLevel, notifies } from './levels'
 import { isBlocked } from '../social/friendsStore'
@@ -149,7 +150,8 @@ export function startMessageNotifications(
     if (event === 'notify') {
       const notice = payload as MessageNotice
       const level = channelLevel(notice.community_id, notice.channel_id)
-      if (!notifies(level, !!notice.mentioned)) return
+      // A thread's reply reaches only its followers: the server chose (ADR 0040).
+      if (!notice.thread_id && !notifies(level, !!notice.mentioned)) return
       // The text arrives sealed (ADR 0030): opened here, on the device.
       void openText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice)
         .catch(() => null)
@@ -157,7 +159,10 @@ export function startMessageNotifications(
           const shown = noticeToNotification({ ...notice, text: text ?? '' }, settings, focused)
           if (shown)
             return show(shown.title, shown.body, () =>
-              navigate(`/c/${notice.community_id}/${notice.channel_id}`),
+              navigate(
+                `/c/${notice.community_id}/${notice.channel_id}` +
+                  threadLink(notice.message_id, notice.thread_id),
+              ),
             )
         })
         .catch(() => undefined)

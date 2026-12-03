@@ -140,16 +140,28 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     if message.author && message.author.id != me &&
          not MapSet.member?(socket.assigns.blocked, message.author.id) do
       {names, socket} = names(socket, message.channel_id)
-      mentioned = me in (message[:mentions] || []) or message[:mention] in ["everyone", "here"]
-      {level, socket} = level(socket, names, message.channel_id)
 
-      if names && (level != "none" or mentioned) do
+      mentioned =
+        me in (message[:mentions] || []) or
+          (message[:mention] in ["everyone", "here"] and is_nil(message[:thread_id]))
+
+      {level, socket} = level(socket, names, message.channel_id)
+      thread = message[:thread_id]
+
+      # A thread's replies (ADR 0040) reach only its followers, and the named.
+      wanted =
+        if thread,
+          do: mentioned or (level != "none" and Nosilence.Threads.following?(me, thread)),
+          else: level != "none" or mentioned
+
+      if names && wanted do
         # The content as it came: a ciphertext the app opens (ADR 0030).
         push(socket, "notify", %{
           message_id: message.id,
           community_id: names.community_id,
           community_name: names.community_name,
           channel_id: message.channel_id,
+          thread_id: thread,
           channel_name: names.channel_name,
           channel_kind: names.channel_kind,
           author_name: message.author.display_name,

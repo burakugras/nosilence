@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
+import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
 import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
-import { channelApi } from '../keys/sealedMessages'
-import { TextChannel } from './TextChannel'
+import { channelApi, openChannelMessages } from '../keys/sealedMessages'
+import { TextChannel, type ThreadsControl } from './TextChannel'
+import { ThreadPanel } from './ThreadPanel'
 import { useTimeoutNote } from './timeouts'
 
 /**
@@ -18,17 +20,48 @@ export function CommunityMain({
   menuButton,
   onToggleMembers,
   focusId,
+  focusThread,
 }: {
   /** Narrow windows: opens the channel column. */
   menuButton: ReactNode
   onToggleMembers: () => void
   /** A message to open (a search result, ADR 0025). */
   focusId?: string | null
+  /** The thread `focusId` is in (ADR 0040). */
+  focusThread?: string | null
 }) {
   const view = useCommunity()
   const channel = view.channels.find((c) => c.id === view.openChannelId)
+  const channelId = channel?.id
+  // The thread open next to the channel (ADR 0040), and a reply to show in it.
+  const [open, setOpen] = useState<{
+    channelId: string
+    rootId: string
+    first?: Message
+    focusId?: string
+  } | null>(null)
+  const [followChange, setFollowChange] = useState<{ id: string; following: boolean }>()
+  const thread = open && open.channelId === channelId ? open : null
+  // A search result or a notification in a thread opens the thread.
+  const asked = focusThread && channelId ? `${channelId}/${focusThread}/${focusId}` : null
+  const [answered, setAnswered] = useState<string | null>(null)
+  if (asked && channelId && focusThread && asked !== answered) {
+    setAnswered(asked)
+    setOpen({ channelId, rootId: focusThread, focusId: focusId ?? undefined })
+  }
+  // Taken out of the address: the same link may open it again.
+  if (!asked && answered) setAnswered(null)
   // Timed out (ADR 0034): reading only until it ends.
   const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
+  const close = useCallback(() => setOpen(null), [])
+  const communityId = view.community.id
+  const threads: ThreadsControl | undefined = channelId
+    ? {
+        openId: thread?.rootId,
+        onOpen: (root) => setOpen({ channelId, rootId: root.id, first: root }),
+        list: () => threadsOf(communityId, channelId),
+      }
+    : undefined
 
   return (
     <>
@@ -42,43 +75,66 @@ export function CommunityMain({
         onBecameOwner={view.reload}
       />
       {channel ? (
-        <TextChannel
-          key={channel.id}
-          channel={channel}
-          api={channelApi(view.community.id, channel.id)}
-          title={channel.name}
-          // A voice channel's chat (ADR 0037): its speaker, not a hash.
-          composerName={channelPlace(channel.name, channel.kind)}
-          icon={<Icon name={channel.kind === 'text' ? 'hash' : 'speaker'} />}
-          headerStart={menuButton}
-          headerEnd={
-            <>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Show or hide members"
-                title="Members"
-                onClick={onToggleMembers}
-              >
-                <Icon name="people" />
-              </button>
-              <SearchBox
-                scope={{ kind: 'community', id: view.community.id }}
-                label={`Search ${view.community.name}`}
-              />
-            </>
-          }
-          focusId={focusId}
-          currentUserId={view.currentUserId}
-          canDeleteAny={view.canModerate}
-          live={view.live}
-          onUnreadChange={view.reportUnread}
-          people={view.people}
-          canPin={view.canModerate}
-          onTyping={() => view.live.typing(channel.id)}
-          canMentionEveryone={view.canModerate}
-          closed={timedOut}
-        />
+        <div className="channel-split">
+          <TextChannel
+            key={channel.id}
+            channel={channel}
+            api={channelApi(view.community.id, channel.id)}
+            title={channel.name}
+            // A voice channel's chat (ADR 0037): its speaker, not a hash.
+            composerName={channelPlace(channel.name, channel.kind)}
+            icon={<Icon name={channel.kind === 'text' ? 'hash' : 'speaker'} />}
+            headerStart={menuButton}
+            headerEnd={
+              <>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Show or hide members"
+                  title="Members"
+                  onClick={onToggleMembers}
+                >
+                  <Icon name="people" />
+                </button>
+                <SearchBox
+                  scope={{ kind: 'community', id: view.community.id }}
+                  label={`Search ${view.community.name}`}
+                />
+              </>
+            }
+            // A reply in a thread: the channel shows the thread's first message.
+            focusId={focusThread ?? focusId}
+            threads={threads}
+            followChange={followChange}
+            currentUserId={view.currentUserId}
+            canDeleteAny={view.canModerate}
+            live={view.live}
+            onUnreadChange={view.reportUnread}
+            people={view.people}
+            canPin={view.canModerate}
+            onTyping={() => view.live.typing(channel.id)}
+            canMentionEveryone={view.canModerate}
+            closed={timedOut}
+          />
+          {thread && (
+            <ThreadPanel
+              key={thread.rootId}
+              communityId={view.community.id}
+              channel={channel}
+              rootId={thread.rootId}
+              first={thread.first}
+              focusId={thread.focusId}
+              currentUserId={view.currentUserId}
+              canDeleteAny={view.canModerate}
+              live={view.live}
+              people={view.people}
+              canMentionEveryone={view.canModerate}
+              closed={timedOut}
+              onClose={close}
+              onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
+            />
+          )}
+        </div>
       ) : (
         <>
           <header className="main-header">{menuButton}</header>
@@ -88,3 +144,7 @@ export function CommunityMain({
     </>
   )
 }
+
+/** A channel's threads, opened (ADR 0040). */
+const threadsOf = async (communityId: string, channelId: string) =>
+  openChannelMessages(communityId, await listThreads(channelId))

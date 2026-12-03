@@ -115,8 +115,10 @@ export function CommunityProvider({
   useEffect(
     () =>
       subscribe((event) => {
+        // A thread's replies (ADR 0040) are not the channel's unread.
         if (
           event.type === 'message_created' &&
+          !event.message.thread_id &&
           event.message.channel_id !== openChannelId &&
           event.message.author?.id !== currentUserId
         )
@@ -129,7 +131,8 @@ export function CommunityProvider({
           event.message.channel_id !== openChannelId &&
           event.message.author?.id !== currentUserId &&
           !isBlocked(event.message.author?.id) &&
-          (!!event.message.mention || (event.message.mentions ?? []).includes(currentUserId))
+          ((!!event.message.mention && !event.message.thread_id) ||
+            (event.message.mentions ?? []).includes(currentUserId))
         )
           setMentions((m) => ({
             ...m,

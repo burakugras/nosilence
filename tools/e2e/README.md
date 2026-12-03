@@ -26,6 +26,7 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | voice-chat | a voice channel's chat opens without joining, counts unread for the other member, and stays open when they join the call |
 | emoji | the owner adds an emoji in the settings (name from the file); the member finds it with ":" and sends it in a sentence and alone (drawn large); the owner reacts with it; a skin tone and the composer's emoji button put a toned 👍 at the caret; deleting the emoji takes its reaction away |
 | polls | the poll dialog refuses one option; a one-answer poll arrives live, a vote moves and the counts follow on both sides, hovering shows who voted; polls have no Edit; ending it stops the votes and marks the leaders; in a direct conversation a several-answer poll takes both answers and Remove vote |
+| threads | B starts a thread on A's message and replies in the side panel; the reply stays out of the channel and A, who follows it, sees one new; replies arrive live both ways; the header's Threads list opens it; stopping following ends the count; search opens a reply in its thread; deleting the first message keeps the thread |
 | account keys | the password is never sent; the server's escrow gives back the same keys (ADR 0032); a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their

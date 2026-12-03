@@ -75,6 +75,19 @@ export type Message = {
   /** A poll (ADR 0039); its votes are missing in live events, like reactions. */
   poll?: Poll | null
   poll_votes?: PollVotes | null
+  /** The message whose thread this reply is in (ADR 0040). */
+  thread_id?: string | null
+  /** Its own thread: how many replies, and the reader's state. */
+  thread?: ThreadSummary | null
+  /** A thread's first message that was deleted: an empty shell. */
+  deleted?: boolean
+}
+
+export type ThreadSummary = {
+  replies: number
+  last_at: string
+  following: boolean
+  unread: number
 }
 
 /** Where the user stopped reading the channel, or null if never. */
@@ -87,6 +100,10 @@ export type MessagePage = {
   /** Newer messages remain: the page does not reach the present. */
   has_newer?: boolean
   read?: ReadPosition
+  /** How many followed threads have unread replies (a channel's own flow). */
+  threads_unread?: number
+  /** The message a thread's page hangs from. */
+  root?: Message | null
 }
 
 /**
@@ -106,6 +123,35 @@ export function cursorQuery(cursor: PageCursor | string | undefined) {
 export const listMessages = (channelId: string, cursor?: PageCursor | string) =>
   request<MessagePage>(`/api/channels/${channelId}/messages` + cursorQuery(cursor))
 
+/** A page of a thread (ADR 0040): its replies, and the message it hangs from. */
+export const listThreadMessages = (
+  channelId: string,
+  threadId: string,
+  cursor?: PageCursor | string,
+) => {
+  const query = cursorQuery(cursor)
+  const thread = `thread=${encodeURIComponent(threadId)}`
+  return request<MessagePage>(
+    `/api/channels/${channelId}/messages` + (query ? `${query}&${thread}` : `?${thread}`),
+  )
+}
+
+/** A channel's threads, the latest reply first. */
+export const listThreads = async (channelId: string) =>
+  (await request<{ threads: Message[] }>(`/api/channels/${channelId}/threads`)).threads
+
+export const markThreadRead = (channelId: string, threadId: string, messageId: string) =>
+  request<void>(`/api/channels/${channelId}/threads/${threadId}/read`, {
+    method: 'POST',
+    body: { message_id: messageId },
+    keepalive: true,
+  })
+
+export const followThread = (channelId: string, threadId: string, follow: boolean) =>
+  request<void>(`/api/channels/${channelId}/threads/${threadId}/follow`, {
+    method: follow ? 'PUT' : 'DELETE',
+  })
+
 export const sendMessage = async (channelId: string, text: string, mentions: Mentions = {}) =>
   (
     await request<{ message: Message }>(`/api/channels/${channelId}/messages`, {
@@ -124,6 +170,7 @@ export type SealedBody = {
   reply_to?: string | null
   attachments?: { id: string }[]
   poll?: { options: number; multiple: boolean; duration: number | null }
+  thread?: string
 }
 
 export const sendSealed = async (channelId: string, body: SealedBody) =>
