@@ -10,6 +10,8 @@ import { channelApi, openChannelMessages } from '../keys/sealedMessages'
 import { TextChannel, type ThreadsControl } from './TextChannel'
 import { ThreadPanel } from './ThreadPanel'
 import { useTimeoutNote } from './timeouts'
+import { SavedButton } from '../saved/SavedButton'
+import type { MessageSource } from '../forward/origin'
 
 /**
  * The middle of a community (ADR 0016): what members should know about its
@@ -55,6 +57,13 @@ export function CommunityMain({
   const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
   const close = useCallback(() => setOpen(null), [])
   const communityId = view.community.id
+  // Where the channel's messages are, to save and forward them (ADR 0043).
+  const source: MessageSource | undefined = channel && {
+    kind: 'channel',
+    communityId,
+    communityName: view.community.name,
+    channelKind: channel.kind,
+  }
   const threads: ThreadsControl | undefined = channelId
     ? {
         openId: thread?.rootId,
@@ -100,12 +109,14 @@ export function CommunityMain({
                   scope={{ kind: 'community', id: view.community.id }}
                   label={`Search ${view.community.name}`}
                 />
+                <SavedButton />
               </>
             }
             // A reply in a thread: the channel shows the thread's first message.
             focusId={focusThread ?? focusId}
             threads={threads}
             followChange={followChange}
+            source={source}
             currentUserId={view.currentUserId}
             canDeleteAny={view.canModerate}
             live={view.live}
@@ -121,6 +132,7 @@ export function CommunityMain({
               key={thread.rootId}
               communityId={view.community.id}
               channel={channel}
+              source={source}
               rootId={thread.rootId}
               first={thread.first}
               focusId={thread.focusId}

@@ -229,6 +229,32 @@ describe('channel messages (ADR 0030)', () => {
     expect(opened.attachments).toEqual([])
   })
 
+  it('a forwarded copy says where it came from, sealed; only app pages are links (ADR 0043)', async () => {
+    await as('ayse')
+    const href = `/c/${'1'.repeat(8)}-1111-1111-1111-${'1'.repeat(12)}/${'2'.repeat(8)}-2222-2222-2222-${'2'.repeat(12)}?m=${'3'.repeat(8)}-3333-3333-3333-${'3'.repeat(12)}`
+    const forwarded = {
+      from: '#plans · Board Games',
+      at: '2026-12-01T10:00:00Z',
+      href,
+      community: 'c1',
+    }
+    const sealed = await sealMessage(C, CH, 'Saturday', [], undefined, undefined, forwarded)
+    expect(sealed.ciphertext).not.toContain('plans')
+    await as('burak')
+    expect((await openMessage(C, wire('m1', sealed))).forwarded).toEqual(forwarded)
+
+    await as('ayse')
+    const outside = await sealMessage(C, CH, 'x', [], undefined, undefined, {
+      ...forwarded,
+      href: 'https://evil.example/?m=1',
+    })
+    await as('burak')
+    expect((await openMessage(C, wire('m2', outside))).forwarded).toEqual({
+      from: '#plans · Board Games',
+      at: '2026-12-01T10:00:00Z',
+    })
+  })
+
   it('an envelope the server made up (not signed by a member) is not used', async () => {
     await as('ayse')
     const sealed = await sealMessage(C, CH, 'gizli')

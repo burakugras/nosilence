@@ -7,6 +7,7 @@ import { threadApi } from '../keys/sealedMessages'
 import { Icon } from '../ui/Icon'
 import type { Mentionable } from './mentions'
 import { TextChannel } from './TextChannel'
+import type { MessageSource } from '../forward/origin'
 import { threadTitle } from './threads'
 
 /**
@@ -17,6 +18,7 @@ import { threadTitle } from './threads'
 export function ThreadPanel({
   communityId,
   channel,
+  source,
   rootId,
   first,
   focusId,
@@ -31,6 +33,8 @@ export function ThreadPanel({
 }: {
   communityId: string
   channel: { id: string; name: string }
+  /** Where its messages are, to save and forward them (ADR 0043). */
+  source?: MessageSource
   rootId: string
   /** The first message as the channel shows it, until the thread's own arrives. */
   first?: Message
@@ -79,6 +83,7 @@ export function ThreadPanel({
         channel={channel}
         api={threadApi(communityId, channel.id, rootId)}
         thread={rootId}
+        source={source}
         onRoot={setRoot}
         followChange={followChange}
         title={title}

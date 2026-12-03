@@ -3,6 +3,9 @@ import { NotificationPrompt } from '../notifications/NotificationPrompt'
 import { isDesktop } from '../platform'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { openFavoriteGifs } from '../gifs/favorites'
+import { SavedButton } from '../saved/SavedButton'
+import { SavedPanel } from '../saved/SavedPanel'
+import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
 import { CommunityProvider } from '../communities/CommunityProvider'
@@ -69,6 +72,12 @@ export function AppLayout({
     setDrawer((d) => (d?.which === which && d.path === path ? null : { which, path }))
   const dialog = useOpenDialog()
   const search = useSearch()
+  // Saved messages (ADR 0043) take the same place; a search closes them.
+  const savedOpen = useSavedOpen()
+  const searchRun = search?.run
+  useEffect(() => {
+    if (searchRun !== undefined) setSavedOpen(false)
+  }, [searchRun])
   const focusId = params.get('m')
   // A thread's reply (ADR 0040): the thread to open it in.
   const focusThread = params.get('t')
@@ -126,18 +135,20 @@ export function AppLayout({
     search?.scope.kind === 'community'
       ? search.scope.id === communityId && communitySearch
       : search && !community && conversationSearch
-  const results = search && searchSource && (
-    <SearchPanel
-      source={searchSource}
-      query={search.query}
-      run={search.run}
-      tip={
-        search.scope.kind === 'community'
-          ? 'Words match the start of words. Try from:@username or in:#channel.'
-          : 'Words match the start of words. Try from:@username.'
-      }
-    />
-  )
+  const results =
+    (search && searchSource && (
+      <SearchPanel
+        source={searchSource}
+        query={search.query}
+        run={search.run}
+        tip={
+          search.scope.kind === 'community'
+            ? 'Words match the start of words. Try from:@username or in:#channel.'
+            : 'Words match the start of words. Try from:@username.'
+        }
+      />
+    )) ||
+    (savedOpen && <SavedPanel currentUserId={user.id} />)
 
   // `members`: the members column, or 'placeholder' for its empty place while
   // a community loads (the page does not jump when it appears).
@@ -254,7 +265,10 @@ export function AppLayout({
         icon="people"
         menuButton={menuButton}
         headerEnd={
-          <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+          <>
+            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <SavedButton />
+          </>
         }
       >
         <OwnershipOffers />

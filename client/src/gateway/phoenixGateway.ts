@@ -164,6 +164,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
 const USER_EVENTS = [
   'notify',
   'friends_changed',
+  'saved_changed',
   'friend_requested',
   'conversation_changed',
   'dm_created',

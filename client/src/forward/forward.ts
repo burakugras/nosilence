@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Forwarding (ADR 0043): a copy of a message, sealed again for each place it
+ * goes, with where it was first written. Its files (and its link card's
+ * picture) are opened here and uploaded again, encrypted with new keys: a
+ * file belongs to one message. Nothing in it mentions anyone.
+ */
+import { getCommunity, listCommunities } from '../api/communities'
+import { channelPlace } from '../communities/channelName'
+import type { ForwardTarget } from './origin'
+import { listConversations } from '../api/conversations'
+import type { Forwarded, Message } from '../api/messages'
+import { open, uploadPrepared, type AttachmentMeta } from '../attachments/files'
+import { channelApi, conversationMessages } from '../keys/sealedMessages'
+import { conversationTitle, conversationsNow } from '../social/conversationsStore'
+
+/** Every channel and conversation the user may forward to. */
+export async function loadTargets(currentUserId: string): Promise<ForwardTarget[]> {
+  const [communities, conversations] = await Promise.all([
+    listCommunities(),
+    conversationsNow() ?? listConversations(),
+  ])
+  const channels = await Promise.all(
+    communities.map(async (c) => {
+      try {
+        const { channels } = await getCommunity(c.id)
+        return channels.map((ch): ForwardTarget => ({
+          key: `channel:${ch.id}`,
+          kind: 'channel',
+          communityId: c.id,
+          channelId: ch.id,
+          name: channelPlace(ch.name, ch.kind),
+          group: c.name,
+        }))
+      } catch {
+        return []
+      }
+    }),
+  )
+  const talks = conversations
+    .filter((c) => c.can_write !== false)
+    .map((c): ForwardTarget => ({
+      key: `conversation:${c.id}`,
+      kind: 'conversation',
+      conversationId: c.id,
+      name: conversationTitle(c, currentUserId),
+      group: c.kind === 'direct' ? 'Direct messages' : 'Groups',
+    }))
+  return [...talks, ...channels.flat()]
+}
+
+/** A file of a message, opened and stored again as a new encrypted file. */
+async function copied(file: AttachmentMeta): Promise<AttachmentMeta> {
+  const blob = await (await fetch(await open(file))).blob()
+  return uploadPrepared({
+    blob,
+    name: file.name,
+    type: file.type,
+    ...(file.width ? { width: file.width, height: file.height } : {}),
+  })
+}
+
+/** Sends a copy of `m` to `target`, and the note after it (as its own message). */
+export async function forwardTo(
+  target: ForwardTarget,
+  m: Message,
+  origin: Forwarded,
+  note: string,
+) {
+  const [api, where] =
+    target.kind === 'channel'
+      ? [channelApi(target.communityId, target.channelId), target.channelId]
+      : [conversationMessages(target.conversationId), target.conversationId]
+  const attachments = await Promise.all((m.attachments ?? []).map(copied))
+  let link = m.link
+  if (link?.image) {
+    const { image, ...card } = link
+    link = await copied(image)
+      .then((copy) => ({ ...card, image: copy }))
+      .catch(() => card)
+  }
+  await api.send(where, m.text, {
+    ...(attachments.length ? { attachments } : {}),
+    ...(link ? { link } : {}),
+    forwarded: origin,
+  })
+  if (note.trim()) await api.send(where, note.trim())
+}

@@ -37,6 +37,14 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :preview_failed}),
     do: error(conn, :unprocessable_entity, "No preview for this link.")
 
+  def call(conn, {:error, :too_many_saved}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        "You can save up to #{Nosilence.Saved.max()} messages. Remove some first."
+      )
+
   def call(conn, {:error, :poll_ended}),
     do: error(conn, :unprocessable_entity, "This poll has ended.")
 
