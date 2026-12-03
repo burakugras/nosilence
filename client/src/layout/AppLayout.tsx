@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
 import { isDesktop } from '../platform'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { openFavoriteGifs } from '../gifs/favorites'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
 import { CommunityProvider } from '../communities/CommunityProvider'
@@ -58,6 +59,8 @@ export function AppLayout({
   params: URLSearchParams
 }) {
   const [membersHidden, setMembersHidden] = useState(readMembersHidden)
+  // This account's favorite GIFs on this device (ADR 0042).
+  useEffect(() => void openFavoriteGifs(user.id), [user.id])
   // Narrow windows: the drawer open on this page (moving to another closes it).
   const [drawer, setDrawer] = useState<{ which: 'side' | 'members'; path: string } | null>(null)
   const sideOpen = drawer?.which === 'side' && drawer.path === path

@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
+import { GifImage } from '../gifs/GifImage'
+import {
+  addFavoriteGif,
+  favoriteOf,
+  removeFavoriteGif,
+  useFavoriteGifs,
+  type AddResult,
+} from '../gifs/favorites'
 import { Icon } from '../ui/Icon'
 import { formatSize, isImage, isVideo, open, type AttachmentMeta } from './files'
 
@@ -53,7 +61,10 @@ function useOpened(meta: AttachmentMeta, now: boolean) {
 function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string) => void }) {
   const { src, failed } = useOpened(meta, true)
   const size = box(meta)
-  return (
+  const gif = meta.type === 'image/gif'
+  // A still GIF plays while pointed at or focused (ADR 0042).
+  const [active, setActive] = useState(false)
+  const picture = (
     <button
       type="button"
       className="attachment-picture"
@@ -61,13 +72,79 @@ function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string)
       aria-label={`${meta.name}, open larger`}
       disabled={!src}
       onClick={() => src && onOpen(src)}
+      onFocus={() => setActive(true)}
+      onBlur={() => setActive(false)}
     >
       {src ? (
-        <img src={src} alt={meta.name} width={size.width} height={size.height} />
+        gif ? (
+          <GifImage
+            src={src}
+            alt={meta.name}
+            width={size.width}
+            height={size.height}
+            active={active}
+          />
+        ) : (
+          <img src={src} alt={meta.name} width={size.width} height={size.height} />
+        )
       ) : (
         <span className="muted">{failed ? 'Could not open' : ''}</span>
       )}
     </button>
+  )
+  if (!gif) return picture
+  return (
+    <div
+      className="attachment-gif"
+      onMouseEnter={() => setActive(true)}
+      onMouseLeave={() => setActive(false)}
+    >
+      {picture}
+      {src && <FavoriteStar meta={meta} src={src} />}
+    </div>
+  )
+}
+
+const NOT_KEPT: Partial<Record<AddResult, string>> = {
+  'too-big': 'Over 8 MB: too big to keep.',
+  full: 'You have 100 favorite GIFs: remove one first.',
+  'not-gif': 'Not a GIF.',
+}
+
+/** Keeps a message's GIF among the favorites on this device, or lets it go. */
+function FavoriteStar({ meta, src }: { meta: AttachmentMeta; src: string }) {
+  const favorite = favoriteOf(meta.id, useFavoriteGifs())
+  const [note, setNote] = useState<string>()
+  async function toggle() {
+    setNote(undefined)
+    if (favorite) return removeFavoriteGif(favorite.id)
+    try {
+      const blob = await (await fetch(src)).blob()
+      const result = await addFavoriteGif(blob, { name: meta.name, source: meta.id })
+      setNote(NOT_KEPT[result])
+    } catch {
+      setNote('Could not keep the GIF.')
+    }
+  }
+  const label = favorite ? 'Remove from favorite GIFs' : 'Add to favorite GIFs'
+  return (
+    <>
+      <button
+        type="button"
+        className={favorite ? 'icon-button gif-star on' : 'icon-button gif-star'}
+        aria-label={label}
+        aria-pressed={!!favorite}
+        title={label}
+        onClick={() => void toggle()}
+      >
+        <Icon name="star" />
+      </button>
+      {note && (
+        <span className="gif-star-note" role="status">
+          {note}
+        </span>
+      )}
+    </>
   )
 }
 
