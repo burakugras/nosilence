@@ -127,6 +127,13 @@ defmodule NosilenceWeb.Router do
     get "/saved", SavedController, :index
     get "/saved/ids", SavedController, :ids
     put "/saved", SavedController, :update
+    get "/communities/:community_id/events", EventController, :index
+    post "/communities/:community_id/events", EventController, :create
+    patch "/events/:id", EventController, :update
+    delete "/events/:id", EventController, :delete
+    post "/events/:id/start", EventController, :start
+    post "/events/:id/end", EventController, :finish
+    put "/events/:id/interest", EventController, :interest
     post "/link-preview/image", LinkPreviewController, :image
     post "/channels/:channel_id/threads/:thread_id/read", MessageController, :thread_read
     put "/channels/:channel_id/threads/:thread_id/follow", MessageController, :follow_thread

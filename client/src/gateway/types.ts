@@ -34,6 +34,8 @@ export type LiveEvent =
   | { type: 'channels_changed' }
   /** The community's own emoji changed (ADR 0038). */
   | { type: 'emoji_changed' }
+  /** The community's scheduled events changed (ADR 0045). */
+  | { type: 'events_changed' }
   | { type: 'community_updated'; community_id: string; name: string }
   | { type: 'member_updated'; user_id: string; role: string; timed_out_until?: string | null }
   | { type: 'ownership_changed' }

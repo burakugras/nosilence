@@ -24,6 +24,7 @@ import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
+import { EventsEntry } from './events/EventsEntry'
 
 /**
  * A community's channel column (ADR 0016): its name with a menu, then its
@@ -318,6 +319,7 @@ export function CommunitySidebar({
       )}
 
       <nav className="side-list" aria-label={`${community.name} channels`}>
+        <EventsEntry onJoin={(c) => void joinChannel(c)} />
         {groups(categories, channels).map(({ category, channels: inGroup }) => {
           if (!category && inGroup.length === 0) return null
           const label = category?.name ?? 'Channels'
