@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 
 export type ModalSection = { id: string; label: string; danger?: boolean }
@@ -25,37 +25,7 @@ export function SettingsModal({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const close = useRef(onClose)
-
-  useEffect(() => {
-    close.current = onClose
-  })
-
-  useEffect(() => {
-    const opener = document.activeElement
-    ref.current?.querySelector<HTMLElement>('nav button[aria-current="page"]')?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close.current()
-      if (e.key !== 'Tab' || !ref.current) return
-      const items = ref.current.querySelectorAll<HTMLElement>(
-        'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      )
-      const first = items[0]
-      const last = items[items.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last?.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first?.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      if (opener instanceof HTMLElement) opener.focus()
-    }
-  }, [])
+  useTrappedFocus(ref, onClose, 'nav button[aria-current="page"]')
 
   return (
     <div
@@ -95,4 +65,84 @@ export function SettingsModal({
       </div>
     </div>
   )
+}
+
+/** A small window for one task (making a poll): a title, the content, a close button. */
+export function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useTrappedFocus(ref, onClose, 'input, textarea, select')
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        ref={ref}
+        className="modal small-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header>
+          <h2>{title}</h2>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </header>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Escape closes; Tab stays inside while it is open; the first element that
+ * matches `first` takes the focus, and it returns where it was on closing.
+ */
+function useTrappedFocus(
+  ref: RefObject<HTMLDivElement | null>,
+  onClose: () => void,
+  first: string,
+) {
+  const close = useRef(onClose)
+
+  useEffect(() => {
+    close.current = onClose
+  })
+
+  useEffect(() => {
+    const opener = document.activeElement
+    ref.current?.querySelector<HTMLElement>(first)?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close.current()
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = ref.current.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      )
+      const start = items[0]
+      const end = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === start) {
+        e.preventDefault()
+        end?.focus()
+      } else if (!e.shiftKey && document.activeElement === end) {
+        e.preventDefault()
+        start?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (opener instanceof HTMLElement) opener.focus()
+    }
+  }, [ref, first])
 }

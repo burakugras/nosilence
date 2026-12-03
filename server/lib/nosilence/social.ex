@@ -22,7 +22,7 @@ defmodule Nosilence.Social do
 
   alias Nosilence.Accounts.User
   alias Nosilence.Communities.Membership
-  alias Nosilence.{Events, Messaging, Reactions, Repo}
+  alias Nosilence.{Events, Messaging, Polls, Reactions, Repo}
 
   alias Nosilence.Social.{
     Block,
@@ -454,7 +454,8 @@ defmodule Nosilence.Social do
        Map.merge(page, %{
          messages: messages,
          read: read_position(c.id, user.id),
-         reactions: Reactions.summary(:conversation, Enum.map(messages, & &1.id), user.id)
+         reactions: Reactions.summary(:conversation, Enum.map(messages, & &1.id), user.id),
+         poll_votes: Polls.summary(:conversation, messages, user.id)
        })}
     end
   end
@@ -474,6 +475,7 @@ defmodule Nosilence.Social do
          {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
          {:ok, original} <-
            Messaging.reply_target(ConversationMessage, :conversation_id, c.id, mentions),
+         {:ok, poll} <- Polls.prepare(mentions),
          :ok <- message_allowed(user) do
       members = member_ids_of(c.id)
       ids = Messaging.notify_replied(ids, original, user, &(&1 in members))
@@ -489,7 +491,8 @@ defmodule Nosilence.Social do
             search_tokens: sealed.search_tokens,
             mentions: ids,
             reply_to_id: original && original.id,
-            attachments: files
+            attachments: files,
+            poll: poll
           },
           log: false
         )
@@ -508,6 +511,7 @@ defmodule Nosilence.Social do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %ConversationMessage{author_id: author} = m when author == user.id <-
            Repo.get(ConversationMessage, id),
+         :ok <- Messaging.not_a_poll(m),
          {:ok, _} <- member_of(user, m.conversation_id),
          {:ok, sealed} <-
            Nosilence.GroupKeys.sealed({:conversation, m.conversation_id}, content, mentions),
@@ -589,6 +593,74 @@ defmodule Nosilence.Social do
   end
 
   @doc """
+  Sets the user's choices on a conversation message's poll (ADR 0039) and
+  tells the members. Writing rules apply, as for reactions.
+  """
+  def vote(%User{} = user, message_id, choices) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %ConversationMessage{} = m <- Repo.get(ConversationMessage, id),
+         {:ok, c} <- member_of(user, m.conversation_id),
+         :ok <- may_still_write(user, c),
+         :ok <- Messaging.vote_allowed(user),
+         {:ok, _} <-
+           Polls.vote(:conversation, m, user.id, choices, fn totals ->
+             tell_members(
+               c.id,
+               "dm_poll_changed",
+               Map.merge(totals, %{
+                 message_id: m.id,
+                 conversation_id: c.id,
+                 user_id: user.id,
+                 choices: Enum.sort(Enum.uniq(choices)),
+                 ended_at: nil
+               })
+             )
+           end) do
+      :ok
+    else
+      {:error, _} = error -> error
+      {:error, _, _, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Ends a conversation message's poll early: its author only."
+  def end_poll(%User{} = user, message_id) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %ConversationMessage{author_id: author} = m when author == user.id <-
+           Repo.get(ConversationMessage, id),
+         {:ok, c} <- member_of(user, m.conversation_id),
+         {:ok, poll} <- Polls.finish(m) do
+      Repo.update_all(from(x in ConversationMessage, where: x.id == ^m.id), set: [poll: poll])
+
+      tell_members(c.id, "dm_poll_changed", %{
+        message_id: m.id,
+        conversation_id: c.id,
+        ended_at: poll["ended_at"]
+      })
+
+      :ok
+    else
+      %ConversationMessage{} -> {:error, :forbidden}
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Who picked `option` on a conversation message's poll."
+  def poll_voters(%User{} = user, message_id, option) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %ConversationMessage{} = m <- Repo.get(ConversationMessage, id),
+         {:ok, _} <- member_of(user, m.conversation_id),
+         {option, ""} <- Integer.parse(to_string(option)) do
+      {:ok, Polls.voters(:conversation, m.id, option)}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
   Pins (`pin?` true) or unpins a conversation message (ADR 0023): any member
   who may write there, at most `Messaging.max_pins/0` per conversation.
   """
@@ -613,7 +685,7 @@ defmodule Nosilence.Social do
   end
 
   @doc "The client-facing shape of a conversation message (`reactions` as in `Messaging.to_payload/2`)."
-  def to_payload(%ConversationMessage{} = m, reactions \\ nil) do
+  def to_payload(%ConversationMessage{} = m, reactions \\ nil, poll_votes \\ nil) do
     m
     |> Messaging.content_payload()
     |> Map.merge(%{
@@ -626,6 +698,8 @@ defmodule Nosilence.Social do
       mentions: m.mentions,
       reply_to: Messaging.to_payload_reply(m),
       reactions: reactions,
+      poll: m.poll,
+      poll_votes: poll_votes,
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at

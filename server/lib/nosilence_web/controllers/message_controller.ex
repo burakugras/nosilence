@@ -17,7 +17,14 @@ defmodule NosilenceWeb.MessageController do
            ) do
       json(conn, %{
         messages:
-          Enum.map(page.messages, &Messaging.to_payload(&1, Map.get(page.reactions, &1.id, []))),
+          Enum.map(
+            page.messages,
+            &Messaging.to_payload(
+              &1,
+              Map.get(page.reactions, &1.id, []),
+              Map.get(page.poll_votes, &1.id)
+            )
+          ),
         has_more: page.has_more,
         has_newer: page.has_newer,
         read: page.read
@@ -71,6 +78,21 @@ defmodule NosilenceWeb.MessageController do
   def reactors(conn, %{"id" => id, "emoji" => emoji}) do
     with {:ok, reactors} <- Messaging.reactors(conn.assigns.current_user, id, emoji),
          do: json(conn, reactors)
+  end
+
+  def vote(conn, %{"id" => id} = params) do
+    with :ok <- Messaging.vote(conn.assigns.current_user, id, params["choices"]),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def end_poll(conn, %{"id" => id}) do
+    with :ok <- Messaging.end_poll(conn.assigns.current_user, id),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def poll_voters(conn, %{"id" => id, "option" => option}) do
+    with {:ok, voters} <- Messaging.poll_voters(conn.assigns.current_user, id, option),
+         do: json(conn, voters)
   end
 
   def pinned(conn, %{"channel_id" => channel_id}) do

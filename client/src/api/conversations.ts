@@ -76,6 +76,15 @@ export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
     ),
   remove: (messageId) =>
     request<void>(`/api/conversation-messages/${messageId}`, { method: 'DELETE' }),
+  vote: (messageId, choices) =>
+    request<void>(`/api/conversation-messages/${messageId}/poll`, {
+      method: 'PUT',
+      body: { choices },
+    }),
+  endPoll: (messageId) =>
+    request<void>(`/api/conversation-messages/${messageId}/poll/end`, { method: 'POST' }),
+  pollVoters: (messageId, option) =>
+    request(`/api/conversation-messages/${messageId}/poll/${option}`),
   pins: async (id) =>
     (
       await request<{ messages: ConversationMessage[] }>(`/api/conversations/${id}/pins`)

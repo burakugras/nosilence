@@ -17,7 +17,7 @@ defmodule Nosilence.Messaging do
   alias Nosilence.Events
   alias Nosilence.Communities.Membership
   alias Nosilence.Messaging.{Message, ReadState}
-  alias Nosilence.{Reactions, Repo}
+  alias Nosilence.{Polls, Reactions, Repo}
 
   # Control characters (except tab and newline) and bidirectional overrides,
   # which can make text display differently from what was sent.
@@ -40,7 +40,8 @@ defmodule Nosilence.Messaging do
        Map.merge(page, %{
          messages: messages,
          read: read_state(user, channel.id),
-         reactions: Reactions.summary(:channel, Enum.map(messages, & &1.id), user.id)
+         reactions: Reactions.summary(:channel, Enum.map(messages, & &1.id), user.id),
+         poll_votes: Polls.summary(:channel, messages, user.id)
        })}
     end
   end
@@ -134,6 +135,7 @@ defmodule Nosilence.Messaging do
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
          {:ok, original} <- reply_target(Message, :channel_id, channel.id, params),
+         {:ok, poll} <- Polls.prepare(params),
          :ok <- message_allowed(user) do
       ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
 
@@ -149,7 +151,8 @@ defmodule Nosilence.Messaging do
             mentions: ids,
             mention_scope: scope,
             reply_to_id: original && original.id,
-            attachments: files
+            attachments: files,
+            poll: poll
           },
           log: false
         )
@@ -368,6 +371,7 @@ defmodule Nosilence.Messaging do
   def edit_message(%User{} = user, message_id, content, params \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{author_id: author} = message when author == user.id <- Repo.get(Message, id),
+         :ok <- not_a_poll(message),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :send_message),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
@@ -385,6 +389,10 @@ defmodule Nosilence.Messaging do
       _ -> {:error, :not_found}
     end
   end
+
+  @doc "A poll's words cannot change once people vote on them (ADR 0039)."
+  def not_a_poll(%{poll: poll}) when is_map(poll), do: {:error, {:invalid, "poll"}}
+  def not_a_poll(_message), do: :ok
 
   # One statement, so two edits at once cannot both pass the limit.
   defp count_edit(id, sealed, mentions, scope) do
@@ -481,6 +489,87 @@ defmodule Nosilence.Messaging do
     else
       {:error, _} = error -> error
       {:error, _, _, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  ## Polls (ADR 0039)
+
+  @doc """
+  Sets the user's choices on a channel message's poll (option numbers; none
+  takes the vote back) and tells the community the new counts. Writing rules
+  apply, as for reactions. `:ok` or an error.
+  """
+  def vote(%User{} = user, message_id, choices) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- Repo.get(Message, id),
+         {:ok, channel, _} <- message_channel(user, message.channel_id, :send_message),
+         :ok <- vote_allowed(user),
+         {:ok, _} <-
+           Polls.vote(:channel, message, user.id, choices, fn totals ->
+             Events.broadcast(
+               channel.community_id,
+               "poll_changed",
+               Map.merge(totals, %{
+                 message_id: message.id,
+                 channel_id: channel.id,
+                 user_id: user.id,
+                 choices: Enum.sort(Enum.uniq(choices)),
+                 ended_at: nil
+               })
+             )
+           end) do
+      :ok
+    else
+      {:error, _} = error -> error
+      {:error, _, _, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Votes share the reactions' rate limit."
+  def vote_allowed(user) do
+    case Nosilence.RateLimit.hit(:reaction, user.id) do
+      :ok -> :ok
+      {:error, :rate_limited, ms} -> {:error, :rate_limited, :reaction, ms}
+    end
+  end
+
+  @doc "Ends a poll early: its author, or a moderator or the owner."
+  def end_poll(%User{} = user, message_id) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- Repo.get(Message, id),
+         {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
+         :ok <-
+           if(message.author_id == user.id or Policy.can?(membership, :delete_any_message),
+             do: :ok,
+             else: {:error, :forbidden}
+           ),
+         {:ok, poll} <- Polls.finish(message) do
+      Repo.update_all(from(m in Message, where: m.id == ^message.id), set: [poll: poll])
+
+      Events.broadcast(channel.community_id, "poll_changed", %{
+        message_id: message.id,
+        channel_id: channel.id,
+        ended_at: poll["ended_at"]
+      })
+
+      :ok
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Who picked `option` on a channel message's poll."
+  def poll_voters(%User{} = user, message_id, option) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- Repo.get(Message, id),
+         {:ok, _, _} <- message_channel(user, message.channel_id, :view),
+         {option, ""} <- Integer.parse(to_string(option)) do
+      {:ok, Polls.voters(:channel, message.id, option)}
+    else
+      {:error, _} = error -> error
       _ -> {:error, :not_found}
     end
   end
@@ -622,7 +711,7 @@ defmodule Nosilence.Messaging do
   `reactions` come from `Nosilence.Reactions.summary/3`; live events leave them
   out (`nil`): the apps keep the reactions they have.
   """
-  def to_payload(%Message{} = m, reactions \\ nil) do
+  def to_payload(%Message{} = m, reactions \\ nil, poll_votes \\ nil) do
     m
     |> content_payload()
     |> Map.merge(%{
@@ -636,6 +725,8 @@ defmodule Nosilence.Messaging do
       mention: m.mention_scope,
       reply_to: reply_preview(m),
       reactions: reactions,
+      poll: m.poll,
+      poll_votes: poll_votes,
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at

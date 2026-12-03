@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { noVotes } from './polls'
 import type { Message, MessagePage } from '../api/messages'
 
 /**
@@ -24,9 +25,15 @@ export function merge(current: Message[], incoming: Message[]): Message[] {
   return [...byId.values()].sort(byTime)
 }
 
-/** `next` with the reactions of `previous` when it carries none. */
-export const withReactions = (next: Message, previous?: Message): Message =>
-  next.reactions == null ? { ...next, reactions: previous?.reactions ?? [] } : next
+/** `next` with the reactions and poll votes of `previous` when it carries none (live events). */
+export const withReactions = (next: Message, previous?: Message): Message => ({
+  ...next,
+  reactions: next.reactions ?? previous?.reactions ?? [],
+  // A new poll (in a live event) has no votes yet.
+  ...(next.poll
+    ? { poll_votes: next.poll_votes ?? previous?.poll_votes ?? noVotes(next.poll) }
+    : {}),
+})
 
 /**
  * Combines what we have with a freshly loaded latest page (after a reconnect).

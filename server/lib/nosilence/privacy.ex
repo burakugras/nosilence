@@ -122,6 +122,10 @@ defmodule Nosilence.Privacy do
         channel_messages: Nosilence.Reactions.by_user(:channel, user.id),
         conversation_messages: Nosilence.Reactions.by_user(:conversation, user.id)
       },
+      poll_votes: %{
+        channel_messages: Nosilence.Polls.by_user(:channel, user.id),
+        conversation_messages: Nosilence.Polls.by_user(:conversation, user.id)
+      },
       friends: Nosilence.Social.list_friends(user),
       read_positions: Messaging.read_states_of(user),
       invites_created: Communities.invites_created_by(user),

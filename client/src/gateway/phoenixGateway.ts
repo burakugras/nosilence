@@ -112,6 +112,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     ch.on('ownership_changed', () => listener.event({ type: 'ownership_changed' }))
     ch.on('message_updated', (message) => listener.event({ type: 'message_updated', message }))
     ch.on('reaction_changed', (p) => listener.event({ type: 'reaction_changed', ...p }))
+    ch.on('poll_changed', (p) => listener.event({ type: 'poll_changed', ...p }))
     ch.on('typing', (p) => listener.event({ type: 'typing', ...p }))
     ch.on('key_changed', (p) => listener.event({ type: 'key_changed', ...p }))
     ch.on('key_rotation_needed', () => listener.event({ type: 'key_rotation_needed' }))
@@ -169,6 +170,7 @@ const USER_EVENTS = [
   'dm_updated',
   'dm_deleted',
   'dm_reaction_changed',
+  'dm_poll_changed',
   'profile_changed',
   'notification_settings_changed',
   'friends_presence',

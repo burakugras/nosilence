@@ -24,6 +24,9 @@ vi.mock('../api/messages', () => ({
     }),
   reactToMessage: () => Promise.resolve(),
   listReactors: () => Promise.resolve({ names: [], total: 0 }),
+  listPollVoters: () => Promise.resolve({ names: [], total: 0 }),
+  votePoll: () => Promise.resolve(),
+  endPoll: () => Promise.resolve(),
   listPins: () => Promise.resolve([]),
   pinMessage: () => Promise.resolve(),
   markRead: (_channel: string, id: string) => {

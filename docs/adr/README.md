@@ -61,3 +61,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0036](0036-channel-categories.md) | Channel categories |
 | [0037](0037-voice-channel-chat.md) | A voice channel's chat |
 | [0038](0038-community-emoji-and-skin-tones.md) | Community emoji, skin tones and emoji in the composer |
+| [0039](0039-polls.md) | Polls |
