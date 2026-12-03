@@ -22,6 +22,24 @@ export type Mentions = {
   poll?: PollDraft
   /** The card of the message's first link (ADR 0041), its picture sent. */
   link?: LinkPreview
+  /** A forwarded message's origin (ADR 0043), sealed with it. */
+  forwarded?: Forwarded
+}
+
+/**
+ * Where a forwarded message was first written (ADR 0043): a name for
+ * everyone, and a link for people who can read it there.
+ */
+export type Forwarded = {
+  /** "#general · Board Games", or "a direct message". */
+  from: string
+  /** When it was first written. */
+  at: string
+  /** Its page in the app (`/c/…?m=…` or `/messages/…?m=…`). */
+  href?: string
+  /** The community or conversation it is in, to know whether the reader is there. */
+  community?: string
+  conversation?: string
 }
 
 /** A new poll: its options (sealed with the text), the kind and how long it runs. */
@@ -86,6 +104,8 @@ export type Message = {
   deleted?: boolean
   /** The card of its first link (ADR 0041), sealed with the text. */
   link?: LinkPreview
+  /** Forwarded from elsewhere (ADR 0043). */
+  forwarded?: Forwarded
 }
 
 export type ThreadSummary = {

@@ -29,6 +29,12 @@ import { sendConversationTyping } from '../gateway/phoenixGateway'
 import type { LiveEvent } from '../gateway/types'
 import { useUserEvents } from '../gateway/userLive'
 import { SearchBox } from '../search/SearchBox'
+import { SavedButton } from '../saved/SavedButton'
+import type { MessageSource } from '../forward/origin'
+
+// Where a conversation's messages are (ADR 0043): not named when forwarded.
+const DIRECT: MessageSource = { kind: 'conversation', group: false }
+const GROUP: MessageSource = { kind: 'conversation', group: true }
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
@@ -150,6 +156,7 @@ export function ConversationPage({
       key={id}
       channel={{ id, name: title }}
       api={api}
+      source={conversation.kind === 'group' ? GROUP : DIRECT}
       title={title}
       icon={
         conversation.kind === 'direct' && other ? (
@@ -170,6 +177,7 @@ export function ConversationPage({
         <>
           <ConversationBell id={id} name={title} />
           <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+          <SavedButton />
         </>
       }
       focusId={focusId}

@@ -75,6 +75,10 @@ import { formatTime } from '../ui/dates'
 import { ThreadsPanel } from './ThreadsPanel'
 import { LinkCard } from '../links/LinkCard'
 import { GifPicker } from '../gifs/GifPicker'
+import { ForwardDialog } from '../forward/ForwardDialog'
+import { ForwardedFrom, ForwardedMark } from '../forward/ForwardedFrom'
+import { originOf, type MessageSource } from '../forward/origin'
+import { isSaved, toggleSaved, useSavedVersion } from '../saved/savedStore'
 import { noteSent, type FavoriteGif } from '../gifs/favorites'
 import {
   firstLink,
@@ -185,6 +189,8 @@ type Props = {
   threads?: ThreadsControl
   /** The reader started or stopped following a thread (in its panel). */
   followChange?: { id: string; following: boolean }
+  /** Where the messages are: they can be saved and forwarded (ADR 0043). */
+  source?: MessageSource
 }
 
 /** What a channel needs for its threads (ADR 0040). */
@@ -219,7 +225,12 @@ export function TextChannel({
   onRoot,
   threads,
   followChange,
+  source,
 }: Props) {
+  // Saved messages (ADR 0043): marks follow the user's other devices.
+  useSavedVersion()
+  const savedKind = source?.kind
+  const [forwarding, setForwarding] = useState<Message | null>(null)
   const [history, setHistory] = useState<History>()
   // Something new arrived while an older part of the history was shown.
   const [newerArrived, setNewerArrived] = useState(false)
@@ -1321,6 +1332,37 @@ export function TextChannel({
                         >
                           React
                         </button>
+                        {savedKind && !m.locked && (
+                          <button
+                            type="button"
+                            className="link-button"
+                            aria-label={
+                              isSaved(savedKind, m.id) ? 'Remove from saved' : 'Save message'
+                            }
+                            aria-pressed={isSaved(savedKind, m.id)}
+                            onClick={() =>
+                              void toggleSaved(savedKind, m.id, !isSaved(savedKind, m.id)).catch(
+                                (e) =>
+                                  setMessage(
+                                    e instanceof ApiError ? e.message : 'Could not save it.',
+                                  ),
+                              )
+                            }
+                          >
+                            {isSaved(savedKind, m.id) ? 'Saved' : 'Save'}
+                          </button>
+                        )}
+                        {source && !m.locked && !m.poll && (
+                          <button
+                            type="button"
+                            className="link-button"
+                            aria-label="Forward message"
+                            aria-haspopup="dialog"
+                            onClick={() => setForwarding(m)}
+                          >
+                            Forward
+                          </button>
+                        )}
                         {m.author?.id === currentUserId &&
                           editingId !== m.id &&
                           !m.poll &&
@@ -1346,62 +1388,70 @@ export function TextChannel({
                         )}
                       </div>
                     )}
-                    {m.deleted ? (
-                      <p className="message-text deleted-text">
-                        This message was deleted. Its thread stays.
-                      </p>
-                    ) : editingId === m.id ? (
-                      <EditBox
-                        edit={(id, value) =>
-                          api.edit(
-                            id,
-                            toWire(value, customEmoji.list),
-                            mentionsIn(value, people, canMentionEveryone),
-                          )
-                        }
-                        message={m}
-                        onDone={(edited) => {
-                          if (edited)
-                            update((ms) =>
-                              ms.map((x) => (x.id === edited.id ? withReactions(edited, x) : x)),
-                            )
-                          setEditingId(undefined)
-                        }}
-                      />
-                    ) : m.locked ? (
-                      /* End-to-end encrypted with a key that has not reached this
+                    {wrapForwarded(
+                      m,
+                      <>
+                        {m.deleted ? (
+                          <p className="message-text deleted-text">
+                            This message was deleted. Its thread stays.
+                          </p>
+                        ) : editingId === m.id ? (
+                          <EditBox
+                            edit={(id, value) =>
+                              api.edit(
+                                id,
+                                toWire(value, customEmoji.list),
+                                mentionsIn(value, people, canMentionEveryone),
+                              )
+                            }
+                            message={m}
+                            onDone={(edited) => {
+                              if (edited)
+                                update((ms) =>
+                                  ms.map((x) =>
+                                    x.id === edited.id ? withReactions(edited, x) : x,
+                                  ),
+                                )
+                              setEditingId(undefined)
+                            }}
+                          />
+                        ) : m.locked ? (
+                          /* End-to-end encrypted with a key that has not reached this
                          user yet (ADR 0030): a member's app shares it when online. */
-                      <p className="message-text locked">
-                        <Icon name="lock" /> Waiting for this community's key to open this message.
-                      </p>
-                    ) : m.poll ? (
-                      <PollView
-                        message={{ ...m, poll: m.poll }}
-                        question={
+                          <p className="message-text locked">
+                            <Icon name="lock" /> Waiting for this community's key to open this
+                            message.
+                          </p>
+                        ) : m.poll ? (
+                          <PollView
+                            message={{ ...m, poll: m.poll }}
+                            question={
+                              <MessageText
+                                text={m.text}
+                                names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                                everyone={m.mention}
+                              />
+                            }
+                            canEnd={canDeleteAny || m.author?.id === currentUserId}
+                            canVote={!closed}
+                            onVote={(choices) => void vote(m, choices)}
+                            onEnd={() => void finishPoll(m)}
+                            loadVoters={(option) => api.pollVoters(m.id, option)}
+                          />
+                        ) : m.text || m.edited_at ? (
+                          /* Formatted (ADR 0035), drawn as elements, never as HTML. */
                           <MessageText
                             text={m.text}
                             names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
                             everyone={m.mention}
-                          />
-                        }
-                        canEnd={canDeleteAny || m.author?.id === currentUserId}
-                        canVote={!closed}
-                        onVote={(choices) => void vote(m, choices)}
-                        onEnd={() => void finishPoll(m)}
-                        loadVoters={(option) => api.pollVoters(m.id, option)}
-                      />
-                    ) : m.text || m.edited_at ? (
-                      /* Formatted (ADR 0035), drawn as elements, never as HTML. */
-                      <MessageText
-                        text={m.text}
-                        names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
-                        everyone={m.mention}
-                      >
-                        {m.edited_at && <span className="edited"> (edited)</span>}
-                      </MessageText>
-                    ) : null}
-                    {m.link && !m.deleted && <LinkCard link={m.link} />}
-                    {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
+                          >
+                            {m.edited_at && <span className="edited"> (edited)</span>}
+                          </MessageText>
+                        ) : null}
+                        {m.link && !m.deleted && <LinkCard link={m.link} />}
+                        {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
+                      </>,
+                    )}
                     {(m.reactions?.length ?? 0) > 0 && (
                       <div className="reactions" aria-label="Reactions">
                         {m.reactions!.map((r) => (
@@ -1585,6 +1635,14 @@ export function TextChannel({
               <Icon name="close" />
             </button>
           </div>
+        )}
+        {forwarding && source && (
+          <ForwardDialog
+            message={forwarding}
+            origin={originOf(forwarding, channel.name, source)}
+            currentUserId={currentUserId}
+            onClose={() => setForwarding(null)}
+          />
         )}
         {closed ? (
           <p className="composer-closed" role="note">
@@ -1907,6 +1965,18 @@ function EditBox({
           : `${message.edits_left ?? 3} edits left.`}
       </span>
       <FormMessage reserve={false} text={error} />
+    </div>
+  )
+}
+
+/** A forwarded copy's content (ADR 0043): marked, behind one bar, with its origin. */
+function wrapForwarded(m: Message, content: ReactNode) {
+  if (!m.forwarded || m.deleted) return content
+  return (
+    <div className="forwarded-content">
+      <ForwardedMark />
+      {content}
+      <ForwardedFrom forwarded={m.forwarded} />
     </div>
   )
 }

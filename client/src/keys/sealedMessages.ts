@@ -34,6 +34,7 @@ import {
   reactToMessage,
   sendSealed,
   votePoll,
+  type Forwarded,
   type Mentions,
   type Message,
   type ReplyPreview,
@@ -67,6 +68,8 @@ type Inside = {
     s?: string
     i?: Omit<AttachmentMeta, 'url'>
   }
+  /** Forwarded (ADR 0043): where from, when, and its page there. */
+  f?: { n: string; at: string; h?: string; c?: string; k?: string }
 }
 
 /**
@@ -116,6 +119,7 @@ export async function sealMessage(
   attachments: AttachmentMeta[] = [],
   pollOptions?: string[],
   link?: LinkPreview,
+  forwarded?: Forwarded,
 ) {
   const { version, key } = await sendingKey(place)
   const inside: Inside = {
@@ -124,6 +128,7 @@ export async function sealMessage(
     ...(attachments.length > 0 ? { a: attachments.map(({ url: _url, ...meta }) => meta) } : {}),
     ...(pollOptions ? { p: pollOptions } : {}),
     ...(link ? { l: sealedLink(link) } : {}),
+    ...(forwarded ? { f: sealedForward(forwarded) } : {}),
   }
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE))
   const sealed = new Uint8Array(
@@ -153,6 +158,30 @@ const sealedLink = ({ url, title, description, site, image }: LinkPreview): Insi
     ...(site ? { s: site } : {}),
     ...(image ? { i: picture } : {}),
   }
+}
+
+const sealedForward = ({ from, at, href, community, conversation }: Forwarded) => ({
+  n: from,
+  at,
+  ...(href ? { h: href } : {}),
+  ...(community ? { c: community } : {}),
+  ...(conversation ? { k: conversation } : {}),
+})
+
+// Pages inside the app only: a channel's or a conversation's.
+const APP_PAGE =
+  /^\/(c\/[0-9a-f-]{36}\/[0-9a-f-]{36}|messages\/[0-9a-f-]{36})\?m=[0-9a-f-]{36}(&t=[0-9a-f-]{36})?$/
+
+/** A sealed origin as the screens show it; a link only to a page of the app. */
+function openedForward(f: NonNullable<Inside['f']>): Forwarded | undefined {
+  if (typeof f.n !== 'string' || typeof f.at !== 'string') return undefined
+  const out: Forwarded = { from: f.n.slice(0, 200), at: f.at }
+  if (typeof f.h === 'string' && APP_PAGE.test(f.h)) {
+    out.href = f.h
+    if (typeof f.c === 'string') out.community = f.c
+    if (typeof f.k === 'string') out.conversation = f.k
+  }
+  return out
 }
 
 /** A sealed card as the screens show it, its picture with its link. */
@@ -220,6 +249,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     text: inside?.t ?? '',
     ...(wire.poll ? { poll: { ...wire.poll, choices: inside?.p ?? [] } } : {}),
     ...(inside?.l ? { link: openedLink(inside.l, links) } : {}),
+    ...(inside?.f ? { forwarded: openedForward(inside.f) } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
     ...(inside ? {} : { locked: true }),
   }
@@ -362,6 +392,7 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
               mentions.attachments,
               mentions.poll?.options,
               mentions.link,
+              mentions.forwarded,
             )),
             ...sealedBody(mentions),
           }),
