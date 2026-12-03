@@ -138,6 +138,12 @@ async function openInside(place: Place, where: string, sealed: Sealed) {
   }
 }
 
+/** A sealed description's text and files (a community emoji, ADR 0038), or null. */
+export async function openSealed(place: Place, where: string, sealed: Sealed) {
+  const inside = await openInside(place, where, sealed)
+  return inside && { text: inside.t, files: inside.a ?? [] }
+}
+
 /** The text of a sealed content, or null if it cannot be opened yet. */
 export async function openText(place: Place, where: string, sealed: Sealed) {
   if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text

@@ -465,7 +465,8 @@ defmodule Nosilence.Messaging do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- Repo.get(Message, id),
          {:ok, channel, _} <- message_channel(user, message.channel_id, :send_message),
-         {:ok, changed?} <- Reactions.set(:channel, message.id, user.id, emoji, add?) do
+         {:ok, changed?} <-
+           Reactions.set(:channel, message.id, user.id, emoji, add?, channel.community_id) do
       if changed? do
         Events.broadcast(channel.community_id, "reaction_changed", %{
           message_id: message.id,

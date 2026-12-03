@@ -85,6 +85,12 @@ defmodule NosilenceWeb.Router do
     delete "/communities/:id/bans/:user_id", ModerationController, :unban
     put "/communities/:id/members/:user_id/timeout", ModerationController, :timeout
     get "/communities/:id/moderation-log", ModerationController, :log
+
+    # A community's own emoji (ADR 0038).
+    get "/communities/:id/emoji", CommunityEmojiController, :index
+    post "/communities/:id/emoji", CommunityEmojiController, :create_upload
+    put "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :finish
+    delete "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :delete
     post "/communities/:id/channels/order", CommunityController, :reorder_channels
     # Channel categories and the list's order (ADR 0036).
     post "/communities/:id/categories", CommunityController, :create_category

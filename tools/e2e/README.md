@@ -23,6 +23,8 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | moderation | a timeout leaves the member reading only (no message box, voice and writing refused) and can end early; a ban deletes their last hour of messages from open pages and an invite cannot bring them back; the log tells what happened; unbanned, the invite works |
 | formatting | Ctrl+B wraps the selection; marks become a quote, italic, code, a spoiler (hidden until selected) and a code block for the other person; a link opens in a new tab with no way back to the app |
 | categories | the owner adds a category, drags a voice channel into it, moves it up and takes a channel out of every category; the member sees the new order live, collapses a category (kept after a reload), and a collapsed category still shows a channel with something new |
+| voice-chat | a voice channel's chat opens without joining, counts unread for the other member, and stays open when they join the call |
+| emoji | the owner adds an emoji in the settings (name from the file); the member finds it with ":" and sends it in a sentence and alone (drawn large); the owner reacts with it; a skin tone and the composer's emoji button put a toned 👍 at the caret; deleting the emoji takes its reaction away |
 | account keys | the password is never sent; the server's escrow gives back the same keys (ADR 0032); a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their

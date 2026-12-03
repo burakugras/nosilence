@@ -2138,15 +2138,119 @@ button.voice-person:focus-visible {
 
 /* A fixed size, so the panel does not move while the list loads. */
 .emoji-picker {
-  display: grid;
-  grid-template-rows: auto auto 1fr;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   height: 300px;
   margin-top: var(--space-2);
 }
 
-.emoji-picker input {
-  width: 100%;
+/* The search and the skin tone hand (ADR 0038). */
+.emoji-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.emoji-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tone-button {
+  flex: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tone-choices {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.tone-choices button {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tone-choices button:hover,
+.tone-choices button[aria-checked='true'] {
+  background: var(--bg-active);
+}
+
+.emoji-grid button .custom-emoji,
+.emoji-groups button .custom-emoji {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* A community's own emoji: as tall as the text around it, larger alone. */
+.custom-emoji {
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
+
+.custom-emoji.loading {
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.only-emoji {
+  font-size: 2.25em;
+  line-height: 1.2;
+}
+
+.suggestion-glyph {
+  display: inline-flex;
+  align-self: center;
+  width: 1.5em;
+  justify-content: center;
+  font-size: 1.15em;
+}
+
+.emoji-button {
+  flex: none;
+  align-self: flex-end;
+}
+
+.emoji-list .custom-emoji {
+  flex: none;
+}
+
+/* Under its field, closer than the form's gap. */
+.emoji-hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--text-s);
+}
+
+.emoji-list .row-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.emoji-list .emoji-name,
+.emoji-rename {
+  flex: 1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.emoji-rename input {
+  flex: 1;
+  min-width: 0;
 }
 
 .emoji-groups {
@@ -2161,6 +2265,8 @@ button.voice-person:focus-visible {
 }
 
 .emoji-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, 34px);
   justify-content: space-between;

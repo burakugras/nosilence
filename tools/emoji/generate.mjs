@@ -4,7 +4,9 @@
 //   - server/priv/emoji.txt: one emoji per line, the only reactions the server accepts
 //
 // Emoji 12.0, because Windows 10 draws emoji up to that version; newer ones show
-// as empty boxes there. Only fully-qualified emoji without skin tones.
+// as empty boxes there. Only fully-qualified emoji. Skin tones (ADR 0038): an
+// emoji that takes them carries its five variants, one tone each (light to
+// dark); mixed tones (two people, two tones) are left out.
 //
 // Usage: download https://unicode.org/Public/emoji/12.0/emoji-test.txt, then
 //   node tools/emoji/generate.mjs <path to emoji-test.txt>
@@ -27,7 +29,17 @@ if (!/^# Version: 12\.0$/m.test(text)) {
 }
 
 const SKIPPED_GROUPS = new Set(['Component'])
+const TONES = ['\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}']
+/** The one tone in `emoji` (0-4), -1 for none, -2 for mixed tones. */
+const toneOf = (emoji) => {
+  const found = new Set([...emoji].filter((c) => TONES.includes(c)))
+  if (found.size === 0) return -1
+  return found.size === 1 ? TONES.indexOf([...found][0]) : -2
+}
+// Compared without tones and variation selectors: a toned "☝️" is "☝\u{1F3FB}".
+const bare = (emoji) => [...emoji].filter((c) => !TONES.includes(c) && c !== '️').join('')
 const groups = []
+const toned = new Map() // bare base -> its five variants
 let group
 for (const line of text.split(/\r?\n/)) {
   const header = line.match(/^# group: (.+)$/)
@@ -40,11 +52,27 @@ for (const line of text.split(/\r?\n/)) {
   const entry = line.match(/^[0-9A-F ]+;\s*fully-qualified\s*#\s*(\S+)\s+(.+)$/)
   if (!group || !entry) continue
   const [, emoji, name] = entry
-  if (/skin tone/.test(name)) continue
-  group.emoji.push([emoji, name])
+  const tone = toneOf(emoji)
+  if (tone === -1) group.emoji.push([emoji, name])
+  else if (tone >= 0) {
+    const variants = toned.get(bare(emoji)) ?? []
+    variants[tone] = emoji
+    toned.set(bare(emoji), variants)
+  }
 }
 
-const all = groups.flatMap((g) => g.emoji.map(([e]) => e))
+// A base emoji with all five single-tone variants gets them as a third item.
+let withTones = 0
+for (const g of groups)
+  for (const item of g.emoji) {
+    const variants = toned.get(bare(item[0]))
+    if (variants && TONES.every((_, i) => variants[i])) {
+      item.push(variants)
+      withTones++
+    }
+  }
+
+const all = groups.flatMap((g) => g.emoji.flatMap(([e, , tones]) => [e, ...(tones ?? [])]))
 if (new Set(all).size !== all.length) throw new Error('duplicate emoji')
 
 writeFileSync(
@@ -57,4 +85,4 @@ writeFileSync(
     all.join('\n') +
     '\n',
 )
-console.log(`${groups.length} groups, ${all.length} emoji`)
+console.log(`${groups.length} groups, ${all.length} emoji, ${withTones} with skin tones`)

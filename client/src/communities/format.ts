@@ -7,13 +7,15 @@
  * **bold**, __underline__, *italic* or _italic_, ~~strike~~, and web
  * addresses as links. A backslash shows the next mark as it is (\*).
  * Links are only the addresses themselves: no hidden "[text](address)", so
- * what one sees is where one goes.
+ * what one sees is where one goes. A community's own emoji is <:name:id>
+ * (ADR 0038).
  */
 
 export type Node =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
   | { type: 'link'; url: string }
+  | { type: 'emoji'; name: string; id: string }
   | { type: 'bold' | 'italic' | 'underline' | 'strike' | 'spoiler'; children: Node[] }
 
 export type Block =
@@ -48,10 +50,14 @@ const RULES: Rule[] = [
     node: inner('italic'),
   },
   { pattern: /https?:\/\/[^\s<>]+/y, node: (m) => ({ type: 'link', url: m[0] }) },
+  {
+    pattern: /<:([a-z0-9_]{2,32}):([0-9a-f-]{36})>/y,
+    node: (m) => ({ type: 'emoji', name: m[1], id: m[2] }),
+  },
 ]
 
 // Where a rule could start: a cheap check before trying the rules.
-const STARTS = /[\\`|*_~h]/g
+const STARTS = /[\\`|*_~h<]/g
 
 /** Inline formatting of one paragraph or quote. */
 export function parseInline(text: string): Node[] {
@@ -169,15 +175,24 @@ export function plainText(text: string): string {
           ? n.text
           : n.type === 'link'
             ? n.url
-            : n.type === 'spoiler'
-              ? '(spoiler)'
-              : inline(n.children),
+            : n.type === 'emoji'
+              ? `:${n.name}:`
+              : n.type === 'spoiler'
+                ? '(spoiler)'
+                : inline(n.children),
       )
       .join('')
   return parseMessage(text)
     .map((b) => (b.type === 'codeblock' ? b.text : inline(b.children)))
     .join('\n')
 }
+
+// Only emoji (at most 10) and spaces: such a message is drawn large (ADR 0038).
+const ONLY_EMOJI =
+  /^(?:\s|\p{Extended_Pictographic}|\p{Emoji_Modifier}|‍|️|<:[a-z0-9_]{2,32}:[0-9a-f-]{36}>)+$/u
+const EMOJI_COUNT = /\p{Extended_Pictographic}|<:[a-z0-9_]{2,32}:[0-9a-f-]{36}>/gu
+export const onlyEmoji = (text: string) =>
+  ONLY_EMOJI.test(text) && (text.match(EMOJI_COUNT)?.length ?? 0) <= 10
 
 /** Wraps the selection in a mark (Ctrl+B, Ctrl+I, Ctrl+U): the new text and selection. */
 export function wrapSelection(

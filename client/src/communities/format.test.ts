@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { parseInline, parseMessage, plainText, wrapSelection } from './format'
+import { onlyEmoji, parseInline, parseMessage, plainText, wrapSelection } from './format'
 
 const t = (text: string) => ({ type: 'text', text })
 
@@ -100,5 +100,29 @@ describe('message formatting (ADR 0035)', () => {
       end: 6,
     })
     expect(wrapSelection('ab', 1, 1, '*')).toEqual({ value: 'a**b', start: 2, end: 2 })
+  })
+})
+
+describe('community emoji in messages (ADR 0038)', () => {
+  const ID = '0b6f6c3e-1d2a-4f5b-9c8d-7e6f5a4b3c2d'
+
+  it('parses <:name:id> and shows it as :name: in previews', () => {
+    expect(parseInline(`hi <:cat:${ID}>!`)).toEqual([
+      t('hi '),
+      { type: 'emoji', name: 'cat', id: ID },
+      t('!'),
+    ])
+    expect(plainText(`hi <:cat:${ID}>`)).toBe('hi :cat:')
+    expect(parseInline('<:cat:nope>')).toEqual([t('<:cat:nope>')])
+  })
+
+  it('knows a message of only emoji', () => {
+    expect(onlyEmoji('😀')).toBe(true)
+    expect(onlyEmoji(`👍🏽 <:cat:${ID}>`)).toBe(true)
+    expect(onlyEmoji('👨‍👩‍👧')).toBe(true)
+    expect(onlyEmoji('❤️')).toBe(true)
+    expect(onlyEmoji('hi 😀')).toBe(false)
+    expect(onlyEmoji('😀'.repeat(11))).toBe(false)
+    expect(onlyEmoji('')).toBe(false)
   })
 })
