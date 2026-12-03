@@ -4460,3 +4460,194 @@ input[type='range'] {
   margin: 0;
   font-size: var(--text-s);
 }
+
+/* GIFs (ADR 0042): the composer's button and picker, a still GIF's mark and
+   the star that keeps a message's GIF among the favorites. */
+.gif-button {
+  flex: none;
+  align-self: flex-end;
+}
+
+.gif-button-label {
+  padding: 1px 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.gif-popover {
+  width: 360px;
+}
+
+/* A fixed height: the panel does not grow over the composer as GIFs come. */
+.gif-picker {
+  display: flex;
+  flex-direction: column;
+  height: 360px;
+}
+
+.gif-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gif-picker-head h2 {
+  margin: 0;
+  font-size: var(--text-m);
+}
+
+.gif-picker-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Room for a note is kept, so the grid does not move when one shows. */
+.gif-picker-note {
+  min-height: 1.4em;
+  margin: var(--space-1) 0;
+  color: var(--danger);
+  font-size: var(--text-s);
+}
+
+.gif-picker-empty {
+  flex: 1;
+  margin: var(--space-3) 0;
+  font-size: var(--text-s);
+}
+
+.gif-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 110px;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.gif-grid li {
+  position: relative;
+}
+
+.gif-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.gif-pick img,
+.gif-pick .gif-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gif-unstar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  opacity: 0;
+}
+
+.gif-grid li:hover .gif-unstar,
+.gif-unstar:focus-visible {
+  opacity: 1;
+}
+
+.gif-picker-foot {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.gif-still {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+span.gif-still {
+  background: var(--bg-hover);
+}
+
+.gif-mark {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.attachment-gif {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.attachment-gif .attachment-picture {
+  position: relative;
+}
+
+.gif-star {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-s);
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  opacity: 0;
+}
+
+.attachment-gif:hover .gif-star,
+.gif-star:focus-visible,
+.gif-star.on {
+  opacity: 1;
+}
+
+.gif-star.on {
+  color: var(--warning);
+}
+
+.gif-star.on .icon path {
+  fill: currentColor;
+}
+
+.gif-star-note {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: var(--radius-s);
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font-size: var(--text-xs);
+}

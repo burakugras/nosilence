@@ -7,6 +7,7 @@ import {
   type DeletionPreview,
 } from '../api/account'
 import { passwordKeys } from '../keys/passwordKeys'
+import { forgetFavoriteGifs } from '../gifs/favorites'
 import type { User } from '../api/accounts'
 import { listMembers, type Member } from '../api/communities'
 import { ApiError } from '../api/http'
@@ -114,6 +115,7 @@ function DeleteAccount({ user, onDeleted }: Props) {
             .filter(([, picks]) => picks.length > 0),
         ),
       })
+      forgetFavoriteGifs(user.id)
       onDeleted()
     } catch (e) {
       if (e instanceof ApiError) {

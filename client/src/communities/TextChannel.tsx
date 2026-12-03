@@ -74,6 +74,8 @@ import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
 import { ThreadsPanel } from './ThreadsPanel'
 import { LinkCard } from '../links/LinkCard'
+import { GifPicker } from '../gifs/GifPicker'
+import { noteSent, type FavoriteGif } from '../gifs/favorites'
 import {
   firstLink,
   makePreview,
@@ -235,6 +237,8 @@ export function TextChannel({
   const tone = useSkinTone()
   // Making a poll (ADR 0039).
   const [makingPoll, setMakingPoll] = useState(false)
+  // The composer's GIF picker (ADR 0042), next to its button.
+  const [gifsAt, setGifsAt] = useState<HTMLElement | null>(null)
   // The emoji picker of the composer, and where the caret was when it opened.
   const [emojiFor, setEmojiFor] = useState<{
     anchor: HTMLElement
@@ -877,6 +881,8 @@ export function TextChannel({
     files: File[]
     replyTo: typeof replyTo
     card?: LinkDraft
+    /** A favorite GIF, sent on its own as a new encrypted file (ADR 0042). */
+    gif?: FavoriteGif
   }) {
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
@@ -884,6 +890,18 @@ export function TextChannel({
     try {
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
+      if (what.gif) {
+        const { blob, name, width, height, id } = what.gif
+        setUploading('Uploading…')
+        const sentGif = await uploadPrepared({
+          blob,
+          name,
+          type: 'image/gif',
+          ...(width ? { width, height } : {}),
+        })
+        void noteSent(id, sentGif.id)
+        attachments.push(sentGif)
+      }
       for (const [i, f] of what.files.entries()) {
         setUploading(
           what.files.length > 1 ? `Uploading ${i + 1}/${what.files.length}…` : 'Uploading…',
@@ -910,7 +928,7 @@ export function TextChannel({
       setText((t) => (t === what.text ? '' : t))
       setFiles((f) => (f === what.files ? [] : f))
       setReplyTo((r) => (r === what.replyTo ? null : r))
-      setNoPreview([])
+      if (!what.gif) setNoPreview([])
       setMessage(undefined)
     } catch (e) {
       setUploading(undefined)
@@ -926,6 +944,14 @@ export function TextChannel({
     } finally {
       setSending(false)
     }
+  }
+
+  /** A favorite GIF goes at once, alone; what is being written stays. */
+  function sendGif(gif: FavoriteGif) {
+    setGifsAt(null)
+    if (wait.secondsLeft > 0) return
+    const what = { text: '', files: [], replyTo, gif }
+    sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
 
   /** A card as it goes: its picture encrypted and stored; without it if that fails. */
@@ -1635,6 +1661,17 @@ export function TextChannel({
               </button>
               <button
                 type="button"
+                className="icon-button gif-button"
+                aria-label="Send a GIF"
+                aria-haspopup="dialog"
+                aria-expanded={!!gifsAt}
+                title="GIF"
+                onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
+              >
+                <span className="gif-button-label">GIF</span>
+              </button>
+              <button
+                type="button"
                 className="icon-button emoji-button"
                 aria-label="Add emoji"
                 aria-haspopup="dialog"
@@ -1679,6 +1716,17 @@ export function TextChannel({
             </form>
             <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
             {makingPoll && <PollDialog onSend={sendPoll} onClose={() => setMakingPoll(false)} />}
+            {gifsAt && (
+              <Popover
+                anchor={gifsAt}
+                side="above"
+                label="GIFs"
+                className="gif-popover"
+                onClose={() => setGifsAt(null)}
+              >
+                <GifPicker onPick={sendGif} />
+              </Popover>
+            )}
             {emojiFor && (
               <Popover
                 anchor={emojiFor.anchor}

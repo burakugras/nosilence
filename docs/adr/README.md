@@ -64,3 +64,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0039](0039-polls.md) | Polls |
 | [0040](0040-threads.md) | Threads |
 | [0041](0041-link-previews.md) | Link previews |
+| [0042](0042-gifs.md) | GIFs |

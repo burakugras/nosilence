@@ -4,6 +4,7 @@ import { AccountPage } from '../accounts/AccountPage'
 import { NotificationSettingsSection } from '../notifications/NotificationSettingsSection'
 import { isDesktop } from '../platform'
 import { PrivacySection } from '../social/PrivacySection'
+import { setPlayGifsOn, usePlayGifsOn } from '../gifs/play'
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { AboutSection } from '../updates/UpdateViews'
@@ -68,6 +69,7 @@ export function UserSettingsDialog({
 
 function Appearance() {
   const choice = useThemeChoice()
+  const playGifs = usePlayGifsOn()
   const options: [ThemeChoice, string][] = [
     ['system', 'Follow the system'],
     ['dark', 'Dark'],
@@ -92,6 +94,23 @@ function Appearance() {
             {label}
           </label>
         ))}
+      </fieldset>
+      <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
+        <legend className="section-title" style={{ padding: 0 }}>
+          Motion
+        </legend>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={playGifs}
+            onChange={(e) => setPlayGifsOn(e.target.checked)}
+          />
+          Play GIFs automatically
+        </label>
+        <p className="muted">
+          GIFs also stay still when your system asks for less motion or this window is in the
+          background. Point at one to play it.
+        </p>
       </fieldset>
     </>
   )
