@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from 'react'
 import { isDesktop } from '../platform'
+import { CameraSettings } from './CameraSettings'
 import { LevelMeter } from './LevelMeter'
 import { canFilterNoise, filterNoise, type NoiseFilter } from './noiseFilter'
 import {
@@ -37,7 +38,7 @@ const canChooseSpeaker = () =>
   typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
 
 /**
- * Microphone, noise suppression (ADR 0024), speaker, how to talk and the
+ * Microphone, noise suppression (ADR 0024), speaker, camera (ADR 0044), how to talk and the
  * push-to-talk keys (ADR 0013). Used on the settings page and inside a call;
  * in a call `liveTrack` is the sound being sent, so the meter shows exactly
  * that, and `noiseFailed` says Strong could not start.
@@ -197,6 +198,8 @@ export function VoiceSettingsPanel({
       ) : (
         <p className="muted">This browser always plays calls on the system speaker.</p>
       )}
+
+      <CameraSettings devices={devices} onAllowed={loadDevices} />
 
       <fieldset>
         <legend>Screen sharing</legend>

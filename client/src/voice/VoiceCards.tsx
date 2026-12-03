@@ -4,6 +4,8 @@ import type { OnlineMember } from '../gateway/types'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { focusCamera, unfocusCamera, useCamera, useCameraVideos } from './camera'
+import { CameraVideo } from './CameraVideo'
 import { usePeopleAudio } from './peopleAudio'
 import { PersonAudioCard } from './PersonAudioCard'
 import { stopWatching, useScreenShare, viewersOf, watchScreen } from './screenShare'
@@ -11,7 +13,9 @@ import { stopWatching, useScreenShare, viewersOf, watchScreen } from './screenSh
 /**
  * The people in the user's call as cards (ADR 0026, after Burak's test): who
  * speaks (a green frame), who is live, with "Watch stream" right on the card.
- * A click on someone else opens their volume (ADR 0024).
+ * A click on someone else opens their volume (ADR 0024). A camera that is on
+ * shows live on the card, received at its smallest layer and only while the
+ * card is in view; a click shows it large above the chat (ADR 0044).
  */
 export function VoiceCards({
   people,
@@ -23,14 +27,15 @@ export function VoiceCards({
   currentUserId: string
 }) {
   const { watching } = useScreenShare()
+  const { focused } = useCamera()
+  const videos = useCameraVideos()
   const audio = usePeopleAudio()
   const [volumeFor, setVolumeFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
     null,
   )
-  // Those sharing first, so a stream is never below the fold.
-  const ordered = [...people].sort(
-    (a, b) => Number(!!b.screen_sharing) - Number(!!a.screen_sharing),
-  )
+  // Those sharing first, so a stream is never below the fold; then cameras.
+  const rank = (p: OnlineMember) => (p.screen_sharing ? 2 : 0) + (videos[p.id] ? 1 : 0)
+  const ordered = [...people].sort((a, b) => rank(b) - rank(a))
 
   return (
     <>
@@ -38,12 +43,15 @@ export function VoiceCards({
         {ordered.map((p) => {
           const me = p.id === currentUserId
           const talking = speaking.includes(p.id)
+          const video = videos[p.id]
           const content = (
             <>
-              <span className="voice-card-avatar">
-                <Avatar id={p.id} name={p.display_name} size="large" avatar={p.avatar} />
-                {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
-              </span>
+              {!video && (
+                <span className="voice-card-avatar">
+                  <Avatar id={p.id} name={p.display_name} size="large" avatar={p.avatar} />
+                  {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
+                </span>
+              )}
               <span className="voice-card-name">
                 {p.display_name}
                 {me && <span className="muted"> (you)</span>}
@@ -51,7 +59,29 @@ export function VoiceCards({
             </>
           )
           return (
-            <li key={p.id} className={talking ? 'voice-card speaking' : 'voice-card'}>
+            <li
+              key={p.id}
+              className={`voice-card${talking ? ' speaking' : ''}${video ? ' has-video' : ''}`}
+            >
+              {video && (
+                <button
+                  type="button"
+                  className={focused === p.id ? 'voice-card-video on-stage' : 'voice-card-video'}
+                  aria-label={
+                    focused === p.id
+                      ? 'Close the large video'
+                      : me
+                        ? 'Show your camera large'
+                        : `Show ${p.display_name}'s camera large`
+                  }
+                  aria-pressed={focused === p.id}
+                  title={focused === p.id ? 'Shown large' : 'Show large'}
+                  onClick={() => (focused === p.id ? unfocusCamera() : focusCamera(p.id))}
+                >
+                  <CameraVideo track={video} mirrored={me} />
+                  {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
+                </button>
+              )}
               {audio[p.id]?.muted && (
                 <span
                   className="voice-card-muted"
@@ -92,7 +122,10 @@ export function VoiceCards({
                     type="button"
                     className="voice-card-watch"
                     aria-label={`Watch ${p.display_name}'s stream`}
-                    onClick={() => watchScreen(p.id)}
+                    onClick={() => {
+                      unfocusCamera()
+                      watchScreen(p.id)
+                    }}
                   >
                     Watch stream
                   </button>

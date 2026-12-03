@@ -6,7 +6,7 @@ import {
   VideoTrack,
 } from '@livekit/components-react'
 import { ConnectionState, Track } from 'livekit-client'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../ui/Icon'
 import {
@@ -16,6 +16,7 @@ import {
   useStreamSlot,
   viewersOf,
 } from './screenShare'
+import { resizeStage, useStageShare } from './stage'
 import { Viewers } from './Viewers'
 
 /**
@@ -43,33 +44,7 @@ export function StreamView() {
     return () => window.clearTimeout(timer)
   }, [gone])
 
-  // The stream's share of the column: kept on this device, 25 % to 80 %.
-  useEffect(() => {
-    if (slot) slot.style.setProperty('--stream-share', `${readShare() * 100}%`)
-  }, [slot])
-
-  function resize(e: PointerEvent<HTMLDivElement>) {
-    const main = slot?.parentElement
-    if (!slot || !main) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const box = main.getBoundingClientRect()
-    let share = readShare()
-    const move = (m: globalThis.PointerEvent) => {
-      share = Math.min(MAX_SHARE, Math.max(MIN_SHARE, (m.clientY - box.top) / box.height))
-      slot.style.setProperty('--stream-share', `${share * 100}%`)
-    }
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      try {
-        localStorage.setItem(SHARE_KEY, String(share))
-      } catch {
-        // Not kept: fine for this session.
-      }
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
+  useStageShare(slot)
 
   if (!watching || !slot || !screen || !isTrackReference(screen)) return null
   const name = screen.participant.name || 'Someone'
@@ -108,22 +83,9 @@ export function StreamView() {
         aria-orientation="horizontal"
         aria-label="Resize the stream"
         title="Drag to resize"
-        onPointerDown={resize}
+        onPointerDown={(e) => resizeStage(slot, e)}
       />
     </section>,
     slot,
   )
-}
-
-const SHARE_KEY = 'nosilence.stream-share'
-const MIN_SHARE = 0.25
-const MAX_SHARE = 0.8
-
-function readShare() {
-  try {
-    const v = Number(localStorage.getItem(SHARE_KEY))
-    return v >= MIN_SHARE && v <= MAX_SHARE ? v : 0.55
-  } catch {
-    return 0.55
-  }
 }

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { endCall, useCall } from '../voice/call'
 import { CALL_ENDED, connectionQuality, useCallState } from '../voice/callState'
+import { toggleCamera, useCamera } from '../voice/camera'
 import {
   changeQuality,
   toggleScreenShare,
@@ -27,6 +28,7 @@ export function VoicePanel() {
   const state = useCallState()
   const settings = useVoiceSettings()
   const share = useScreenShare()
+  const camera = useCamera()
   const [liveAnchor, setLiveAnchor] = useState<HTMLElement | null>(null)
   const people = useCallPeople()
   const [bubble, setBubble] = useState<'hover' | 'pinned' | null>(null)
@@ -85,39 +87,15 @@ export function VoicePanel() {
           {label}
           {pushKeys && (state.talking ? ', talking' : `, hold ${pushKeys} to talk`)}
           {share.sharing && ', sharing your screen'}
+          {camera.on && ', camera on'}
         </span>
         {ended && status && <p className="problem">{CALL_ENDED[status.reason]}</p>}
         {state.micFailed && (
           <p className="problem">The microphone could not be opened. Check the permission.</p>
         )}
         {share.problem && <p className="problem">{share.problem}</p>}
+        {camera.problem && <p className="problem">{camera.problem}</p>}
       </div>
-      {secured &&
-        (share.sharing ? (
-          // Live: the red pill opens the stream's own small panel.
-          <button
-            type="button"
-            className="live-pill panel-live"
-            aria-haspopup="dialog"
-            aria-expanded={!!liveAnchor}
-            aria-label={`Your stream, ${SHARE_LABEL[settings.shareQuality].title}`}
-            title={`Your stream (${SHARE_LABEL[settings.shareQuality].title}): quality, viewers, stop`}
-            onClick={(e) => setLiveAnchor(liveAnchor ? null : e.currentTarget)}
-          >
-            LIVE
-          </button>
-        ) : (
-          // Straight to the system's picker: what to share, at the last quality.
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Share your screen"
-            title="Share your screen"
-            onClick={() => void toggleScreenShare()}
-          >
-            <Icon name="screen" />
-          </button>
-        ))}
       <button
         type="button"
         className="icon-button"
@@ -127,6 +105,50 @@ export function VoicePanel() {
       >
         <Icon name="leave" />
       </button>
+      {/* Camera and screen on their own row, named (ADR 0044). */}
+      {secured && (
+        <div className="voice-panel-media">
+          <button
+            type="button"
+            className={camera.on ? 'media-button active' : 'media-button'}
+            aria-label={camera.on ? 'Turn off camera' : 'Turn on camera'}
+            aria-pressed={camera.on}
+            title={camera.on ? 'Turn off camera' : 'Turn on camera'}
+            disabled={camera.busy}
+            onClick={() => void toggleCamera()}
+          >
+            <Icon name={camera.on ? 'camera' : 'cameraOff'} />
+            Camera
+          </button>
+          {share.sharing ? (
+            // Live: opens the stream's own small panel.
+            <button
+              type="button"
+              className="media-button live"
+              aria-haspopup="dialog"
+              aria-expanded={!!liveAnchor}
+              aria-label={`Your stream, ${SHARE_LABEL[settings.shareQuality].title}`}
+              title={`Your stream (${SHARE_LABEL[settings.shareQuality].title}): quality, viewers, stop`}
+              onClick={(e) => setLiveAnchor(liveAnchor ? null : e.currentTarget)}
+            >
+              <span className="live-pill">LIVE</span>
+              Screen
+            </button>
+          ) : (
+            // Straight to the system's picker: what to share, at the last quality.
+            <button
+              type="button"
+              className="media-button"
+              aria-label="Share your screen"
+              title="Share your screen"
+              onClick={() => void toggleScreenShare()}
+            >
+              <Icon name="screen" />
+              Screen
+            </button>
+          )}
+        </div>
+      )}
       {bubble && info && !ended && <CallBubble anchor={info} />}
       {liveAnchor && share.sharing && (
         <Popover
