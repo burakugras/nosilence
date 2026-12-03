@@ -1147,6 +1147,34 @@ button.voice-person:focus-visible {
   user-select: none;
 }
 
+/* Closed, it says what it is (Burak: a grey box alone was not clear). */
+.spoiler:not(.shown) {
+  position: relative;
+  display: inline-block;
+  min-width: 58px;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.spoiler:not(.shown)::after {
+  content: 'SPOILER';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--bg-main);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.spoiler:not(.shown):hover {
+  filter: brightness(0.92);
+}
+
 .spoiler > *,
 .spoiler a,
 .spoiler code,
