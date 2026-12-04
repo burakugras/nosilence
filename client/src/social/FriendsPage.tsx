@@ -21,7 +21,13 @@ import { navigate } from '../router'
 
 const label = (p: Person) => (p.username ? `${p.display_name} (@${p.username})` : p.display_name)
 
-/** Friends, requests both ways, adding by username, blocking (ADR 0015). */
+type Tab = 'online' | 'all' | 'pending' | 'blocked'
+
+/**
+ * Friends, requests both ways, adding by username, blocking (ADR 0015), in
+ * tabs (ADR 0047): online, all, pending (with how many ask the user) and
+ * blocked.
+ */
 export function FriendsPage() {
   const [list, setList] = useState<FriendsList>()
   const [username, setUsername] = useState('')
@@ -80,62 +86,146 @@ export function FriendsPage() {
       {list === undefined ? (
         <p role="status">Loading…</p>
       ) : (
-        <>
-          {list.incoming.length > 0 && (
-            <People title="Requests to you" people={list.incoming}>
-              {(p) => (
-                <>
-                  <button type="button" onClick={() => void act(() => acceptFriend(p.id))}>
-                    Accept
-                  </button>{' '}
+        <FriendTabs list={list} act={act} message={message} />
+      )}
+    </section>
+  )
+}
+
+function FriendTabs({
+  list,
+  act,
+  message,
+}: {
+  list: FriendsList
+  act: (action: () => Promise<unknown>) => Promise<void>
+  message: (p: Person) => void
+}) {
+  const presence = useFriendsPresence()
+  // Requests waiting: the page opens on them.
+  const [tab, setTab] = useState<Tab>(() => (list.incoming.length > 0 ? 'pending' : 'online'))
+  const online = list.friends.filter((p) => presence.has(p.id))
+  const pending = list.incoming.length + list.outgoing.length
+  const tabs: { id: Tab; label: string; count?: number; badge?: number }[] = [
+    { id: 'online', label: 'Online', count: online.length },
+    { id: 'all', label: 'All', count: list.friends.length },
+    { id: 'pending', label: 'Pending', count: pending, badge: list.incoming.length },
+    { id: 'blocked', label: 'Blocked', count: list.blocked.length },
+  ]
+
+  const friendActions = (p: Person) => (
+    <>
+      <button type="button" onClick={() => message(p)}>
+        Message
+      </button>{' '}
+      <button
+        type="button"
+        className="link-button"
+        onClick={() =>
+          window.confirm(`Remove ${p.display_name} from your friends?`) &&
+          void act(() => removeFriend(p.id))
+        }
+      >
+        Remove
+      </button>{' '}
+      <BlockButton person={p} act={act} />
+    </>
+  )
+
+  return (
+    <>
+      <div className="friend-tabs" role="tablist" aria-label="Friends">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`friends-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="friends-panel"
+            aria-label={
+              t.badge
+                ? `${t.label}, ${t.badge} ${t.badge === 1 ? 'request' : 'requests'}`
+                : undefined
+            }
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+            {t.badge ? (
+              <span className="unread-count" aria-hidden="true">
+                {t.badge > 99 ? '99+' : t.badge}
+              </span>
+            ) : (
+              t.count !== undefined && t.count > 0 && <span className="tab-count">{t.count}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div id="friends-panel" role="tabpanel" aria-labelledby={`friends-tab-${tab}`}>
+        {tab === 'online' &&
+          (online.length > 0 ? (
+            <People title={`Online — ${online.length}`} people={online} withStatus>
+              {friendActions}
+            </People>
+          ) : (
+            <p className="muted">
+              {list.friends.length === 0
+                ? 'No friends yet. Add someone by their username.'
+                : 'None of your friends is online right now.'}
+            </p>
+          ))}
+        {tab === 'all' &&
+          (list.friends.length > 0 ? (
+            <People
+              title={`Friends — ${list.friends.length}`}
+              people={[...list.friends].sort(
+                (a, b) => Number(presence.has(b.id)) - Number(presence.has(a.id)),
+              )}
+              withStatus
+            >
+              {friendActions}
+            </People>
+          ) : (
+            <p className="muted">No friends yet. Add someone by their username.</p>
+          ))}
+        {tab === 'pending' && (
+          <>
+            {list.incoming.length > 0 && (
+              <People title="Requests to you" people={list.incoming}>
+                {(p) => (
+                  <>
+                    <button type="button" onClick={() => void act(() => acceptFriend(p.id))}>
+                      Accept
+                    </button>{' '}
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => void act(() => removeFriend(p.id))}
+                    >
+                      Decline
+                    </button>
+                  </>
+                )}
+              </People>
+            )}
+            {list.outgoing.length > 0 && (
+              <People title="Your requests" people={list.outgoing}>
+                {(p) => (
                   <button
                     type="button"
                     className="link-button"
                     onClick={() => void act(() => removeFriend(p.id))}
                   >
-                    Decline
+                    Cancel
                   </button>
-                </>
-              )}
-            </People>
-          )}
-          <People title={`Friends (${list.friends.length})`} people={list.friends} withStatus>
-            {(p) => (
-              <>
-                <button type="button" onClick={() => message(p)}>
-                  Message
-                </button>{' '}
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() =>
-                    window.confirm(`Remove ${p.display_name} from your friends?`) &&
-                    void act(() => removeFriend(p.id))
-                  }
-                >
-                  Remove
-                </button>{' '}
-                <BlockButton person={p} act={act} />
-              </>
+                )}
+              </People>
             )}
-          </People>
-          {list.friends.length === 0 && (
-            <p className="muted">No friends yet. Add someone by their username.</p>
-          )}
-          {list.outgoing.length > 0 && (
-            <People title="Your requests" people={list.outgoing}>
-              {(p) => (
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => void act(() => removeFriend(p.id))}
-                >
-                  Cancel
-                </button>
-              )}
-            </People>
-          )}
-          {list.blocked.length > 0 && (
+            {pending === 0 && <p className="muted">No requests waiting.</p>}
+          </>
+        )}
+        {tab === 'blocked' &&
+          (list.blocked.length > 0 ? (
             <People title="Blocked" people={list.blocked}>
               {(p) => (
                 <button
@@ -147,10 +237,11 @@ export function FriendsPage() {
                 </button>
               )}
             </People>
-          )}
-        </>
-      )}
-    </section>
+          ) : (
+            <p className="muted">Nobody is blocked.</p>
+          ))}
+      </div>
+    </>
   )
 }
 

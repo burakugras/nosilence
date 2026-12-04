@@ -19,6 +19,8 @@ import { Link } from '../components/Link'
 import { useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
+import { ActiveNow } from '../home/ActiveNow'
+import { UpcomingEvents } from '../home/UpcomingEvents'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
 import { setStreamSlot } from '../voice/screenShare'
@@ -263,6 +265,7 @@ export function AppLayout({
       <Page
         title="Friends"
         icon="people"
+        wide
         menuButton={menuButton}
         headerEnd={
           <>
@@ -271,8 +274,16 @@ export function AppLayout({
           </>
         }
       >
-        <OwnershipOffers />
-        <FriendsPage />
+        <div className="home-page">
+          <div className="home-main">
+            <OwnershipOffers />
+            <FriendsPage />
+          </div>
+          <aside className="home-aside" aria-label="Activity">
+            <ActiveNow />
+            <UpcomingEvents />
+          </aside>
+        </div>
       </Page>
     )
   return layout(home, page, false)
@@ -284,12 +295,15 @@ function Page({
   icon,
   menuButton,
   headerEnd,
+  wide = false,
   children,
 }: {
   title: string
   icon: IconName
   menuButton: ReactNode
   headerEnd?: ReactNode
+  /** Room for a second column (Home, ADR 0047). */
+  wide?: boolean
   children: ReactNode
 }) {
   return (
@@ -303,7 +317,9 @@ function Page({
         {headerEnd}
       </header>
       <div className="main-scroll">
-        <section aria-label={title}>{children}</section>
+        <section aria-label={title} className={wide ? 'wide' : undefined}>
+          {children}
+        </section>
       </div>
     </>
   )

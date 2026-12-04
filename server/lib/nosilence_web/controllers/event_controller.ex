@@ -12,6 +12,9 @@ defmodule NosilenceWeb.EventController do
          do: json(conn, %{events: events})
   end
 
+  def upcoming(conn, _params),
+    do: json(conn, %{events: ScheduledEvents.upcoming(conn.assigns.current_user)})
+
   def create(conn, %{"community_id" => id} = params) do
     with {:ok, event} <- ScheduledEvents.create(conn.assigns.current_user, id, fields(params)),
          do: conn |> put_status(:created) |> json(%{event: event})

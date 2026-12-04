@@ -121,7 +121,10 @@ describe('social pages', () => {
 
   it('friends: add by username, accept, block', async () => {
     render(<FriendsPage />)
-    const incoming = await screen.findByRole('list', { name: 'Requests to you' })
+    // A request waiting: the page opens on Pending, which counts it.
+    const pending = await screen.findByRole('tab', { name: 'Pending, 1 request' })
+    expect(pending).toHaveAttribute('aria-selected', 'true')
+    const incoming = screen.getByRole('list', { name: 'Requests to you' })
     fireEvent.click(within(incoming).getByRole('button', { name: 'Accept' }))
 
     fireEvent.change(screen.getByLabelText('Add a friend by username'), {
@@ -130,9 +133,16 @@ describe('social pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     expect(await screen.findByText('Request sent.')).toBeInTheDocument()
 
-    const list = screen.getByRole('list', { name: 'Friends (1)' })
+    // Nobody is online: Online says so; All lists everyone.
+    fireEvent.click(screen.getByRole('tab', { name: /^Online/ }))
+    expect(screen.getByText('None of your friends is online right now.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: /^All/ }))
+    const list = screen.getByRole('list', { name: 'Friends — 1' })
     fireEvent.click(within(list).getByRole('button', { name: 'Block' }))
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }))
+    expect(screen.getByText('Nobody is blocked.')).toBeInTheDocument()
   })
 
   it('a message line keeps its place: nothing below moves when a result shows', async () => {

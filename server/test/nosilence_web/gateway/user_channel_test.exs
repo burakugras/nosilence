@@ -140,6 +140,64 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     end
   end
 
+  test "a friend's voice channel reaches friends who share the community only (ADR 0047)",
+       ctx do
+    alias Nosilence.Social
+
+    outsider = confirmed_user_fixture(%{"display_name" => "Outsider"})
+
+    for friend <- [ctx.member, outsider] do
+      {:ok, :requested} = Social.request_friend(ctx.owner, {:id, friend.id})
+      :ok = Social.accept_friend(friend, ctx.owner.id)
+    end
+
+    member_id = ctx.member.id
+    voice_id = ctx.channel.id
+    join_own(ctx.owner)
+    assert_push "friends_activity", %{activity: activity}
+    assert activity == %{}
+
+    # The member joins voice from the community page: the owner sees where.
+    community = join_community_page(ctx.member, ctx.community)
+    ref = push(community, "voice_join", %{"channel_id" => voice_id})
+    assert_reply ref, :ok
+
+    assert_push "friend_activity", %{
+      user_id: ^member_id,
+      voice: [
+        %{
+          channel_id: ^voice_id,
+          channel_name: "General",
+          community_name: "Club",
+          live: false,
+          people: [%{display_name: "Member"}]
+        }
+      ]
+    }
+
+    ref = push(community, "screen_share", %{"on" => true})
+    assert_reply ref, :ok
+    assert_push "friend_activity", %{user_id: ^member_id, voice: [%{live: true}]}
+
+    # A friend in a community the owner is not in: nothing is said.
+    elsewhere = community_fixture(outsider, "Elsewhere")
+    outsider_page = join_community_page(outsider, elsewhere.community)
+    ref = push(outsider_page, "voice_join", %{"channel_id" => elsewhere.channel.id})
+    assert_reply ref, :ok
+    outsider_id = outsider.id
+    refute_push "friend_activity", %{user_id: ^outsider_id}
+
+    ref = push(community, "voice_leave", %{})
+    assert_reply ref, :ok
+    assert_push "friend_activity", %{user_id: ^member_id, voice: []}
+  end
+
+  defp join_community_page(user, community) do
+    {:ok, socket} = connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(user)})
+    {:ok, _, socket} = subscribe_and_join(socket, "community:" <> community.id, %{})
+    socket
+  end
+
   test "a friend request tells the other person who asked", ctx do
     join_own(ctx.member)
     owner_id = ctx.owner.id

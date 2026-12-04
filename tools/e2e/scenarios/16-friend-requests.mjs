@@ -3,38 +3,52 @@
 // does not move the page (the message line keeps its place).
 import { APP, call } from "../lib/api.mjs";
 
-const top = (locator) => locator.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+const top = (locator) =>
+  locator.evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
 export default {
   name: "friend requests",
   async run(t) {
     const { A, B } = t;
     // A and B stop being friends, so B can ask again.
-    await call(`/api/friends/${t.b.user.id}`, { method: "DELETE", cookie: t.a.cookie });
+    await call(`/api/friends/${t.b.user.id}`, {
+      method: "DELETE",
+      cookie: t.a.cookie,
+    });
     // The username scenario may have changed A's name: ask for the current one.
     const { username } = (await call("/api/me", { cookie: t.a.cookie })).user;
     await A.goto(APP + t.channelUrl());
     await B.goto(`${APP}/`);
 
     const rail = A.getByRole("navigation", { name: "Communities" });
-    const before = await rail.getByRole("link", { name: /^Home/ }).getAttribute("aria-label");
-    const unread = (label) => Number(/(\d+) unread/.exec(label ?? "")?.[1] ?? 0);
+    const before = await rail
+      .getByRole("link", { name: /^Home/ })
+      .getAttribute("aria-label");
+    const unread = (label) =>
+      Number(/(\d+) unread/.exec(label ?? "")?.[1] ?? 0);
 
-    // B sends the request; the list below the form stays where it was.
-    const heading = B.getByRole("heading", { name: /^Friends \(\d+\)$/ });
+    // B sends the request; the tabs below the form stay where they were.
+    const heading = B.getByRole("tablist", { name: "Friends" });
     await heading.waitFor();
     const headingAt = await top(heading);
     await B.getByLabel("Add a friend by username").fill(username);
     await B.getByRole("button", { name: "Send request" }).click();
-    await B.getByRole("status").filter({ hasText: "Request sent." }).waitFor({ timeout: 10_000 });
-    t.expect((await top(heading)) === headingAt, `the friends list did not move (${headingAt})`);
+    await B.getByRole("status")
+      .filter({ hasText: "Request sent." })
+      .waitFor({ timeout: 10_000 });
+    t.expect(
+      (await top(heading)) === headingAt,
+      `the friends tabs did not move (${headingAt})`,
+    );
 
     // A, elsewhere in the app: Home counts it, live.
     await rail
       .getByRole("link", { name: `Home, ${unread(before) + 1} unread` })
       .waitFor({ timeout: 10_000 });
     await A.goto(`${APP}/`);
-    await A.getByRole("link", { name: "Friends, 1 friend request" }).waitFor({ timeout: 10_000 });
+    await A.getByRole("link", { name: "Friends, 1 friend request" }).waitFor({
+      timeout: 10_000,
+    });
 
     // Accepting clears both.
     const incoming = A.getByRole("list", { name: "Requests to you" });
@@ -43,8 +57,15 @@ export default {
       .filter({ hasText: t.b.user.username })
       .getByRole("button", { name: "Accept" })
       .click();
-    await A.getByRole("link", { name: "Friends", exact: true }).waitFor({ timeout: 10_000 });
-    const after = await rail.getByRole("link", { name: /^Home/ }).getAttribute("aria-label");
-    t.expect(unread(after) === unread(before), `Home's count is back (${before} → ${after})`);
+    await A.getByRole("link", { name: "Friends", exact: true }).waitFor({
+      timeout: 10_000,
+    });
+    const after = await rail
+      .getByRole("link", { name: /^Home/ })
+      .getAttribute("aria-label");
+    t.expect(
+      unread(after) === unread(before),
+      `Home's count is back (${before} → ${after})`,
+    );
   },
 };
