@@ -129,6 +129,7 @@ defmodule NosilenceWeb.Router do
     put "/saved", SavedController, :update
     get "/communities/:community_id/events", EventController, :index
     post "/communities/:community_id/events", EventController, :create
+    get "/events/upcoming", EventController, :upcoming
     patch "/events/:id", EventController, :update
     delete "/events/:id", EventController, :delete
     post "/events/:id/start", EventController, :start

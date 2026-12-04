@@ -5293,3 +5293,271 @@ span.gif-still {
   font-size: var(--text-xs);
   font-weight: 700;
 }
+
+/* ---- Home (ADR 0047) ------------------------------------------------------ */
+/* Friends in the middle; on the right what is happening: who is in voice, and
+   the events coming up. On a narrow page the right column goes on top. */
+.main-scroll > section.wide {
+  max-width: 1120px;
+}
+
+.home-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.home-aside {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .home-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .home-aside {
+    position: static;
+    order: -1;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
+.home-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-side);
+}
+
+.home-card h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  line-height: 1.45;
+}
+
+.active-list,
+.upcoming-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.active-item {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--bg-main);
+}
+
+.active-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.active-head > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--success);
+}
+
+.active-where {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.active-where strong,
+.active-where span,
+.active-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-where span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.active-who {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.active-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Overlapping faces, each ringed in the card's colour. */
+.avatar-row {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-row .avatar {
+  box-shadow: 0 0 0 2px var(--bg-main);
+}
+
+.avatar-row .avatar + .avatar,
+.avatar-row .avatar-more {
+  margin-left: -6px;
+}
+
+.avatar-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  box-shadow: 0 0 0 2px var(--bg-main);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.active-join {
+  flex: none;
+  padding: 4px 14px;
+  background: var(--success);
+  color: #fff;
+  font-size: var(--text-s);
+}
+
+.active-join:disabled {
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.upcoming {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-s);
+  background: var(--bg-main);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.upcoming:hover {
+  background: var(--bg-hover);
+}
+
+.upcoming.live {
+  border-left-color: var(--success);
+}
+
+.upcoming-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.upcoming.live .upcoming-when {
+  color: var(--success);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.upcoming-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcoming-where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.upcoming-where .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+/* Friends' tabs: a quiet segmented row, the chosen one raised. */
+.friend-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.friend-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.friend-tabs button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.friend-tabs button[aria-selected='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.friend-tabs .unread-count {
+  margin-left: 0;
+}
+
+.tab-count {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}

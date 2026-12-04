@@ -23,6 +23,7 @@ defmodule Nosilence.ScheduledEvents do
   @max_ahead 366 * 86_400
   @max_open 50
   @keep_ended 7 * 86_400
+  @upcoming_days 7
 
   defmodule Event do
     @moduledoc false
@@ -104,6 +105,57 @@ defmodule Nosilence.ScheduledEvents do
       interested = interested(Enum.map(events, & &1.id), membership.community_id)
       {:ok, Enum.map(events, &view(&1, Map.get(interested, &1.id, []), now))}
     end
+  end
+
+  @doc """
+  For the home page: across the user's communities, the events on now and those
+  starting within a week, and further ones the user is interested in. Live
+  first, then soonest; at most `limit`. Each carries its community's and its
+  voice channel's names.
+  """
+  def upcoming(%User{id: user_id}, limit \\ 5, now \\ now()) do
+    soon = DateTime.add(now, @upcoming_days * 86_400, :second)
+
+    mine =
+      from(i in Interest, where: i.user_id == ^user_id and i.event_id == parent_as(:e).id)
+
+    rows =
+      from(e in Event,
+        as: :e,
+        join: m in Membership,
+        on: m.community_id == e.community_id and m.user_id == ^user_id,
+        join: c in Community,
+        on: c.id == e.community_id,
+        left_join: ch in Channel,
+        on: ch.id == e.channel_id,
+        where: is_nil(e.ended_at),
+        where: not is_nil(e.started_at) or e.starts_at <= ^soon or exists(subquery(mine)),
+        order_by: [asc: e.starts_at],
+        preload: [:creator],
+        select: {e, c.name, ch.name}
+      )
+      |> Repo.all()
+      |> Enum.map(fn {e, community, channel} -> {e, community, channel, status(e, now)} end)
+      |> Enum.reject(fn {_, _, _, status} -> status == "ended" end)
+      |> Enum.sort_by(fn {e, _, _, status} ->
+        {if(status == "live", do: 0, else: 1), DateTime.to_unix(e.starts_at)}
+      end)
+      |> Enum.take(limit)
+
+    interested =
+      rows
+      |> Enum.group_by(fn {e, _, _, _} -> e.community_id end, fn {e, _, _, _} -> e.id end)
+      |> Enum.reduce(%{}, fn {cid, ids}, acc -> Map.merge(acc, interested(ids, cid)) end)
+
+    Enum.map(rows, fn {e, community, channel, _} ->
+      e
+      |> view(Map.get(interested, e.id, []), now)
+      |> Map.merge(%{
+        community_id: e.community_id,
+        community_name: community,
+        channel_name: channel
+      })
+    end)
   end
 
   @doc "A new event (moderators and the owner)."

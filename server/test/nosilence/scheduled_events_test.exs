@@ -217,6 +217,45 @@ defmodule Nosilence.ScheduledEventsTest do
     |> put_req_cookie(NosilenceWeb.UserAuth.cookie_name(), Accounts.create_session(user))
   end
 
+  test "upcoming: live and this week's in the user's communities, and later ones they want",
+       ctx do
+    soon = game_night(ctx, %{"title" => "Soon", "starts_at" => iso(2 * 86_400)})
+    later = game_night(ctx, %{"title" => "Later", "starts_at" => iso(20 * 86_400)})
+    _unwanted = game_night(ctx, %{"title" => "Unwanted", "starts_at" => iso(30 * 86_400)})
+    live = game_night(ctx, %{"title" => "Live", "starts_at" => iso(3 * 86_400)})
+    :ok = ScheduledEvents.start(ctx.owner, live.id)
+    :ok = ScheduledEvents.set_interest(ctx.member, later.id, true)
+
+    # Another community the member is not in.
+    elsewhere = community_fixture(ctx.stranger, "Elsewhere")
+
+    {:ok, _} =
+      ScheduledEvents.create(ctx.stranger, elsewhere.community.id, %{
+        "title" => "Not mine",
+        "location" => "Park",
+        "starts_at" => iso(3600)
+      })
+
+    member_id = ctx.member.id
+
+    assert [
+             %{
+               title: "Live",
+               status: "live",
+               community_name: "Nosilence Fans",
+               channel_name: "General"
+             },
+             %{title: "Soon", status: "scheduled"},
+             %{title: "Later", interested: [^member_id]}
+           ] = ScheduledEvents.upcoming(ctx.member)
+
+    assert [%{title: "Live"}] = ScheduledEvents.upcoming(ctx.member, 1)
+    assert soon.id in Enum.map(ScheduledEvents.upcoming(ctx.owner), & &1.id)
+
+    assert %{"events" => [%{"title" => "Live", "community_id" => _} | _]} =
+             authed(ctx.member) |> get(~p"/api/events/upcoming") |> json_response(200)
+  end
+
   test "the API", ctx do
     created =
       authed(ctx.owner)

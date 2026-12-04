@@ -31,6 +31,17 @@ export type EventFields = {
 export const listEvents = async (communityId: string) =>
   (await request<{ events: CommunityEvent[] }>(`/api/communities/${communityId}/events`)).events
 
+/** An event on the home page (ADR 0047), with its community's and channel's names. */
+export type UpcomingEvent = CommunityEvent & {
+  community_id: string
+  community_name: string
+  channel_name: string | null
+}
+
+/** Live and this week's events across the user's communities, and later ones they want. */
+export const listUpcomingEvents = async () =>
+  (await request<{ events: UpcomingEvent[] }>('/api/events/upcoming')).events
+
 export const createEvent = async (communityId: string, fields: EventFields) =>
   (
     await request<{ event: CommunityEvent }>(`/api/communities/${communityId}/events`, {

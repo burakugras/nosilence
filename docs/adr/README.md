@@ -69,3 +69,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0044](0044-camera.md) | Camera in voice calls |
 | [0045](0045-scheduled-events.md) | Scheduled events |
 | [0046](0046-voice-messages.md) | Voice messages |
+| [0047](0047-home-activity.md) | Home: active friends, upcoming events, friend tabs |

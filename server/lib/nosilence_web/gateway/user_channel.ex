@@ -17,6 +17,11 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     user's community topics, so they show online there while the app is open,
     whichever page they are on (before, only while that community's page was
     open). The community page's own entry adds the voice channel.
+  - Friends' activity (ADR 0047): which voice channel each friend is in, read
+    from the presence of the communities the user shares with them, so it
+    tells nothing the user could not see on those communities' pages.
+    `friends_activity` sends everything (on join, when friends or communities
+    change), `friend_activity` one friend's change.
   """
   use Phoenix.Channel
 
@@ -45,7 +50,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
        socket
        |> assign(communities: MapSet.new(), names: %{}, levels: %{}, friends: MapSet.new())
        |> assign(:blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
-       |> assign(profile: nil, idle: false, tracked: MapSet.new())
+       |> assign(profile: nil, idle: false, tracked: MapSet.new(), activity: %{})
        |> follow()}
     else
       {:error, %{reason: "not_found"}}
@@ -53,13 +58,14 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   end
 
   @impl true
-  def handle_out("memberships_changed", _payload, socket), do: {:noreply, follow(socket)}
+  def handle_out("memberships_changed", _payload, socket),
+    do: {:noreply, socket |> follow() |> push_activity()}
 
   # Friends or blocks changed: follow the friends, and know whom the user blocked.
   def handle_out("friends_changed", payload, socket) do
     push(socket, "friends_changed", payload)
     socket = assign(socket, :blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
-    {:noreply, follow_friends(socket)}
+    {:noreply, socket |> follow_friends() |> push_activity()}
   end
 
   def handle_out("notification_settings_changed", payload, socket) do
@@ -116,7 +122,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     user = Repo.get!(User, socket.assigns.user.id)
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
     socket = assign(socket, :profile, Profiles.presence_fields(user))
-    {:noreply, socket |> sync_presence() |> follow_friends()}
+    {:noreply, socket |> sync_presence() |> follow_friends() |> push_activity()}
   end
 
   def handle_info({:profile_changed, fields}, socket),
@@ -131,6 +137,38 @@ defmodule NosilenceWeb.Gateway.UserChannel do
       do: push(socket, "friend_presence", %{user_id: friend_id, metas: metas(friend_id)})
 
     {:noreply, socket}
+  end
+
+  # Someone's presence changed in one of the user's communities: the friends
+  # whose voice channel there changed are told.
+  def handle_info(
+        %Broadcast{
+          topic: "community:" <> community_id,
+          event: "presence_diff",
+          payload: diff
+        },
+        socket
+      ) do
+    if MapSet.member?(socket.assigns.communities, community_id) and
+         concerns_friends?(socket, community_id, diff) do
+      before = socket.assigns.activity
+      {here, socket} = voice_activity(socket, community_id)
+
+      after_ =
+        Map.new(socket.assigns.friends, fn id ->
+          others = Enum.reject(Map.get(before, id, []), &(&1.community_id == community_id))
+          {id, Enum.sort_by(others ++ Map.get(here, id, []), & &1.channel_id)}
+        end)
+        |> Map.reject(fn {_, voice} -> voice == [] end)
+
+      for id <- socket.assigns.friends,
+          Map.get(before, id, []) != Map.get(after_, id, []),
+          do: push(socket, "friend_activity", %{user_id: id, voice: Map.get(after_, id, [])})
+
+      {:noreply, assign(socket, :activity, after_)}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_info(%Broadcast{event: "message_created", payload: message}, socket) do
@@ -182,9 +220,10 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
   def handle_info(%Broadcast{event: "member_removed", payload: %{user_id: id}}, socket)
       when id == socket.assigns.user.id,
-      do: {:noreply, follow(socket)}
+      do: {:noreply, socket |> follow() |> push_activity()}
 
-  def handle_info(%Broadcast{event: "community_deleted"}, socket), do: {:noreply, follow(socket)}
+  def handle_info(%Broadcast{event: "community_deleted"}, socket),
+    do: {:noreply, socket |> follow() |> push_activity()}
 
   # Renamed or deleted channels: look the names up again.
   def handle_info(%Broadcast{event: event}, socket)
@@ -239,6 +278,89 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     case Presence.get_by_key(friend_topic(user_id), user_id) do
       %{metas: metas} -> Enum.map(metas, &Map.delete(&1, :phx_ref))
       _ -> []
+    end
+  end
+
+  # A change about a friend, or in a community where a friend is in voice
+  # (someone joining them changes who is there).
+  defp concerns_friends?(socket, community_id, diff) do
+    keys = Map.keys(Map.get(diff, :joins, %{})) ++ Map.keys(Map.get(diff, :leaves, %{}))
+
+    Enum.any?(keys, &MapSet.member?(socket.assigns.friends, &1)) or
+      Enum.any?(socket.assigns.activity, fn {_, voice} ->
+        Enum.any?(voice, &(&1.community_id == community_id))
+      end)
+  end
+
+  # Every friend's voice channels in the communities the user shares with them.
+  defp push_activity(socket) do
+    {found, socket} =
+      Enum.flat_map_reduce(socket.assigns.communities, socket, fn id, socket ->
+        {here, socket} = voice_activity(socket, id)
+        {Map.to_list(here), socket}
+      end)
+
+    activity =
+      found
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {id, lists} ->
+        {id, lists |> Enum.concat() |> Enum.sort_by(& &1.channel_id)}
+      end)
+
+    push(socket, "friends_activity", %{activity: activity})
+    assign(socket, :activity, activity)
+  end
+
+  # The user's friends in a voice channel of one community: friend id => the
+  # channels (with the names and who else is there). Only channels with a
+  # friend in them are looked up.
+  defp voice_activity(socket, community_id) do
+    friends = socket.assigns.friends
+
+    channels =
+      community_id
+      |> Events.community_topic()
+      |> Presence.list()
+      |> Enum.flat_map(fn {user_id, %{metas: metas}} ->
+        metas
+        |> Enum.filter(& &1[:voice_channel_id])
+        |> Enum.uniq_by(& &1.voice_channel_id)
+        |> Enum.map(&{&1.voice_channel_id, user_id, &1})
+      end)
+      |> Enum.group_by(&elem(&1, 0), &Tuple.delete_at(&1, 0))
+      |> Enum.filter(fn {_, people} ->
+        Enum.any?(people, &MapSet.member?(friends, elem(&1, 0)))
+      end)
+
+    Enum.reduce(channels, {%{}, socket}, fn {channel_id, people}, {acc, socket} ->
+      case names(socket, channel_id) do
+        {nil, socket} ->
+          {acc, socket}
+
+        {names, socket} ->
+          {add_voice(acc, community_id, channel_id, names, people, friends), socket}
+      end
+    end)
+  end
+
+  defp add_voice(acc, community_id, channel_id, names, people, friends) do
+    for {user_id, meta} <- people, MapSet.member?(friends, user_id), reduce: acc do
+      acc ->
+        entry = %{
+          community_id: community_id,
+          community_name: names.community_name,
+          channel_id: channel_id,
+          channel_name: names.channel_name,
+          live: meta[:screen_sharing] == true,
+          people:
+            people
+            |> Enum.map(fn {id, m} ->
+              %{id: id, display_name: m.display_name, avatar: m[:avatar]}
+            end)
+            |> Enum.sort_by(&String.downcase(&1.display_name || ""))
+        }
+
+        Map.update(acc, user_id, [entry], &[entry | &1])
     end
   end
 

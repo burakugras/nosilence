@@ -178,6 +178,9 @@ const USER_EVENTS = [
   'notification_settings_changed',
   'friends_presence',
   'friend_presence',
+  // Friends' voice channels (ADR 0047).
+  'friends_activity',
+  'friend_activity',
   'dm_typing',
   'community_renamed',
   // A conversation's keys (ADR 0031).
