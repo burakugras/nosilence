@@ -5563,25 +5563,175 @@ span.gif-still {
 }
 
 /* ---- Illustrations (ADR 0048) --------------------------------------------- */
-/* Quiet line drawings in the text's colour: they follow the theme and never
-   take a click. */
+/* Flat scenes in one tight palette: the accent's purples, gold and pink, skin
+   and ink. The light parts follow the theme; they never take a click. */
 .illustration {
   display: block;
-  color: var(--text-muted);
   pointer-events: none;
   user-select: none;
+  --ill-bg: #eceeff;
+  --ill-pale: #dfe2ff;
+  --ill-soft: #aab1ff;
+  --ill-accent: #6d78ff;
+  --ill-deep: #3d43b8;
+  --ill-ink: #2a2550;
+  --ill-gold: #ffb547;
+  --ill-pink: #ff7d9c;
+  --ill-rose: #ffa9bd;
+  --ill-skin: #f6c9a6;
+  --ill-skin-d: #e2a983;
+  --ill-white: #ffffff;
+  --ill-night: #2b2f6e;
+  --ill-shadow: rgb(61 67 184 / 14%);
+  --ill-lens: rgb(223 244 255 / 75%);
 }
 
-.illustration .ill-fill {
-  fill: currentColor;
-  stroke: none;
+:root:not([data-theme='light']) .illustration {
+  --ill-bg: #252a45;
+  --ill-pale: #c8ccf8;
+  --ill-shadow: rgb(0 0 0 / 28%);
+  --ill-night: #1a1d47;
 }
 
-/* A soft patch of the accent behind the drawing. */
-.illustration .ill-blob {
-  fill: var(--accent);
-  opacity: 0.16;
-  stroke: none;
+.illustration .f-bg {
+  fill: var(--ill-bg);
+}
+
+.illustration .s-bg {
+  fill: none;
+  stroke: var(--ill-bg);
+}
+
+.illustration .f-pale {
+  fill: var(--ill-pale);
+}
+
+.illustration .s-pale {
+  fill: none;
+  stroke: var(--ill-pale);
+}
+
+.illustration .f-soft {
+  fill: var(--ill-soft);
+}
+
+.illustration .s-soft {
+  fill: none;
+  stroke: var(--ill-soft);
+}
+
+.illustration .f-accent {
+  fill: var(--ill-accent);
+}
+
+.illustration .s-accent {
+  fill: none;
+  stroke: var(--ill-accent);
+}
+
+.illustration .f-deep {
+  fill: var(--ill-deep);
+}
+
+.illustration .s-deep {
+  fill: none;
+  stroke: var(--ill-deep);
+}
+
+.illustration .f-ink {
+  fill: var(--ill-ink);
+}
+
+.illustration .s-ink {
+  fill: none;
+  stroke: var(--ill-ink);
+}
+
+.illustration .f-gold {
+  fill: var(--ill-gold);
+}
+
+.illustration .s-gold {
+  fill: none;
+  stroke: var(--ill-gold);
+}
+
+.illustration .f-pink {
+  fill: var(--ill-pink);
+}
+
+.illustration .s-pink {
+  fill: none;
+  stroke: var(--ill-pink);
+}
+
+.illustration .f-rose {
+  fill: var(--ill-rose);
+}
+
+.illustration .s-rose {
+  fill: none;
+  stroke: var(--ill-rose);
+}
+
+.illustration .f-skin {
+  fill: var(--ill-skin);
+}
+
+.illustration .s-skin {
+  fill: none;
+  stroke: var(--ill-skin);
+}
+
+.illustration .f-skin-d {
+  fill: var(--ill-skin-d);
+}
+
+.illustration .s-skin-d {
+  fill: none;
+  stroke: var(--ill-skin-d);
+}
+
+.illustration .f-white {
+  fill: var(--ill-white);
+}
+
+/* On a light page white parts get a soft edge, or they vanish. */
+:root[data-theme='light'] .illustration .f-white {
+  stroke: #c5cafb;
+  stroke-width: 1.5;
+}
+
+.illustration .s-white {
+  fill: none;
+  stroke: var(--ill-white);
+}
+
+.illustration .f-night {
+  fill: var(--ill-night);
+}
+
+.illustration .s-night {
+  fill: none;
+  stroke: var(--ill-night);
+}
+
+.illustration .f-shadow {
+  fill: var(--ill-shadow);
+}
+
+.illustration .s-shadow {
+  fill: none;
+  stroke: var(--ill-shadow);
+}
+
+.illustration .f-lens {
+  fill: var(--ill-lens);
+}
+
+.illustration .s-lens {
+  fill: none;
+  stroke: var(--ill-lens);
 }
 
 .empty-state {
@@ -5592,9 +5742,8 @@ span.gif-still {
 }
 
 .empty-state .illustration {
-  width: 150px;
-  max-width: 70%;
-  opacity: 0.85;
+  width: 220px;
+  max-width: 80%;
 }
 
 .empty-state.small {
@@ -5602,7 +5751,7 @@ span.gif-still {
 }
 
 .empty-state.small .illustration {
-  width: 104px;
+  width: 150px;
 }
 
 .empty-state p {
@@ -5638,8 +5787,10 @@ span.gif-still {
   right: var(--space-6);
   bottom: var(--space-5);
   z-index: -1;
-  width: min(440px, 50%);
-  opacity: 0.14;
+  width: min(500px, 52%);
+  opacity: 0.22;
+  /* Its edges melt into the page instead of ending in a box. */
+  mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 62%, transparent 100%);
 }
 
 .text-channel > .backdrop {

@@ -43,8 +43,8 @@ export default {
       await meadow.waitFor({ timeout: 10_000 });
       const back = await look(meadow);
       t.expect(
-        back.opacity > 0 && back.opacity <= 0.15,
-        `the background scene is faint (${back.opacity})`,
+        back.opacity > 0 && back.opacity <= 0.3,
+        `the background scene stays in the background (${back.opacity})`,
       );
       t.expect(!back.clickable, "the background scene takes no click");
       t.expect(

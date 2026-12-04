@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { Backdrop, EmptyState, Illustration } from './Illustration'
 
 describe('illustrations (ADR 0048)', () => {
-  it('are decorative line drawings in the text colour', () => {
+  it('are decorative, coloured from the palette', () => {
     const { container } = render(<Illustration scene="hello" />)
     const svg = container.querySelector('svg')!
     expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(svg).toHaveAttribute('stroke', 'currentColor')
+    expect(svg.querySelector('.f-accent')).not.toBeNull()
     expect(svg).toHaveAttribute('data-scene', 'hello')
   })
 
