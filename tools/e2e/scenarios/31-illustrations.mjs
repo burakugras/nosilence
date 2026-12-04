@@ -43,7 +43,7 @@ export default {
       await meadow.waitFor({ timeout: 10_000 });
       const back = await look(meadow);
       t.expect(
-        back.opacity > 0 && back.opacity <= 0.1,
+        back.opacity > 0 && back.opacity <= 0.15,
         `the background scene is faint (${back.opacity})`,
       );
       t.expect(!back.clickable, "the background scene takes no click");
@@ -68,8 +68,8 @@ export default {
       await hello.waitFor({ timeout: 10_000 });
       const small = await look(hello);
       t.expect(
-        small.opacity > 0.1 && small.opacity < 0.6,
-        `the empty channel's drawing is quiet (${small.opacity})`,
+        small.opacity > 0.5 && small.opacity <= 1,
+        `the empty channel's drawing is clear (${small.opacity})`,
       );
       await A.screenshot({
         path: `${t.results}/illustrations-channel-${scheme}.png`,

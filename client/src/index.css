@@ -5577,6 +5577,13 @@ span.gif-still {
   stroke: none;
 }
 
+/* A soft patch of the accent behind the drawing. */
+.illustration .ill-blob {
+  fill: var(--accent);
+  opacity: 0.16;
+  stroke: none;
+}
+
 .empty-state {
   display: grid;
   justify-items: center;
@@ -5585,9 +5592,9 @@ span.gif-still {
 }
 
 .empty-state .illustration {
-  width: 200px;
+  width: 150px;
   max-width: 70%;
-  opacity: 0.4;
+  opacity: 0.85;
 }
 
 .empty-state.small {
@@ -5595,7 +5602,7 @@ span.gif-still {
 }
 
 .empty-state.small .illustration {
-  width: 132px;
+  width: 104px;
 }
 
 .empty-state p {
@@ -5631,8 +5638,8 @@ span.gif-still {
   right: var(--space-6);
   bottom: var(--space-5);
   z-index: -1;
-  width: min(520px, 55%);
-  opacity: 0.08;
+  width: min(440px, 50%);
+  opacity: 0.14;
 }
 
 .text-channel > .backdrop {
