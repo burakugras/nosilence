@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/Illustration'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { liveStatusText, STATUS_LABEL } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
@@ -168,11 +169,13 @@ function FriendTabs({
               {friendActions}
             </People>
           ) : (
-            <p className="muted">
-              {list.friends.length === 0
-                ? 'No friends yet. Add someone by their username.'
-                : 'None of your friends is online right now.'}
-            </p>
+            <EmptyState scene={list.friends.length === 0 ? 'letters' : 'quiet'}>
+              <p className="muted">
+                {list.friends.length === 0
+                  ? 'No friends yet. Add someone by their username.'
+                  : 'None of your friends is online right now.'}
+              </p>
+            </EmptyState>
           ))}
         {tab === 'all' &&
           (list.friends.length > 0 ? (
@@ -186,7 +189,9 @@ function FriendTabs({
               {friendActions}
             </People>
           ) : (
-            <p className="muted">No friends yet. Add someone by their username.</p>
+            <EmptyState scene="letters">
+              <p className="muted">No friends yet. Add someone by their username.</p>
+            </EmptyState>
           ))}
         {tab === 'pending' && (
           <>
@@ -221,7 +226,11 @@ function FriendTabs({
                 )}
               </People>
             )}
-            {pending === 0 && <p className="muted">No requests waiting.</p>}
+            {pending === 0 && (
+              <EmptyState scene="letters">
+                <p className="muted">No requests waiting.</p>
+              </EmptyState>
+            )}
           </>
         )}
         {tab === 'blocked' &&

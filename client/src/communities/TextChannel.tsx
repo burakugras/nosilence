@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Backdrop, EmptyState } from '../ui/Illustration'
 import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
 import { useBlocked } from '../social/friendsStore'
@@ -194,6 +195,9 @@ type Props = {
   /** Where the messages are: they can be saved and forwarded (ADR 0043). */
   source?: MessageSource
 }
+
+/** Fewer messages than this leave room for the background scene. */
+const FEW_MESSAGES = 12
 
 /** What a channel needs for its threads (ADR 0040). */
 export type ThreadsControl = {
@@ -1183,6 +1187,10 @@ export function TextChannel({
         addFiles(e.dataTransfer.files)
       }}
     >
+      {/* A few messages leave the page bare: a faint scene behind them (ADR 0048). */}
+      {messages !== undefined && messages.length > 0 && messages.length < FEW_MESSAGES && (
+        <Backdrop />
+      )}
       <header className="main-header">
         {headerStart}
         <h1>
@@ -1241,7 +1249,9 @@ export function TextChannel({
           Loading messages…
         </p>
       ) : messages.length === 0 ? (
-        <p className="empty">No messages yet. Say hello!</p>
+        <EmptyState scene="hello" className="empty">
+          <p>No messages yet. Say hello!</p>
+        </EmptyState>
       ) : (
         <div className="messages-wrap">
           <ol className="messages" aria-label="Messages" ref={list} onScroll={onScroll}>

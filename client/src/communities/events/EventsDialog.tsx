@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../../ui/Illustration'
 import { useState } from 'react'
 import type { Channel, Member } from '../../api/communities'
 import {
@@ -96,10 +97,12 @@ export function EventsDialog({
           </button>
         )}
         {ordered.length === 0 ? (
-          <p className="muted events-empty">
-            No events planned.
-            {canManage ? ' Plan one so people can make time for it.' : ''}
-          </p>
+          <EmptyState scene="calendar" className="small">
+            <p className="muted events-empty">
+              No events planned.
+              {canManage ? ' Plan one so people can make time for it.' : ''}
+            </p>
+          </EmptyState>
         ) : (
           <ul className="event-cards" aria-label="Events">
             {ordered.map((e) => (
