@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/Illustration'
 import { useCallback, useState, type ReactNode } from 'react'
 import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
@@ -150,7 +151,9 @@ export function CommunityMain({
       ) : (
         <>
           <header className="main-header">{menuButton}</header>
-          <p className="empty">This community has no text channels yet.</p>
+          <EmptyState scene="hello" className="empty">
+            <p>This community has no text channels yet.</p>
+          </EmptyState>
         </>
       )}
     </>

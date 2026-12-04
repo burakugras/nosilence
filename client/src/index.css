@@ -5561,3 +5561,93 @@ span.gif-still {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Illustrations (ADR 0048) --------------------------------------------- */
+/* Quiet line drawings in the text's colour: they follow the theme and never
+   take a click. */
+.illustration {
+  display: block;
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+}
+
+.illustration .ill-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.empty-state .illustration {
+  width: 200px;
+  max-width: 70%;
+  opacity: 0.4;
+}
+
+.empty-state.small {
+  gap: var(--space-2);
+}
+
+.empty-state.small .illustration {
+  width: 132px;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.main-scroll .empty-state:not(.small) {
+  padding: var(--space-5) 0;
+}
+
+.side-empty {
+  padding: var(--space-3) var(--space-2);
+}
+
+.side-empty p {
+  font-size: var(--text-s);
+}
+
+/* The big scene behind a bare page: faint, at the bottom right, under the
+   content. Narrow places go without it. */
+.main,
+.text-channel {
+  isolation: isolate;
+}
+
+.text-channel {
+  position: relative;
+  container-type: inline-size;
+}
+
+.backdrop {
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-5);
+  z-index: -1;
+  width: min(520px, 55%);
+  opacity: 0.08;
+}
+
+.text-channel > .backdrop {
+  /* Above the composer. */
+  bottom: 96px;
+}
+
+@container (max-width: 640px) {
+  .text-channel > .backdrop {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .main > .backdrop {
+    display: none;
+  }
+}

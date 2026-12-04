@@ -20,6 +20,7 @@ import { useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
 import { ActiveNow } from '../home/ActiveNow'
+import { Backdrop } from '../ui/Illustration'
 import { UpcomingEvents } from '../home/UpcomingEvents'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
@@ -316,6 +317,7 @@ function Page({
         </h1>
         {headerEnd}
       </header>
+      {wide && <Backdrop />}
       <div className="main-scroll">
         <section aria-label={title} className={wide ? 'wide' : undefined}>
           {children}
