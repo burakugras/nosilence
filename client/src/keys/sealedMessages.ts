@@ -10,7 +10,7 @@
  * plain `Message`s. A message whose key has not reached the user yet shows
  * as locked.
  */
-import type { AttachmentMeta } from '../attachments/files'
+import { isVoice, type AttachmentMeta } from '../attachments/files'
 import type { LinkPreview } from '../links/preview'
 import {
   conversationApi,
@@ -241,7 +241,13 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
   let reply: ReplyPreview | null | undefined = reply_to as ReplyPreview | null | undefined
   if (reply_to?.ciphertext) {
     const { ciphertext: _rc, key_version: _rv, ...preview } = reply_to
-    reply = { ...preview, text: (await openText(place, wire.channel_id, reply_to)) ?? '' }
+    const inside = await openInside(place, wire.channel_id, reply_to)
+    reply = {
+      ...preview,
+      text: inside?.t ?? '',
+      // A voice message's reply says so (ADR 0046).
+      ...(inside?.a?.some(isVoice) ? { voice: true } : {}),
+    }
   }
   return {
     ...rest,

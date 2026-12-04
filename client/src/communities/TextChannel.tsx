@@ -75,6 +75,8 @@ import { formatTime } from '../ui/dates'
 import { ThreadsPanel } from './ThreadsPanel'
 import { LinkCard } from '../links/LinkCard'
 import { GifPicker } from '../gifs/GifPicker'
+import type { Recording } from '../voiceMessages/recorder'
+import { VoiceRecorder } from '../voiceMessages/VoiceRecorder'
 import { ForwardDialog } from '../forward/ForwardDialog'
 import { ForwardedFrom, ForwardedMark } from '../forward/ForwardedFrom'
 import { originOf, type MessageSource } from '../forward/origin'
@@ -248,6 +250,8 @@ export function TextChannel({
   const tone = useSkinTone()
   // Making a poll (ADR 0039).
   const [makingPoll, setMakingPoll] = useState(false)
+  // Recording a voice message in the composer's place (ADR 0046).
+  const [recording, setRecording] = useState(false)
   // The composer's GIF picker (ADR 0042), next to its button.
   const [gifsAt, setGifsAt] = useState<HTMLElement | null>(null)
   // The emoji picker of the composer, and where the caret was when it opened.
@@ -894,6 +898,8 @@ export function TextChannel({
     card?: LinkDraft
     /** A favorite GIF, sent on its own as a new encrypted file (ADR 0042). */
     gif?: FavoriteGif
+    /** A recorded voice message (ADR 0046), sent on its own. */
+    voice?: Recording
   }) {
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
@@ -901,6 +907,14 @@ export function TextChannel({
     try {
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
+      if (what.voice) {
+        setUploading('Uploading…')
+        const { blob, type, duration, peaks } = what.voice
+        const ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm'
+        attachments.push(
+          await uploadPrepared({ blob, name: `Voice message.${ext}`, type, duration, peaks }),
+        )
+      }
       if (what.gif) {
         const { blob, name, width, height, id } = what.gif
         setUploading('Uploading…')
@@ -939,7 +953,7 @@ export function TextChannel({
       setText((t) => (t === what.text ? '' : t))
       setFiles((f) => (f === what.files ? [] : f))
       setReplyTo((r) => (r === what.replyTo ? null : r))
-      if (!what.gif) setNoPreview([])
+      if (!what.gif && !what.voice) setNoPreview([])
       setMessage(undefined)
     } catch (e) {
       setUploading(undefined)
@@ -958,6 +972,13 @@ export function TextChannel({
   }
 
   /** A favorite GIF goes at once, alone; what is being written stays. */
+  function sendVoice(voice: Recording) {
+    setRecording(false)
+    if (wait.secondsLeft > 0) return
+    const what = { text: '', files: [], replyTo, voice }
+    sendQueue.current = sendQueue.current.then(() => sendOne(what))
+  }
+
   function sendGif(gif: FavoriteGif) {
     setGifsAt(null)
     if (wait.secondsLeft > 0) return
@@ -1650,129 +1671,147 @@ export function TextChannel({
           </p>
         ) : (
           <>
-            <form
-              className={problem ? 'composer has-error' : 'composer'}
-              onSubmit={(e) => send(e)}
-              aria-label="Send a message"
-            >
-              {typing && suggested.length > 0 && (
-                <ul
-                  className="mention-suggestions"
-                  role="listbox"
-                  aria-label={typing.kind === 'mention' ? 'Mention someone' : 'Emoji'}
+            {recording ? (
+              <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} />
+            ) : (
+              <form
+                className={problem ? 'composer has-error' : 'composer'}
+                onSubmit={(e) => send(e)}
+                aria-label="Send a message"
+              >
+                {typing && suggested.length > 0 && (
+                  <ul
+                    className="mention-suggestions"
+                    role="listbox"
+                    aria-label={typing.kind === 'mention' ? 'Mention someone' : 'Emoji'}
+                  >
+                    {suggested.map((s, i) => (
+                      <li
+                        key={s.key}
+                        role="option"
+                        aria-selected={i === typing.index}
+                        // mousedown: keep the focus in the text box.
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          pickSuggestion(s.insert)
+                        }}
+                      >
+                        {s.glyph !== undefined && (
+                          <span className="suggestion-glyph" aria-hidden="true">
+                            {typeof s.glyph === 'string' ? (
+                              s.glyph
+                            ) : (
+                              <CustomEmojiImage emoji={s.glyph} label={false} />
+                            )}
+                          </span>
+                        )}
+                        <strong>{s.label}</strong>
+                        {s.detail && <span className="muted">{s.detail}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  className="icon-button attach-button"
+                  aria-label="Add files"
+                  title="Add files (up to 5, 25 MB each)"
+                  disabled={sending}
+                  onClick={() => fileInput.current?.click()}
                 >
-                  {suggested.map((s, i) => (
-                    <li
-                      key={s.key}
-                      role="option"
-                      aria-selected={i === typing.index}
-                      // mousedown: keep the focus in the text box.
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        pickSuggestion(s.insert)
-                      }}
-                    >
-                      {s.glyph !== undefined && (
-                        <span className="suggestion-glyph" aria-hidden="true">
-                          {typeof s.glyph === 'string' ? (
-                            s.glyph
-                          ) : (
-                            <CustomEmojiImage emoji={s.glyph} label={false} />
-                          )}
-                        </span>
-                      )}
-                      <strong>{s.label}</strong>
-                      {s.detail && <span className="muted">{s.detail}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                type="button"
-                className="icon-button attach-button"
-                aria-label="Add files"
-                title="Add files (up to 5, 25 MB each)"
-                disabled={sending}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Icon name="paperclip" />
-              </button>
-              <input
-                ref={fileInput}
-                type="file"
-                multiple
-                hidden
-                onChange={(e) => {
-                  if (e.target.files) addFiles(e.target.files)
-                  e.target.value = ''
-                }}
-              />
-              <button
-                type="button"
-                className="icon-button poll-button"
-                aria-label="Create a poll"
-                aria-haspopup="dialog"
-                title="Poll"
-                onClick={() => setMakingPoll(true)}
-              >
-                <Icon name="poll" />
-              </button>
-              <button
-                type="button"
-                className="icon-button gif-button"
-                aria-label="Send a GIF"
-                aria-haspopup="dialog"
-                aria-expanded={!!gifsAt}
-                title="GIF"
-                onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
-              >
-                <span className="gif-button-label">GIF</span>
-              </button>
-              <button
-                type="button"
-                className="icon-button emoji-button"
-                aria-label="Add emoji"
-                aria-haspopup="dialog"
-                aria-expanded={!!emojiFor}
-                title="Emoji"
-                onClick={(e) => {
-                  const box = composer.current
-                  setEmojiFor(
-                    emojiFor
-                      ? null
-                      : {
-                          anchor: e.currentTarget,
-                          start: box?.selectionStart ?? text.length,
-                          end: box?.selectionEnd ?? text.length,
-                        },
-                  )
-                }}
-              >
-                <Icon name="smile" />
-              </button>
-              <textarea
-                onPaste={(e) => {
-                  if (e.clipboardData.files.length === 0) return
-                  e.preventDefault()
-                  addFiles(e.clipboardData.files)
-                }}
-                ref={composer}
-                aria-label={`Message ${composerName}`}
-                placeholder={`Message ${composerName}`}
-                value={text}
-                maxLength={MAX_MESSAGE}
-                rows={1}
-                aria-autocomplete="list"
-                aria-expanded={!!typing && suggested.length > 0}
-                onChange={(e) => onComposerChange(e.target.value, e.target.selectionStart)}
-                onKeyDown={onKeyDown}
-                onBlur={() => setTyping(null)}
-              />
-              <button type="submit" disabled={sending || wait.secondsLeft > 0}>
-                {uploading ?? 'Send'}
-              </button>
-            </form>
-            <p className="composer-hint">Enter to send, Shift+Enter for a new line</p>
+                  <Icon name="paperclip" />
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    if (e.target.files) addFiles(e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+                <button
+                  type="button"
+                  className="icon-button poll-button"
+                  aria-label="Create a poll"
+                  aria-haspopup="dialog"
+                  title="Poll"
+                  onClick={() => setMakingPoll(true)}
+                >
+                  <Icon name="poll" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button gif-button"
+                  aria-label="Send a GIF"
+                  aria-haspopup="dialog"
+                  aria-expanded={!!gifsAt}
+                  title="GIF"
+                  onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
+                >
+                  <span className="gif-button-label">GIF</span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-button emoji-button"
+                  aria-label="Add emoji"
+                  aria-haspopup="dialog"
+                  aria-expanded={!!emojiFor}
+                  title="Emoji"
+                  onClick={(e) => {
+                    const box = composer.current
+                    setEmojiFor(
+                      emojiFor
+                        ? null
+                        : {
+                            anchor: e.currentTarget,
+                            start: box?.selectionStart ?? text.length,
+                            end: box?.selectionEnd ?? text.length,
+                          },
+                    )
+                  }}
+                >
+                  <Icon name="smile" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button mic-button"
+                  aria-label="Record a voice message"
+                  title="Voice message (up to 3 minutes)"
+                  disabled={sending || wait.secondsLeft > 0}
+                  onClick={() => setRecording(true)}
+                >
+                  <Icon name="mic" />
+                </button>
+                <textarea
+                  onPaste={(e) => {
+                    if (e.clipboardData.files.length === 0) return
+                    e.preventDefault()
+                    addFiles(e.clipboardData.files)
+                  }}
+                  ref={composer}
+                  aria-label={`Message ${composerName}`}
+                  placeholder={`Message ${composerName}`}
+                  value={text}
+                  maxLength={MAX_MESSAGE}
+                  rows={1}
+                  aria-autocomplete="list"
+                  aria-expanded={!!typing && suggested.length > 0}
+                  onChange={(e) => onComposerChange(e.target.value, e.target.selectionStart)}
+                  onKeyDown={onKeyDown}
+                  onBlur={() => setTyping(null)}
+                />
+                <button type="submit" disabled={sending || wait.secondsLeft > 0}>
+                  {uploading ?? 'Send'}
+                </button>
+              </form>
+            )}
+            <p className="composer-hint">
+              {recording
+                ? 'Escape cancels. A recording stops by itself at 3 minutes.'
+                : 'Enter to send, Shift+Enter for a new line'}
+            </p>
             {makingPoll && <PollDialog onSend={sendPoll} onClose={() => setMakingPoll(false)} />}
             {gifsAt && (
               <Popover
@@ -1879,7 +1918,10 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
       />
       <strong>{name}</strong>
       <span className="text">
-        {(plainText(reply.text ?? '') || 'Attachment').replace(/\s+/g, ' ')}
+        {(plainText(reply.text ?? '') || (reply.voice ? 'Voice message' : 'Attachment')).replace(
+          /\s+/g,
+          ' ',
+        )}
       </span>
     </button>
   )

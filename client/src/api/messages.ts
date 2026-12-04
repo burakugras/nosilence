@@ -66,6 +66,8 @@ export type ReplyPreview = {
   author?: { id: string; display_name: string; avatar?: number | null } | null
   text?: string
   deleted?: boolean
+  /** The answered message is a voice message (ADR 0046). */
+  voice?: boolean
 }
 
 export type Message = {

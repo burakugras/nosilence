@@ -57,6 +57,7 @@ async function copied(file: AttachmentMeta): Promise<AttachmentMeta> {
     name: file.name,
     type: file.type,
     ...(file.width ? { width: file.width, height: file.height } : {}),
+    ...(file.peaks !== undefined ? { duration: file.duration, peaks: file.peaks } : {}),
   })
 }
 
