@@ -21,6 +21,10 @@ export type AttachmentMeta = {
   iv: string
   width?: number
   height?: number
+  /** A voice message (ADR 0046): its length in seconds and its waveform. */
+  duration?: number
+  /** 48 levels (0-255), base64: drawn on the player, sealed with the message. */
+  peaks?: string
   url?: string
 }
 
@@ -33,6 +37,11 @@ const REENCODED = ['image/jpeg', 'image/png', 'image/webp']
 
 export const isImage = (type: string) => type.startsWith('image/')
 export const isVideo = (type: string) => ['video/mp4', 'video/webm'].includes(type)
+/** A recorded voice message (ADR 0046), not any sound file. */
+export const isVoice = (meta: Pick<AttachmentMeta, 'type' | 'peaks' | 'duration'>) =>
+  meta.type.startsWith('audio/') &&
+  typeof meta.peaks === 'string' &&
+  typeof meta.duration === 'number'
 
 /** "2.4 MB", "830 KB". */
 export function formatSize(bytes: number) {
@@ -44,7 +53,15 @@ export function formatSize(bytes: number) {
 export const fileProblem = (file: File) =>
   file.size > MAX_FILE_BYTES ? `"${file.name}" is over 25 MB.` : undefined
 
-export type Prepared = { blob: Blob; name: string; type: string; width?: number; height?: number }
+export type Prepared = {
+  blob: Blob
+  name: string
+  type: string
+  width?: number
+  height?: number
+  duration?: number
+  peaks?: string
+}
 
 /** A picture made at most 2048 px and saved again as WebP; other files as they are. */
 export async function prepare(file: File): Promise<Prepared> {
@@ -110,6 +127,7 @@ export async function uploadPrepared(p: Prepared): Promise<AttachmentMeta> {
     key,
     iv,
     ...(p.width ? { width: p.width, height: p.height } : {}),
+    ...(p.peaks !== undefined ? { duration: p.duration, peaks: p.peaks } : {}),
   }
 }
 

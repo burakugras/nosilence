@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import type { Message } from '../api/messages'
+import { isVoice } from '../attachments/files'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { when } from './when'
@@ -55,7 +56,7 @@ export function PinsPanel({
                       <strong>{name}</strong>
                       <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                     </span>
-                    <span className="pin-text">{plainText(m.text) || 'Attachment'}</span>
+                    <span className="pin-text">{plainText(m.text) || filesLabel(m)}</span>
                   </span>
                 </button>
                 {canPin && (
@@ -122,7 +123,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
         {/* Keyed, so each change fades in. */}
         <span className="pinned-shown" key={m.id}>
           <strong>{name}</strong>
-          <span className="text">{(plainText(m.text) || 'Attachment').replace(/\s+/g, ' ')}</span>
+          <span className="text">{(plainText(m.text) || filesLabel(m)).replace(/\s+/g, ' ')}</span>
         </span>
       </button>
       {pins.length > 1 && (
@@ -145,3 +146,6 @@ export function PinnedMark() {
     </span>
   )
 }
+
+/** What a message without text shows: a voice message (ADR 0046) or a file. */
+const filesLabel = (m: Message) => (m.attachments?.some(isVoice) ? 'Voice message' : 'Attachment')

@@ -9,7 +9,8 @@ import {
   type AddResult,
 } from '../gifs/favorites'
 import { Icon } from '../ui/Icon'
-import { formatSize, isImage, isVideo, open, type AttachmentMeta } from './files'
+import { VoicePlayer } from '../voiceMessages/VoicePlayer'
+import { formatSize, isImage, isVideo, isVoice, open, type AttachmentMeta } from './files'
 
 // The largest a picture shows in the list; its box is sized before it loads,
 // so the messages never jump when it arrives.
@@ -22,7 +23,10 @@ function box(meta: AttachmentMeta) {
   return { width: Math.round(meta.width * scale), height: Math.round(meta.height * scale) }
 }
 
-/** A message's files (ADR 0027): pictures, videos to play, others to download. */
+/**
+ * A message's files (ADR 0027): pictures, videos to play, voice messages
+ * (ADR 0046), others to download.
+ */
 export function Attachments({ files }: { files: AttachmentMeta[] }) {
   const [viewing, setViewing] = useState<{ src: string; name: string } | null>(null)
   return (
@@ -32,6 +36,13 @@ export function Attachments({ files }: { files: AttachmentMeta[] }) {
           <Picture key={f.id} meta={f} onOpen={(src) => setViewing({ src, name: f.name })} />
         ) : isVideo(f.type) ? (
           <Video key={f.id} meta={f} />
+        ) : isVoice(f) ? (
+          <VoicePlayer
+            key={f.id}
+            load={() => open(f)}
+            duration={f.duration ?? 0}
+            peaks={f.peaks ?? ''}
+          />
         ) : (
           <FileCard key={f.id} meta={f} />
         ),
