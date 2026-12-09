@@ -5,7 +5,7 @@
  * picture) are opened here and uploaded again, encrypted with new keys: a
  * file belongs to one message. Nothing in it mentions anyone.
  */
-import { getCommunity, listCommunities } from '../api/communities'
+import { listPlaces } from '../api/places'
 import { channelPlace } from '../communities/channelName'
 import type { ForwardTarget } from './origin'
 import { listConversations } from '../api/conversations'
@@ -16,27 +16,21 @@ import { conversationTitle, conversationsNow } from '../social/conversationsStor
 
 /** Every channel and conversation the user may forward to. */
 export async function loadTargets(currentUserId: string): Promise<ForwardTarget[]> {
-  const [communities, conversations] = await Promise.all([
-    listCommunities(),
+  // One request for every channel: asking each community in turn is slow
+  // for someone in many of them.
+  const [places, conversations] = await Promise.all([
+    listPlaces().catch(() => ({ communities: [], channels: [] })),
     conversationsNow() ?? listConversations(),
   ])
-  const channels = await Promise.all(
-    communities.map(async (c) => {
-      try {
-        const { channels } = await getCommunity(c.id)
-        return channels.map((ch): ForwardTarget => ({
-          key: `channel:${ch.id}`,
-          kind: 'channel',
-          communityId: c.id,
-          channelId: ch.id,
-          name: channelPlace(ch.name, ch.kind),
-          group: c.name,
-        }))
-      } catch {
-        return []
-      }
-    }),
-  )
+  const communityName = new Map(places.communities.map((c) => [c.id, c.name]))
+  const channels = places.channels.map((ch): ForwardTarget => ({
+    key: `channel:${ch.id}`,
+    kind: 'channel',
+    communityId: ch.community_id,
+    channelId: ch.id,
+    name: channelPlace(ch.name, ch.kind),
+    group: communityName.get(ch.community_id) ?? '',
+  }))
   const talks = conversations
     .filter((c) => c.can_write !== false)
     .map((c): ForwardTarget => ({
@@ -46,7 +40,7 @@ export async function loadTargets(currentUserId: string): Promise<ForwardTarget[
       name: conversationTitle(c, currentUserId),
       group: c.kind === 'direct' ? 'Direct messages' : 'Groups',
     }))
-  return [...talks, ...channels.flat()]
+  return [...talks, ...channels]
 }
 
 /** A file of a message, opened and stored again as a new encrypted file. */
