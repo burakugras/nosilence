@@ -159,7 +159,7 @@ export function AppLayout({
       />
     )) ||
     (savedOpen && <SavedPanel currentUserId={user.id} />) ||
-    (inboxOpen && <InboxPanel />)
+    (inboxOpen && <InboxPanel currentUserId={user.id} />)
 
   // `members`: the members column, or 'placeholder' for its empty place while
   // a community loads (the page does not jump when it appears).

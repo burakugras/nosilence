@@ -28,16 +28,18 @@ const message = (over: Partial<Message>): Message =>
     ...over,
   }) as Message
 
-const item = (over: Partial<InboxItem>, m: Partial<Message> = {}): InboxItem => ({
-  kind: 'mention',
-  community_id: 'c1',
-  community_name: 'Club',
-  channel_name: 'general',
-  channel_kind: 'text',
-  unread: true,
-  message: message(m),
-  ...over,
-})
+const item = (over: Partial<InboxItem>, m: Partial<Message> = {}): InboxItem =>
+  ({
+    place: 'channel',
+    kind: 'mention',
+    community_id: 'c1',
+    community_name: 'Club',
+    channel_name: 'general',
+    channel_kind: 'text',
+    unread: true,
+    message: message(m),
+    ...over,
+  }) as InboxItem
 
 describe('the inbox badge (ADR 0049)', () => {
   it('counts what came since the user looked; opening clears it everywhere', async () => {
@@ -66,7 +68,7 @@ describe('the inbox badge (ADR 0049)', () => {
 })
 
 describe('the inbox panel', () => {
-  const open = async (i: InboxItem) => ({ ...i, message: i.message })
+  const open = async (i: InboxItem) => i.message as Message
 
   it('shows why each is there, quotes what a reply answers, and marks unread', async () => {
     const load = vi.fn(async () => ({
@@ -83,9 +85,10 @@ describe('the inbox panel', () => {
         item({}, { id: 'm4', text: 'hey **you**' }),
       ],
       next: 'm4',
+      group_chats: true,
     }))
     act(() => setInboxOpen(true))
-    render(<InboxPanel load={load} open={open} />)
+    render(<InboxPanel currentUserId="me" load={load} open={open} />)
 
     const list = await screen.findByRole('list')
     const [reply, here, mention] = within(list).getAllByRole('listitem')
@@ -114,9 +117,44 @@ describe('the inbox panel', () => {
   })
 
   it('says when there is nothing, and when all is read', async () => {
-    render(<InboxPanel load={async () => ({ items: [], next: null })} open={open} />)
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items: [], next: null, group_chats: true })}
+        open={open}
+      />,
+    )
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Unread only' }))
     expect(await screen.findByText('All caught up.')).toBeInTheDocument()
+  })
+
+  it('shows group chats, and they can be left out', async () => {
+    const group = {
+      place: 'group',
+      kind: 'mention',
+      conversation_id: 'g1',
+      conversation_name: 'Weekend',
+      unread: true,
+      message: { ...message({ text: 'you coming?' }), conversation_id: 'g1' },
+    } as InboxItem
+    const setGroupChats = vi.fn(async () => {})
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items: [group], next: null, group_chats: true })}
+        open={open}
+        setGroupChats={setGroupChats}
+      />,
+    )
+    const [only] = within(await screen.findByRole('list')).getAllByRole('listitem')
+    expect(only).toHaveTextContent('Weekend · Group chat')
+    expect(only).toHaveTextContent('you coming?')
+
+    const toggle = screen.getByRole('checkbox', { name: 'Group chats' })
+    expect(toggle).toBeChecked()
+    await act(async () => fireEvent.click(toggle))
+    expect(setGroupChats).toHaveBeenCalledWith(false)
+    expect(toggle).not.toBeChecked()
   })
 })

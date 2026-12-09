@@ -17,8 +17,9 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     user's community topics, so they show online there while the app is open,
     whichever page they are on (before, only while that community's page was
     open). The community page's own entry adds the voice channel.
-  - The inbox (ADR 0049): `inbox_new` when a message mentions the user or
-    answers them, for its badge.
+  - The inbox (ADR 0049): `inbox_new` when a channel message mentions the
+    user or answers them, for its badge (group chats send their own from
+    `Nosilence.Inbox.group_message_sent/2`).
   - Friends' activity (ADR 0047): which voice channel each friend is in, read
     from the presence of the communities the user shares with them, so it
     tells nothing the user could not see on those communities' pages.

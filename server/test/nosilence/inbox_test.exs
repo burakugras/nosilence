@@ -6,7 +6,7 @@ defmodule Nosilence.InboxTest do
   import Nosilence.CommunitiesFixtures
   import Nosilence.MessagingFixtures
 
-  alias Nosilence.{Accounts, Events, Inbox, Messaging, NotificationSettings, Social}
+  alias Nosilence.{Accounts, Events, Inbox, Messaging, NotificationSettings, Repo, Social}
 
   setup do
     owner = confirmed_user_fixture(%{"display_name" => "Owner"})
@@ -103,6 +103,90 @@ defmodule Nosilence.InboxTest do
     assert Inbox.new_count(ctx.member) == 1
   end
 
+  describe "group chats" do
+    setup ctx do
+      for {user, name} <- [{ctx.member, "member"}, {ctx.other, "other"}] do
+        {:ok, _} = Social.set_username(user, "#{name}#{System.unique_integer([:positive])}")
+        {:ok, :requested} = Social.request_friend(ctx.owner, Repo.reload!(user).username)
+        :ok = Social.accept_friend(user, ctx.owner.id)
+      end
+
+      {:ok, group} = Social.create_group(ctx.owner, [ctx.member.id, ctx.other.id], "Weekend")
+      %{group: group}
+    end
+
+    test "mentions and replies come in with the channels' items; direct chats never", ctx do
+      g = ctx.group.id
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))
+
+      {:ok, _} =
+        send_text(ctx.owner, ctx.text_channel.id, "in club", %{"mentions" => [ctx.member.id]})
+
+      {:ok, mine} = send_dm(ctx.member, g, "my plan")
+      {:ok, hey} = send_dm(ctx.owner, g, "hey member", %{"mentions" => [ctx.member.id]})
+      {:ok, _} = send_dm(ctx.owner, g, "just talk")
+      {:ok, answer} = send_dm(ctx.other, g, "an answer", %{"reply_to" => mine.id})
+
+      {:ok, direct} = Social.open_direct(ctx.owner, ctx.member.id)
+      {:ok, _} = send_dm(ctx.owner, direct.id, "direct", %{"mentions" => [ctx.member.id]})
+
+      assert_receive %Phoenix.Socket.Broadcast{event: "inbox_new", payload: %{message_id: id}}
+      assert id == hey.id
+      assert_receive %Phoenix.Socket.Broadcast{event: "inbox_new", payload: %{message_id: id}}
+      assert id == answer.id
+      refute_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+
+      all = page(ctx.member)
+
+      assert texts(all) == [
+               {"reply", "an answer"},
+               {"mention", "hey member"},
+               {"mention", "in club"}
+             ]
+
+      assert %{place: "group", conversation_id: ^g, conversation_name: "Weekend", unread: true} =
+               hd(all.items)
+
+      assert %{place: "channel"} = List.last(all.items)
+      assert all.group_chats
+      assert texts(page(ctx.member, %{"kind" => "replies"})) == [{"reply", "an answer"}]
+
+      assert texts(page(ctx.member, %{"before" => hey.id})) == [{"mention", "in club"}]
+      assert Inbox.new_count(ctx.member) == 3
+
+      # Read in the group: read in the inbox too.
+      :ok = Social.mark_read(ctx.member, g, answer.id)
+      assert texts(page(ctx.member, %{"unread" => "true"})) == [{"mention", "in club"}]
+    end
+
+    test "turned off, group chats stay out, on every device", ctx do
+      g = ctx.group.id
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))
+      {:ok, _} = send_dm(ctx.owner, g, "one", %{"mentions" => [ctx.member.id]})
+      assert_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+
+      :ok = Inbox.set_group_chats(ctx.member, false)
+      assert_receive %Phoenix.Socket.Broadcast{event: "inbox_changed"}
+      assert %{items: [], group_chats: false} = page(ctx.member)
+      assert Inbox.new_count(ctx.member) == 0
+
+      {:ok, _} = send_dm(ctx.owner, g, "two", %{"mentions" => [ctx.member.id]})
+      refute_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+
+      :ok = Inbox.set_group_chats(ctx.member, true)
+      assert Inbox.new_count(ctx.member) == 2
+      assert {:error, {:invalid, "group_chats"}} = Inbox.set_group_chats(ctx.member, "yes")
+    end
+
+    test "blocking the author keeps them out", ctx do
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))
+      :ok = Social.block(ctx.member, ctx.other.id)
+      {:ok, _} = send_dm(ctx.other, ctx.group.id, "hi", %{"mentions" => [ctx.member.id]})
+      refute_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+      assert page(ctx.member).items == []
+    end
+  end
+
   test "the API", ctx do
     {:ok, _} =
       send_text(ctx.owner, ctx.text_channel.id, "hi", %{"mentions" => [ctx.member.id]})
@@ -119,5 +203,9 @@ defmodule Nosilence.InboxTest do
     assert conn |> post(~p"/api/inbox/seen") |> response(204)
     assert %{"count" => 0} = conn |> get(~p"/api/inbox/count") |> json_response(200)
     assert conn |> get(~p"/api/inbox?kind=nope") |> json_response(422)
+
+    assert conn |> put(~p"/api/inbox/settings", %{group_chats: false}) |> response(204)
+    assert %{"group_chats" => false} = conn |> get(~p"/api/inbox") |> json_response(200)
+    assert conn |> put(~p"/api/inbox/settings", %{group_chats: "x"}) |> json_response(422)
   end
 end

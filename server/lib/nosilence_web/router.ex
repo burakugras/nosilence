@@ -127,6 +127,7 @@ defmodule NosilenceWeb.Router do
     get "/inbox", InboxController, :index
     get "/inbox/count", InboxController, :count
     post "/inbox/seen", InboxController, :seen
+    put "/inbox/settings", InboxController, :settings
     get "/saved", SavedController, :index
     get "/saved/ids", SavedController, :ids
     put "/saved", SavedController, :update

@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Nosilence.Inbox do
   @moduledoc """
-  The inbox (ADR 0049): across the user's communities, the messages of the
-  last 30 days that name them, that answer one of their messages, or that
-  call everyone/here where the user has not silenced the channel (in a
-  thread, only for its followers). Not from people the user blocked, nor
-  their own. Newest first, 25 at a time.
+  The inbox (ADR 0049): the messages of the last 30 days that name the user,
+  that answer one of their messages, or that call everyone/here where the
+  user has not silenced the channel (in a thread, only for its followers).
+  From the user's communities and, unless they turned it off, their group
+  chats (direct conversations stay out). Not from people the user blocked,
+  nor their own. Newest first, 25 at a time.
 
   Each item is the sealed message (the app opens it, ADR 0030) with where it
-  is, why it is there (`mention`, `reply` or `everyone`) and whether the user
-  has read it in its channel or thread. The badge counts what came since the
-  user last looked (`inbox_seen_at`), up to 99.
+  is (`place`: `channel` or `group`), why it is there (`mention`, `reply` or
+  `everyone`) and whether the user has read it there. The badge counts what
+  came since the user last looked (`inbox_seen_at`), up to 99.
   """
   import Ecto.Query
 
@@ -18,6 +19,7 @@ defmodule Nosilence.Inbox do
   alias Nosilence.Communities.{Channel, Community, Membership}
   alias Nosilence.Messaging.{Message, ReadState}
   alias Nosilence.NotificationSettings.Setting
+  alias Nosilence.Social.{Block, Conversation, ConversationMember, ConversationMessage}
   alias Nosilence.{Events, Messaging, Repo, Social, Threads}
 
   @days 30
@@ -30,37 +32,46 @@ defmodule Nosilence.Inbox do
   @doc """
   A page of the inbox: `params` may have `kind` (`all`, `mentions` or
   `replies`), `unread` (`"true"` for unread only) and `before` (a message id,
-  for the next page). `{:ok, %{items: [...], next: id | nil}}`.
+  for the next page). `{:ok, %{items: [...], next: id | nil, group_chats: bool}}`.
   """
-  def list(%User{} = user, params \\ %{}) do
+  def list(%User{id: user_id} = user, params \\ %{}) do
     kind = params["kind"] || "all"
+    unread? = params["unread"] in [true, "true"]
 
     with :ok <- valid_kind(kind),
-         {:ok, query} <- before(items(user, kind), params["before"]) do
-      query = if params["unread"] in [true, "true"], do: unread_only(query), else: query
-      rows = Repo.all(limit(query, ^(@page + 1)))
+         {:ok, cursor} <- cursor(params["before"]) do
+      %{groups: groups?} = state(user_id)
+      take = &(&1 |> before(cursor) |> limit(^(@page + 1)) |> Repo.all())
+
+      channels =
+        channel_items(user, kind)
+        |> then(&if unread?, do: unread_channels(&1), else: &1)
+        |> take.()
+        |> Enum.map(&{:channel, &1})
+
+      groups =
+        if groups?,
+          do:
+            group_items(user, kind)
+            |> then(&if unread?, do: unread_groups(&1), else: &1)
+            |> take.()
+            |> Enum.map(&{:group, &1}),
+          else: []
+
+      rows = channels |> Enum.concat(groups) |> Enum.sort_by(&order/1, :desc)
       page = Enum.take(rows, @page)
-      next = if length(rows) > @page, do: elem(List.last(page), 0).id
-      {:ok, %{items: shown(user, page), next: next}}
+      next = if length(rows) > @page, do: message_of(List.last(page)).id
+      {:ok, %{items: shown(user, page), next: next, group_chats: groups?}}
     end
   end
 
   @doc "How many items came since the user last looked, up to 99."
   def new_count(%User{id: user_id} = user) do
-    seen = Repo.one(from u in User, where: u.id == ^user_id, select: u.inbox_seen_at)
-    query = items(user, "all")
-    query = if seen, do: where(query, [m], m.inserted_at > ^seen), else: query
-
-    from(
-      q in subquery(
-        query
-        |> exclude(:preload)
-        |> exclude(:select)
-        |> select([m], m.id)
-        |> limit(@count_cap)
-      )
-    )
-    |> Repo.aggregate(:count)
+    %{seen: seen, groups: groups?} = state(user_id)
+    count = &capped_count(&1, seen)
+    channels = count.(channel_items(user, "all"))
+    total = if groups?, do: channels + count.(group_items(user, "all")), else: channels
+    min(total, @count_cap)
   end
 
   @doc "The user looked at their inbox now; their other devices clear the badge."
@@ -70,6 +81,18 @@ defmodule Nosilence.Inbox do
     Events.to_user(user_id, "inbox_seen", %{})
     :ok
   end
+
+  @doc """
+  Whether group chats come in too. Their other devices count again
+  (`inbox_changed`).
+  """
+  def set_group_chats(%User{id: user_id}, on) when is_boolean(on) do
+    Repo.update_all(from(u in User, where: u.id == ^user_id), set: [inbox_group_chats: on])
+    Events.to_user(user_id, "inbox_changed", %{})
+    :ok
+  end
+
+  def set_group_chats(_user, _on), do: {:error, {:invalid, "group_chats"}}
 
   @doc """
   Whether a new channel message belongs in the user's inbox, from what the
@@ -87,17 +110,87 @@ defmodule Nosilence.Inbox do
     named or reply or everyone
   end
 
+  @doc """
+  A new message in a group chat: tells the members it names or answers (a
+  reply names whom it answers) for their badge, unless they turned group
+  chats off or blocked the author.
+  """
+  def group_message_sent(%Conversation{kind: "group"}, %ConversationMessage{} = m) do
+    ids = Enum.reject(m.mentions, &(&1 == m.author_id))
+
+    if ids != [] do
+      Repo.all(
+        from u in User,
+          as: :user,
+          where: u.id in ^ids and u.inbox_group_chats,
+          where:
+            not exists(
+              from b in Block,
+                where: b.blocker_id == parent_as(:user).id and b.blocked_id == ^m.author_id
+            ),
+          select: u.id
+      )
+      |> Enum.each(&Events.to_user(&1, "inbox_new", %{message_id: m.id}))
+    end
+
+    :ok
+  end
+
+  def group_message_sent(_conversation, _message), do: :ok
+
   defp valid_kind(kind) when kind in @kinds, do: :ok
   defp valid_kind(_), do: {:error, {:invalid, "kind"}}
 
-  # The query of every item, newest first.
-  defp items(%User{id: user_id} = user, kind) do
-    since = DateTime.add(DateTime.utc_now(), -@days * 86_400, :second)
-    blocked = Social.blocked_ids(user_id)
-    silenced = silenced_channels(user)
+  defp state(user_id),
+    do:
+      Repo.one(
+        from u in User,
+          where: u.id == ^user_id,
+          select: %{seen: u.inbox_seen_at, groups: u.inbox_group_chats}
+      )
 
+  defp capped_count(query, seen) do
+    query = if seen, do: where(query, [m], m.inserted_at > ^seen), else: query
+
+    from(
+      q in subquery(
+        query
+        |> exclude(:preload)
+        |> exclude(:select)
+        |> select([m], m.id)
+        |> limit(@count_cap)
+      )
+    )
+    |> Repo.aggregate(:count)
+  end
+
+  # What the item is, whatever kind of message it is.
+  defp wanted(user_id, kind, everyone) do
     named = dynamic([m], fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions))
     reply = dynamic([original: o], o.author_id == ^user_id)
+
+    case kind do
+      # A reply names whom it answers: that one is a reply, not a mention.
+      "mentions" ->
+        dynamic(
+          [original: o],
+          (^named and (is_nil(o.author_id) or o.author_id != ^user_id)) or ^everyone
+        )
+
+      "replies" ->
+        reply
+
+      "all" ->
+        dynamic(^named or ^everyone or ^reply)
+    end
+  end
+
+  defp since, do: DateTime.add(DateTime.utc_now(), -@days * 86_400, :second)
+
+  # The channel messages of every item, newest first.
+  defp channel_items(%User{id: user_id} = user, kind) do
+    blocked = Social.blocked_ids(user_id)
+    silenced = silenced_channels(user)
 
     everyone =
       dynamic(
@@ -105,22 +198,6 @@ defmodule Nosilence.Inbox do
         not is_nil(m.mention_scope) and m.channel_id not in ^silenced and
           (is_nil(m.thread_id) or f.following == true)
       )
-
-    wanted =
-      case kind do
-        # A reply names whom it answers: that one is a reply, not a mention.
-        "mentions" ->
-          dynamic(
-            [original: o],
-            (^named and (is_nil(o.author_id) or o.author_id != ^user_id)) or ^everyone
-          )
-
-        "replies" ->
-          reply
-
-        "all" ->
-          dynamic(^named or ^everyone or ^reply)
-      end
 
     from m in Message,
       join: ch in Channel,
@@ -139,14 +216,37 @@ defmodule Nosilence.Inbox do
       on: f.thread_id == m.thread_id and f.user_id == ^user_id,
       where:
         is_nil(m.deleted_at) and not is_nil(m.author_id) and m.author_id != ^user_id and
-          m.author_id not in ^blocked and m.inserted_at >= ^since,
-      where: ^wanted,
+          m.author_id not in ^blocked and m.inserted_at >= ^since(),
+      where: ^wanted(user_id, kind, everyone),
       order_by: [desc: m.inserted_at, desc: m.id],
       preload: :author,
       select: {m, ch, o.author_id, r.last_read_seq, f.last_read_seq}
   end
 
-  defp unread_only(query) do
+  # The group chat messages of every item, newest first: no everyone/here
+  # there.
+  defp group_items(%User{id: user_id}, kind) do
+    blocked = Social.blocked_ids(user_id)
+
+    from m in ConversationMessage,
+      join: c in Conversation,
+      on: c.id == m.conversation_id and c.kind == "group",
+      join: cm in ConversationMember,
+      as: :member,
+      on: cm.conversation_id == c.id and cm.user_id == ^user_id,
+      left_join: o in ConversationMessage,
+      as: :original,
+      on: o.id == m.reply_to_id,
+      where:
+        not is_nil(m.author_id) and m.author_id != ^user_id and m.author_id not in ^blocked and
+          m.inserted_at >= ^since(),
+      where: ^wanted(user_id, kind, dynamic(false)),
+      order_by: [desc: m.inserted_at, desc: m.id],
+      preload: :author,
+      select: {m, c, o.author_id, cm.last_read_seq}
+  end
+
+  defp unread_channels(query) do
     where(
       query,
       [m, read: r, follow: f],
@@ -155,15 +255,33 @@ defmodule Nosilence.Inbox do
     )
   end
 
-  defp before(query, nil), do: {:ok, query}
+  defp unread_groups(query),
+    do: where(query, [m, member: cm], m.seq > coalesce(cm.last_read_seq, 0))
 
-  defp before(query, id) do
+  # The next page starts below this message, from either kind.
+  defp cursor(nil), do: {:ok, nil}
+
+  defp cursor(id) do
     with {:ok, id} <- Ecto.UUID.cast(id),
-         %Message{inserted_at: at} <- Repo.get(Message, id) do
-      {:ok, where(query, [m], m.inserted_at < ^at or (m.inserted_at == ^at and m.id < ^id))}
+         at when not is_nil(at) <-
+           Repo.one(from m in Message, where: m.id == ^id, select: m.inserted_at) ||
+             Repo.one(from m in ConversationMessage, where: m.id == ^id, select: m.inserted_at) do
+      {:ok, {at, id}}
     else
       _ -> {:error, {:invalid, "before"}}
     end
+  end
+
+  defp before(query, nil), do: query
+
+  defp before(query, {at, id}),
+    do: where(query, [m], m.inserted_at < ^at or (m.inserted_at == ^at and m.id < ^id))
+
+  defp message_of({_, row}), do: elem(row, 0)
+
+  defp order(row) do
+    m = message_of(row)
+    {DateTime.to_unix(m.inserted_at, :microsecond), m.id}
   end
 
   # Channels where the user's level is "nothing" now: set on the channel, or
@@ -195,31 +313,55 @@ defmodule Nosilence.Inbox do
   end
 
   defp shown(%User{id: user_id}, rows) do
-    community_ids = rows |> Enum.map(fn {_, ch, _, _, _} -> ch.community_id end) |> Enum.uniq()
+    community_ids =
+      for {:channel, {_, ch, _, _, _}} <- rows, uniq: true, do: ch.community_id
 
     names =
       Map.new(
         Repo.all(from c in Community, where: c.id in ^community_ids, select: {c.id, c.name})
       )
 
-    messages = Messaging.with_reply_previews(Enum.map(rows, &elem(&1, 0)), Message)
+    previews =
+      [
+        Messaging.with_reply_previews(for({:channel, row} <- rows, do: elem(row, 0)), Message),
+        Messaging.with_reply_previews(
+          for({:group, row} <- rows, do: elem(row, 0)),
+          ConversationMessage
+        )
+      ]
+      |> Enum.concat()
+      |> Map.new(&{&1.id, &1})
 
-    Enum.zip_with(rows, messages, fn {_, ch, original_author, read_seq, thread_seq}, m ->
-      unread =
-        if m.thread_id,
-          do: m.seq > (thread_seq || 0),
-          else: is_nil(read_seq) or m.seq > read_seq
+    Enum.map(rows, fn row -> item(user_id, row, previews[message_of(row).id], names) end)
+  end
 
-      %{
-        kind: kind_of(user_id, m, original_author),
-        community_id: ch.community_id,
-        community_name: names[ch.community_id],
-        channel_name: ch.name,
-        channel_kind: ch.kind,
-        unread: unread,
-        message: Messaging.to_payload(m)
-      }
-    end)
+  defp item(user_id, {:channel, {_, ch, original_author, read_seq, thread_seq}}, m, names) do
+    unread =
+      if m.thread_id,
+        do: m.seq > (thread_seq || 0),
+        else: is_nil(read_seq) or m.seq > read_seq
+
+    %{
+      place: "channel",
+      kind: kind_of(user_id, m, original_author),
+      community_id: ch.community_id,
+      community_name: names[ch.community_id],
+      channel_name: ch.name,
+      channel_kind: ch.kind,
+      unread: unread,
+      message: Messaging.to_payload(m)
+    }
+  end
+
+  defp item(user_id, {:group, {_, c, original_author, read_seq}}, m, _names) do
+    %{
+      place: "group",
+      kind: kind_of(user_id, m, original_author),
+      conversation_id: c.id,
+      conversation_name: c.name,
+      unread: m.seq > (read_seq || 0),
+      message: Social.to_payload(m)
+    }
   end
 
   defp kind_of(user_id, m, original_author) do

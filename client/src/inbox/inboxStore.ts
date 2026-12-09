@@ -43,6 +43,11 @@ export function applyInboxEvent(event: string) {
     count = 0
     notify()
   }
+  // Group chats turned on or off: counted again, the list loads again.
+  if (event === 'inbox_changed') {
+    version++
+    void refresh()
+  }
   if (event === 'inbox_new') {
     if (open) {
       version++

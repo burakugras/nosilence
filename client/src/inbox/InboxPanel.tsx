@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
-import { listInbox, type InboxFilter, type InboxItem } from '../api/inbox'
+import { asMessage } from '../api/conversations'
+import { listInbox, setInboxGroupChats, type InboxFilter, type InboxItem } from '../api/inbox'
 import type { Message } from '../api/messages'
 import { channelPlace } from '../communities/channelName'
 import { plainText } from '../communities/format'
 import { when } from '../communities/when'
 import { openMessage } from '../keys/sealedMessages'
 import { navigate } from '../router'
+import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { EmptyState } from '../ui/Illustration'
 import { setInboxOpen, useInboxVersion } from './inboxStore'
 
-type Shown = InboxItem & { message: Message }
+type Shown = { item: InboxItem; message: Message }
 
 const FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -27,31 +29,47 @@ const WHY: Record<InboxItem['kind'], string> = {
   everyone: 'Everyone',
 }
 
-/** An item with its message opened on the device (ADR 0030). */
-async function opened(item: InboxItem): Promise<Shown> {
-  const message = await openMessage({ kind: 'community', id: item.community_id }, item.message)
-  return { ...item, message }
+/** An item's message opened on the device (ADR 0030). */
+const opened = (item: InboxItem): Promise<Message> =>
+  item.place === 'channel'
+    ? openMessage({ kind: 'community', id: item.community_id }, item.message)
+    : openMessage({ kind: 'conversation', id: item.conversation_id }, asMessage(item.message))
+
+function where(item: InboxItem, currentUserId: string) {
+  if (item.place === 'channel')
+    return `${channelPlace(item.channel_name, item.channel_kind)} · ${item.community_name ?? 'Community'}`
+  const c = conversationsNow()?.find((x) => x.id === item.conversation_id)
+  return `${c ? conversationTitle(c, currentUserId) : (item.conversation_name ?? 'Group')} · Group chat`
 }
 
-const href = (s: Shown) =>
-  `/c/${s.community_id}/${s.message.channel_id}?m=${s.message.id}` +
-  (s.message.thread_id ? `&t=${s.message.thread_id}` : '')
+function href({ item, message: m }: Shown) {
+  if (item.place === 'group') return `/messages/${item.conversation_id}?m=${m.id}`
+  return (
+    `/c/${item.community_id}/${m.channel_id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : '')
+  )
+}
 
 /**
  * The inbox (ADR 0049), in the members column's place: across the user's
- * communities, what mentions them or answers them in the last 30 days,
- * newest first; unread ones stand out. A click opens the message.
+ * communities and group chats, what mentions them or answers them in the
+ * last 30 days, newest first; unread ones stand out. A click opens the
+ * message. Group chats can be left out.
  */
 export function InboxPanel({
+  currentUserId,
   load = listInbox,
   open = opened,
+  setGroupChats = setInboxGroupChats,
 }: {
+  currentUserId: string
   load?: typeof listInbox
-  open?: (item: InboxItem) => Promise<Shown>
+  open?: (item: InboxItem) => Promise<Message>
+  setGroupChats?: (on: boolean) => Promise<void>
 }) {
   const version = useInboxVersion()
   const [filter, setFilter] = useState<InboxFilter>('all')
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [groupChats, setGroupChatsShown] = useState<boolean>()
   const [items, setItems] = useState<Shown[]>()
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
@@ -60,7 +78,10 @@ export function InboxPanel({
   const page = useCallback(
     async (before?: string) => {
       const p = await load({ kind: filter, unread: unreadOnly, before })
-      return { items: await Promise.all(p.items.map(open)), next: p.next }
+      const items = await Promise.all(
+        p.items.map(async (item) => ({ item, message: await open(item) })),
+      )
+      return { items, next: p.next, groupChats: p.group_chats }
     },
     [load, open, filter, unreadOnly],
   )
@@ -72,6 +93,7 @@ export function InboxPanel({
         if (!live) return
         setItems(p.items)
         setNext(p.next)
+        setGroupChatsShown(p.groupChats)
         setError(undefined)
       })
       .catch((e) => live && setError(message(e)))
@@ -91,6 +113,17 @@ export function InboxPanel({
       setError(message(e))
     } finally {
       setLoadingMore(false)
+    }
+  }
+
+  // The server tells every device (`inbox_changed`); this list loads again.
+  async function toggleGroupChats(on: boolean) {
+    setGroupChatsShown(on)
+    try {
+      await setGroupChats(on)
+    } catch (e) {
+      setGroupChatsShown(!on)
+      setError(message(e))
     }
   }
 
@@ -129,6 +162,15 @@ export function InboxPanel({
           />
           Unread only
         </label>
+        <label className="checkbox inbox-unread">
+          <input
+            type="checkbox"
+            checked={groupChats ?? true}
+            disabled={groupChats === undefined}
+            onChange={(e) => void toggleGroupChats(e.target.checked)}
+          />
+          Group chats
+        </label>
       </div>
       {error && <p className="search-note">{error}</p>}
       {!items && !error && <p className="search-note muted">Loading…</p>}
@@ -138,7 +180,8 @@ export function InboxPanel({
             {unreadOnly ? 'All caught up.' : 'Nothing here yet.'}
             <br />
             <span className="muted">
-              When someone mentions you or replies to you in your communities, it shows up here.
+              When someone mentions you or replies to you in your communities
+              {groupChats === false ? '' : ' or group chats'}, it shows up here.
             </span>
           </p>
         </EmptyState>
@@ -146,23 +189,20 @@ export function InboxPanel({
       {items && items.length > 0 && (
         <ol className="search-hits">
           {items.map((s) => {
-            const m = s.message
+            const { item: it, message: m } = s
             const name = m.author?.display_name ?? 'Deleted user'
             const files = m.attachments?.length ?? 0
             const quote =
-              s.kind === 'reply' && m.reply_to && !m.reply_to.deleted ? m.reply_to : null
+              it.kind === 'reply' && m.reply_to && !m.reply_to.deleted ? m.reply_to : null
             return (
-              <li key={m.id} className={s.unread ? 'inbox-item unread' : 'inbox-item'}>
+              <li key={m.id} className={it.unread ? 'inbox-item unread' : 'inbox-item'}>
                 <button
                   type="button"
                   className="search-hit"
-                  aria-label={`${name}, ${WHY[s.kind].toLowerCase()}${s.unread ? ', unread' : ''}`}
+                  aria-label={`${name}, ${WHY[it.kind].toLowerCase()}${it.unread ? ', unread' : ''}`}
                   onClick={() => navigate(href(s))}
                 >
-                  <span className="search-hit-place">
-                    {channelPlace(s.channel_name, s.channel_kind)} ·{' '}
-                    {s.community_name ?? 'Community'}
-                  </span>
+                  <span className="search-hit-place">{where(it, currentUserId)}</span>
                   <span className="search-hit-head">
                     <Avatar
                       id={m.author?.id ?? 'deleted'}
@@ -171,8 +211,8 @@ export function InboxPanel({
                       avatar={m.author?.avatar}
                     />
                     <strong>{name}</strong>
-                    <span className={`inbox-why ${s.kind}`}>
-                      {s.kind === 'everyone' ? `@${m.mention ?? 'everyone'}` : WHY[s.kind]}
+                    <span className={`inbox-why ${it.kind}`}>
+                      {it.kind === 'everyone' ? `@${m.mention ?? 'everyone'}` : WHY[it.kind]}
                     </span>
                     <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                   </span>
