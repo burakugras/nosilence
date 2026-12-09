@@ -115,6 +115,7 @@ defmodule Nosilence.Privacy do
         status_text: user.status_text,
         status_expires_at: user.status_expires_at
       },
+      inbox_last_seen: user.inbox_seen_at,
       memberships: Communities.memberships_of(user),
       messages: Messaging.messages_by(user),
       conversation_messages: Nosilence.Social.messages_by(user),

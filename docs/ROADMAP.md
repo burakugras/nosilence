@@ -109,7 +109,8 @@ the password opens the keys (ADR 0029). In five parts, each its own pull request
   and search columns. Done within E3 (ADR 0031).
 - **E5:** replaced (Burak, 2026-12-02): a forgotten password must lose nothing, so the
   server keeps an escrow of keys (ADR 0032); text is encrypted but not end to end.
-  Verifying people is deferred.
+  Verifying people is deferred. Burak, 2026-12-09: text stays this way, no end to end
+  encryption later either.
 **Done:** messages and files are encrypted on the device; the server holds an escrow of
 the keys (ADR 0032).
 
@@ -146,8 +147,8 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Global push-to-talk through a keyboard hook (keys pass through, more buttons) once the installer is signed | Phase 9 | After Phase 12 |
 | Emoji newer than Unicode 12.0 (Windows 10 cannot draw them); community emoji and skin tones are done (ADR 0038) | Phase 11b-1 | After the MVP |
 | Clicking a desktop notification opens the channel (the Windows notification plugin cannot report clicks yet) | Phase 11b-2 | When the plugin supports it |
-| Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | With text E2EE |
-| End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | When Burak decides |
+| Search on the device once text is end-to-end encrypted (a local index of decrypted messages behind `search/sources.ts`; drop the server's search column, ADR 0025) | Search (2026-11-29) | Not planned (Burak, 2026-12-09): no text E2EE, so people never lose old chats; the escrow stays and search stays on the server |
+| End-to-end encrypted text again: stop the key escrow (ADR 0032) and bring back the user's side of a forgotten password; verifying people (safety codes, a warning when someone's keys change) | Phase 11c (2026-12-02) | Not planned (Burak, 2026-12-09): no text E2EE, so people never lose old chats; the escrow stays and search stays on the server |
 | GIF search (KLIPY): its terms forbid searching through our server and storing its GIFs without written approval; Burak asks KLIPY (developers@klipy.com). If approved, a search tab in the GIF picker, GIFs sent as encrypted files (ADR 0042) | GIFs (2026-12-03) | When KLIPY answers |
 | Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
 | Repeating events (weekly, daily): needs repeat rules, time zones and daylight saving; one-off events cover the start (ADR 0045) | Scheduled events (2026-12-04) | When Burak decides |

@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { InboxItem } from '../api/inbox'
+import type { Message } from '../api/messages'
+import { emitUserEventForTests } from '../gateway/userLive'
+import { InboxButton } from './InboxButton'
+import { InboxPanel } from './InboxPanel'
+import { resetInboxForTests, setInboxApiForTests, setInboxOpen } from './inboxStore'
+
+const seen = vi.fn(async () => {})
+
+beforeEach(() => {
+  seen.mockClear()
+  setInboxApiForTests({ inboxCount: async () => 3, markInboxSeen: seen })
+})
+afterEach(() => act(() => resetInboxForTests()))
+
+const message = (over: Partial<Message>): Message =>
+  ({
+    id: 'm1',
+    seq: 1,
+    channel_id: 'ch1',
+    text: 'hello there',
+    author: { id: 'u2', display_name: 'Deniz' },
+    inserted_at: new Date().toISOString(),
+    attachments: [],
+    ...over,
+  }) as Message
+
+const item = (over: Partial<InboxItem>, m: Partial<Message> = {}): InboxItem => ({
+  kind: 'mention',
+  community_id: 'c1',
+  community_name: 'Club',
+  channel_name: 'general',
+  channel_kind: 'text',
+  unread: true,
+  message: message(m),
+  ...over,
+})
+
+describe('the inbox badge (ADR 0049)', () => {
+  it('counts what came since the user looked; opening clears it everywhere', async () => {
+    render(<InboxButton />)
+    expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
+
+    await act(async () => emitUserEventForTests('joined', {}))
+    expect(screen.getByRole('button', { name: 'Inbox, 3 new' })).toBeInTheDocument()
+    act(() => emitUserEventForTests('inbox_new', { message_id: 'x' }))
+    expect(screen.getByRole('button', { name: 'Inbox, 4 new' })).toHaveTextContent('4')
+
+    // Looked at on another device.
+    act(() => emitUserEventForTests('inbox_seen', {}))
+    expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
+
+    act(() => emitUserEventForTests('inbox_new', { message_id: 'y' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inbox, 1 new' }))
+    expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-pressed', 'true')
+    expect(seen).toHaveBeenCalledTimes(1)
+
+    // While it is open, a new item is seen at once.
+    act(() => emitUserEventForTests('inbox_new', { message_id: 'z' }))
+    expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
+    expect(seen).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the inbox panel', () => {
+  const open = async (i: InboxItem) => ({ ...i, message: i.message })
+
+  it('shows why each is there, quotes what a reply answers, and marks unread', async () => {
+    const load = vi.fn(async () => ({
+      items: [
+        item(
+          { kind: 'reply' },
+          {
+            id: 'm2',
+            text: 'yes, tonight',
+            reply_to: { id: 'm0', text: 'game tonight?', author: { id: 'me', display_name: 'Me' } },
+          },
+        ),
+        item({ kind: 'everyone', unread: false }, { id: 'm3', mention: 'here', text: 'news' }),
+        item({}, { id: 'm4', text: 'hey **you**' }),
+      ],
+      next: 'm4',
+    }))
+    act(() => setInboxOpen(true))
+    render(<InboxPanel load={load} open={open} />)
+
+    const list = await screen.findByRole('list')
+    const [reply, here, mention] = within(list).getAllByRole('listitem')
+    expect(reply).toHaveClass('unread')
+    expect(reply).toHaveTextContent('Replied to you')
+    expect(reply).toHaveTextContent('game tonight?')
+    expect(reply).toHaveTextContent('#general · Club')
+    expect(here).not.toHaveClass('unread')
+    expect(here).toHaveTextContent('@here')
+    expect(mention).toHaveTextContent('Mentioned you')
+    expect(mention).toHaveTextContent('hey you')
+
+    // Filters ask the server again.
+    fireEvent.click(screen.getByRole('button', { name: 'Replies' }))
+    await vi.waitFor(() =>
+      expect(load).toHaveBeenLastCalledWith({ kind: 'replies', unread: false, before: undefined }),
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unread only' }))
+    await vi.waitFor(() =>
+      expect(load).toHaveBeenLastCalledWith({ kind: 'replies', unread: true, before: undefined }),
+    )
+
+    // Older ones.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Older' })))
+    expect(load).toHaveBeenLastCalledWith({ kind: 'replies', unread: true, before: 'm4' })
+  })
+
+  it('says when there is nothing, and when all is read', async () => {
+    render(<InboxPanel load={async () => ({ items: [], next: null })} open={open} />)
+    expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unread only' }))
+    expect(await screen.findByText('All caught up.')).toBeInTheDocument()
+  })
+})

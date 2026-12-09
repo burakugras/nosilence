@@ -198,6 +198,24 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     socket
   end
 
+  test "the inbox hears of mentions and replies, live (ADR 0049)", ctx do
+    join_own(ctx.member)
+    ch = ctx.text_channel.id
+
+    {:ok, mine} = send_text(ctx.member, ch, "question")
+    {:ok, plain} = send_text(ctx.owner, ch, "chatting")
+    plain_id = plain.id
+    refute_push "inbox_new", %{message_id: ^plain_id}
+
+    {:ok, named} = send_text(ctx.owner, ch, "you", %{"mentions" => [ctx.member.id]})
+    named_id = named.id
+    assert_push "inbox_new", %{message_id: ^named_id}
+
+    {:ok, answer} = send_text(ctx.owner, ch, "answer", %{"reply_to" => mine.id})
+    answer_id = answer.id
+    assert_push "inbox_new", %{message_id: ^answer_id}
+  end
+
   test "a friend request tells the other person who asked", ctx do
     join_own(ctx.member)
     owner_id = ctx.owner.id

@@ -17,6 +17,8 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     user's community topics, so they show online there while the app is open,
     whichever page they are on (before, only while that community's page was
     open). The community page's own entry adds the voice channel.
+  - The inbox (ADR 0049): `inbox_new` when a message mentions the user or
+    answers them, for its badge.
   - Friends' activity (ADR 0047): which voice channel each friend is in, read
     from the presence of the communities the user shares with them, so it
     tells nothing the user could not see on those communities' pages.
@@ -191,6 +193,18 @@ defmodule NosilenceWeb.Gateway.UserChannel do
         if thread,
           do: mentioned or (level != "none" and Nosilence.Threads.following?(me, thread)),
           else: level != "none" or mentioned
+
+      # The inbox (ADR 0049): its badge counts this one.
+      if names &&
+           Nosilence.Inbox.concerns?(
+             me,
+             message,
+             level,
+             # Asked only when it matters: everyone/here in a thread.
+             thread != nil and message[:mention] in ["everyone", "here"] and
+               Nosilence.Threads.following?(me, thread)
+           ),
+         do: push(socket, "inbox_new", %{message_id: message.id})
 
       if names && wanted do
         # The content as it came: a ciphertext the app opens (ADR 0030).
