@@ -30,6 +30,7 @@ export function ThreadPanel({
   closed,
   onClose,
   onFollowChange,
+  onReport,
 }: {
   communityId: string
   channel: { id: string; name: string }
@@ -47,6 +48,7 @@ export function ThreadPanel({
   closed?: string
   onClose: () => void
   onFollowChange: (following: boolean) => void
+  onReport?: (m: Message) => void
 }) {
   const [root, setRoot] = useState<Message | undefined>(first)
   const [error, setError] = useState<string>()
@@ -84,6 +86,7 @@ export function ThreadPanel({
         api={threadApi(communityId, channel.id, rootId)}
         thread={rootId}
         source={source}
+        onReport={onReport}
         onRoot={setRoot}
         followChange={followChange}
         title={title}

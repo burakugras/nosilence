@@ -26,6 +26,7 @@ defmodule Nosilence.Communities.Policy do
           | :pin_message
           | :manage_emoji
           | :manage_sounds
+          | :review_reports
           | :manage_events
           | :disconnect_voice
           | :create_channel
@@ -49,6 +50,7 @@ defmodule Nosilence.Communities.Policy do
                  :pin_message,
                  :manage_emoji,
                  :manage_sounds,
+                 :review_reports,
                  :manage_events
                ]
 

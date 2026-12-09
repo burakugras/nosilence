@@ -113,6 +113,8 @@ config :nosilence, Nosilence.RateLimit,
   search: [limit: 20, window: 10_000, penalty: 10_000],
   # attachment uploads per user (ADR 0027): ten a minute
   upload: [limit: 10, window: 60_000],
+  # reports a member may make (ADR 0053)
+  report: [limit: 10, window: 3_600_000],
   # pages and pictures fetched for link previews per user (ADR 0041)
   link_preview: [limit: 20, window: 60_000]
 

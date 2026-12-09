@@ -4215,6 +4215,114 @@ input[type='range'] {
   max-width: none;
 }
 
+.report-categories {
+  grid-template-columns: 1fr 1fr;
+}
+
+.report-badge,
+.menu-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.menu-count {
+  margin-left: auto;
+}
+
+.report-tabs {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.report-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* A list row is a flex line by default (.plain-list > li): a report is a card. */
+.report-list > li.report-card {
+  display: grid;
+  justify-content: stretch;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.report-subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.report-quote {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--bg-active);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: var(--bg-raised);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-reasons {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-s);
+}
+
+.report-reasons > li,
+.report-reasons > li > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+}
+
+.report-category {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--unread-tint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.report-actions .spacer {
+  flex: 1;
+}
+
+.report-done {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.report-sent p {
+  margin: 0 0 var(--space-2);
+}
+
 .poll-options {
   display: grid;
   gap: var(--space-2);
