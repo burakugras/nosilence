@@ -6,6 +6,7 @@ export type UserSettingsSection =
   | 'profile'
   | 'voice'
   | 'notifications'
+  | 'shortcuts'
   | 'privacy'
   | 'identity'
   | 'appearance'

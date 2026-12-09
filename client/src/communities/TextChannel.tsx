@@ -290,8 +290,11 @@ export function TextChannel({
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   // The messages as they are now, for jumping to an original further back.
   const historyNow = useRef(history)
+  // The newest `markAllRead`, for the document's key listener.
+  const markAllReadRef = useRef(() => {})
   useEffect(() => {
     historyNow.current = history
+    markAllReadRef.current = markAllRead
   })
   // Live messages that arrived while the latest page was on its way: the page
   // may have been read before they were stored, so they are added to it.
@@ -859,6 +862,36 @@ export function TextChannel({
     }
   }
 
+  /**
+   * Escape (keyboard shortcuts): everything here counts as read, the "new"
+   * line goes, and the view goes to the end.
+   */
+  function markAllRead() {
+    if (historyNow.current?.hasNewer) return void jumpToPresent()
+    setUnseenIds([])
+    setFirstUnseenId(undefined)
+    setMoreUnreadAbove(false)
+    setNewerArrived(false)
+    const el = list.current
+    if (el) el.scrollTop = el.scrollHeight
+  }
+
+  // Keys that work while nothing else has the focus (the main channel only,
+  // not a thread's panel): Escape marks it read; typing starts a message.
+  useEffect(() => {
+    if (thread) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || document.activeElement !== document.body) return
+      if (e.key === 'Escape') return markAllReadRef.current()
+      const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+      if (printable && composer.current && !composer.current.disabled)
+        // Focused now, the key's character lands in the box.
+        composer.current.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [thread])
+
   /** The latest messages again, scrolled to the end. */
   async function jumpToPresent() {
     try {
@@ -1121,11 +1154,30 @@ export function TextChannel({
         return
       }
     }
-    // Escape gives up the reply.
+    // Escape gives up the reply; with no reply, it marks the channel read.
     if (event.key === 'Escape' && replyTo) {
       event.preventDefault()
       setReplyTo(null)
       return
+    }
+    if (event.key === 'Escape' && !thread) {
+      event.preventDefault()
+      markAllRead()
+      return
+    }
+    // Up in an empty box edits the user's last message.
+    if (event.key === 'ArrowUp' && !text && files.length === 0 && !event.shiftKey) {
+      const last = messages
+        ?.slice()
+        .reverse()
+        .find(
+          (m) => m.author?.id === currentUserId && !m.deleted && !m.poll && (m.edits_left ?? 1) > 0,
+        )
+      if (last) {
+        event.preventDefault()
+        setEditingId(last.id)
+        return
+      }
     }
     // Enter sends; Shift+Enter starts a new line.
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useChannelShortcuts } from '../shortcuts/useChannelShortcuts'
 import { useWordFilter } from '../automod/wordFilter'
 import { EmptyState } from '../ui/Illustration'
 import { useCallback, useState, type ReactNode } from 'react'
@@ -37,6 +38,7 @@ export function CommunityMain({
   focusThread?: string | null
 }) {
   const view = useCommunity()
+  useChannelShortcuts(view)
   // Automatic moderation (ADR 0053): moderators are not held to slow mode;
   // the word filter applies to everyone.
   const filter = useWordFilter(view.community.id)

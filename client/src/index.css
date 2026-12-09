@@ -6687,3 +6687,68 @@ span.gif-still {
   font-family: var(--font-mono, ui-monospace, monospace);
   resize: vertical;
 }
+
+/* Keyboard shortcuts (ADR 0054). */
+.shortcuts {
+  display: grid;
+  gap: var(--space-4);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+
+.small-dialog:has(.shortcuts) {
+  width: min(620px, 94vw);
+}
+
+.key-combo + .key-combo::before {
+  content: '/';
+  margin-right: 3px;
+  color: var(--text-faint);
+}
+
+.shortcuts h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.shortcuts dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.shortcuts dt {
+  margin: 0;
+}
+
+.shortcuts dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.key-combo {
+  display: inline-flex;
+  gap: 3px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font: 600 var(--text-xs) / 1.5 var(--font-mono, ui-monospace, monospace);
+  text-align: center;
+}

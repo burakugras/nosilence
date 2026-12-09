@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ariaKeys, KEYS, withKeys } from '../shortcuts/keys'
 import { useState, type FormEvent } from 'react'
 import type { StatusChoice, User } from '../api/accounts'
 import { ApiError } from '../api/http'
@@ -52,7 +53,8 @@ export function UserPanel({ user }: { user: User }) {
         className={muted ? 'icon-button off' : 'icon-button'}
         aria-pressed={muted}
         aria-label="Mute"
-        title={muted ? 'Unmute' : 'Mute'}
+        title={withKeys(muted ? 'Unmute' : 'Mute', KEYS.mute)}
+        aria-keyshortcuts={ariaKeys(KEYS.mute)}
         onClick={toggleMute}
       >
         <Icon name={muted ? 'micOff' : 'mic'} />
@@ -62,7 +64,8 @@ export function UserPanel({ user }: { user: User }) {
         className={deafened ? 'icon-button off' : 'icon-button'}
         aria-pressed={deafened}
         aria-label="Deafen"
-        title={deafened ? 'Undeafen' : 'Deafen: hear nothing'}
+        title={withKeys(deafened ? 'Undeafen' : 'Deafen: hear nothing', KEYS.deafen)}
+        aria-keyshortcuts={ariaKeys(KEYS.deafen)}
         onClick={toggleDeafen}
       >
         <Icon name={deafened ? 'headphonesOff' : 'headphones'} />
