@@ -73,3 +73,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0048](0048-illustrations.md) | Illustrations in empty places |
 | [0049](0049-inbox.md) | Inbox: mentions and replies in one place |
 | [0050](0050-call-identity.md) | Call identity keys: pairing devices, signed calls, verifying people |
+| [0051](0051-quick-switcher.md) | Quick switcher: Ctrl+K to any channel or person |

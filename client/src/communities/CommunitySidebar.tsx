@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SwitcherButton } from '../switcher/SwitcherButton'
 import { NotificationList } from '../notifications/NotificationList'
 import type { Level } from '../api/notificationSettings'
 import { channelLevel, communityLevel, useLevels } from '../notifications/levels'
@@ -287,6 +288,7 @@ export function CommunitySidebar({
           <span>{community.name}</span>
           <Icon name="chevron" />
         </button>
+        <SwitcherButton compact />
         {/* Burak's choice: the last notifications one click away, with how many
             unread messages would notify at the levels (ADR 0018, 0019). The
             levels themselves are in the community name's menu. */}

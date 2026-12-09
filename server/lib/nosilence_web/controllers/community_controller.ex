@@ -37,6 +37,34 @@ defmodule NosilenceWeb.CommunityController do
     })
   end
 
+  @doc """
+  Every channel in the user's communities, with unread and mention counts:
+  the quick switcher's places (ADR 0051).
+  """
+  def places(conn, _params) do
+    user = conn.assigns.current_user
+    communities = Communities.list_communities(user)
+    channels = Communities.channels_of(Enum.map(communities, & &1.community.id))
+    ids = Enum.map(channels, & &1.id)
+    unread = Nosilence.Messaging.unread_counts(user, ids)
+    mentions = Nosilence.Messaging.mention_counts(user, ids)
+
+    json(conn, %{
+      communities: Enum.map(communities, &%{id: &1.community.id, name: &1.community.name}),
+      channels:
+        Enum.map(channels, fn ch ->
+          %{
+            id: ch.id,
+            name: ch.name,
+            kind: ch.kind,
+            community_id: ch.community_id,
+            unread: min(unread[ch.id] || 0, 100),
+            mentions: min(mentions[ch.id] || 0, 100)
+          }
+        end)
+    })
+  end
+
   def create(conn, params) do
     case Communities.create_community(conn.assigns.current_user, Map.take(params, ["name"])) do
       {:ok, community} ->
