@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { reloadCommunitySounds } from '../soundboard/communitySounds'
+import { filteredWord, noteWordFilter } from '../automod/wordFilter'
+import { reportMessage } from '../api/reports'
 import { isBlocked } from '../social/friendsStore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
@@ -69,6 +71,7 @@ export function CommunityProvider({
       .then((loaded) => {
         if (loaded === STALE) return
         setData(loaded)
+        noteWordFilter(communityId, loaded.community.word_filter ?? null)
         setUnread(Object.fromEntries(loaded.channels.map((c) => [c.id, c.unread ?? 0])))
         setMentions(Object.fromEntries(loaded.channels.map((c) => [c.id, c.mentions ?? 0])))
       })
@@ -149,6 +152,18 @@ export function CommunityProvider({
         if (event.type === 'account_deleted') setMembersKey((k) => k + 1)
         if (event.type === 'channels_changed' || event.type === 'community_updated') reload()
         if (event.type === 'emoji_changed') void reloadCustomEmoji(communityId)
+        if (event.type === 'word_filter_changed') noteWordFilter(communityId, event.word_filter)
+        // A message with a listed word got through (an old or changed app):
+        // it is hidden here, and reported; the first app's report is kept
+        // (ADR 0053). Only new messages: a word added later does not report
+        // the history.
+        if (
+          (event.type === 'message_created' || event.type === 'message_updated') &&
+          event.message.author &&
+          event.message.author.id !== currentUserId &&
+          filteredWord(communityId, event.message.text)
+        )
+          void reportMessage(communityId, event.message.id, 'word_filter').catch(() => undefined)
         if (event.type === 'sounds_changed') void reloadCommunitySounds(communityId)
         if (event.type === 'ownership_changed') setOwnershipKey((k) => k + 1)
         if (event.type === 'channel_created')

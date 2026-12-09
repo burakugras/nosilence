@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { AutoModerationSection } from '../automod/AutoModerationSection'
 import { useState, type FormEvent } from 'react'
 import {
   deleteCommunity,
@@ -41,6 +42,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     ...(canModerate
       ? [{ id: 'reports', label: waiting > 0 ? `Reports (${waiting})` : 'Reports' }]
       : []),
+    ...(canModerate ? [{ id: 'automod', label: 'Auto moderation' }] : []),
     ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
     ...(canModerate ? [{ id: 'sounds', label: 'Sounds' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
@@ -76,6 +78,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
         <>
           <h2>Reports</h2>
           <ReportsSection />
+        </>
+      )}
+      {current === 'automod' && (
+        <>
+          <h2>Auto moderation</h2>
+          <AutoModerationSection />
         </>
       )}
       {current === 'bans' && (

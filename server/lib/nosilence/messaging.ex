@@ -182,6 +182,7 @@ defmodule Nosilence.Messaging do
   def send_message(%User{} = user, channel_id, content, params \\ %{}) do
     with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
          {:ok, root} <- thread_root(channel.id, params["thread"], user.id),
+         :ok <- Nosilence.AutoModeration.check_pace(channel, membership, root),
          {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),

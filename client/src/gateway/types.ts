@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Channel, ChannelKind } from '../api/communities'
+import type { Channel, ChannelKind, SealedFilter } from '../api/communities'
 import type { Message } from '../api/messages'
 import type { PollEvent } from '../communities/polls'
 import type { Status } from '../presence/status'
@@ -35,6 +35,8 @@ export type LiveEvent =
   /** The community's own emoji changed (ADR 0038). */
   | { type: 'emoji_changed' }
   | { type: 'sounds_changed' }
+  /** The word filter changed (ADR 0053): the new sealed list, or null. */
+  | { type: 'word_filter_changed'; community_id: string; word_filter: SealedFilter | null }
   /** The community's scheduled events changed (ADR 0045). */
   | { type: 'events_changed' }
   | { type: 'community_updated'; community_id: string; name: string }

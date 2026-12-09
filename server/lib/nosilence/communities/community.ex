@@ -12,6 +12,10 @@ defmodule Nosilence.Communities.Community do
     field :key_rotation_needed, :boolean, default: false
     # Sound effects in its calls (ADR 0052); the owner can turn them off.
     field :sound_effects, :boolean, default: true
+    # The word filter (ADR 0053): sealed with the community's key, applied by
+    # the members' apps; nil when there is none.
+    field :word_filter, :string
+    field :word_filter_version, :integer
     has_many :memberships, Nosilence.Communities.Membership
     has_many :channels, Nosilence.Communities.Channel
     timestamps(type: :utc_datetime)

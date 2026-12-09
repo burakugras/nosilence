@@ -31,6 +31,8 @@ export function ThreadPanel({
   onClose,
   onFollowChange,
   onReport,
+  slowMode,
+  wordFilter,
 }: {
   communityId: string
   channel: { id: string; name: string }
@@ -49,6 +51,8 @@ export function ThreadPanel({
   onClose: () => void
   onFollowChange: (following: boolean) => void
   onReport?: (m: Message) => void
+  slowMode?: number
+  wordFilter?: (text: string) => string | null
 }) {
   const [root, setRoot] = useState<Message | undefined>(first)
   const [error, setError] = useState<string>()
@@ -87,6 +91,8 @@ export function ThreadPanel({
         thread={rootId}
         source={source}
         onReport={onReport}
+        slowMode={slowMode}
+        wordFilter={wordFilter}
         onRoot={setRoot}
         followChange={followChange}
         title={title}

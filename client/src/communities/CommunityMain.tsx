@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useWordFilter } from '../automod/wordFilter'
 import { EmptyState } from '../ui/Illustration'
 import { useCallback, useState, type ReactNode } from 'react'
 import { listThreads, type Message } from '../api/messages'
@@ -36,6 +37,10 @@ export function CommunityMain({
   focusThread?: string | null
 }) {
   const view = useCommunity()
+  // Automatic moderation (ADR 0053): moderators are not held to slow mode;
+  // the word filter applies to everyone.
+  const filter = useWordFilter(view.community.id)
+  const wordFilter = filter.words?.length ? filter.match : undefined
   const channel = view.channels.find((c) => c.id === view.openChannelId)
   const channelId = channel?.id
   // The thread open next to the channel (ADR 0040), and a reply to show in it.
@@ -143,6 +148,8 @@ export function CommunityMain({
             canMentionEveryone={view.canModerate}
             closed={timedOut}
             onReport={report}
+            slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
+            wordFilter={wordFilter}
           />
           {thread && (
             <ThreadPanel
@@ -162,6 +169,8 @@ export function CommunityMain({
               onClose={close}
               onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
               onReport={report}
+              slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
+              wordFilter={wordFilter}
             />
           )}
         </div>

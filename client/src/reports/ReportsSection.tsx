@@ -184,7 +184,10 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                       <span>
                         {x.note && <q>{x.note}</q>}{' '}
                         <span className="muted">
-                          {name(x.reporter)} · {formatDateTime(x.at)}
+                          {x.category === 'word_filter'
+                            ? `Caught by ${name(x.reporter)}'s app`
+                            : name(x.reporter)}{' '}
+                          · {formatDateTime(x.at)}
                         </span>
                       </span>
                     </li>

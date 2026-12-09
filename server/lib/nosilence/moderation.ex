@@ -181,7 +181,16 @@ defmodule Nosilence.Moderation do
 
   @doc "Adds a line to a community's log (also for removals, ADR 0012)."
   def record(community_id, %User{id: actor_id}, target_id, action, reason, details)
-      when action in ["remove", "ban", "unban", "timeout", "end_timeout", "resolve_report"] do
+      when action in [
+             "remove",
+             "ban",
+             "unban",
+             "timeout",
+             "end_timeout",
+             "resolve_report",
+             "slow_mode",
+             "word_filter"
+           ] do
     Repo.insert!(%Action{
       community_id: community_id,
       actor_id: actor_id,

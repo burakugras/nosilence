@@ -12,4 +12,4 @@ export const CATEGORIES: { value: ReportCategory; label: string; hint: string }[
 ]
 
 export const categoryLabel = (c: ReportCategory) =>
-  CATEGORIES.find((x) => x.value === c)?.label ?? c
+  c === 'word_filter' ? 'Word filter' : (CATEGORIES.find((x) => x.value === c)?.label ?? c)

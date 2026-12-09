@@ -7,6 +7,7 @@
  * notification names the author and channel but not the text: Windows keeps
  * notifications in its history, where anyone at the screen can read them.
  */
+import { filteredWord, loadWordFilter } from '../automod/wordFilter'
 import type { EventStartedNotice } from '../api/events'
 import { channelPlace } from '../communities/channelName'
 import { openText } from '../keys/sealedMessages'
@@ -155,10 +156,20 @@ export function startMessageNotifications(
       // A thread's reply reaches only its followers: the server chose (ADR 0040).
       if (!notice.thread_id && !notifies(level, !!notice.mentioned)) return
       // The text arrives sealed (ADR 0030): opened here, on the device.
-      void openText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice)
+      // The word filter (ADR 0053) hides a listed word here too.
+      void Promise.all([
+        openText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice),
+        loadWordFilter(notice.community_id),
+      ])
+        .then(([text]) => text)
         .catch(() => null)
         .then((text) => {
-          const shown = noticeToNotification({ ...notice, text: text ?? '' }, settings, focused)
+          const filtered = !!text && !!filteredWord(notice.community_id, text)
+          const shown = noticeToNotification(
+            { ...notice, text: filtered ? 'Hidden by the word filter' : (text ?? '') },
+            settings,
+            focused,
+          )
           if (shown)
             return show(shown.title, shown.body, () =>
               navigate(

@@ -12,6 +12,20 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :sending_too_fast, retry_after_ms}),
     do: NosilenceWeb.RateLimited.too_many(conn, retry_after_ms, :message)
 
+  # Slow mode (ADR 0053): the app counts down from `retry_after_ms`.
+  def call(conn, {:error, :slow_mode, retry_after_ms}) do
+    seconds = max(div(retry_after_ms + 999, 1000), 1)
+
+    conn
+    |> put_resp_header("retry-after", Integer.to_string(seconds))
+    |> put_status(:too_many_requests)
+    |> json(%{
+      error: "Slow mode is on. Try again in #{seconds} seconds.",
+      code: "slow_mode",
+      retry_after_ms: retry_after_ms
+    })
+  end
+
   def call(conn, {:error, :rate_limited, rule, retry_after_ms}),
     do: NosilenceWeb.RateLimited.too_many(conn, retry_after_ms, rule)
 
