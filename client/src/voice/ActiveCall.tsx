@@ -73,6 +73,7 @@ function CallHolder({ call }: { call: Call }) {
         <VoiceRoom
           join={call.join}
           channelId={call.channel.id}
+          communityId={call.communityId}
           joinStartedAt={call.startedAt}
           onConnected={() => connection.current?.setVoiceChannel(call.channel.id)}
           onLeave={endCall}

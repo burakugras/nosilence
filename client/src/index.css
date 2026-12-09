@@ -3511,6 +3511,8 @@ button.live-pill:hover {
   display: grid;
   flex: 1 0 100%;
   grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 34px;
+  grid-auto-flow: column;
   gap: var(--space-1);
 }
 
@@ -6275,4 +6277,137 @@ span.gif-still {
 
 .switcher-button kbd {
   font-size: var(--text-xs);
+}
+
+/* Sound effects (ADR 0052): a grid above the voice panel. */
+.media-button.sound-button {
+  padding: 0;
+}
+
+.popover.soundboard {
+  width: 340px;
+  padding: var(--space-3);
+}
+
+.soundboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.soundboard-hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.soundboard-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-1);
+}
+
+.sound-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) 2px;
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  transition: transform 0.1s ease;
+}
+
+.sound-tile:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.sound-tile:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.sound-tile:disabled {
+  opacity: 0.45;
+}
+
+.sound-emoji {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.sound-name {
+  width: 100%;
+  min-height: 2.4em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.soundboard-foot {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+/* On the card of who played it: the emoji pops in, with a ripple. */
+.sound-badge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  font-size: 20px;
+  animation: sound-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.sound-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: sound-ripple 1.2s ease-out 2;
+}
+
+@keyframes sound-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes sound-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-badge,
+  .sound-badge::after {
+    animation: none;
+  }
 }

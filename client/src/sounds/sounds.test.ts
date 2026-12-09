@@ -167,7 +167,7 @@ describe('sound rules', () => {
   })
 
   it('allowed', () => {
-    const s = { volume: 0.5, voice: true, messages: false }
+    const s = { volume: 0.5, voice: true, messages: false, effects: true, effectsVolume: 0.5 }
     expect(allowed('mute', s, { muted: false, deafened: false })).toBe(true)
     expect(allowed('mention', s, { muted: false, deafened: false })).toBe(false)
     expect(allowed('otherJoin', s, { muted: true, deafened: true })).toBe(false)

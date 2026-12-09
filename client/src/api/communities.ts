@@ -10,6 +10,8 @@ export type CommunitySummary = {
   unread?: number
   /** Unread messages that mention the user (up to 100). */
   mentions?: number
+  /** Sound effects in its calls (ADR 0052); in the community's own details. */
+  sound_effects?: boolean
 }
 /** A named group of channels, text and voice alike (ADR 0036). */
 export type Category = { id: string; name: string }
@@ -57,6 +59,13 @@ export const getCommunity = (id: string) =>
   request<{ community: CommunitySummary; categories?: Category[]; channels: Channel[] }>(
     `/api/communities/${id}`,
   )
+
+/** Turns sound effects in the community's calls on or off (owner only, ADR 0052). */
+export const setSoundEffects = (id: string, on: boolean) =>
+  request<{ community: { id: string; sound_effects: boolean } }>(`/api/communities/${id}`, {
+    method: 'PATCH',
+    body: { sound_effects: on },
+  })
 
 /** Renames a community (owner only). */
 export const renameCommunity = (id: string, name: string) =>

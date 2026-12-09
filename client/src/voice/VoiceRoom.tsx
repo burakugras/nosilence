@@ -23,6 +23,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import type { VoiceJoin } from '../api/voice'
 import { MlsKeyProvider } from '../e2ee/keyProvider'
+import { attachSoundboard, receiveSound, SOUND_TOPIC } from '../soundboard/soundboard'
 import { loadMls } from '../e2ee/mls'
 import { VoiceSession } from '../e2ee/session'
 import { openVoiceTopic } from '../gateway/phoenixGateway'
@@ -54,6 +55,8 @@ import { summariseInbound, type InboundAudioSample } from './stats'
 type Props = {
   join: VoiceJoin
   channelId: string
+  /** For sound effects (ADR 0052): whether its community allows them. */
+  communityId?: string
   /** Connected to the room (used to show the user in the channel for others). */
   onConnected?: () => void
   /** When the user pressed Join (performance.now()), to measure the join time. */
@@ -76,7 +79,9 @@ function createRoom() {
     // nobody does.
     adaptiveStream: true,
     dynacast: true,
-    e2ee: {
+    // `encryption` (not the older `e2ee`) also encrypts data messages, such
+    // as sound effects (ADR 0052), with the same MLS keys.
+    encryption: {
       keyProvider,
       worker: new Worker(new URL('livekit-client/e2ee-worker', import.meta.url), {
         type: 'module',
@@ -94,6 +99,7 @@ function createRoom() {
 export function VoiceRoom({
   join,
   channelId,
+  communityId,
   onConnected,
   onLeave,
   joinStartedAt,
@@ -140,6 +146,33 @@ export function VoiceRoom({
       session?.stop()
     }
   }, [room, keyProvider, channelId, join.identity, openTopic])
+
+  // Sound effects (ADR 0052): sent and heard as encrypted data messages.
+  useEffect(() => {
+    if (!communityId) return
+    const detach = attachSoundboard(
+      {
+        communityId,
+        selfId: join.identity,
+        send: (data) =>
+          room.localParticipant.publishData(data, { reliable: true, topic: SOUND_TOPIC }),
+      },
+      join.sound_effects !== false,
+    )
+    const onData = (
+      data: Uint8Array,
+      participant?: { identity: string },
+      _kind?: unknown,
+      topic?: string,
+    ) => {
+      if (topic === SOUND_TOPIC) receiveSound(data, participant?.identity)
+    }
+    room.on(RoomEvent.DataReceived, onData)
+    return () => {
+      room.off(RoomEvent.DataReceived, onData)
+      detach()
+    }
+  }, [room, communityId, join.identity, join.sound_effects])
 
   // Anonymous call quality, sent once when the call ends (ADR 0011).
   const [quality] = useState(() => new CallQuality())

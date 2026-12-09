@@ -6,6 +6,8 @@ export type VoiceJoin = {
   url: string
   room: string
   identity: string
+  /** The community allows sound effects in its calls (ADR 0052). */
+  sound_effects?: boolean
 }
 
 /**

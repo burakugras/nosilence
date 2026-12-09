@@ -29,7 +29,8 @@ defmodule Nosilence.Voice do
          {:ok, identities} <- LiveKitAPI.participant_identities(room),
          :ok <- check_capacity(identities, user.id, channel.capacity) do
       Nosilence.Metrics.count("voice_joins")
-      {:ok, issue(user, room)}
+      community = Nosilence.Repo.get!(Nosilence.Communities.Community, channel.community_id)
+      {:ok, Map.put(issue(user, room), :sound_effects, community.sound_effects)}
     end
   end
 

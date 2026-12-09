@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SoundboardButton } from '../soundboard/SoundboardViews'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { endCall, useCall } from '../voice/call'
@@ -147,6 +148,7 @@ export function VoicePanel() {
               Screen
             </button>
           )}
+          <SoundboardButton />
         </div>
       )}
       {bubble && info && !ended && <CallBubble anchor={info} />}

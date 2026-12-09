@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallVerdicts } from '../keys/callIdentity'
 import { VerifiedShield } from '../keys/VerifyViews'
+import { SoundBadge } from '../soundboard/SoundboardViews'
 import { useState } from 'react'
 import type { OnlineMember } from '../gateway/types'
 import { Avatar } from '../ui/Avatar'
@@ -62,6 +63,8 @@ export function VoiceCards({
                   <VerifiedShield name={p.display_name} />
                 )}
               </span>
+              {/* A sound effect they just played (ADR 0052). */}
+              <SoundBadge identity={p.id} name={p.display_name} />
             </>
           )
           return (
