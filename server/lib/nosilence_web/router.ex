@@ -73,6 +73,7 @@ defmodule NosilenceWeb.Router do
     get "/keys/escrow", KeysController, :escrow
 
     get "/communities", CommunityController, :index
+    get "/places", CommunityController, :places
     post "/communities", CommunityController, :create
     get "/communities/:id", CommunityController, :show
     patch "/communities/:id", CommunityController, :update

@@ -6092,3 +6092,187 @@ span.gif-still {
   color: var(--success-text);
   font-weight: 600;
 }
+
+/* The quick switcher (ADR 0051): a field and a list, near the top. */
+.switcher-backdrop {
+  place-items: start center;
+  padding-top: 14vh;
+  backdrop-filter: blur(3px);
+}
+
+.switcher {
+  width: min(560px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.switcher-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.switcher-field input {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: var(--space-2) 0;
+  font-size: var(--text-l);
+  color: var(--text);
+  outline: none;
+}
+
+.switcher-section {
+  margin: var(--space-3) var(--space-4) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.switcher-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.switcher-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.switcher-list li.unread {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.switcher-list li[aria-selected='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.switcher-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.switcher-name mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.switcher-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.switcher-list li .unread-count,
+.switcher-dot {
+  margin-left: auto;
+}
+
+.switcher-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  flex: none;
+}
+
+.switcher-icon,
+.switcher-badge {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-s);
+}
+
+.switcher-icon {
+  color: var(--text-faint);
+}
+
+.switcher-badge {
+  border-radius: var(--radius-m);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.switcher-empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.switcher-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.switcher-hints kbd {
+  margin-right: 2px;
+}
+
+/* Home's header: a search-like field that opens it. */
+.side-header.switcher-header {
+  padding: 0 var(--space-2);
+}
+
+.switcher-button {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg-main);
+  color: var(--text-faint);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+.switcher-button:hover {
+  color: var(--text-muted);
+  border-color: var(--text-faint);
+}
+
+.switcher-button kbd {
+  font-size: var(--text-xs);
+}

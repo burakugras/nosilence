@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { VerifyDialog } from '../keys/VerifyViews'
+import { QuickSwitcher } from '../switcher/QuickSwitcher'
+import { recordVisit } from '../switcher/recent'
+import { isSwitcherKey, toggleSwitcher } from '../switcher/switcherStore'
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
 import { isDesktop } from '../platform'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -72,6 +75,17 @@ export function AppLayout({
   const [membersHidden, setMembersHidden] = useState(readMembersHidden)
   // This account's favorite GIFs on this device (ADR 0042).
   useEffect(() => void openFavoriteGifs(user.id), [user.id])
+  // The quick switcher (ADR 0051): Ctrl+K anywhere, and the places visited.
+  useEffect(() => recordVisit(user.id, path), [user.id, path])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSwitcherKey(e)) return
+      e.preventDefault()
+      toggleSwitcher()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
   // Narrow windows: the drawer open on this page (moving to another closes it).
   const [drawer, setDrawer] = useState<{ which: 'side' | 'members'; path: string } | null>(null)
   const sideOpen = drawer?.which === 'side' && drawer.path === path
@@ -180,6 +194,7 @@ export function AppLayout({
       {/* Another of the user's devices asks to be confirmed (ADR 0050). */}
       <PairingDialog />
       <VerifyDialog />
+      <QuickSwitcher currentUserId={user.id} />
       <aside className="sidebar" aria-label="Channels">
         {side}
         <VoicePanel />

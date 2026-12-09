@@ -87,6 +87,15 @@ defmodule Nosilence.Communities do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
+  @doc "The channels of the given communities, in each community's order."
+  def channels_of(community_ids) do
+    Repo.all(
+      from c in Channel,
+        where: c.community_id in ^community_ids,
+        order_by: [c.community_id, c.position, c.inserted_at, c.name]
+    )
+  end
+
   @doc "The community, its categories and channels and the user's membership, for members only."
   def get_community(%User{} = user, community_id) do
     with {:ok, membership} <- authorize(user, community_id, :view) do

@@ -7,6 +7,7 @@ import { conversationTitle, useConversations } from '../social/conversationsStor
 import { useFriendRequests } from '../social/friendsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { SwitcherButton } from '../switcher/SwitcherButton'
 
 /** Home's channel column: friends and direct messages (ADR 0016). */
 export function HomeSidebar({ path, currentUserId }: { path: string; currentUserId: string }) {
@@ -15,8 +16,8 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
   const requests = useFriendRequests()
   return (
     <>
-      <div className="side-header">
-        <span>Home</span>
+      <div className="side-header switcher-header">
+        <SwitcherButton />
       </div>
       <nav className="side-list" aria-label="Home">
         <Link

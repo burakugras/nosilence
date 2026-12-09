@@ -50,6 +50,36 @@ defmodule NosilenceWeb.CommunityControllerTest do
              json_response(authed(friend) |> get(~p"/api/communities/#{id}/members"), 200)
   end
 
+  test "places: every channel of the user's communities, with unread counts", %{
+    owner: owner,
+    id: id,
+    channel_id: voice_id
+  } do
+    member = confirmed_user_fixture()
+    {:ok, token, _} = Nosilence.Communities.create_invite(owner, id)
+    {:ok, _} = Nosilence.Communities.accept_invite(member, token)
+
+    %{"channels" => [%{"id" => text_id} | _]} =
+      json_response(authed(owner) |> get(~p"/api/communities/#{id}"), 200)
+
+    {:ok, _} =
+      Nosilence.MessagingFixtures.send_text(owner, text_id, "hi @member", %{
+        "mentions" => [member.id]
+      })
+
+    assert %{
+             "communities" => [%{"id" => ^id, "name" => "Ekip"}],
+             "channels" => [
+               %{"id" => ^text_id, "kind" => "text", "unread" => 1, "mentions" => 1},
+               %{"id" => ^voice_id, "kind" => "voice", "community_id" => ^id, "unread" => 0}
+             ]
+           } = json_response(authed(member) |> get(~p"/api/places"), 200)
+
+    # Someone in no community has no places.
+    assert %{"communities" => [], "channels" => []} =
+             json_response(authed(confirmed_user_fixture()) |> get(~p"/api/places"), 200)
+  end
+
   test "members cannot do owner things", %{owner: owner, id: id} do
     member = confirmed_user_fixture()
     {:ok, token, _} = Nosilence.Communities.create_invite(owner, id)
