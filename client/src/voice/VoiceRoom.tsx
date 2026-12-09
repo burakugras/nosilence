@@ -165,7 +165,7 @@ export function VoiceRoom({
       _kind?: unknown,
       topic?: string,
     ) => {
-      if (topic === SOUND_TOPIC) receiveSound(data, participant?.identity)
+      if (topic === SOUND_TOPIC) void receiveSound(data, participant?.identity)
     }
     room.on(RoomEvent.DataReceived, onData)
     return () => {

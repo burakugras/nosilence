@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { updateSoundSettings, useSoundSettings } from '../sounds/sounds'
+import { useCommunitySounds } from './communitySounds'
 import { EFFECTS } from './effects'
 import { playSound, useSoundboard } from './soundboard'
 
@@ -56,6 +57,7 @@ function SoundGrid() {
   const board = useSoundboard()
   const ready = useAfter(board.readyAt)
   const settings = useSoundSettings()
+  const own = useCommunitySounds(board.attached?.communityId).list
   return (
     <>
       <div className="soundboard-head">
@@ -71,24 +73,56 @@ function SoundGrid() {
       </div>
       <div className="soundboard-grid" role="group" aria-label="Play for everyone in the call">
         {EFFECTS.map((e) => (
-          <button
+          <SoundTile
             key={e.id}
-            type="button"
-            className="sound-tile"
-            disabled={!ready}
-            onClick={() => void playSound(e.id)}
-          >
-            <span className="sound-emoji" aria-hidden="true">
-              {e.emoji}
-            </span>
-            <span className="sound-name">{e.name}</span>
-          </button>
+            emoji={e.emoji}
+            name={e.name}
+            ready={ready}
+            onPlay={() => void playSound(e.id)}
+          />
         ))}
       </div>
+      {own.length > 0 && (
+        <>
+          <p className="soundboard-section">This community</p>
+          <div className="soundboard-grid" role="group" aria-label="This community's sounds">
+            {own.map((s) => (
+              <SoundTile
+                key={s.id}
+                emoji={s.emoji}
+                name={s.name}
+                ready={ready}
+                onPlay={() => void playSound(s)}
+              />
+            ))}
+          </div>
+        </>
+      )}
       <p className="soundboard-foot muted" role="status">
         {ready ? 'Everyone in the call hears it.' : 'A moment before the next one…'}
       </p>
     </>
+  )
+}
+
+function SoundTile({
+  emoji,
+  name,
+  ready,
+  onPlay,
+}: {
+  emoji: string
+  name: string
+  ready: boolean
+  onPlay: () => void
+}) {
+  return (
+    <button type="button" className="sound-tile" disabled={!ready} onClick={onPlay}>
+      <span className="sound-emoji" aria-hidden="true">
+        {emoji}
+      </span>
+      <span className="sound-name">{name}</span>
+    </button>
   )
 }
 

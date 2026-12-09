@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { reloadCommunitySounds } from '../soundboard/communitySounds'
 import { isBlocked } from '../social/friendsStore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
@@ -148,6 +149,7 @@ export function CommunityProvider({
         if (event.type === 'account_deleted') setMembersKey((k) => k + 1)
         if (event.type === 'channels_changed' || event.type === 'community_updated') reload()
         if (event.type === 'emoji_changed') void reloadCustomEmoji(communityId)
+        if (event.type === 'sounds_changed') void reloadCommunitySounds(communityId)
         if (event.type === 'ownership_changed') setOwnershipKey((k) => k + 1)
         if (event.type === 'channel_created')
           setData((d) =>

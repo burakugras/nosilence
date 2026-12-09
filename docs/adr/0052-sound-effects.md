@@ -1,6 +1,6 @@
 # ADR 0052: Sound effects in calls
 
-- Status: accepted (part 1 of 2: the built-in set; community uploads follow)
+- Status: accepted (both parts done: the built-in set; community sounds)
 - Date: 2026-12-09
 
 ## Context
@@ -25,8 +25,21 @@ Burak's choices: 1A, 2A, 3A, 4A.
 2. **The built-in set (2A, part 1).** Ten effects synthesised with the Web
    Audio API like the interaction sounds (ADR 0020): Ta-da, Ba dum tss,
    Applause, Air horn, Sad trombone, Boing, Ding, Crickets, Whoosh, Dun dun
-   dun. No recordings, so nothing to license or download. Part 2 lets the
-   owner and moderators upload short sounds for their community.
+   dun. No recordings, so nothing to license or download.
+   **Community sounds (part 2).** The owner and moderators add up to 24
+   sounds in the community settings (Sounds), each with a name and an
+   emoji. Like the community's emoji (ADR 0038), the app makes the sound
+   again before it leaves the device: decoded, mixed to mono, resampled to
+   24 kHz, cut to start at the first sound and last 5 s at most, brought
+   to an even loudness (never past 0.89 of full scale), and written as a
+   16-bit WAV. Nothing else the file carried goes along. It is encrypted
+   with a new key and put in the store through a signed link; its name,
+   emoji and key are sealed with the community's key
+   (`community_sounds`, `/api/communities/:id/sounds`; 256 KB at most). In
+   a call it is `"c:" + id`. Each device loads the list and decodes the
+   sounds when the call starts; a sound added since is found by loading the
+   list again (at most every 10 s). They show under "This community" in the
+   grid; there is no renaming (delete and add again).
 3. **Limits (3A).** No server sees the messages, so the listener keeps the
    limits: one effect from a person every three seconds (with half a second
    of slack), at most two heard at once, nothing from people the user

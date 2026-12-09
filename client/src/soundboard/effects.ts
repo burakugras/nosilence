@@ -334,3 +334,30 @@ export function playEffect(id: EffectId, volume: number) {
       .then(start)
       .catch(() => undefined)
 }
+
+/** Decodes a community sound (ADR 0052, part 2) for playing; undefined without audio. */
+export async function decodeForPlaying(data: ArrayBuffer): Promise<AudioBuffer | undefined> {
+  const c = context()
+  return c ? c.decodeAudioData(data) : undefined
+}
+
+/** Plays a decoded community sound at `volume` (0 to 1). */
+export function playBuffer(buffer: AudioBuffer, volume: number) {
+  if (volume <= 0) return
+  const c = context()
+  if (!c) return
+  const start = () => {
+    const source = c.createBufferSource()
+    source.buffer = buffer
+    const gain = c.createGain()
+    gain.gain.value = volume
+    source.connect(gain).connect(out!)
+    source.start(c.currentTime + 0.02)
+  }
+  if (c.state === 'running') start()
+  else
+    void c
+      .resume()
+      .then(start)
+      .catch(() => undefined)
+}

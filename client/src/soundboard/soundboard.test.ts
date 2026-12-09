@@ -8,6 +8,26 @@ const played = vi.hoisted(() => [] as string[])
 vi.mock('./effects', async (real) => ({
   ...(await real<typeof import('./effects')>()),
   playEffect: (id: string) => played.push(id),
+  playBuffer: (b: { name: string }) => played.push(b.name),
+}))
+// A community's own sound (part 2), already loaded; a new one appears on reloading.
+const ID = '11111111-2222-3333-4444-555555555555'
+const NEW = '66666666-7777-8888-9999-000000000000'
+const sound = (id: string, name: string) => ({
+  id,
+  name,
+  emoji: '🎺',
+  file: { id, name, type: 'audio/wav', size: 1, key: '', iv: '' },
+})
+const community = vi.hoisted(() => ({ list: [] as unknown[], reloads: 0 }))
+vi.mock('./communitySounds', () => ({
+  communitySoundsNow: () => ({ list: community.list, max: 24, loaded: true }),
+  prepareCommunitySounds: async () => undefined,
+  reloadCommunitySounds: async () => {
+    community.reloads++
+    community.list = [...community.list, sound(NEW, 'new')]
+  },
+  soundBuffer: async (s: { name: string }) => ({ name: `buffer ${s.name}`, duration: 1 }),
 }))
 
 const {
@@ -32,6 +52,8 @@ beforeEach(() => {
   sent.length = 0
   setBlockedForTests([])
   updateSoundSettings({ effects: true, effectsVolume: 0.5 })
+  community.list = [sound(ID, 'horn')]
+  community.reloads = 0
 })
 afterEach(() => vi.useRealTimers())
 
@@ -94,5 +116,25 @@ describe('sound effects', () => {
     expect(await playSound('ding', 0)).toBe(false)
     expect(played).toEqual([])
     expect(sent).toEqual([])
+  })
+
+  it("a community's own sound: by id, loaded once more if new, its emoji on the card", async () => {
+    attach()
+    expect(decodeSound(encodeSound(`c:${ID}`))).toBe(`c:${ID}`)
+    expect(decodeSound(encodeSound('c:nope'))).toBeUndefined()
+    await receiveSound(encodeSound(`c:${ID}`), 'ali', 0)
+    await vi.runAllTimersAsync()
+    expect(played).toEqual(['buffer horn'])
+    expect(community.reloads).toBe(0)
+    // Added since the call started: the list is loaded again, once.
+    await receiveSound(encodeSound(`c:${NEW}`), 'zey', 0)
+    await vi.runAllTimersAsync()
+    expect(played).toEqual(['buffer horn', 'buffer new'])
+    expect(community.reloads).toBe(1)
+    // Unknown even then: nothing, and no new load for a while.
+    await receiveSound(encodeSound('c:00000000-0000-0000-0000-000000000000'), 'can', 1000)
+    expect(community.reloads).toBe(1)
+    expect(await playSound(sound(ID, 'horn') as never, 10_000)).toBe(true)
+    expect(sent.map((d) => decodeSound(d))).toEqual([`c:${ID}`])
   })
 })

@@ -130,7 +130,6 @@ Postponed on purpose. Reviewed at the start of every phase.
 
 | Item | Decided in | Target |
 | --- | --- | --- |
-| Community sound effects: the owner and moderators upload short sounds (5 s at most) for their calls; the built-in set is done (ADR 0052) | Sound effects (2026-12-09) | Next pull request (ADR 0052 part 2) |
 | Verifying people with a QR code (needs camera scanning and a QR library; the emoji comparison is done, ADR 0050) | Phase 5 | After the MVP |
 | Hiding who speaks when from the media server (audio level header, packet timing) | Phase 5 | After the MVP |
 | Code signing for the Windows installer (SmartScreen warning until then) | Phase 6 | Phase 12 |
