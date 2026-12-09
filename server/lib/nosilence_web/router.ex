@@ -100,6 +100,11 @@ defmodule NosilenceWeb.Router do
     post "/communities/:id/emoji", CommunityEmojiController, :create_upload
     put "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :finish
     delete "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :delete
+    # A community's own sound effects (ADR 0052, part 2).
+    get "/communities/:id/sounds", CommunitySoundController, :index
+    post "/communities/:id/sounds", CommunitySoundController, :create_upload
+    put "/communities/:id/sounds/:sound_id", CommunitySoundController, :finish
+    delete "/communities/:id/sounds/:sound_id", CommunitySoundController, :delete
     post "/communities/:id/channels/order", CommunityController, :reorder_channels
     # Channel categories and the list's order (ADR 0036).
     post "/communities/:id/categories", CommunityController, :create_category

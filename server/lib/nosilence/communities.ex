@@ -126,6 +126,7 @@ defmodule Nosilence.Communities do
     with {:ok, membership} <- authorize(user, community_id, :delete_community) do
       rooms = voice_rooms(membership.community_id)
       Nosilence.CommunityEmoji.delete_pictures(membership.community_id)
+      Nosilence.CommunitySounds.delete_files(membership.community_id)
       Repo.delete_all(from c in Community, where: c.id == ^membership.community_id)
       Events.broadcast(membership.community_id, "community_deleted", %{})
       {:ok, %{voice_rooms: rooms}}

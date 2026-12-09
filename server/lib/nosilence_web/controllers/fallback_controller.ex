@@ -88,6 +88,12 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :emoji_too_large}),
     do: error(conn, :request_entity_too_large, "An emoji picture can be at most 64 KB.")
 
+  def call(conn, {:error, :sound_too_large}),
+    do: error(conn, :request_entity_too_large, "A sound can be at most 5 seconds.")
+
+  def call(conn, {:error, :too_many_sounds}),
+    do: error(conn, :unprocessable_entity, "A community can have at most 24 sounds.")
+
   def call(conn, {:error, :too_many_emoji}),
     do: error(conn, :unprocessable_entity, "A community can have at most 50 emoji.")
 

@@ -74,4 +74,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0049](0049-inbox.md) | Inbox: mentions and replies in one place |
 | [0050](0050-call-identity.md) | Call identity keys: pairing devices, signed calls, verifying people |
 | [0051](0051-quick-switcher.md) | Quick switcher: Ctrl+K to any channel or person |
-| [0052](0052-sound-effects.md) | Sound effects in calls: encrypted messages, played on each device |
+| [0052](0052-sound-effects.md) | Sound effects in calls: built-in and community sounds, played on each device |

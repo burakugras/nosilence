@@ -16,6 +16,7 @@ import { ROLE_LABEL } from './roles'
 import { refreshCommunities } from './communityList'
 import { ChannelsSection } from './ChannelsSection'
 import { EmojiSection } from './EmojiSection'
+import { SoundsSection } from '../soundboard/SoundsSection'
 import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
@@ -35,6 +36,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     ...(isOwner ? [{ id: 'channels', label: 'Channels' }] : []),
     ...(canModerate ? [{ id: 'members', label: 'Members and roles' }] : []),
     ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
+    ...(canModerate ? [{ id: 'sounds', label: 'Sounds' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
     ...(canModerate ? [{ id: 'bans', label: 'Bans' }] : []),
     ...(canModerate ? [{ id: 'moderation-log', label: 'Moderation log' }] : []),
@@ -80,6 +82,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
         <>
           <h2>Emoji</h2>
           <EmojiSection communityId={community.id} />
+        </>
+      )}
+      {current === 'sounds' && (
+        <>
+          <h2>Sounds</h2>
+          <SoundsSection communityId={community.id} />
         </>
       )}
       {current === 'invites' && (

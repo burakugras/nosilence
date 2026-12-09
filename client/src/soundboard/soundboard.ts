@@ -5,6 +5,9 @@
  * encryption with our MLS keys); every device then plays the sound itself.
  * So each listener decides: their own volume, effects off, deafened.
  *
+ * A built-in effect is named by its id ("tada"), a community's own sound
+ * (part 2) by "c:" and its id.
+ *
  * The listener also keeps the limits, since no server sees the messages: one
  * effect from a person every few seconds, at most two at once, nothing from
  * people the user blocked, nothing when the community turned effects off.
@@ -14,7 +17,14 @@ import { onUserEvent } from '../gateway/userLive'
 import { isBlocked } from '../social/friendsStore'
 import { getSoundSettings } from '../sounds/sounds'
 import { getControls } from '../voice/callState'
-import { effectById, LONGEST, playEffect, type EffectId } from './effects'
+import {
+  communitySoundsNow,
+  prepareCommunitySounds,
+  reloadCommunitySounds,
+  soundBuffer,
+  type CommunitySound,
+} from './communitySounds'
+import { effectById, LONGEST, playBuffer, playEffect, type EffectId } from './effects'
 
 export const SOUND_TOPIC = 'nosilence.sound'
 /** Between two effects from one person. */
@@ -57,13 +67,29 @@ const decoder = new TextDecoder()
 export const encodeSound = (id: string): Uint8Array<ArrayBuffer> =>
   encoder.encode(JSON.stringify({ v: 1, sound: id }))
 
-export function decodeSound(data: Uint8Array): EffectId | undefined {
+const COMMUNITY = /^c:[0-9a-f-]{36}$/
+
+/** A built-in effect's id or a community sound's "c:<id>"; undefined for anything else. */
+export function decodeSound(data: Uint8Array): string | undefined {
   try {
     const msg = JSON.parse(decoder.decode(data)) as { v?: unknown; sound?: unknown }
-    return msg.v === 1 && typeof msg.sound === 'string' ? effectById(msg.sound)?.id : undefined
+    if (msg.v !== 1 || typeof msg.sound !== 'string') return undefined
+    return effectById(msg.sound)?.id ?? (COMMUNITY.test(msg.sound) ? msg.sound : undefined)
   } catch {
     return undefined
   }
+}
+
+/** A community sound of the call's community, loading the list again if it is new. */
+let lastReload = -Infinity
+async function findCommunitySound(id: string, now: number) {
+  const communityId = state.attached?.communityId
+  if (!communityId) return undefined
+  const find = () => communitySoundsNow(communityId)?.list.find((s) => `c:${s.id}` === id)
+  if (find() || now - lastReload < 10_000) return find()
+  lastReload = now
+  await reloadCommunitySounds(communityId)
+  return find()
 }
 
 function show(identity: string, emoji: string) {
@@ -78,18 +104,30 @@ function show(identity: string, emoji: string) {
   }, SHOWN_MS)
 }
 
-function hear(id: EffectId) {
+/** Plays it here, if the user hears effects now and not too many play. */
+function hear(sound: EffectId | CommunitySound) {
   const s = getSoundSettings()
   if (!s.effects || getControls().deafened || playing >= AT_ONCE) return
   playing++
-  setTimeout(() => playing--, LONGEST * 1000)
-  playEffect(id, s.effectsVolume)
+  if (typeof sound === 'string') {
+    setTimeout(() => playing--, LONGEST * 1000)
+    playEffect(sound, s.effectsVolume)
+    return
+  }
+  void soundBuffer(sound)
+    .then((buffer) => {
+      setTimeout(() => playing--, (buffer?.duration ?? 0) * 1000)
+      if (buffer) playBuffer(buffer, getSoundSettings().effectsVolume)
+    })
+    .catch(() => playing--)
 }
 
 /** A call's room is ready to carry effects. Returns a function to detach it. */
 export function attachSoundboard(attached: Attached, allowed: boolean): () => void {
   lastFrom.clear()
   set({ attached, allowed, readyAt: 0, shown: new Map() })
+  // The community's own sounds, ready before anyone plays one.
+  if (allowed) void prepareCommunitySounds(attached.communityId)
   return () => {
     if (state.attached !== attached) return
     set({ attached: undefined, allowed: false, shown: new Map() })
@@ -97,30 +135,43 @@ export function attachSoundboard(attached: Attached, allowed: boolean): () => vo
 }
 
 /** An effect message from someone in the call (`from`: their identity). */
-export function receiveSound(data: Uint8Array, from: string | undefined, now = Date.now()) {
+export async function receiveSound(data: Uint8Array, from: string | undefined, now = Date.now()) {
   if (!from || !state.attached || !state.allowed || isBlocked(from)) return
   const id = decodeSound(data)
   if (!id) return
   // A little slack: messages can bunch up on the way.
   if (now - (lastFrom.get(from) ?? -Infinity) < COOLDOWN_MS - 500) return
   lastFrom.set(from, now)
-  show(from, effectById(id)!.emoji)
-  hear(id)
+  const effect = effectById(id)
+  if (effect) {
+    show(from, effect.emoji)
+    return hear(effect.id)
+  }
+  const sound = await findCommunitySound(id, now)
+  if (!sound || !state.allowed) return
+  show(from, sound.emoji)
+  hear(sound)
 }
 
-/** Plays an effect for everyone in the call; false if it cannot now. */
-export async function playSound(id: EffectId, now = Date.now()): Promise<boolean> {
+/**
+ * Plays a built-in effect (its id) or a community sound for everyone in the
+ * call; false if it cannot now.
+ */
+export async function playSound(
+  sound: EffectId | CommunitySound,
+  now = Date.now(),
+): Promise<boolean> {
   const { attached, allowed, readyAt } = state
   if (!attached || !allowed || now < readyAt) return false
   set({ readyAt: now + COOLDOWN_MS })
   try {
-    await attached.send(encodeSound(id))
+    await attached.send(encodeSound(typeof sound === 'string' ? sound : `c:${sound.id}`))
   } catch {
     set({ readyAt: 0 })
     return false
   }
-  show(attached.selfId, effectById(id)!.emoji)
-  hear(id)
+  show(attached.selfId, typeof sound === 'string' ? effectById(sound)!.emoji : sound.emoji)
+  hear(sound)
   return true
 }
 
@@ -144,6 +195,7 @@ onUserEvent((event, payload) => {
 /** Tests only. */
 export function resetSoundboardForTests() {
   lastFrom.clear()
+  lastReload = -Infinity
   playing = 0
   state = { allowed: false, readyAt: 0, shown: new Map() }
 }
