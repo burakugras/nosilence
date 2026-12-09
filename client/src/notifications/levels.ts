@@ -56,6 +56,10 @@ export const conversationLevel = (conversationId: string): Level =>
   ownLevel('conversation', conversationId) ?? 'all'
 
 /** Whether a message at this level should notify. */
+/** The icon for a level: what reaches you, at a glance (Burak's choice). */
+export const levelIcon = (level: Level) =>
+  level === 'all' ? 'megaphone' : level === 'mentions' ? 'at' : 'megaphoneOff'
+
 export const notifies = (level: Level, mentioned: boolean) =>
   level === 'all' || (level === 'mentions' && mentioned)
 

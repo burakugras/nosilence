@@ -64,3 +64,11 @@ The web invite page offers the link for people who have the app.
   `@tauri-apps/plugin-deep-link` (all MIT OR Apache-2.0).
 - Trying a `nosilence://` link needs the installed app (the installer registers the
   scheme).
+
+## Update (2026-12-09): the level shown as an icon
+
+Burak asked for something other than a bell on the channels. A channel's or
+conversation's level button now shows the level itself: a megaphone for all
+messages, `@` for only mentions, a crossed-out megaphone for nothing; the
+level menu's cards use the same icons. The bell stays only where it opens the
+list of notifications (next to the community's name).

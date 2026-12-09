@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { conversationLevel, useLevels } from '../notifications/levels'
+import { conversationLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import {
   useCallback,
@@ -218,7 +218,7 @@ function ConversationBell({ id, name }: { id: string; name: string }) {
         title="Notifications"
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
-        <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+        <Icon name={levelIcon(level)} />
       </button>
       {anchor && (
         <NotificationMenu
