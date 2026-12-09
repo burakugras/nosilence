@@ -20,6 +20,7 @@ import { threadLink } from '../communities/threads'
 import { showNotification } from '../platform'
 import { channelLevel, conversationLevel, notifies } from './levels'
 import { isBlocked } from '../social/friendsStore'
+import { openCommunitySettings } from '../settings/settingsDialog'
 
 export type NotificationSettings = {
   enabled: boolean
@@ -199,6 +200,16 @@ export function startMessageNotifications(
           ),
         )
     }
+    if (event === 'reports_changed' || event === 'report_reviewed') {
+      const shown = reportNotification(event, payload as ReportNotice, settings, focused)
+      const notice = payload as ReportNotice
+      if (shown)
+        void show(shown.title, shown.body, () =>
+          event === 'reports_changed'
+            ? openCommunitySettings(notice.community_id, 'reports')
+            : navigate(`/c/${notice.community_id}`),
+        )
+    }
     if (event === 'friend_requested') {
       const notice = payload as FriendRequestNotice
       if (isBlocked(notice.from.id)) return
@@ -219,6 +230,40 @@ export function eventNotification(
 ): { title: string; body: string } | null {
   if (!settings.enabled || appFocused) return null
   return { title: `${notice.title} is starting`, body: `Event in ${notice.community_name}` }
+}
+
+export type ReportNotice = {
+  community_id: string
+  community_name: string
+  open?: number
+  new?: boolean
+}
+
+/**
+ * Reports (ADR 0053): a moderator hears of a new one while away (the badge
+ * by the community's name shows it otherwise); a reporter hears that theirs
+ * was reviewed, even in front, as nothing else on screen says so.
+ */
+export function reportNotification(
+  event: 'reports_changed' | 'report_reviewed',
+  notice: ReportNotice,
+  settings: NotificationSettings,
+  appFocused: boolean,
+): { title: string; body: string } | null {
+  if (!settings.enabled) return null
+  if (event === 'report_reviewed')
+    return {
+      title: 'Your report was reviewed',
+      body: `The moderators of ${notice.community_name} looked at it. Thank you.`,
+    }
+  if (!notice.new || appFocused) return null
+  return {
+    title: `New report in ${notice.community_name}`,
+    body:
+      notice.open && notice.open > 1
+        ? `${notice.open} reports are waiting for the moderators.`
+        : 'A member reported something to the moderators.',
+  }
 }
 
 /** Tests only. */

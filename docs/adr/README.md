@@ -75,3 +75,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0050](0050-call-identity.md) | Call identity keys: pairing devices, signed calls, verifying people |
 | [0051](0051-quick-switcher.md) | Quick switcher: Ctrl+K to any channel or person |
 | [0052](0052-sound-effects.md) | Sound effects in calls: built-in and community sounds, played on each device |
+| [0053](0053-reports-and-auto-moderation.md) | Reports to moderators (a sealed copy of the message), slow mode and a word filter |

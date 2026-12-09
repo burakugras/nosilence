@@ -192,6 +192,9 @@ const USER_EVENTS = [
   'verifications_changed',
   'dm_typing',
   'community_renamed',
+  // Reports to moderators (ADR 0053): how many wait; a report was reviewed.
+  'reports_changed',
+  'report_reviewed',
   // Sound effects turned on or off in a community (ADR 0052).
   'sound_effects_changed',
   // A conversation's keys (ADR 0031).

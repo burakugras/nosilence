@@ -21,20 +21,26 @@ import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
+import { ReportsSection } from '../reports/ReportsSection'
+import { useOpenReports } from '../reports/reportCount'
 
 /**
  * Everything about running a community, out of the way of the chat (ADR
  * 0016). Sections depend on the role: channels and ownership for the owner,
- * members, emoji, invites, bans and the moderation log for moderators too.
+ * members, reports, emoji, invites, bans and the moderation log for moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
   const view = useCommunity()
   const { community, isOwner, canModerate } = view
+  const waiting = useOpenReports(community.id, canModerate)
 
   const sections: ModalSection[] = [
     { id: 'overview', label: 'Overview' },
     ...(isOwner ? [{ id: 'channels', label: 'Channels' }] : []),
     ...(canModerate ? [{ id: 'members', label: 'Members and roles' }] : []),
+    ...(canModerate
+      ? [{ id: 'reports', label: waiting > 0 ? `Reports (${waiting})` : 'Reports' }]
+      : []),
     ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
     ...(canModerate ? [{ id: 'sounds', label: 'Sounds' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
@@ -64,6 +70,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
             online={view.online}
             refreshKey={view.members.length}
           />
+        </>
+      )}
+      {current === 'reports' && (
+        <>
+          <h2>Reports</h2>
+          <ReportsSection />
         </>
       )}
       {current === 'bans' && (

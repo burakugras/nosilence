@@ -194,6 +194,8 @@ type Props = {
   followChange?: { id: string; following: boolean }
   /** Where the messages are: they can be saved and forwarded (ADR 0043). */
   source?: MessageSource
+  /** A community's messages can be reported to its moderators (ADR 0053). */
+  onReport?: (m: Message) => void
 }
 
 /** Fewer messages than this leave room for the background scene. */
@@ -232,6 +234,7 @@ export function TextChannel({
   threads,
   followChange,
   source,
+  onReport,
 }: Props) {
   // Saved messages (ADR 0043): marks follow the user's other devices.
   useSavedVersion()
@@ -1407,6 +1410,17 @@ export function TextChannel({
                               Edit
                             </button>
                           )}
+                        {onReport && m.author && m.author.id !== currentUserId && (
+                          <button
+                            type="button"
+                            className="link-button"
+                            aria-label="Report message"
+                            aria-haspopup="dialog"
+                            onClick={() => onReport(m)}
+                          >
+                            Report
+                          </button>
+                        )}
                         {(canDeleteAny || m.author?.id === currentUserId) && (
                           <button
                             type="button"

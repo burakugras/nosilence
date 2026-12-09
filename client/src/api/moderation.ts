@@ -11,12 +11,18 @@ export type Ban = {
 
 export type LogEntry = {
   id: string
-  action: 'remove' | 'ban' | 'unban' | 'timeout' | 'end_timeout'
+  action: 'remove' | 'ban' | 'unban' | 'timeout' | 'end_timeout' | 'resolve_report'
   /** Who did it (null: their account is gone). */
   actor: string | null
   target: { id: string | null; display_name: string | null; username: string | null }
   reason: string | null
-  details: { until?: string; deleted_messages?: number }
+  details: {
+    until?: string
+    deleted_messages?: number
+    /** A reviewed report (ADR 0053): what was done, and how many it closed. */
+    resolution?: 'dismissed' | 'deleted' | 'timed_out' | 'banned'
+    reports?: number
+  }
   at: string
 }
 

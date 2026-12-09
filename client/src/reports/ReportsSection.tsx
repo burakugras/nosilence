@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError } from '../api/http'
+import { listReports, resolveReport, type Report, type Resolution } from '../api/reports'
+import { FormMessage } from '../components/Field'
+import { useCommunity } from '../communities/communityContext'
+import { ModerationPopover } from '../communities/ModerationPopover'
+import { outranks } from '../communities/roles'
+import { openSealed } from '../keys/sealedMessages'
+import { navigate } from '../router'
+import { formatDateTime } from '../ui/dates'
+import { categoryLabel } from './categories'
+
+/** Reports about the same message or member, shown and settled together. */
+type Group = { key: string; first: Report; reports: Report[] }
+
+const keyOf = (r: Report) =>
+  r.kind === 'message'
+    ? `message:${(r.message && r.message.id) ?? r.id}`
+    : `member:${r.target?.id ?? r.id}`
+
+function grouped(reports: Report[]): Group[] {
+  const groups = new Map<string, Group>()
+  for (const r of reports) {
+    const key = r.status === 'open' ? keyOf(r) : r.id
+    const g = groups.get(key)
+    if (g) g.reports.push(r)
+    else groups.set(key, { key, first: r, reports: [r] })
+  }
+  return [...groups.values()]
+}
+
+const name = (p: Report['target']) => p?.display_name ?? 'Deleted user'
+
+const DONE: Record<Resolution, string> = {
+  dismissed: 'Closed',
+  deleted: 'Message deleted',
+  timed_out: 'Timed out',
+  banned: 'Banned',
+}
+
+/** What was reported, opened on this device: null while opening, false if it cannot be. */
+type Opened = { text: string; files: number } | false
+
+/**
+ * The community's reports (ADR 0053), for moderators and the owner: what was
+ * reported, by whom and why, and what to do about it. A message report shows
+ * the message as it was when reported, opened here with the community's key.
+ */
+export function ReportsSection({ list = listReports, resolve = resolveReport }) {
+  const { community, channels, members, myRole } = useCommunity()
+  const [status, setStatus] = useState<'open' | 'closed'>('open')
+  const [reports, setReports] = useState<Report[]>()
+  const [opened, setOpened] = useState<Record<string, Opened>>({})
+  const asked = useRef(new Set<string>())
+  const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
+  const [moderating, setModerating] = useState<{
+    group: Group
+    kind: 'timeout' | 'ban'
+    anchor: HTMLElement
+  }>()
+
+  const load = useCallback(() => {
+    list(community.id, status)
+      .then(setReports)
+      .catch(() => setNotice({ text: 'Could not load the reports.', kind: 'error' }))
+  }, [community.id, status, list])
+  useEffect(load, [load])
+
+  // Each reported message, opened with the community's key.
+  useEffect(() => {
+    for (const r of reports ?? []) {
+      const m = r.message
+      if (!m || !m.ciphertext || !m.channel_id || asked.current.has(r.id)) continue
+      asked.current.add(r.id)
+      openSealed({ kind: 'community', id: community.id }, m.channel_id, {
+        ciphertext: m.ciphertext,
+        key_version: m.key_version ?? undefined,
+      })
+        .catch(() => null)
+        .then((inside) =>
+          setOpened((all) => ({
+            ...all,
+            [r.id]: inside ? { text: inside.text, files: inside.files.length } : false,
+          })),
+        )
+    }
+  }, [reports, community.id])
+
+  async function settle(group: Group, resolution: Resolution) {
+    try {
+      await resolve(community.id, group.first.id, resolution)
+      setNotice({
+        text: `${DONE[resolution]}. The reporters are told it was reviewed.`,
+        kind: 'info',
+      })
+      load()
+    } catch (e) {
+      setNotice({
+        text: e instanceof ApiError ? e.message : 'Something went wrong. Please try again.',
+        kind: 'error',
+      })
+    }
+  }
+
+  const groups = reports && grouped(reports)
+
+  return (
+    <>
+      <p className="muted">
+        What members reported to the moderators. Only moderators and the owner see this, and who
+        reported. Closed reports are kept for 90 days.
+      </p>
+      <div className="segmented report-tabs" role="radiogroup" aria-label="Reports to show">
+        {(['open', 'closed'] as const).map((s) => (
+          <label key={s} className={status === s ? 'on' : undefined}>
+            <input
+              type="radio"
+              name="report-status"
+              checked={status === s}
+              onChange={() => {
+                setStatus(s)
+                setReports(undefined)
+              }}
+            />
+            {s === 'open' ? 'Waiting' : 'Closed'}
+          </label>
+        ))}
+      </div>
+      <FormMessage reserve={false} text={notice?.text} kind={notice?.kind} />
+      {groups === undefined ? (
+        <p role="status">Loading…</p>
+      ) : groups.length === 0 ? (
+        <p className="muted">{status === 'open' ? 'Nothing waiting.' : 'No closed reports.'}</p>
+      ) : (
+        <ul className="plain-list report-list" aria-label="Reports">
+          {groups.map((g) => {
+            const r = g.first
+            const m = r.message || undefined
+            const target = r.target && members.find((x) => x.user_id === r.target?.id)
+            const channel = m?.channel_id && channels.find((c) => c.id === m.channel_id)
+            const content = opened[r.id]
+            const canAct = target && outranks(myRole, target.role)
+            return (
+              <li key={g.key} className="report-card">
+                <div className="report-subject">
+                  <strong>
+                    {r.kind === 'message' ? `Message by ${name(r.target)}` : name(r.target)}
+                  </strong>
+                  <span className="muted">
+                    {r.kind === 'member'
+                      ? 'Member'
+                      : [
+                          channel && `#${channel.name}`,
+                          m?.inserted_at && formatDateTime(m.inserted_at),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                  </span>
+                </div>
+                {m && (
+                  <blockquote className="report-quote">
+                    {content === undefined ? (
+                      <span className="muted">Opening…</span>
+                    ) : content === false ? (
+                      <span className="muted">This message cannot be opened on this device.</span>
+                    ) : (
+                      <>
+                        {content.text && <span className="report-text">{content.text}</span>}
+                        {content.files > 0 && (
+                          <span className="muted">
+                            {content.files === 1 ? '1 file' : `${content.files} files`}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {!m.exists && <span className="muted report-gone">Deleted since.</span>}
+                  </blockquote>
+                )}
+                <ul className="plain-list report-reasons" aria-label="Reported by">
+                  {g.reports.map((x) => (
+                    <li key={x.id}>
+                      <span className="report-category">{categoryLabel(x.category)}</span>
+                      <span>
+                        {x.note && <q>{x.note}</q>}{' '}
+                        <span className="muted">
+                          {name(x.reporter)} · {formatDateTime(x.at)}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {r.status === 'closed' ? (
+                  <p className="muted report-done">
+                    {DONE[r.resolution ?? 'dismissed']}
+                    {r.resolved_by && ` by ${r.resolved_by}`}
+                    {r.resolved_at && ` · ${formatDateTime(r.resolved_at)}`}
+                  </p>
+                ) : (
+                  <div className="report-actions">
+                    {m?.exists && m.id && m.channel_id && (
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() =>
+                          navigate(
+                            `/c/${community.id}/${m.channel_id}?m=${m.id}` +
+                              (m.thread_id ? `&t=${m.thread_id}` : ''),
+                          )
+                        }
+                      >
+                        Go to message
+                      </button>
+                    )}
+                    <span className="spacer" />
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => void settle(g, 'dismissed')}
+                    >
+                      Close
+                    </button>
+                    {m?.exists && (
+                      <button
+                        type="button"
+                        className="quiet-danger"
+                        onClick={() =>
+                          window.confirm(`Delete this message by ${name(r.target)}?`) &&
+                          void settle(g, 'deleted')
+                        }
+                      >
+                        Delete message
+                      </button>
+                    )}
+                    {canAct && (
+                      <button
+                        type="button"
+                        className="quiet-danger"
+                        aria-haspopup="dialog"
+                        onClick={(e) =>
+                          setModerating({ group: g, kind: 'timeout', anchor: e.currentTarget })
+                        }
+                      >
+                        Time out…
+                      </button>
+                    )}
+                    {canAct && (
+                      <button
+                        type="button"
+                        className="quiet-danger"
+                        aria-haspopup="dialog"
+                        onClick={(e) =>
+                          setModerating({ group: g, kind: 'ban', anchor: e.currentTarget })
+                        }
+                      >
+                        Ban…
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {moderating &&
+        (() => {
+          const member = members.find((x) => x.user_id === moderating.group.first.target?.id)
+          return (
+            member && (
+              <ModerationPopover
+                kind={moderating.kind}
+                communityId={community.id}
+                member={member}
+                anchor={moderating.anchor}
+                onClose={() => setModerating(undefined)}
+                onDone={() =>
+                  void settle(moderating.group, moderating.kind === 'ban' ? 'banned' : 'timed_out')
+                }
+              />
+            )
+          )
+        })()}
+    </>
+  )
+}

@@ -140,6 +140,9 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :cannot_request}),
     do: error(conn, :unprocessable_entity, "Could not send a friend request to this user.")
 
+  def call(conn, {:error, :already_reported}),
+    do: error(conn, :conflict, "You have already reported this.")
+
   def call(conn, {:error, :already_friends}),
     do: error(conn, :conflict, "You are already friends.")
 

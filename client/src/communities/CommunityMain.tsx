@@ -14,6 +14,7 @@ import { useTimeoutNote } from './timeouts'
 import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
 import type { MessageSource } from '../forward/origin'
+import { ReportDialog, type ReportSubject } from '../reports/ReportDialog'
 
 /**
  * The middle of a community (ADR 0016): what members should know about its
@@ -58,6 +59,10 @@ export function CommunityMain({
   // Timed out (ADR 0034): reading only until it ends.
   const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
   const close = useCallback(() => setOpen(null), [])
+  // Reporting a message to the moderators (ADR 0053).
+  const [reporting, setReporting] = useState<ReportSubject | null>(null)
+  const report = (m: Message) =>
+    m.author && setReporting({ kind: 'message', messageId: m.id, author: m.author.display_name })
   const communityId = view.community.id
   // Where the channel's messages are, to save and forward them (ADR 0043).
   const source: MessageSource | undefined = channel && {
@@ -85,6 +90,14 @@ export function CommunityMain({
         refreshKey={view.ownershipKey}
         onBecameOwner={view.reload}
       />
+      {reporting && (
+        <ReportDialog
+          communityId={view.community.id}
+          communityName={view.community.name}
+          subject={reporting}
+          onClose={() => setReporting(null)}
+        />
+      )}
       {channel ? (
         <div className="channel-split">
           <TextChannel
@@ -129,6 +142,7 @@ export function CommunityMain({
             onTyping={() => view.live.typing(channel.id)}
             canMentionEveryone={view.canModerate}
             closed={timedOut}
+            onReport={report}
           />
           {thread && (
             <ThreadPanel
@@ -147,6 +161,7 @@ export function CommunityMain({
               closed={timedOut}
               onClose={close}
               onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
+              onReport={report}
             />
           )}
         </div>

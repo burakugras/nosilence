@@ -88,10 +88,20 @@ function sentence(e: LogEntry) {
       return `${actor} timed out ${target}${e.details.until ? ` until ${formatDateTime(e.details.until)}` : ''}`
     case 'end_timeout':
       return `${actor} removed the timeout of ${target}`
+    case 'resolve_report': {
+      const n = e.details.reports ?? 1
+      const done = {
+        dismissed: 'no action',
+        deleted: 'message deleted',
+        timed_out: 'timed out',
+        banned: 'banned',
+      }[e.details.resolution ?? 'dismissed']
+      return `${actor} reviewed ${n === 1 ? 'a report' : `${n} reports`} about ${target}: ${done}`
+    }
   }
 }
 
-/** Who removed, banned or timed out whom, for moderators and the owner (ADR 0034). */
+/** Who removed, banned or timed out whom, and reviewed reports, for moderators and the owner (ADR 0034, 0053). */
 export function ModerationLogSection({ communityId }: { communityId: string }) {
   const [log, setLog] = useState<{ entries: LogEntry[]; kept_days: number }>()
   const [error, setError] = useState<string>()
@@ -105,8 +115,8 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
   return (
     <>
       <p className="muted">
-        Removals, bans and timeouts, kept for {log?.kept_days ?? 90} days. Only moderators and the
-        owner see this.
+        Removals, bans, timeouts and reviewed reports, kept for {log?.kept_days ?? 90} days. Only
+        moderators and the owner see this.
       </p>
       <FormMessage reserve={false} text={error} />
       {log === undefined ? (

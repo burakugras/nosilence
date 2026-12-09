@@ -14,6 +14,7 @@ import { navigate } from '../router'
 import { openCommunitySettings } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
 import { startCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
@@ -51,6 +52,8 @@ export function CommunitySidebar({
     openChannelId,
   } = view
   useLevels()
+  // Reports waiting for the moderators (ADR 0053), next to the name.
+  const waitingReports = useOpenReports(community.id, canModerate)
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
   const [communityBell, setCommunityBell] = useState<HTMLElement | null>(null)
   const call = useCall()
@@ -286,6 +289,15 @@ export function CommunitySidebar({
           onClick={(e) => setMenuAnchor(menuAnchor ? null : e.currentTarget)}
         >
           <span>{community.name}</span>
+          {waitingReports > 0 && (
+            <span
+              className="report-badge"
+              title={`${waitingReports} ${waitingReports === 1 ? 'report' : 'reports'} waiting`}
+            >
+              {waitingReports > 9 ? '9+' : waitingReports}
+              <span className="visually-hidden"> reports waiting</span>
+            </span>
+          )}
           <Icon name="chevron" />
         </button>
         <SwitcherButton compact />
@@ -399,6 +411,7 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
   const { community, isOwner, canModerate } = useCommunity()
   const [error, setError] = useState<string>()
   const [notifications, setNotifications] = useState(false)
+  const waiting = useOpenReports(community.id, canModerate)
 
   if (notifications)
     return (
@@ -443,6 +456,16 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
       {canModerate && (
         <button type="button" onClick={() => open(isOwner ? 'overview' : 'members')}>
           <Icon name="gear" /> Community settings
+        </button>
+      )}
+      {canModerate && (
+        <button type="button" onClick={() => open('reports')}>
+          <Icon name="shield" /> Reports
+          {waiting > 0 && (
+            <span className="menu-count" aria-label={`${waiting} waiting`}>
+              {waiting}
+            </span>
+          )}
         </button>
       )}
       <button type="button" onClick={() => setNotifications(true)}>

@@ -17,6 +17,7 @@ import { useCallState } from '../voice/callState'
 import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
 import { ModerationPopover } from './ModerationPopover'
+import { ReportDialog } from '../reports/ReportDialog'
 import { isTimedOut } from './timeouts'
 import { formatDateTime } from '../ui/dates'
 import { timeOut } from '../api/moderation'
@@ -153,6 +154,8 @@ function MemberCard({
   const [done, setDone] = useState<string>()
   // Timing out or banning opens its own panel in place of the card.
   const [moderate, setModerate] = useState<'timeout' | 'ban'>()
+  // Reporting them to the moderators (ADR 0053) opens its own window.
+  const [reporting, setReporting] = useState(false)
   const self = member.user_id === currentUserId
   const inVoice = live.online.some((m) => m.id === member.user_id && m.voice_channel_id)
 
@@ -180,6 +183,16 @@ function MemberCard({
         communityId={community.id}
         member={member}
         anchor={anchor}
+        onClose={onClose}
+      />
+    )
+
+  if (reporting)
+    return (
+      <ReportDialog
+        communityId={community.id}
+        communityName={community.name}
+        subject={{ kind: 'member', userId: member.user_id, name: member.display_name }}
         onClose={onClose}
       />
     )
@@ -303,6 +316,9 @@ function MemberCard({
               </button>
             )}
             <hr />
+            <button type="button" className="danger-item" onClick={() => setReporting(true)}>
+              Report…
+            </button>
             <button
               type="button"
               className="danger-item"

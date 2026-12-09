@@ -144,6 +144,7 @@ defmodule Nosilence.Privacy do
       invites_created: Communities.invites_created_by(user),
       # Bans, timeouts and removals by or about the user (ADR 0034, kept 90 days).
       moderation: Nosilence.Moderation.log_about(user),
+      reports: Nosilence.Reports.made_by(user),
       traffic_records: TrafficLog.for_user(user.id)
     }
   end
