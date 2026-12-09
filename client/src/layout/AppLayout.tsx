@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
+import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
+import { useAppShortcuts } from '../shortcuts/useAppShortcuts'
 import { recordVisit } from '../switcher/recent'
 import { isSwitcherKey, toggleSwitcher } from '../switcher/switcherStore'
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
@@ -86,6 +88,8 @@ export function AppLayout({
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+  // The other keyboard shortcuts (ADR 0054).
+  useAppShortcuts(path)
   // Narrow windows: the drawer open on this page (moving to another closes it).
   const [drawer, setDrawer] = useState<{ which: 'side' | 'members'; path: string } | null>(null)
   const sideOpen = drawer?.which === 'side' && drawer.path === path
@@ -195,6 +199,7 @@ export function AppLayout({
       <PairingDialog />
       <VerifyDialog />
       <QuickSwitcher currentUserId={user.id} />
+      <ShortcutsDialog />
       <aside className="sidebar" aria-label="Channels">
         {side}
         <VoicePanel />

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ShortcutsList } from '../shortcuts/ShortcutsDialog'
+import { KEYS, keyLabels } from '../shortcuts/keys'
 import type { User } from '../api/accounts'
 import { AccountPage } from '../accounts/AccountPage'
 import { NotificationSettingsSection } from '../notifications/NotificationSettingsSection'
@@ -36,6 +38,7 @@ export function UserSettingsDialog({
     { id: 'privacy', label: 'Username and privacy' },
     { id: 'identity', label: 'Call identity' },
     { id: 'appearance', label: 'Appearance' },
+    { id: 'shortcuts', label: 'Keyboard shortcuts' },
     { id: 'account', label: 'Account' },
     ...(isDesktop ? [{ id: 'about', label: 'About' }] : []),
   ]
@@ -62,6 +65,16 @@ export function UserSettingsDialog({
       {current === 'privacy' && <PrivacySection user={user} onChange={onUserChange} />}
       {current === 'identity' && <IdentitySection />}
       {current === 'appearance' && <Appearance />}
+      {current === 'shortcuts' && (
+        <>
+          <h2>Keyboard shortcuts</h2>
+          <p className="muted">
+            They work while the app is in front. Press {keyLabels(KEYS.help).join('+')} anywhere to
+            see them.
+          </p>
+          <ShortcutsList />
+        </>
+      )}
       {current === 'account' && (
         <AccountPage user={user} onDeleted={onDeleted} onSignOut={onSignOut} />
       )}

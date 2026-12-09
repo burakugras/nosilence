@@ -99,6 +99,9 @@ const subscribe = (l: () => void) => {
 
 export const useCommunityList = () => useSyncExternalStore(subscribe, () => list)
 
+/** The list as it is now, outside React (keyboard shortcuts). */
+export const communitiesNow = () => list
+
 /** Two letters for the rail: "Oyun Gecesi" -> "OG", "Ekip" -> "EK". */
 export function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean)
