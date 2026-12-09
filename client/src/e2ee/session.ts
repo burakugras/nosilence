@@ -14,6 +14,8 @@ export type MlsGroup = {
   voiceKey(): Uint8Array
   epoch(): number
   members(): string[]
+  /** `account:key`, `account:` or `account:!` per member (ADR 0050). */
+  memberIdentities(): string[]
   verificationCode(): string
   free(): void
 }
@@ -22,7 +24,14 @@ export type MlsCommit = { readonly commit: Uint8Array; readonly welcome?: Uint8A
 
 export type E2eeStatus =
   | { state: 'securing' }
-  | { state: 'secured'; epoch: number; members: string[]; code: string }
+  | {
+      state: 'secured'
+      epoch: number
+      members: string[]
+      code: string
+      /** What each member's device proved (ADR 0050), as `memberIdentities`. */
+      identities?: string[]
+    }
   | { state: 'ended'; reason: 'removed' | 'superseded' | 'failed' }
 
 type Options = {
@@ -172,6 +181,7 @@ export class VoiceSession {
       epoch,
       members: mls.members(),
       code: mls.verificationCode(),
+      identities: mls.memberIdentities(),
     })
   }
 

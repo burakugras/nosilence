@@ -6016,3 +6016,79 @@ span.gif-still {
   align-items: flex-start;
   gap: var(--space-2);
 }
+
+/* Verifying people (ADR 0050). */
+.verified-shield {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--success);
+  vertical-align: -2px;
+}
+
+.verified-shield svg {
+  width: 14px;
+  height: 14px;
+}
+
+.identity-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.identity-warning {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--warning) 14%, var(--bg-side));
+  font-size: var(--text-s);
+}
+
+.identity-warning > svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--warning);
+}
+
+.identity-warning > button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.verify-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+
+.verify-row > button.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.verify-row svg,
+.verify-state svg {
+  width: 16px;
+  height: 16px;
+}
+
+.verify-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success-text);
+  font-weight: 600;
+}

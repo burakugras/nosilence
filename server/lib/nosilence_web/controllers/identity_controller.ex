@@ -40,4 +40,41 @@ defmodule NosilenceWeb.IdentityController do
   end
 
   defp decode(_), do: {:error, {:invalid, "identity_key"}}
+
+  @doc "Public identity keys of people: `?ids=a,b`."
+  def keys(conn, params) do
+    ids = (params["ids"] || "") |> String.split(",", trim: true)
+    keys = Map.new(Identity.keys_of(ids), fn {id, key} -> {id, Base.encode64(key)} end)
+    json(conn, %{identity_keys: keys})
+  end
+
+  def verifications(conn, _params) do
+    list =
+      for v <- Identity.verifications(conn.assigns.current_user) do
+        %{
+          user_id: v.verified_id,
+          identity_key: Base.encode64(v.identity_key),
+          signature: Base.encode64(v.signature)
+        }
+      end
+
+    json(conn, %{verifications: list})
+  end
+
+  def verify(conn, %{"user_id" => user_id} = params) do
+    with {:ok, key} <- decode(params["identity_key"]),
+         {:ok, signature} <- decode(params["signature"]),
+         :ok <- Identity.verify(conn.assigns.current_user, user_id, key, signature),
+         do: send_resp(conn, :no_content, "")
+  end
+
+  def unverify(conn, %{"user_id" => user_id}) do
+    :ok = Identity.unverify(conn.assigns.current_user, user_id)
+    send_resp(conn, :no_content, "")
+  end
+
+  def relay_verification(conn, %{"user_id" => user_id} = params) do
+    with :ok <- Identity.relay_verification(conn.assigns.current_user, user_id, params),
+         do: send_resp(conn, :no_content, "")
+  end
 end

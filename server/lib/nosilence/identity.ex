@@ -11,15 +11,22 @@ defmodule Nosilence.Identity do
   messages along on the user's topic (`pairing`) and cannot read what they
   carry. Or the user starts over with a new key; their devices hear
   `identity_changed`.
+
+  Verifying a person works the same way between two users who share a
+  community or a conversation (`verify` on the other's topic); the emoji
+  bind both identity keys. Each records whom they verified, signed with
+  their own identity key: the server keeps the record but cannot forge one.
   """
   import Ecto.Query
 
   alias Nosilence.Accounts.User
-  alias Nosilence.{Events, Repo}
+  alias Nosilence.{Events, Repo, Social}
 
   @key_bytes 32
   @steps ~w(request answer reveal identity cancel)
+  @verify_steps ~w(request answer reveal done cancel)
   @max_data 256
+  @max_ids 100
 
   defmodule Key do
     @moduledoc false
@@ -28,6 +35,21 @@ defmodule Nosilence.Identity do
     @primary_key {:user_id, :binary_id, autogenerate: false}
     schema "identity_keys" do
       field :public_key, :binary
+      timestamps(type: :utc_datetime_usec)
+    end
+  end
+
+  defmodule Verification do
+    @moduledoc false
+    use Ecto.Schema
+
+    @primary_key false
+    @foreign_key_type :binary_id
+    schema "verifications" do
+      field :verifier_id, :binary_id, primary_key: true
+      field :verified_id, :binary_id, primary_key: true
+      field :identity_key, :binary
+      field :signature, :binary
       timestamps(type: :utc_datetime_usec)
     end
   end
@@ -86,4 +108,118 @@ defmodule Nosilence.Identity do
   end
 
   def relay(_user, _message), do: {:error, {:invalid, "pairing"}}
+
+  @doc "Public identity keys of up to #{@max_ids} people, as `%{id => key}` (those with one)."
+  def keys_of(ids) when is_list(ids) do
+    ids = ids |> Enum.take(@max_ids) |> Enum.flat_map(&cast_id/1)
+
+    Repo.all(from k in Key, where: k.user_id in ^ids, select: {k.user_id, k.public_key})
+    |> Map.new()
+  end
+
+  @doc "Whom the user verified: `[%Verification{}]`."
+  def verifications(%User{id: id}),
+    do: Repo.all(from v in Verification, where: v.verifier_id == ^id, order_by: v.inserted_at)
+
+  @doc "What a verification record signs."
+  def verification_message(verifier_id, verified_id, key),
+    do: "nosilence verified v1|" <> verifier_id <> "|" <> verified_id <> "|" <> key
+
+  @doc """
+  Records that the user verified `verified_id`'s `identity_key`. The
+  signature must be the user's identity key over `verification_message/3`.
+  """
+  def verify(%User{id: id} = user, verified_id, key, signature) do
+    mine = get(user)
+
+    with [verified_id] <- cast_id(verified_id),
+         true <- verified_id != id,
+         true <- is_binary(key) and byte_size(key) == @key_bytes,
+         true <- is_binary(signature) and byte_size(signature) == 64,
+         true <- mine != nil,
+         true <-
+           :crypto.verify(
+             :eddsa,
+             :none,
+             verification_message(id, verified_id, key),
+             signature,
+             [mine, :ed25519]
+           ) do
+      now = DateTime.utc_now()
+
+      Repo.insert!(
+        %Verification{
+          verifier_id: id,
+          verified_id: verified_id,
+          identity_key: key,
+          signature: signature,
+          inserted_at: now,
+          updated_at: now
+        },
+        on_conflict: [set: [identity_key: key, signature: signature, updated_at: now]],
+        conflict_target: [:verifier_id, :verified_id]
+      )
+
+      Events.to_user(id, "verifications_changed", %{})
+      :ok
+    else
+      _ -> {:error, {:invalid, "verification"}}
+    end
+  end
+
+  @doc "The user no longer counts `verified_id` as verified."
+  def unverify(%User{id: id}, verified_id) do
+    with [verified_id] <- cast_id(verified_id) do
+      Repo.delete_all(
+        from v in Verification, where: v.verifier_id == ^id and v.verified_id == ^verified_id
+      )
+
+      Events.to_user(id, "verifications_changed", %{})
+    end
+
+    :ok
+  end
+
+  @doc """
+  Passes a step of verifying each other to `to_id`'s devices: only between
+  people who share a community or a conversation and have not blocked each
+  other.
+  """
+  def relay_verification(
+        %User{id: id} = user,
+        to_id,
+        %{"verification" => v, "step" => step} = message
+      )
+      when is_binary(v) and byte_size(v) in 8..64 and step in @verify_steps do
+    data = message["data"]
+
+    with [to_id] <- cast_id(to_id),
+         true <- to_id != id,
+         true <- is_nil(data) or (is_binary(data) and byte_size(data) <= @max_data),
+         true <- Social.share_community?(id, to_id) or Social.share_conversation?(id, to_id),
+         false <- Social.blocked_between?(id, to_id),
+         :ok <- Nosilence.RateLimit.hit(:pairing, id) do
+      Events.to_user(to_id, "verify", %{
+        from: id,
+        from_name: user.display_name,
+        verification: v,
+        step: step,
+        data: data
+      })
+
+      :ok
+    else
+      {:error, :rate_limited, ms} -> {:error, :rate_limited, :pairing, ms}
+      _ -> {:error, {:invalid, "verification"}}
+    end
+  end
+
+  def relay_verification(_user, _to, _message), do: {:error, {:invalid, "verification"}}
+
+  defp cast_id(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> [id]
+      :error -> []
+    end
+  end
 end

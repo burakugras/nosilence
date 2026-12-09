@@ -65,6 +65,11 @@ defmodule NosilenceWeb.Router do
     get "/me/identity", IdentityController, :show
     post "/me/identity", IdentityController, :put
     post "/me/pairing", IdentityController, :pairing
+    get "/identity_keys", IdentityController, :keys
+    get "/me/verifications", IdentityController, :verifications
+    put "/me/verifications/:user_id", IdentityController, :verify
+    delete "/me/verifications/:user_id", IdentityController, :unverify
+    post "/users/:user_id/verify", IdentityController, :relay_verification
     get "/keys/escrow", KeysController, :escrow
 
     get "/communities", CommunityController, :index

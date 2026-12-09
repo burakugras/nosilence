@@ -118,6 +118,12 @@ defmodule Nosilence.Privacy do
       inbox: %{last_seen: user.inbox_seen_at, group_chats: user.inbox_group_chats},
       # The public half of the call identity key (ADR 0050); its secret is not here.
       call_identity_key: (key = Nosilence.Identity.get(user)) && Base.encode64(key),
+      # Whom the user verified, and the key they saw (ADR 0050).
+      verified_people:
+        for(
+          v <- Nosilence.Identity.verifications(user),
+          do: %{user_id: v.verified_id, identity_key: Base.encode64(v.identity_key)}
+        ),
       memberships: Communities.memberships_of(user),
       messages: Messaging.messages_by(user),
       conversation_messages: Nosilence.Social.messages_by(user),
