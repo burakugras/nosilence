@@ -3,6 +3,7 @@ import type { User } from '../api/accounts'
 import { AccountPage } from '../accounts/AccountPage'
 import { NotificationSettingsSection } from '../notifications/NotificationSettingsSection'
 import { isDesktop } from '../platform'
+import { IdentitySection } from '../keys/IdentityViews'
 import { PrivacySection } from '../social/PrivacySection'
 import { setPlayGifsOn, usePlayGifsOn } from '../gifs/play'
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme'
@@ -33,6 +34,7 @@ export function UserSettingsDialog({
     { id: 'voice', label: 'Voice and video' },
     { id: 'notifications', label: 'Notifications' },
     { id: 'privacy', label: 'Username and privacy' },
+    { id: 'identity', label: 'Call identity' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'account', label: 'Account' },
     ...(isDesktop ? [{ id: 'about', label: 'About' }] : []),
@@ -58,6 +60,7 @@ export function UserSettingsDialog({
       )}
       {current === 'notifications' && <NotificationSettingsSection />}
       {current === 'privacy' && <PrivacySection user={user} onChange={onUserChange} />}
+      {current === 'identity' && <IdentitySection />}
       {current === 'appearance' && <Appearance />}
       {current === 'account' && (
         <AccountPage user={user} onDeleted={onDeleted} onSignOut={onSignOut} />

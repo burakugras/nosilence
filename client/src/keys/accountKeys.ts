@@ -12,12 +12,18 @@ import type { User } from '../api/accounts'
 import { escrowKey, myKeys, recoverKeys, saveMyKeys, type StoredKeys } from '../api/keys'
 import { loadWasm } from '../e2ee/wasm'
 import { fromBase64, toBase64 } from './base64'
+import { forgetIdentity, identitySecret, settleIdentity } from './identity'
 import { indexedDbStore, type KeyStore, type SavedKeys } from './keyStore'
 
 export type KeysState = { status: 'checking' } | { status: 'ready' } | { status: 'failed' }
 
-/** The vault's first byte: its format. */
-const VAULT_FORMAT = 1
+/**
+ * The vault's first byte: its format. 1: the account secret; 2: the account
+ * secret, then the call identity secret (ADR 0050), which only the vault
+ * carries, never the escrow.
+ */
+const VAULT_ACCOUNT = 1
+const VAULT_WITH_IDENTITY = 2
 
 let state: KeysState = { status: 'checking' }
 let current: (SavedKeys & { userId: string }) | undefined
@@ -54,11 +60,30 @@ export const accountKeys = () => current
 const encoder = new TextEncoder()
 const escrowContext = (userId: string) => encoder.encode(`nosilence account escrow v1|${userId}`)
 
-async function keep(userId: string, keys: SavedKeys, mine: number) {
+async function keep(user: User, keys: SavedKeys, mine: number, fromVault?: Uint8Array) {
   if (mine !== run) return
-  current = { userId, ...keys }
-  await store.put(userId, keys)
-  if (mine === run) set({ status: 'ready' })
+  current = { userId: user.id, ...keys }
+  await store.put(user.id, keys)
+  if (mine !== run) return
+  set({ status: 'ready' })
+  // The screens go on; the identity settles behind them (ADR 0050).
+  await settleIdentity(
+    {
+      userId: user.id,
+      persist: async (identity) => {
+        if (current?.userId !== user.id) return
+        const { userId: _u, ...saved } = current
+        current = { ...current, identity }
+        await store.put(user.id, { ...saved, identity })
+      },
+      reseal: async () => {
+        if (current?.userId !== user.id || signedInWith?.userId !== user.id) return
+        await upload(user, current.secret, current.publicKey, true)
+      },
+    },
+    keys.identity,
+    fromVault,
+  )
 }
 
 /** The password vault, when this device signed in with the password. */
@@ -66,8 +91,12 @@ async function vaultFor(user: User, secret: Uint8Array) {
   const s = signedInWith
   if (!s || s.userId !== user.id || s.salt !== user.key_salt) return {}
   const wasm = await loadWasm()
+  const identity = identitySecret()
+  const plain = identity
+    ? Uint8Array.of(VAULT_WITH_IDENTITY, ...secret, ...identity)
+    : Uint8Array.of(VAULT_ACCOUNT, ...secret)
   return {
-    vault: toBase64(wasm.sealVault(s.vaultKey, Uint8Array.of(VAULT_FORMAT, ...secret))),
+    vault: toBase64(wasm.sealVault(s.vaultKey, plain)),
     vault_salt: s.salt,
     vault_secret: 'password' as const,
   }
@@ -93,7 +122,7 @@ async function create(user: User, mine: number) {
   const secret = wasm.newAccountSecret()
   const publicKey = wasm.accountPublic(secret)
   await upload(user, secret, publicKey, false)
-  await keep(user.id, { secret, publicKey }, mine)
+  await keep(user, { secret, publicKey }, mine)
 }
 
 /** Opens the vault with the vault key from signing in; null if it does not open. */
@@ -101,7 +130,10 @@ async function fromVault(stored: StoredKeys, vaultKey: Uint8Array) {
   if (!stored.vault) return null
   try {
     const plain = (await loadWasm()).openVault(vaultKey, fromBase64(stored.vault))
-    return plain[0] === VAULT_FORMAT ? plain.slice(1) : null
+    if (plain[0] === VAULT_ACCOUNT) return { secret: plain.slice(1) }
+    if (plain[0] === VAULT_WITH_IDENTITY && plain.length === 1 + 64 + 32)
+      return { secret: plain.slice(1, 65), identity: plain.slice(65) }
+    return null
   } catch {
     return null
   }
@@ -116,7 +148,8 @@ async function fromVault(stored: StoredKeys, vaultKey: Uint8Array) {
 async function open(user: User, stored: StoredKeys, mine: number) {
   const s = signedInWith?.userId === user.id ? signedInWith : undefined
   const sameSalt = s && stored.vault_salt === s.salt
-  let secret = sameSalt ? await fromVault(stored, s.vaultKey) : null
+  const vault = sameSalt ? await fromVault(stored, s.vaultKey) : null
+  let secret = vault?.secret ?? null
   if (!secret) {
     const recovered = await recoverKeys()
     secret = recovered ? fromBase64(recovered) : null
@@ -128,10 +161,10 @@ async function open(user: User, stored: StoredKeys, mine: number) {
     const fresh = wasm.newAccountSecret()
     const freshPublic = wasm.accountPublic(fresh)
     await upload(user, fresh, freshPublic, true)
-    return keep(user.id, { secret: fresh, publicKey: freshPublic }, mine)
+    return keep(user, { secret: fresh, publicKey: freshPublic }, mine)
   }
   const publicKey = fromBase64(stored.public_key)
-  await keep(user.id, { secret, publicKey }, mine)
+  await keep(user, { secret, publicKey }, mine, vault?.identity)
   const vaultStale = !!s && !sameSalt
   if (!stored.has_escrow || vaultStale)
     await upload(user, secret, publicKey, true).catch(() => undefined)
@@ -143,7 +176,7 @@ export async function checkKeys(user: User) {
   set({ status: 'checking' })
   try {
     const saved = await store.get(user.id)
-    if (saved) return void (await keep(user.id, saved, mine))
+    if (saved) return void (await keep(user, saved, mine))
     const stored = await myKeys()
     if (!stored) await create(user, mine)
     else await open(user, stored, mine)
@@ -163,6 +196,7 @@ export async function forgetKeys(userId: string) {
   run++
   current = undefined
   signedInWith = undefined
+  forgetIdentity()
   set({ status: 'checking' })
   await store.remove(userId).catch(() => {})
 }
@@ -170,6 +204,7 @@ export async function forgetKeys(userId: string) {
 /** Tests: keys in memory, and a fresh start. */
 export function resetAccountKeysForTests(testStore: KeyStore) {
   store = testStore
+  forgetIdentity()
   run++
   current = undefined
   signedInWith = undefined

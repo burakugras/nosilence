@@ -7,6 +7,7 @@ import { SavedButton } from '../saved/SavedButton'
 import { SavedPanel } from '../saved/SavedPanel'
 import { InboxButton } from '../inbox/InboxButton'
 import { InboxPanel } from '../inbox/InboxPanel'
+import { PairingDialog } from '../keys/IdentityViews'
 import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
 import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
@@ -175,6 +176,8 @@ export function AppLayout({
         .join(' ')}
     >
       <Rail path={path} />
+      {/* Another of the user's devices asks to be confirmed (ADR 0050). */}
+      <PairingDialog />
       <aside className="sidebar" aria-label="Channels">
         {side}
         <VoicePanel />

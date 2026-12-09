@@ -62,6 +62,9 @@ defmodule NosilenceWeb.Router do
     get "/me/keys", KeysController, :show
     put "/me/keys", KeysController, :put
     post "/me/keys/recover", KeysController, :recover
+    get "/me/identity", IdentityController, :show
+    post "/me/identity", IdentityController, :put
+    post "/me/pairing", IdentityController, :pairing
     get "/keys/escrow", KeysController, :escrow
 
     get "/communities", CommunityController, :index

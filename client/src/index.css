@@ -5929,3 +5929,90 @@ span.gif-still {
   background: var(--accent);
   vertical-align: middle;
 }
+
+/* Call identity and pairing (ADR 0050). */
+.identity-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.identity-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.identity-status.confirmed::before {
+  background: var(--success, #23a55a);
+}
+
+.identity-status.unconfirmed::before {
+  background: var(--warning, #f0b232);
+}
+
+.pairing-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m, 8px);
+  background: var(--bg-side);
+}
+
+.pairing-box p {
+  margin: 0;
+}
+
+.pairing-emoji {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pairing-emoji li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 64px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.pairing-glyph {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.pairing-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-reset summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.identity-reset[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}

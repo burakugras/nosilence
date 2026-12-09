@@ -3,7 +3,12 @@
  * Where a device keeps the account's keys once the vault was opened (ADR 0029),
  * so the password is asked only when signing in. Signing out removes them.
  */
-export type SavedKeys = { secret: Uint8Array; publicKey: Uint8Array }
+export type SavedKeys = {
+  secret: Uint8Array
+  publicKey: Uint8Array
+  /** The call identity secret (ADR 0050), when this device has it. */
+  identity?: Uint8Array
+}
 
 export type KeyStore = {
   get(userId: string): Promise<SavedKeys | undefined>

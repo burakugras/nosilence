@@ -185,6 +185,8 @@ const USER_EVENTS = [
   'inbox_new',
   'inbox_seen',
   'inbox_changed',
+  'identity_changed',
+  'pairing',
   'dm_typing',
   'community_renamed',
   // A conversation's keys (ADR 0031).

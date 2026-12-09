@@ -22,6 +22,7 @@ import {
   resetAccountKeysForTests,
 } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
+import { identitySecret, identityState, resetIdentity } from './identity'
 import { memoryStore } from './keyStore'
 import { newSalt, passwordKeys } from './passwordKeys'
 
@@ -54,6 +55,20 @@ vi.mock('../api/keys', () => ({
   },
 }))
 
+// The call identity on the server (ADR 0050): only its public key.
+let identityOnServer: string | null = null
+vi.mock('../api/identity', async () => {
+  const { ApiError } = await import('../api/http')
+  return {
+    myIdentity: () => Promise.resolve(identityOnServer),
+    saveIdentity: (key: string, replace = false) => {
+      if (identityOnServer && !replace) return Promise.reject(new ApiError('exists', 409))
+      identityOnServer = key
+      return Promise.resolve()
+    },
+  }
+})
+
 // Real Argon2id, AES-GCM and sealed boxes (the WebAssembly module built from client/mls).
 beforeAll(() => {
   initSync({
@@ -79,6 +94,7 @@ const passwordUser = async (): Promise<User> => ({
 
 beforeEach(() => {
   server = null
+  identityOnServer = null
   saves = 0
   newDevice()
 })
@@ -170,5 +186,62 @@ describe('account keys (ADR 0029, 0032)', () => {
     await forgetKeys('u1')
     expect(accountKeys()).toBeUndefined()
     expect(await store.get('u1')).toBeUndefined()
+  })
+})
+
+describe('the call identity (ADR 0050)', () => {
+  it('made once, carried by the password vault to other devices, never by the escrow', async () => {
+    const user = await passwordUser()
+    await signInWith(user, 'correct horse battery')
+    expect(identityState()).toBe('confirmed')
+    const identity = identitySecret()
+    expect(identity).toHaveLength(32)
+    expect(identityOnServer).toBeTruthy()
+
+    // The escrow holds only the account secret.
+    const context = new TextEncoder().encode('nosilence account escrow v1|u1')
+    const escrowed = openSealed(escrowSecret, fromBase64(server!.escrow), context)
+    expect(escrowed).toHaveLength(64)
+
+    newDevice()
+    await signInWith(user, 'correct horse battery')
+    expect(identityState()).toBe('confirmed')
+    expect(identitySecret()).toEqual(identity)
+  })
+
+  it('a device that cannot open the vault is unconfirmed, until it starts over', async () => {
+    const user = await passwordUser()
+    await signInWith(user, 'correct horse battery')
+    const identity = identitySecret()
+
+    // A reset password: the escrow gives the account keys, not the identity.
+    newDevice()
+    const reset = { ...user, key_salt: await newSalt() }
+    await signInWith(reset, 'the new password')
+    expect(accountKeys()?.secret).toHaveLength(64)
+    expect(identityState()).toBe('unconfirmed')
+    expect(identitySecret()).toBeUndefined()
+
+    // Starting over: a new key on the server, and in the new vault.
+    await resetIdentity()
+    expect(identityState()).toBe('confirmed')
+    expect(identitySecret()).not.toEqual(identity)
+    newDevice()
+    await signInWith(reset, 'the new password')
+    expect(identityState()).toBe('confirmed')
+  })
+
+  it('a key this device kept but the account replaced is let go', async () => {
+    const user = await passwordUser()
+    const store = memoryStore()
+    resetAccountKeysForTests(store)
+    await signInWith(user, 'correct horse battery')
+    expect((await store.get('u1'))?.identity).toHaveLength(32)
+
+    identityOnServer = toBase64(new Uint8Array(32).fill(9))
+    resetAccountKeysForTests(store)
+    await checkKeys(user)
+    expect(identityState()).toBe('unconfirmed')
+    expect((await store.get('u1'))?.identity).toBeUndefined()
   })
 })

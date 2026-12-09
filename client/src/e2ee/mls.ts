@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MlsGroup } from './session'
+import { identitySecret } from '../keys/identity'
 import { loadWasm } from './wasm'
 
 /**
@@ -8,5 +9,6 @@ import { loadWasm } from './wasm'
  */
 export async function loadMls(): Promise<(identity: string) => MlsGroup> {
   const { VoiceGroup } = await loadWasm()
-  return (identity) => new VoiceGroup(identity)
+  // Signed with the account's identity key when this device has it (ADR 0050).
+  return (identity) => new VoiceGroup(identity, identitySecret())
 }
