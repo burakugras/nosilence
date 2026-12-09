@@ -137,20 +137,41 @@ defmodule Nosilence.Communities do
   their own topics (the rail, the voice panel) and on the community's topic
   (its open pages).
   """
-  def rename_community(%User{} = user, community_id, name) do
-    with {:ok, membership} <- authorize(user, community_id, :rename_community),
-         {:ok, community} <-
-           Repo.get!(Community, membership.community_id)
-           |> Community.changeset(%{"name" => name})
-           |> Repo.update() do
-      payload = %{community_id: community.id, name: community.name}
-      Events.broadcast(community.id, "community_updated", payload)
+  def rename_community(%User{} = user, community_id, name),
+    do: update_community(user, community_id, %{"name" => name})
 
-      for member <-
-            Repo.all(
-              from m in Membership, where: m.community_id == ^community.id, select: m.user_id
-            ),
-          do: Events.to_user(member, "community_renamed", payload)
+  @doc """
+  Changes the community's name or whether its calls have sound effects
+  (ADR 0052). Owner only. Members hear of a new name on the community and
+  their own topics; of sound effects on their own topic, since a call goes on
+  while another community is on screen.
+  """
+  def update_community(%User{} = user, community_id, attrs) do
+    attrs = Map.take(attrs, ["name", "sound_effects"])
+
+    with {:ok, membership} <- authorize(user, community_id, :rename_community),
+         before = Repo.get!(Community, membership.community_id),
+         {:ok, community} <- before |> Community.changeset(attrs) |> Repo.update() do
+      members =
+        Repo.all(from m in Membership, where: m.community_id == ^community.id, select: m.user_id)
+
+      if community.name != before.name do
+        payload = %{community_id: community.id, name: community.name}
+        Events.broadcast(community.id, "community_updated", payload)
+        for member <- members, do: Events.to_user(member, "community_renamed", payload)
+      end
+
+      if community.sound_effects != before.sound_effects do
+        payload = %{community_id: community.id, sound_effects: community.sound_effects}
+
+        Events.broadcast(
+          community.id,
+          "community_updated",
+          Map.put(payload, :name, community.name)
+        )
+
+        for member <- members, do: Events.to_user(member, "sound_effects_changed", payload)
+      end
 
       {:ok, community}
     end

@@ -95,6 +95,52 @@ defmodule NosilenceWeb.CommunityControllerTest do
     assert json_response(authed(member) |> delete(~p"/api/communities/#{id}"), 403)
   end
 
+  test "the owner turns sound effects off; members hear of it and calls carry it", %{
+    owner: owner,
+    id: id,
+    channel_id: channel_id
+  } do
+    member = confirmed_user_fixture()
+    {:ok, token, _} = Nosilence.Communities.create_invite(owner, id)
+    {:ok, _} = Nosilence.Communities.accept_invite(member, token)
+    room_with([])
+
+    assert %{"sound_effects" => true} =
+             json_response(
+               authed(member) |> post(~p"/api/channels/#{channel_id}/voice-token", %{}),
+               200
+             )
+
+    assert json_response(
+             authed(member) |> patch(~p"/api/communities/#{id}", %{sound_effects: false}),
+             403
+           )
+
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(member.id))
+
+    assert %{"community" => %{"name" => "Ekip", "sound_effects" => false}} =
+             json_response(
+               authed(owner) |> patch(~p"/api/communities/#{id}", %{sound_effects: false}),
+               200
+             )
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      event: "sound_effects_changed",
+      payload: %{sound_effects: false}
+    }
+
+    refute_receive %Phoenix.Socket.Broadcast{event: "community_renamed"}
+
+    assert %{"community" => %{"sound_effects" => false}} =
+             json_response(authed(member) |> get(~p"/api/communities/#{id}"), 200)
+
+    assert %{"sound_effects" => false} =
+             json_response(
+               authed(member) |> post(~p"/api/channels/#{channel_id}/voice-token", %{}),
+               200
+             )
+  end
+
   test "voice token answers 404 for strangers and 409 when the channel is full",
        %{owner: owner, id: id, channel_id: channel_id} do
     stranger = confirmed_user_fixture()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { play, updateSoundSettings, useSoundSettings } from '../sounds/sounds'
+import { playEffect } from '../soundboard/effects'
 import { useState } from 'react'
 import { askWebNotificationPermission, isDesktop, webNotificationPermission } from '../platform'
 import { updateNotificationSettings, useNotificationSettings } from './notifications'
@@ -107,6 +108,36 @@ function SoundSettings() {
         />
         Message sounds (direct messages and mentions, while Nosilence is in front)
       </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={s.effects}
+          onChange={(e) => updateSoundSettings({ effects: e.target.checked })}
+        />
+        Sound effects others play in calls
+      </label>
+      {s.effects && (
+        <div className="volume-row">
+          <label htmlFor="effects-volume">Effects volume</label>
+          <input
+            id="effects-volume"
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={s.effectsVolume}
+            aria-valuetext={`${Math.round(s.effectsVolume * 100)}%`}
+            onChange={(e) => updateSoundSettings({ effectsVolume: Number(e.target.value) })}
+          />
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => playEffect('tada', s.effectsVolume)}
+          >
+            Play a sample
+          </button>
+        </div>
+      )}
     </fieldset>
   )
 }

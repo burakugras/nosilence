@@ -85,7 +85,7 @@ defmodule NosilenceWeb.CommunityController do
       mentions = Nosilence.Messaging.mention_counts(conn.assigns.current_user, ids)
 
       json(conn, %{
-        community: %{id: c.id, name: c.name, role: m.role},
+        community: %{id: c.id, name: c.name, role: m.role, sound_effects: c.sound_effects},
         categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
           Enum.map(channels, fn ch ->
@@ -102,8 +102,15 @@ defmodule NosilenceWeb.CommunityController do
 
   def update(conn, %{"id" => id} = params) do
     with {:ok, community} <-
-           Communities.rename_community(conn.assigns.current_user, id, params["name"]),
-         do: json(conn, %{community: %{id: community.id, name: community.name}})
+           Communities.update_community(conn.assigns.current_user, id, params),
+         do:
+           json(conn, %{
+             community: %{
+               id: community.id,
+               name: community.name,
+               sound_effects: community.sound_effects
+             }
+           })
   end
 
   def delete(conn, %{"id" => id}) do

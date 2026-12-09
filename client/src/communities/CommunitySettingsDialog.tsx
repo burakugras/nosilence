@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react'
-import { deleteCommunity, renameCommunity, leaveCommunity } from '../api/communities'
+import {
+  deleteCommunity,
+  renameCommunity,
+  leaveCommunity,
+  setSoundEffects,
+} from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
@@ -126,6 +131,7 @@ function Overview() {
     <>
       <h2>Overview</h2>
       {isOwner && <RenameCommunity id={community.id} name={community.name} />}
+      {isOwner && <SoundEffectsSetting id={community.id} on={community.sound_effects !== false} />}
       <dl className="overview">
         {!isOwner && (
           <>
@@ -154,6 +160,45 @@ function Overview() {
         <FormMessage text={error} />
       </div>
     </>
+  )
+}
+
+/** The owner turns sound effects in the community's calls on or off (ADR 0052). */
+function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
+  // The choice shows at once; the community's details catch up.
+  const [pending, setPending] = useState<boolean>()
+  const [error, setError] = useState<string>()
+  // A new value from the server (this change, or another device's) wins.
+  const [seen, setSeen] = useState(on)
+  if (seen !== on) {
+    setSeen(on)
+    setPending(undefined)
+  }
+  const value = pending ?? on
+
+  async function change(next: boolean) {
+    setPending(next)
+    setError(undefined)
+    try {
+      await setSoundEffects(id, next)
+    } catch {
+      setPending(undefined)
+      setError('Could not change it. Try again.')
+    }
+  }
+
+  return (
+    <div className="sound-effects-setting">
+      <label className="checkbox">
+        <input type="checkbox" checked={value} onChange={(e) => void change(e.target.checked)} />
+        Sound effects in calls
+      </label>
+      <p className="muted">
+        Members can play short sounds for everyone in a call. Each person can still turn them off
+        for themselves.
+      </p>
+      <FormMessage text={error} />
+    </div>
   )
 }
 

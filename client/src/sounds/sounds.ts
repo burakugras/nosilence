@@ -26,10 +26,25 @@ import { isBlocked } from '../social/friendsStore'
 import { openChannelId } from '../communities/communityList'
 import { synthesize, warmUp, type SoundName } from './engine'
 
-export type SoundSettings = { volume: number; voice: boolean; messages: boolean }
+export type SoundSettings = {
+  volume: number
+  voice: boolean
+  messages: boolean
+  /** Sound effects others play in calls (ADR 0052), and how loud. */
+  effects: boolean
+  effectsVolume: number
+}
 
 const KEY = 'nosilence.sounds'
-const DEFAULTS: SoundSettings = { volume: 0.5, voice: true, messages: true }
+const DEFAULTS: SoundSettings = {
+  volume: 0.5,
+  voice: true,
+  messages: true,
+  effects: true,
+  effectsVolume: 0.5,
+}
+const level = (v: unknown, fallback: number) =>
+  typeof v === 'number' ? Math.min(1, Math.max(0, v)) : fallback
 const VOICE: SoundName[] = [
   'join',
   'leave',
@@ -55,10 +70,11 @@ export function getSoundSettings(): SoundSettings {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<SoundSettings> | null
       settings = {
-        volume:
-          typeof raw?.volume === 'number' ? Math.min(1, Math.max(0, raw.volume)) : DEFAULTS.volume,
+        volume: level(raw?.volume, DEFAULTS.volume),
         voice: raw?.voice !== false,
         messages: raw?.messages !== false,
+        effects: raw?.effects !== false,
+        effectsVolume: level(raw?.effectsVolume, DEFAULTS.effectsVolume),
       }
     } catch {
       settings = DEFAULTS

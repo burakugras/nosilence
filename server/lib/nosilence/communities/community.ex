@@ -10,6 +10,8 @@ defmodule Nosilence.Communities.Community do
     field :name, :string
     # Someone left: the next message goes with a new key version (ADR 0030).
     field :key_rotation_needed, :boolean, default: false
+    # Sound effects in its calls (ADR 0052); the owner can turn them off.
+    field :sound_effects, :boolean, default: true
     has_many :memberships, Nosilence.Communities.Membership
     has_many :channels, Nosilence.Communities.Channel
     timestamps(type: :utc_datetime)
@@ -17,7 +19,7 @@ defmodule Nosilence.Communities.Community do
 
   def changeset(community, attrs) do
     community
-    |> cast(attrs, [:name])
+    |> cast(attrs, [:name, :sound_effects])
     |> Nosilence.Communities.Names.validate(:name, max: 50)
   end
 end

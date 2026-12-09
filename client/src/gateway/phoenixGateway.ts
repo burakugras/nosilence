@@ -191,6 +191,8 @@ const USER_EVENTS = [
   'verifications_changed',
   'dm_typing',
   'community_renamed',
+  // Sound effects turned on or off in a community (ADR 0052).
+  'sound_effects_changed',
   // A conversation's keys (ADR 0031).
   'conversation_key_changed',
   'conversation_key_rotation_needed',
