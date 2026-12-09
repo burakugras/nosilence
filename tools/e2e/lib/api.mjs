@@ -98,12 +98,20 @@ export async function account(key) {
 }
 
 /** A fresh community owned by `owner` with `member` in it, and its channels. */
+/**
+ * Every community a run made, with its owner's cookie: run.mjs deletes them
+ * at the end, so the test accounts do not gather hundreds of them (each one
+ * slows the lists that cover all of a user's communities).
+ */
+export const madeCommunities = [];
+
 export async function freshCommunity(owner, member, name) {
   const { community } = await call("/api/communities", {
     method: "POST",
     cookie: owner.cookie,
     body: { name },
   });
+  madeCommunities.push({ id: community.id, cookie: owner.cookie });
   const invite = await call(`/api/communities/${community.id}/invites`, {
     method: "POST",
     cookie: owner.cookie,

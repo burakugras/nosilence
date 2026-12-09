@@ -10,6 +10,7 @@ import {
   account,
   directConversation,
   freshCommunity,
+  madeCommunities,
 } from "./lib/api.mjs";
 import { launch, signedInPage } from "./lib/browser.mjs";
 
@@ -124,12 +125,13 @@ for (const s of scenarios) {
 }
 
 await browser.close();
+// Every community the run made, the scenarios' own ones too.
 if (!flag("--keep"))
-  for (const c of [community, second])
+  for (const c of madeCommunities)
     await api(`/api/communities/${c.id}`, {
       method: "DELETE",
-      cookie: a.cookie,
-    });
+      cookie: c.cookie,
+    }).catch(() => {});
 
 const failed = outcome.filter((o) => !o.ok);
 console.log(
