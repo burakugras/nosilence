@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { VerifyDialog } from '../keys/VerifyViews'
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
 import { isDesktop } from '../platform'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -178,6 +179,7 @@ export function AppLayout({
       <Rail path={path} />
       {/* Another of the user's devices asks to be confirmed (ADR 0050). */}
       <PairingDialog />
+      <VerifyDialog />
       <aside className="sidebar" aria-label="Channels">
         {side}
         <VoicePanel />

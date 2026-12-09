@@ -59,12 +59,14 @@ vi.mock('../api/keys', () => ({
 let identityOnServer: string | null = null
 vi.mock('../api/identity', async () => {
   const { ApiError } = await import('../api/http')
+  const { applyIdentityEvent } = await import('../keys/identity')
   return {
     myIdentity: () => Promise.resolve(identityOnServer),
-    saveIdentity: (key: string, replace = false) => {
-      if (identityOnServer && !replace) return Promise.reject(new ApiError('exists', 409))
+    saveIdentity: async (key: string, replace = false) => {
+      if (identityOnServer && !replace) throw new ApiError('exists', 409)
       identityOnServer = key
-      return Promise.resolve()
+      // The gateway may tell this device before the request answers.
+      if (replace) void applyIdentityEvent('identity_changed', { identity_key: key })
     },
   }
 })
@@ -229,6 +231,18 @@ describe('the call identity (ADR 0050)', () => {
     newDevice()
     await signInWith(reset, 'the new password')
     expect(identityState()).toBe('confirmed')
+  })
+
+  it('a confirmed device that starts over keeps its new key', async () => {
+    const user = await passwordUser()
+    await signInWith(user, 'correct horse battery')
+    const old = identitySecret()
+
+    // The gateway's news of the new key arrives before the request answers.
+    await resetIdentity()
+    expect(identityState()).toBe('confirmed')
+    expect(identitySecret()).toBeDefined()
+    expect(identitySecret()).not.toEqual(old)
   })
 
   it('a key this device kept but the account replaced is let go', async () => {

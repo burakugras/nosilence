@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { VerifyRow } from '../keys/VerifyViews'
 import { Avatar } from '../ui/Avatar'
 import { DEFAULT_AUDIO, MAX_VOLUME, setPersonAudio, usePeopleAudio } from './peopleAudio'
 
@@ -57,6 +58,7 @@ export function PersonAudioCard({ person }: { person: Person }) {
           Reset to 100%
         </button>
       </div>
+      <VerifyRow person={{ id: person.id, name: person.display_name }} />
     </div>
   )
 }

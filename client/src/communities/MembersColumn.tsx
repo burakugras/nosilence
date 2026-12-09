@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { CallIdentityWarnings } from '../keys/VerifyViews'
 import { useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
 import { openDirect } from '../api/conversations'
@@ -101,7 +102,10 @@ export function MembersColumn() {
         </div>
       )}
       {showVoice ? (
-        <VoiceCards people={inCall} speaking={speaking} currentUserId={currentUserId} />
+        <>
+          <CallIdentityWarnings people={inCall} />
+          <VoiceCards people={inCall} speaking={speaking} currentUserId={currentUserId} />
+        </>
       ) : (
         <MembersList on={on} off={off} row={row} />
       )}

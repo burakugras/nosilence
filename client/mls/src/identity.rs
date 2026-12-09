@@ -66,6 +66,26 @@ pub fn identity_public(secret: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(signing_key(secret)?.verifying_key().to_bytes().to_vec())
 }
 
+/// Signs `message` with the identity key (records of whom the user verified).
+#[wasm_bindgen(js_name = identitySign)]
+pub fn identity_sign(secret: &[u8], message: &[u8]) -> Result<Vec<u8>, Error> {
+    Ok(signing_key(secret)?.sign(message).to_bytes().to_vec())
+}
+
+/// Whether `signature` is the identity key's over `message`.
+#[wasm_bindgen(js_name = identityVerify)]
+pub fn identity_verify(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    let (Ok(public), Ok(signature)) = (
+        <[u8; 32]>::try_from(public),
+        <[u8; 64]>::try_from(signature),
+    ) else {
+        return false;
+    };
+    VerifyingKey::from_bytes(&public)
+        .and_then(|key| key.verify(message, &Signature::from_bytes(&signature)))
+        .is_ok()
+}
+
 fn call_key_message(call_key: &[u8]) -> Vec<u8> {
     let mut message = CALL_KEY_CONTEXT.to_vec();
     message.extend_from_slice(call_key);
@@ -176,10 +196,19 @@ impl Pairing {
 
     /// Seven numbers from 0 to 63: the emoji both screens show.
     pub fn emoji(&self) -> Result<Vec<u8>, Error> {
+        self.emoji_with(&[])
+    }
+
+    /// Like `emoji`, with what both sides believe bound in: verifying a
+    /// person passes both identity keys, so emoji differ if the server gave
+    /// either side a false key (ADR 0050).
+    #[wasm_bindgen(js_name = emojiWith)]
+    pub fn emoji_with(&self, context: &[u8]) -> Result<Vec<u8>, Error> {
         let (new_public, old_public) = self.order()?;
         let (_, shared) = self.other.as_ref().expect("checked by order");
         let mut salt = new_public.to_vec();
         salt.extend_from_slice(&old_public);
+        salt.extend_from_slice(context);
         let mut bits = [0u8; 6];
         Hkdf::<Sha256>::new(Some(&salt), shared)
             .expand(PAIRING_SAS, &mut bits)
@@ -272,6 +301,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn identity_signatures() {
+        let secret = new_identity_secret().unwrap();
+        let public = identity_public(&secret).unwrap();
+        let signature = identity_sign(&secret, b"record").unwrap();
+        assert!(identity_verify(&public, b"record", &signature));
+        assert!(!identity_verify(&public, b"other", &signature));
+        assert!(!identity_verify(&public[..31], b"record", &signature));
+    }
+
+    #[test]
     fn a_call_proof_holds_only_for_its_key() {
         let secret = new_identity_secret().unwrap();
         let proof = call_proof(&secret, b"call key").unwrap();
@@ -339,5 +378,28 @@ mod tests {
         // A sealed identity opens only in its own pairing.
         let sealed = old.seal_identity(&new_identity_secret().unwrap()).unwrap();
         assert!(new.open_identity(&sealed).is_err());
+    }
+
+    #[test]
+    fn verifying_people_binds_the_identity_keys_both_sides_hold() {
+        let mut asker = Pairing::new(true).unwrap();
+        let mut answerer = Pairing::new(false).unwrap();
+        let commitment = asker.commitment();
+        asker.set_other(&answerer.public(), None).unwrap();
+        answerer
+            .set_other(&asker.public(), Some(commitment))
+            .unwrap();
+        let keys = [[1u8; 32], [2u8; 32]].concat();
+        assert_eq!(
+            asker.emoji_with(&keys).unwrap(),
+            answerer.emoji_with(&keys).unwrap()
+        );
+        // The server gave one side a false key for the other.
+        let false_keys = [[1u8; 32], [3u8; 32]].concat();
+        assert_ne!(
+            asker.emoji_with(&keys).unwrap(),
+            answerer.emoji_with(&false_keys).unwrap()
+        );
+        assert_eq!(asker.emoji().unwrap(), asker.emoji_with(&[]).unwrap());
     }
 }

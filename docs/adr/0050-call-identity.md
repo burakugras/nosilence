@@ -1,6 +1,6 @@
 # ADR 0050: Call identity keys
 
-- Status: accepted (part 1 of 2: keys, pairing and signed calls; verifying people follows)
+- Status: accepted (both parts done: keys, pairing and signed calls; verifying people)
 - Date: 2026-12-09
 
 ## Context
@@ -16,8 +16,8 @@ the people in it" still holds, so this is where proving who is who matters.
 
 ## Decision
 
-Burak's choices: 1A, 2A, 3A, 4A, 5A, 6A. This record covers part 1 (6A: keys
-and signed calls first, the screens for verifying people second).
+Burak's choices: 1A, 2A, 3A, 4A, 5A, 6A. Part 1 (6A) brought the keys and
+signed calls, part 2 the screens for verifying people.
 
 1. **One identity key per account, never in the escrow.** An Ed25519 key made
    on the first device. The server stores only its public half
@@ -48,10 +48,33 @@ and signed calls first, the screens for verifying people second).
    proof) or `account:!` (a false proof). A copied proof is useless: the MLS
    leaf must also be signed with the call key's secret.
 
-Part 2: comparing identity keys with someone (emoji and a QR code), signed
-records of whom the user verified (kept on the server, signed by the user's
-identity key), a shield in calls for verified people, and a yellow warning
-when a verified person's key changes or they join without a proof.
+5. **Verifying someone (3A, changed: emoji only, and interactive).** From a
+   person's card in a call, "Verify {name}" asks them; any of their
+   confirmed devices can accept. The two devices run the pairing exchange
+   (commitment, answer, reveal) through the server (`POST
+   /api/users/:id/verify`, `verify` on the user topic; only between people who
+   share a community or a conversation and have not blocked each other), and
+   both show seven emoji from the shared secret salted with both identity
+   keys, asker's first. Each says whether they match.
+   A fixed safety code made from the two public keys alone, as first planned,
+   would let a server that swaps a key search offline for one with the same
+   seven emoji (42 bits); the commitment makes it one guess per attempt. The
+   QR code is deferred: it needs camera scanning and a new library, and the
+   emoji work over a call.
+6. **Signed records of whom the user verified (2A).** A match is stored as
+   `verifications` (verifier, verified, the verified person's identity key,
+   and the verifier's Ed25519 signature over `nosilence verified
+   v1|{verifier}|{verified}|` and the key). The server checks the signature
+   against the verifier's current identity key before storing (`PUT
+   /api/me/verifications/:id`; `GET`, `DELETE` to list and remove), and
+   devices check it again on load, so a server cannot add or move records.
+   Starting over leaves old records unreadable, since the signatures no
+   longer match the new key. The data export lists them.
+7. **In calls (4A, 5A).** A verified person whose devices all prove the
+   recorded key gets a shield beside their name; unverified people get no
+   mark. When a verified person's key differs, or one of their devices
+   joins without a proof, a yellow warning shows above the call with
+   "Verify again". The call goes on: warning, not blocking.
 
 ## Consequences
 
@@ -62,5 +85,9 @@ when a verified person's key changes or they join without a proof.
   another device confirms it or the user starts over.
 - Text messages are not covered: their keys are recoverable by the server
   (ADR 0032). The settings say so.
+- Verifying needs both people online at the same time, like the pairing.
+- A shield means "this key is the one you checked", not that the person is
+  who they say: the check is only as good as the channel the emoji were
+  compared over.
 - The MLS credential grows by 97 bytes; older apps read the account id up to
   the zero byte.

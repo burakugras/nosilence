@@ -4,7 +4,7 @@ defmodule Nosilence.IdentityTest do
 
   import Nosilence.AccountsFixtures
 
-  alias Nosilence.{Accounts, Events, Identity}
+  alias Nosilence.{Accounts, Events, Identity, Social}
 
   setup do
     %{user: confirmed_user_fixture()}
@@ -73,5 +73,65 @@ defmodule Nosilence.IdentityTest do
 
     # Only the user's own devices: no key for someone else.
     assert get(build_conn(), ~p"/api/me/identity") |> json_response(401)
+  end
+
+  describe "verifying people" do
+    setup %{user: user} do
+      other = confirmed_user_fixture()
+      {public, secret} = :crypto.generate_key(:eddsa, :ed25519)
+      :ok = Identity.put(user, public)
+      %{other: other, secret: secret}
+    end
+
+    defp sign(secret, message), do: :crypto.sign(:eddsa, :none, message, [secret, :ed25519])
+
+    test "a record signed with the user's identity key is kept; a forged one is not", ctx do
+      key = :crypto.strong_rand_bytes(32)
+      message = Identity.verification_message(ctx.user.id, ctx.other.id, key)
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.user.id))
+
+      assert :ok = Identity.verify(ctx.user, ctx.other.id, key, sign(ctx.secret, message))
+      assert_receive %Phoenix.Socket.Broadcast{event: "verifications_changed"}
+      assert [%{verified_id: id, identity_key: ^key}] = Identity.verifications(ctx.user)
+      assert id == ctx.other.id
+
+      {_, forger} = :crypto.generate_key(:eddsa, :ed25519)
+      other_key = :crypto.strong_rand_bytes(32)
+      forged = sign(forger, Identity.verification_message(ctx.user.id, ctx.other.id, other_key))
+      assert {:error, _} = Identity.verify(ctx.user, ctx.other.id, other_key, forged)
+      # Signed for someone else: not moved over.
+      assert {:error, _} =
+               Identity.verify(ctx.user, ctx.other.id, other_key, sign(ctx.secret, message))
+
+      assert {:error, _} = Identity.verify(ctx.user, ctx.user.id, key, sign(ctx.secret, message))
+
+      assert :ok = Identity.unverify(ctx.user, ctx.other.id)
+      assert Identity.verifications(ctx.user) == []
+    end
+
+    test "steps pass only between people who share a place", ctx do
+      message = %{"verification" => "v-12345678", "step" => "request", "data" => "eA=="}
+      assert {:error, _} = Identity.relay_verification(ctx.user, ctx.other.id, message)
+
+      fixture = Nosilence.CommunitiesFixtures.community_fixture(ctx.user, "Club")
+      :ok = Nosilence.CommunitiesFixtures.join_fixture(ctx.user, fixture.community, ctx.other)
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.other.id))
+      assert :ok = Identity.relay_verification(ctx.user, ctx.other.id, message)
+      from = ctx.user.id
+
+      assert_receive %Phoenix.Socket.Broadcast{
+        event: "verify",
+        payload: %{from: ^from, verification: "v-12345678", step: "request"}
+      }
+
+      :ok = Social.block(ctx.other, ctx.user.id)
+      assert {:error, _} = Identity.relay_verification(ctx.user, ctx.other.id, message)
+    end
+
+    test "identity keys of people", ctx do
+      assert Identity.keys_of([ctx.user.id, ctx.other.id, "nope"]) == %{
+               ctx.user.id => Identity.get(ctx.user)
+             }
+    end
   end
 end

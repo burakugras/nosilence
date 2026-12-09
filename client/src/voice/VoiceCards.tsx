@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useCallVerdicts } from '../keys/callIdentity'
+import { VerifiedShield } from '../keys/VerifyViews'
 import { useState } from 'react'
 import type { OnlineMember } from '../gateway/types'
 import { Avatar } from '../ui/Avatar'
@@ -30,6 +32,7 @@ export function VoiceCards({
   const { focused } = useCamera()
   const videos = useCameraVideos()
   const audio = usePeopleAudio()
+  const verdicts = useCallVerdicts()
   const [volumeFor, setVolumeFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
     null,
   )
@@ -55,6 +58,9 @@ export function VoiceCards({
               <span className="voice-card-name">
                 {p.display_name}
                 {me && <span className="muted"> (you)</span>}
+                {!me && verdicts.get(p.id) === 'verified' && (
+                  <VerifiedShield name={p.display_name} />
+                )}
               </span>
             </>
           )

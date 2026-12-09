@@ -53,11 +53,23 @@ export const useIdentity = () =>
 
 export const identityState = () => state
 
+/** The signed-in account whose identity this is. */
+export const identityUserId = () => port?.userId
+
+/** Calls `listener` whenever the identity's state changes (outside React). */
+export function onIdentityChange(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
 /** The identity secret, when this device is confirmed. */
 export const identitySecret = () => (state === 'confirmed' ? secret : undefined)
 
 /** The public identity key (Base64) of a secret. */
 export const publicOf = async (s: Uint8Array) => toBase64((await loadWasm()).identityPublic(s))
+
+/** The key this device is starting over with, until the server took it. */
+let starting: string | undefined
 
 async function adopt(next: Uint8Array, mine: number, store: boolean) {
   if (mine !== run) return
@@ -124,7 +136,14 @@ export async function acceptPairedIdentity(paired: Uint8Array): Promise<boolean>
 export async function resetIdentity(): Promise<void> {
   const mine = run
   const fresh = (await loadWasm()).newIdentitySecret()
-  await api.saveIdentity(await publicOf(fresh), true)
+  const key = await publicOf(fresh)
+  // The server tells all the user's devices, this one too, maybe before it answers.
+  starting = key
+  try {
+    await api.saveIdentity(key, true)
+  } finally {
+    if (starting === key) starting = undefined
+  }
   await adopt(fresh, mine, true)
   await port?.reseal().catch(() => undefined)
 }
@@ -139,9 +158,12 @@ export function forgetIdentity() {
 
 /** Another device started over: this one lets go of the old key. */
 export async function applyIdentityEvent(event: string, payload: unknown) {
-  if (event !== 'identity_changed' || !secret) return
+  const held = secret
+  if (event !== 'identity_changed' || !held) return
   const key = (payload as { identity_key?: string }).identity_key
-  if (key && (await publicOf(secret)) === key) return
+  if (key && (key === starting || (await publicOf(held)) === key)) return
+  // This device took a new key meanwhile.
+  if (secret !== held) return
   const mine = run
   secret = undefined
   await port?.persist(undefined)

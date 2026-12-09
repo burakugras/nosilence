@@ -50,7 +50,9 @@ Text messages stored in a schema ready for later E2EE (ciphertext field, device 
 
 ### Phase 5: Voice E2EE (L)
 Keys created on devices with MLS and handed to LiveKit E2EE; keys rotate when a member
-leaves; the UI shows when a call is end-to-end encrypted.
+leaves; the UI shows when a call is end-to-end encrypted. Later: call identity keys,
+signed calls and verifying people, with a shield and a warning when a key changes
+(ADR 0050).
 **Done:** tests show the server only sees encrypted media and keys rotate on leave.
 
 ### Phase 6: Desktop (M)
@@ -128,7 +130,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 
 | Item | Decided in | Target |
 | --- | --- | --- |
-| Verifying people across calls: comparing identity keys, a shield, a warning when a key changes (the keys, pairing and signed calls are done, ADR 0050) | Phase 5 | Next pull request (ADR 0050 part 2) |
+| Verifying people with a QR code (needs camera scanning and a QR library; the emoji comparison is done, ADR 0050) | Phase 5 | After the MVP |
 | Hiding who speaks when from the media server (audio level header, packet timing) | Phase 5 | After the MVP |
 | Code signing for the Windows installer (SmartScreen warning until then) | Phase 6 | Phase 12 |
 | Production server address in `client/.env.desktop` and the desktop CSP | Phase 6 | Phase 12 |
