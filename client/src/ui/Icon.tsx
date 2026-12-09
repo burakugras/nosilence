@@ -54,6 +54,12 @@ const PATHS = {
   smile: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01',
   bellOff:
     'M3 3l18 18M8.7 3.7A6 6 0 0118 8c0 3 .6 5 1.3 6.4M17 17H3s3-2 3-9c0-.5 0-1 .1-1.4M10.3 21a1.9 1.9 0 003.4 0',
+  // A channel's or conversation's notification level; the bell stays for the
+  // list of notifications.
+  megaphone:
+    'M4 9.5h2.5L16 5v14l-9.5-4.5H4a1 1 0 01-1-1v-3a1 1 0 011-1zM7.5 15v3.5a1.5 1.5 0 003 0V16.2M19.5 9.5a3.5 3.5 0 010 5',
+  megaphoneOff:
+    'M3 3l18 18M16 11.5V5l-5.6 2.7M6.5 9.5H4a1 1 0 00-1 1v3a1 1 0 001 1h2.5l9.5 4.5v-2.5M7.5 15v3.5a1.5 1.5 0 003 0V16.2',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -2,7 +2,7 @@
 import { SwitcherButton } from '../switcher/SwitcherButton'
 import { NotificationList } from '../notifications/NotificationList'
 import type { Level } from '../api/notificationSettings'
-import { channelLevel, communityLevel, useLevels } from '../notifications/levels'
+import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import { useState } from 'react'
 import { deleteCommunity, disconnectVoice, leaveCommunity, type Channel } from '../api/communities'
@@ -140,7 +140,7 @@ export function CommunitySidebar({
           title="Notifications"
           onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
         >
-          <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+          <Icon name={levelIcon(level)} />
         </button>
       </li>
     )
@@ -184,7 +184,7 @@ export function CommunitySidebar({
             title="Notifications"
             onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
           >
-            <Icon name={level === 'all' ? 'bell' : 'bellOff'} />
+            <Icon name={levelIcon(level)} />
           </button>
           {/* Its chat (ADR 0037): opens in the middle, joined or not. */}
           <Link

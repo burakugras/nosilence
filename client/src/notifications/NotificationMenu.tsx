@@ -11,14 +11,14 @@ import { formatDateTime } from '../ui/dates'
 type Duration = 'forever' | '1h' | '8h' | '24h'
 
 const LEVELS: { value: Level; label: string; hint: string; icon: IconName }[] = [
-  { value: 'all', label: 'All messages', hint: 'Every new message', icon: 'bell' },
+  { value: 'all', label: 'All messages', hint: 'Every new message', icon: 'megaphone' },
   {
     value: 'mentions',
     label: 'Only mentions',
     hint: '@you, @everyone and @here',
     icon: 'at',
   },
-  { value: 'none', label: 'Nothing', hint: 'No notifications at all', icon: 'bellOff' },
+  { value: 'none', label: 'Nothing', hint: 'No notifications at all', icon: 'megaphoneOff' },
 ]
 
 const DURATIONS: { value: Duration; label: string }[] = [
