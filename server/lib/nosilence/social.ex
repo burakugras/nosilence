@@ -501,6 +501,7 @@ defmodule Nosilence.Social do
 
       :ok = Nosilence.Attachments.bind(files, :conversation_message, message.id)
       tell_members(c.id, "dm_created", to_payload(message))
+      Nosilence.Inbox.group_message_sent(c, message)
       Nosilence.Metrics.count("messages")
       advance_read(user.id, c.id, message)
       {:ok, message}

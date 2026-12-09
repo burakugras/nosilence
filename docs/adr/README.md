@@ -71,3 +71,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0046](0046-voice-messages.md) | Voice messages |
 | [0047](0047-home-activity.md) | Home: active friends, upcoming events, friend tabs |
 | [0048](0048-illustrations.md) | Illustrations in empty places |
+| [0049](0049-inbox.md) | Inbox: mentions and replies in one place |

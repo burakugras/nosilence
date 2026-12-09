@@ -30,6 +30,7 @@ import type { LiveEvent } from '../gateway/types'
 import { useUserEvents } from '../gateway/userLive'
 import { SearchBox } from '../search/SearchBox'
 import { SavedButton } from '../saved/SavedButton'
+import { InboxButton } from '../inbox/InboxButton'
 import type { MessageSource } from '../forward/origin'
 
 // Where a conversation's messages are (ADR 0043): not named when forwarded.
@@ -177,6 +178,7 @@ export function ConversationPage({
         <>
           <ConversationBell id={id} name={title} />
           <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+          <InboxButton />
           <SavedButton />
         </>
       }

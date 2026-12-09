@@ -33,6 +33,10 @@ defmodule Nosilence.Accounts.User do
     field :status, :string, default: "online"
     field :status_text, :string
     field :status_expires_at, :utc_datetime
+    # When the user last looked at their inbox (ADR 0049), for its badge.
+    field :inbox_seen_at, :utc_datetime_usec
+    # Whether mentions and replies in group chats come in too (ADR 0049).
+    field :inbox_group_chats, :boolean, default: true
 
     timestamps(type: :utc_datetime)
   end

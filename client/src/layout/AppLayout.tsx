@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { openFavoriteGifs } from '../gifs/favorites'
 import { SavedButton } from '../saved/SavedButton'
 import { SavedPanel } from '../saved/SavedPanel'
+import { InboxButton } from '../inbox/InboxButton'
+import { InboxPanel } from '../inbox/InboxPanel'
+import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
 import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
@@ -77,9 +80,13 @@ export function AppLayout({
   const search = useSearch()
   // Saved messages (ADR 0043) take the same place; a search closes them.
   const savedOpen = useSavedOpen()
+  // So does the inbox (ADR 0049).
+  const inboxOpen = useInboxOpen()
   const searchRun = search?.run
   useEffect(() => {
-    if (searchRun !== undefined) setSavedOpen(false)
+    if (searchRun === undefined) return
+    setSavedOpen(false)
+    setInboxOpen(false)
   }, [searchRun])
   const focusId = params.get('m')
   // A thread's reply (ADR 0040): the thread to open it in.
@@ -151,7 +158,8 @@ export function AppLayout({
         }
       />
     )) ||
-    (savedOpen && <SavedPanel currentUserId={user.id} />)
+    (savedOpen && <SavedPanel currentUserId={user.id} />) ||
+    (inboxOpen && <InboxPanel currentUserId={user.id} />)
 
   // `members`: the members column, or 'placeholder' for its empty place while
   // a community loads (the page does not jump when it appears).
@@ -271,6 +279,7 @@ export function AppLayout({
         headerEnd={
           <>
             <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <InboxButton />
             <SavedButton />
           </>
         }

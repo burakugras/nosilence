@@ -12,6 +12,7 @@ import { TextChannel, type ThreadsControl } from './TextChannel'
 import { ThreadPanel } from './ThreadPanel'
 import { useTimeoutNote } from './timeouts'
 import { SavedButton } from '../saved/SavedButton'
+import { InboxButton } from '../inbox/InboxButton'
 import type { MessageSource } from '../forward/origin'
 
 /**
@@ -110,6 +111,7 @@ export function CommunityMain({
                   scope={{ kind: 'community', id: view.community.id }}
                   label={`Search ${view.community.name}`}
                 />
+                <InboxButton />
                 <SavedButton />
               </>
             }

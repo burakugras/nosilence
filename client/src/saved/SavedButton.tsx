@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { setInboxOpen } from '../inbox/inboxStore'
 import { closeSearch } from '../search/searchStore'
 import { Icon } from '../ui/Icon'
 import { setSavedOpen, useSavedOpen } from './savedStore'
@@ -15,6 +16,7 @@ export function SavedButton() {
       title="Saved messages"
       onClick={() => {
         closeSearch()
+        setInboxOpen(false)
         setSavedOpen(!open)
       }}
     >

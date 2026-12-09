@@ -181,6 +181,10 @@ const USER_EVENTS = [
   // Friends' voice channels (ADR 0047).
   'friends_activity',
   'friend_activity',
+  // The inbox (ADR 0049).
+  'inbox_new',
+  'inbox_seen',
+  'inbox_changed',
   'dm_typing',
   'community_renamed',
   // A conversation's keys (ADR 0031).

@@ -124,6 +124,10 @@ defmodule NosilenceWeb.Router do
     post "/channels/:channel_id/read", MessageController, :read
     get "/channels/:channel_id/threads", MessageController, :threads
     post "/link-preview/page", LinkPreviewController, :page
+    get "/inbox", InboxController, :index
+    get "/inbox/count", InboxController, :count
+    post "/inbox/seen", InboxController, :seen
+    put "/inbox/settings", InboxController, :settings
     get "/saved", SavedController, :index
     get "/saved/ids", SavedController, :ids
     put "/saved", SavedController, :update
