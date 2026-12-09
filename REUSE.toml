@@ -14,3 +14,10 @@ path = ["client/src/ui/emojiData.json", "server/priv/emoji.txt"]
 precedence = "override"
 SPDX-FileCopyrightText = "Unicode, Inc."
 SPDX-License-Identifier = "Unicode-3.0"
+
+# The applause sound effect, from a public-domain recording (THIRD-PARTY-NOTICES.md).
+[[annotations]]
+path = "client/src/soundboard/applause.wav"
+precedence = "override"
+SPDX-FileCopyrightText = "Sandermotions (Freesound 277021)"
+SPDX-License-Identifier = "CC0-1.0"

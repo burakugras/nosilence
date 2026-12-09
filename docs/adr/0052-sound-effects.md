@@ -25,7 +25,12 @@ Burak's choices: 1A, 2A, 3A, 4A.
 2. **The built-in set (2A, part 1).** Ten effects synthesised with the Web
    Audio API like the interaction sounds (ADR 0020): Ta-da, Ba dum tss,
    Applause, Air horn, Sad trombone, Boing, Ding, Crickets, Whoosh, Dun dun
-   dun. No recordings, so nothing to license or download.
+   dun. Applause is the exception: synthesised claps did not sound like a
+   crowd (Burak, after trying it), so it plays a 2.7-second recording made
+   from a public-domain (CC0) field recording (Sandermotions, Freesound
+   277021, via Wikimedia Commons): mono 24 kHz, the start and the natural end
+   kept, levelled like community sounds, 130 KB shipped with the app
+   (`client/src/soundboard/applause.wav`; THIRD-PARTY-NOTICES.md).
    **Community sounds (part 2).** The owner and moderators add up to 24
    sounds in the community settings (Sounds), each with a name and an
    emoji. Like the community's emoji (ADR 0038), the app makes the sound
