@@ -128,7 +128,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 
 | Item | Decided in | Target |
 | --- | --- | --- |
-| Persistent device keys and verifying people across calls | Phase 5 | After the MVP |
+| Verifying people across calls: comparing identity keys, a shield, a warning when a key changes (the keys, pairing and signed calls are done, ADR 0050) | Phase 5 | Next pull request (ADR 0050 part 2) |
 | Hiding who speaks when from the media server (audio level header, packet timing) | Phase 5 | After the MVP |
 | Code signing for the Windows installer (SmartScreen warning until then) | Phase 6 | Phase 12 |
 | Production server address in `client/.env.desktop` and the desktop CSP | Phase 6 | Phase 12 |

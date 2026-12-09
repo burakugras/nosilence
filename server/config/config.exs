@@ -85,6 +85,8 @@ config :nosilence, Nosilence.RateLimit,
   ],
   # keys opened from the escrow (ADR 0032), per user
   key_recover: [limit: 10, window: 60_000],
+  # Pairing messages between a user's devices (ADR 0050).
+  pairing: [limit: 30, window: 60_000],
   # salts asked before signing in (ADR 0029), per IP address
   login_salt: [limit: 30, window: 60_000],
   # emails sent to one address (confirmation, password reset)

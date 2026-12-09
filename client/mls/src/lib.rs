@@ -15,6 +15,7 @@ use openmls_rust_crypto::OpenMlsRustCrypto;
 use wasm_bindgen::prelude::*;
 
 pub mod account;
+pub mod identity;
 pub mod seal;
 
 const CIPHERSUITE: Ciphersuite = Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519;
@@ -42,9 +43,37 @@ pub(crate) fn err(e: impl std::fmt::Debug) -> Error {
     Error(format!("{e:?}"))
 }
 
-fn identity_of(credential: &Credential) -> Result<String, Error> {
+/// A credential's bytes: the account id, then, from a device with the
+/// account's identity key, a zero byte and the call proof (ADR 0050).
+fn credential_parts(credential: &Credential) -> Result<(String, Option<Vec<u8>>), Error> {
     let basic = BasicCredential::try_from(credential.clone()).map_err(err)?;
-    String::from_utf8(basic.identity().to_vec()).map_err(err)
+    let bytes = basic.identity();
+    let (account, proof) = match bytes.iter().position(|b| *b == 0) {
+        Some(at) => (&bytes[..at], Some(bytes[at + 1..].to_vec())),
+        None => (bytes, None),
+    };
+    Ok((String::from_utf8(account.to_vec()).map_err(err)?, proof))
+}
+
+fn identity_of(credential: &Credential) -> Result<String, Error> {
+    Ok(credential_parts(credential)?.0)
+}
+
+/// How a member's identity shows: `account:` without a proof,
+/// `account:<identity key in hex>` with a valid one, `account:!` with a
+/// proof that does not hold.
+fn member_identity(credential: &Credential, call_key: &[u8]) -> Result<String, Error> {
+    let (account, proof) = credential_parts(credential)?;
+    Ok(match proof {
+        None => format!("{account}:"),
+        Some(proof) => match identity::check_call_proof(&proof, call_key) {
+            Some(key) => format!(
+                "{account}:{}",
+                key.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            ),
+            None => format!("{account}:!"),
+        },
+    })
 }
 
 /// A commit we created, waiting for the server to accept it.
@@ -80,13 +109,23 @@ pub struct VoiceGroup {
 #[wasm_bindgen]
 impl VoiceGroup {
     /// `identity` is the account id; other members show it as a name.
+    /// `identity_secret`, the account's identity key when this device has
+    /// it, signs this call's key (ADR 0050).
     #[wasm_bindgen(constructor)]
-    pub fn new(identity: &str) -> Result<VoiceGroup, Error> {
+    pub fn new(identity: &str, identity_secret: Option<Vec<u8>>) -> Result<VoiceGroup, Error> {
+        if identity.as_bytes().contains(&0) {
+            return Err(Error::new("bad account id"));
+        }
         let provider = OpenMlsRustCrypto::default();
         let signer = SignatureKeyPair::new(CIPHERSUITE.signature_algorithm()).map_err(err)?;
         signer.store(provider.storage()).map_err(err)?;
+        let mut bytes = identity.as_bytes().to_vec();
+        if let Some(secret) = identity_secret {
+            bytes.push(0);
+            bytes.extend_from_slice(&identity::call_proof(&secret, signer.public())?);
+        }
         let credential = CredentialWithKey {
-            credential: BasicCredential::new(identity.as_bytes().to_vec()).into(),
+            credential: BasicCredential::new(bytes).into(),
             signature_key: signer.public().into(),
         };
         Ok(VoiceGroup {
@@ -137,8 +176,12 @@ impl VoiceGroup {
             .map_err(err)?
             .validate(self.provider.crypto(), ProtocolVersion::Mls10)
             .map_err(err)?;
-        if identity_of(key_package.leaf_node().credential())? != expected_identity {
+        let leaf = key_package.leaf_node();
+        if identity_of(leaf.credential())? != expected_identity {
             return Err(Error::new("key package belongs to someone else"));
+        }
+        if member_identity(leaf.credential(), leaf.signature_key().as_slice())?.ends_with(":!") {
+            return Err(Error::new("key package has a false identity proof"));
         }
         let group = self.group.as_mut().ok_or_else(|| Error::new("no group"))?;
         let (commit, welcome, _) = group
@@ -256,6 +299,16 @@ impl VoiceGroup {
             .collect()
     }
 
+    /// Each member as `account:identity key` (ADR 0050): the key in hex when
+    /// their device proved it, empty without a proof, `!` for a false proof.
+    #[wasm_bindgen(js_name = memberIdentities)]
+    pub fn member_identities(&self) -> Result<Vec<String>, Error> {
+        self.group()?
+            .members()
+            .map(|m| member_identity(&m.credential, &m.signature_key))
+            .collect()
+    }
+
     /// Thirty digits every member sees identically in the same epoch. If two
     /// people compare them and they differ, someone is in the middle.
     #[wasm_bindgen(js_name = verificationCode)]
@@ -299,9 +352,9 @@ mod tests {
     }
 
     fn trio() -> (VoiceGroup, VoiceGroup, VoiceGroup) {
-        let mut a = VoiceGroup::new("alfa").unwrap();
-        let mut b = VoiceGroup::new("bravo").unwrap();
-        let mut c = VoiceGroup::new("charlie").unwrap();
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        let mut b = VoiceGroup::new("bravo", None).unwrap();
+        let mut c = VoiceGroup::new("charlie", None).unwrap();
         a.create(GROUP).unwrap();
         add(&mut a, &mut [], &mut b, "bravo");
         add(&mut a, &mut [&mut b], &mut c, "charlie");
@@ -345,8 +398,8 @@ mod tests {
 
     #[test]
     fn joining_changes_the_key_so_newcomers_cannot_read_the_past() {
-        let mut a = VoiceGroup::new("alfa").unwrap();
-        let mut b = VoiceGroup::new("bravo").unwrap();
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        let mut b = VoiceGroup::new("bravo", None).unwrap();
         a.create(GROUP).unwrap();
         let before = a.voice_key().unwrap();
         add(&mut a, &mut [], &mut b, "bravo");
@@ -357,9 +410,9 @@ mod tests {
     fn someone_who_joined_from_a_welcome_can_add_the_next_member() {
         // Alfa started the group and leaves; bravo adds alfa back. Bravo's
         // Welcome must carry the ratchet tree too, or joining fails.
-        let mut a = VoiceGroup::new("alfa").unwrap();
-        let mut b = VoiceGroup::new("bravo").unwrap();
-        let mut c = VoiceGroup::new("charlie").unwrap();
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        let mut b = VoiceGroup::new("bravo", None).unwrap();
+        let mut c = VoiceGroup::new("charlie", None).unwrap();
         a.create(GROUP).unwrap();
         add(&mut a, &mut [], &mut b, "bravo");
         add(&mut b, &mut [&mut a], &mut c, "charlie");
@@ -369,8 +422,8 @@ mod tests {
 
     #[test]
     fn a_key_package_for_another_account_is_refused() {
-        let mut a = VoiceGroup::new("alfa").unwrap();
-        let mallory = VoiceGroup::new("mallory").unwrap();
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        let mallory = VoiceGroup::new("mallory", None).unwrap();
         a.create(GROUP).unwrap();
         assert!(a.add(&mallory.key_package().unwrap(), "bravo").is_err());
         assert_eq!(a.epoch(), 0.0);
@@ -378,8 +431,8 @@ mod tests {
 
     #[test]
     fn a_welcome_for_another_group_is_refused() {
-        let mut a = VoiceGroup::new("alfa").unwrap();
-        let mut b = VoiceGroup::new("bravo").unwrap();
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        let mut b = VoiceGroup::new("bravo", None).unwrap();
         a.create(b"another group").unwrap();
         let commit = a.add(&b.key_package().unwrap(), "bravo").unwrap();
         assert!(b.join(&commit.welcome().unwrap(), GROUP).is_err());
@@ -404,8 +457,52 @@ mod tests {
     #[test]
     fn an_outsider_gets_an_unrelated_key() {
         let (a, _, _) = trio();
-        let mut outsider = VoiceGroup::new("outsider").unwrap();
+        let mut outsider = VoiceGroup::new("outsider", None).unwrap();
         outsider.create(GROUP).unwrap();
         assert_ne!(a.voice_key().unwrap(), outsider.voice_key().unwrap());
+    }
+
+    #[test]
+    fn members_show_the_identity_their_device_proved() {
+        let secret = identity::new_identity_secret().unwrap();
+        let key: String = identity::identity_public(&secret)
+            .unwrap()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let mut a = VoiceGroup::new("alfa", Some(secret)).unwrap();
+        let mut b = VoiceGroup::new("bravo", None).unwrap();
+        a.create(GROUP).unwrap();
+        add(&mut a, &mut [], &mut b, "bravo");
+        let expected = vec![format!("alfa:{key}"), "bravo:".to_owned()];
+        assert_eq!(a.member_identities().unwrap(), expected);
+        assert_eq!(b.member_identities().unwrap(), expected);
+        assert_eq!(b.members().unwrap(), vec!["alfa", "bravo"]);
+        assert!(VoiceGroup::new("bad\0id", None).is_err());
+    }
+
+    #[test]
+    fn a_proof_for_another_call_key_is_refused() {
+        // Mallory copies Bravo's proof from another call into her own key package.
+        let secret = identity::new_identity_secret().unwrap();
+        let stolen = identity::call_proof(&secret, b"bravo's other call key").unwrap();
+        let provider = OpenMlsRustCrypto::default();
+        let signer = SignatureKeyPair::new(CIPHERSUITE.signature_algorithm()).unwrap();
+        signer.store(provider.storage()).unwrap();
+        let mut bytes = b"bravo".to_vec();
+        bytes.push(0);
+        bytes.extend_from_slice(&stolen);
+        let mallory = VoiceGroup {
+            credential: CredentialWithKey {
+                credential: BasicCredential::new(bytes).into(),
+                signature_key: signer.public().into(),
+            },
+            provider,
+            signer,
+            group: None,
+        };
+        let mut a = VoiceGroup::new("alfa", None).unwrap();
+        a.create(GROUP).unwrap();
+        assert!(a.add(&mallory.key_package().unwrap(), "bravo").is_err());
     }
 }
