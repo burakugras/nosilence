@@ -15,6 +15,8 @@ defmodule Nosilence.Communities.Channel do
     field :capacity, :integer
     # Order in the channel list, chosen by the owner.
     field :position, :integer, default: 0
+    # Seconds a member waits between messages here (ADR 0053); 0: off.
+    field :slow_mode, :integer, default: 0
     belongs_to :community, Nosilence.Communities.Community
     # Its category (ADR 0036); none: above all categories.
     belongs_to :category, Nosilence.Communities.Category

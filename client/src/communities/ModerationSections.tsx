@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { paceLabel } from '../automod/slowMode'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { listBans, moderationLog, unban, type Ban, type LogEntry } from '../api/moderation'
@@ -98,6 +99,14 @@ function sentence(e: LogEntry) {
       }[e.details.resolution ?? 'dismissed']
       return `${actor} reviewed ${n === 1 ? 'a report' : `${n} reports`} about ${target}: ${done}`
     }
+    case 'slow_mode':
+      return e.details.seconds
+        ? `${actor} set slow mode in ${e.details.channel} to ${paceLabel(e.details.seconds)}`
+        : `${actor} turned off slow mode in ${e.details.channel}`
+    case 'word_filter':
+      return e.details.on
+        ? `${actor} changed the word filter`
+        : `${actor} turned off the word filter`
   }
 }
 
@@ -115,8 +124,8 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
   return (
     <>
       <p className="muted">
-        Removals, bans, timeouts and reviewed reports, kept for {log?.kept_days ?? 90} days. Only
-        moderators and the owner see this.
+        Removals, bans, timeouts, reviewed reports and automatic moderation changes, kept for{' '}
+        {log?.kept_days ?? 90} days. Only moderators and the owner see this.
       </p>
       <FormMessage reserve={false} text={error} />
       {log === undefined ? (

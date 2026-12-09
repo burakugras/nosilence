@@ -2,7 +2,7 @@
 defmodule NosilenceWeb.CommunityController do
   use NosilenceWeb, :controller
 
-  alias Nosilence.Communities
+  alias Nosilence.{AutoModeration, Communities}
   alias Nosilence.Communities.Categories
   alias Nosilence.Voice
   alias NosilenceWeb.ChangesetJSON
@@ -85,7 +85,13 @@ defmodule NosilenceWeb.CommunityController do
       mentions = Nosilence.Messaging.mention_counts(conn.assigns.current_user, ids)
 
       json(conn, %{
-        community: %{id: c.id, name: c.name, role: m.role, sound_effects: c.sound_effects},
+        community: %{
+          id: c.id,
+          name: c.name,
+          role: m.role,
+          sound_effects: c.sound_effects,
+          word_filter: AutoModeration.filter_json(c.word_filter, c.word_filter_version)
+        },
         categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
           Enum.map(channels, fn ch ->
@@ -170,6 +176,20 @@ defmodule NosilenceWeb.CommunityController do
     end
   end
 
+  # Automatic moderation (ADR 0053): moderators and the owner.
+
+  def slow_mode(conn, %{"channel_id" => channel_id} = params) do
+    with {:ok, ch} <-
+           AutoModeration.set_slow_mode(conn.assigns.current_user, channel_id, params["seconds"]),
+         do: json(conn, %{channel: channel_json(ch)})
+  end
+
+  def word_filter(conn, %{"id" => id} = params) do
+    with {:ok, filter} <-
+           AutoModeration.put_word_filter(conn.assigns.current_user, id, params),
+         do: json(conn, %{word_filter: filter})
+  end
+
   def delete_channel(conn, %{"channel_id" => channel_id}) do
     with {:ok, channel} <- Communities.delete_channel(conn.assigns.current_user, channel_id) do
       if channel.kind == "voice", do: Voice.close_rooms([channel.id])
@@ -201,7 +221,8 @@ defmodule NosilenceWeb.CommunityController do
       name: ch.name,
       kind: ch.kind,
       capacity: ch.capacity,
-      category_id: ch.category_id
+      category_id: ch.category_id,
+      slow_mode: ch.slow_mode
     }
 
   # Categories and the channel list's order (ADR 0036). Owner only.

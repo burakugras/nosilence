@@ -6,7 +6,7 @@ defmodule Nosilence.Moderation.Action do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
-  @actions ~w(remove ban unban timeout end_timeout resolve_report)
+  @actions ~w(remove ban unban timeout end_timeout resolve_report slow_mode word_filter)
 
   schema "moderation_actions" do
     belongs_to :community, Nosilence.Communities.Community

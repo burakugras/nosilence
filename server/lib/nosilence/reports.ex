@@ -11,6 +11,10 @@ defmodule Nosilence.Reports do
   message or member; closing one closes every open report about the same
   thing, notes how in the moderation log and tells the reporters it was
   reviewed. Closed reports go after 90 days, like the log.
+
+  The word filter (ADR 0053, part 2) reports too: a member's app that hides a
+  message for a listed word reports it with the category `word_filter`. One
+  such report per message is kept, whoever's app was first.
   """
 
   import Ecto.Query
@@ -37,9 +41,9 @@ defmodule Nosilence.Reports do
   community. `params` also has `"category"` and may have `"note"`.
   """
   def create(%User{} = reporter, community_id, params) do
-    with :ok <- allowed(reporter, community_id),
+    with {:ok, category} <- category(params["category"], params),
+         :ok <- allowed(reporter, community_id, category),
          {:ok, membership} <- Communities.authorize(reporter, community_id, :view),
-         {:ok, category} <- category(params["category"]),
          {:ok, note} <- note(params["note"]),
          {:ok, fields} <- subject(reporter, membership.community_id, params) do
       %Report{
@@ -313,15 +317,24 @@ defmodule Nosilence.Reports do
 
   # Counted per person and community: the limit guards each community's
   # reports box, so a flood in one does not silence a report in another.
-  defp allowed(user, community_id) do
-    case Nosilence.RateLimit.hit(:report, {user.id, community_id}) do
+  # The word filter's reports count apart, so a flood the filter catches does
+  # not use up a member's own reports.
+  defp allowed(user, community_id, category) do
+    key =
+      if category == "word_filter",
+        do: {user.id, community_id, :filter},
+        else: {user.id, community_id}
+
+    case Nosilence.RateLimit.hit(:report, key) do
       :ok -> :ok
       {:error, :rate_limited, ms} -> {:error, :rate_limited, :report, ms}
     end
   end
 
-  defp category(c) when c in @categories, do: {:ok, c}
-  defp category(_), do: {:error, {:invalid, "category"}}
+  defp category(c, _params) when c in @categories, do: {:ok, c}
+  # The word filter reports messages only.
+  defp category("word_filter", %{"message_id" => _}), do: {:ok, "word_filter"}
+  defp category(_, _params), do: {:error, {:invalid, "category"}}
 
   defp resolution(r) when r in @resolutions, do: {:ok, r}
   defp resolution(_), do: {:error, {:invalid, "resolution"}}

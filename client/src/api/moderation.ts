@@ -11,7 +11,15 @@ export type Ban = {
 
 export type LogEntry = {
   id: string
-  action: 'remove' | 'ban' | 'unban' | 'timeout' | 'end_timeout' | 'resolve_report'
+  action:
+    | 'remove'
+    | 'ban'
+    | 'unban'
+    | 'timeout'
+    | 'end_timeout'
+    | 'resolve_report'
+    | 'slow_mode'
+    | 'word_filter'
   /** Who did it (null: their account is gone). */
   actor: string | null
   target: { id: string | null; display_name: string | null; username: string | null }
@@ -22,6 +30,11 @@ export type LogEntry = {
     /** A reviewed report (ADR 0053): what was done, and how many it closed. */
     resolution?: 'dismissed' | 'deleted' | 'timed_out' | 'banned'
     reports?: number
+    /** Slow mode (ADR 0053): the channel's name then, and its seconds (0: off). */
+    channel?: string
+    seconds?: number
+    /** The word filter was saved (true) or turned off (false). */
+    on?: boolean
   }
   at: string
 }

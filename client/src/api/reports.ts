@@ -2,7 +2,15 @@
 /** Reports to a community's moderators (ADR 0053). */
 import { request } from './http'
 
-export type ReportCategory = 'spam' | 'harassment' | 'hate' | 'sexual' | 'violence' | 'other'
+export type ReportCategory =
+  | 'spam'
+  | 'harassment'
+  | 'hate'
+  | 'sexual'
+  | 'violence'
+  | 'other'
+  /** Made by a member's app when the word filter hid a message. */
+  | 'word_filter'
 export type Resolution = 'dismissed' | 'deleted' | 'timed_out' | 'banned'
 
 type Person = {

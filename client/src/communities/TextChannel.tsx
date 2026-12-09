@@ -40,6 +40,8 @@ import {
 } from '../api/messages'
 import { FormMessage } from '../components/Field'
 import { formatWait, useCountdown, withoutWait } from '../components/useCountdown'
+import { paceLabel } from '../automod/slowMode'
+import { notAllowed } from '../automod/match'
 import type { CommunityLive } from '../gateway/useCommunityLive'
 import { merge, reconcile, withReactions, type History } from './messageHistory'
 import { MAX_MESSAGE, messageError } from '../validation'
@@ -196,7 +198,15 @@ type Props = {
   source?: MessageSource
   /** A community's messages can be reported to its moderators (ADR 0053). */
   onReport?: (m: Message) => void
+  /** Seconds to wait after each message (slow mode, ADR 0053); 0 or none: no wait. */
+  slowMode?: number
+  /** The community's word filter (ADR 0053): the listed entry a text has, or null. */
+  wordFilter?: (text: string) => string | null
 }
+
+/** A message's words as the word filter reads them: its text, and a poll's options. */
+const filterText = (m: { text: string; poll?: { choices?: string[] } | null }) =>
+  [m.text, ...(m.poll?.choices ?? [])].join('\n')
 
 /** Fewer messages than this leave room for the background scene. */
 const FEW_MESSAGES = 12
@@ -235,6 +245,8 @@ export function TextChannel({
   followChange,
   source,
   onReport,
+  slowMode = 0,
+  wordFilter,
 }: Props) {
   // Saved messages (ADR 0043): marks follow the user's other devices.
   useSavedVersion()
@@ -449,6 +461,18 @@ export function TextChannel({
   const [firstUnseenId, setFirstUnseenId] = useState<string>()
   // Sending too fast: a live countdown; sending stays off until it ends.
   const wait = useCountdown()
+  // Slow mode (ADR 0053): the wait after each message, shown calmly under
+  // the box rather than as an error.
+  const pace = useCountdown()
+  const waiting = wait.secondsLeft > 0 || pace.secondsLeft > 0
+  // Messages the word filter hid that the reader chose to see.
+  const [shownAnyway, setShownAnyway] = useState<ReadonlySet<string>>(new Set())
+  const hidden = (m: Message) =>
+    !!wordFilter &&
+    !m.deleted &&
+    m.author?.id !== currentUserId &&
+    !shownAnyway.has(m.id) &&
+    !!wordFilter(filterText(m))
   // The user's own message being edited, if any.
   const [editingId, setEditingId] = useState<string>()
   const [waitReason, setWaitReason] = useState<string>()
@@ -883,10 +907,12 @@ export function TextChannel({
 
   function send(event?: FormEvent) {
     event?.preventDefault()
-    if (wait.secondsLeft > 0) return
+    if (waiting) return
     // With files, the text may be empty.
     const error = files.length > 0 && !text.trim() ? undefined : messageError(text)
     if (error) return setMessage(error)
+    const listed = wordFilter?.(text)
+    if (listed) return setMessage(notAllowed(listed))
     // A card still being made is left out: sending does not wait for it.
     const card = linkDraft?.card && linkDraft.card !== 'loading' ? linkDraft.card : undefined
     const what = {
@@ -962,8 +988,16 @@ export function TextChannel({
       setReplyTo((r) => (r === what.replyTo ? null : r))
       if (!what.gif && !what.voice) setNoPreview([])
       setMessage(undefined)
+      if (slowMode > 0) pace.start(slowMode)
     } catch (e) {
       setUploading(undefined)
+      if (e instanceof ApiError && e.code === 'slow_mode' && e.retryAfter) {
+        // The server's count (another device, a reload): the same calm wait,
+        // which replaces any earlier problem.
+        pace.start(e.retryAfter)
+        setMessage(undefined)
+        return
+      }
       if (e instanceof ApiError && e.retryAfter) {
         // Keep the text; show a countdown instead of an error that goes stale.
         wait.start(e.retryAfter)
@@ -981,14 +1015,14 @@ export function TextChannel({
   /** A favorite GIF goes at once, alone; what is being written stays. */
   function sendVoice(voice: Recording) {
     setRecording(false)
-    if (wait.secondsLeft > 0) return
+    if (waiting) return
     const what = { text: '', files: [], replyTo, voice }
     sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
 
   function sendGif(gif: FavoriteGif) {
     setGifsAt(null)
-    if (wait.secondsLeft > 0) return
+    if (waiting) return
     const what = { text: '', files: [], replyTo, gif }
     sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
@@ -1127,6 +1161,10 @@ export function TextChannel({
 
   /** Sends a poll: the question is the message's text, the options are sealed with it. */
   async function sendPoll(question: string, poll: PollDraft) {
+    if (pace.secondsLeft > 0)
+      throw new Error(`Slow mode is on. You can send again in ${formatWait(pace.secondsLeft)}.`)
+    const listed = wordFilter?.(filterText({ text: question, poll: { choices: poll.options } }))
+    if (listed) throw new Error(notAllowed(listed))
     const sentMessage = await api.send(channel.id, toWire(question, customEmoji.list), {
       ...mentionsIn(question, people, canMentionEveryone),
       poll,
@@ -1137,6 +1175,7 @@ export function TextChannel({
       update((ms) => merge(ms, [sentMessage]))
       setSent((n) => n + 1)
     }
+    if (slowMode > 0) pace.start(slowMode)
   }
 
   /** Puts or takes back the user's reaction; shown at once, undone if the server refuses. */
@@ -1440,8 +1479,22 @@ export function TextChannel({
                           <p className="message-text deleted-text">
                             This message was deleted. Its thread stays.
                           </p>
+                        ) : hidden(m) ? (
+                          /* The word filter (ADR 0053): hidden, and reported by
+                             the app; the reader may still look. */
+                          <p className="message-text filtered">
+                            <Icon name="shield" /> Hidden by this community's word filter.{' '}
+                            <button
+                              type="button"
+                              className="link-button"
+                              onClick={() => setShownAnyway((s) => new Set(s).add(m.id))}
+                            >
+                              Show
+                            </button>
+                          </p>
                         ) : editingId === m.id ? (
                           <EditBox
+                            wordFilter={wordFilter}
                             edit={(id, value) =>
                               api.edit(
                                 id,
@@ -1493,8 +1546,10 @@ export function TextChannel({
                             {m.edited_at && <span className="edited"> (edited)</span>}
                           </MessageText>
                         ) : null}
-                        {m.link && !m.deleted && <LinkCard link={m.link} />}
-                        {(m.attachments?.length ?? 0) > 0 && <Attachments files={m.attachments!} />}
+                        {m.link && !m.deleted && !hidden(m) && <LinkCard link={m.link} />}
+                        {(m.attachments?.length ?? 0) > 0 && !hidden(m) && (
+                          <Attachments files={m.attachments!} />
+                        )}
                       </>,
                     )}
                     {(m.reactions?.length ?? 0) > 0 && (
@@ -1826,7 +1881,7 @@ export function TextChannel({
                   onKeyDown={onKeyDown}
                   onBlur={() => setTyping(null)}
                 />
-                <button type="submit" disabled={sending || wait.secondsLeft > 0}>
+                <button type="submit" disabled={sending || waiting}>
                   {uploading ?? 'Send'}
                 </button>
               </form>
@@ -1835,6 +1890,14 @@ export function TextChannel({
               {recording
                 ? 'Escape cancels. A recording stops by itself at 3 minutes.'
                 : 'Enter to send, Shift+Enter for a new line'}
+              {slowMode > 0 && !recording && (
+                <span className="slow-mode-hint" aria-live="polite">
+                  <Icon name="clock" />
+                  {pace.secondsLeft > 0
+                    ? `Slow mode: you can send again in ${formatWait(pace.secondsLeft)}`
+                    : `Slow mode: one message every ${paceLabel(slowMode)}`}
+                </span>
+              )}
             </p>
             {makingPoll && <PollDialog onSend={sendPoll} onClose={() => setMakingPoll(false)} />}
             {gifsAt && (
@@ -1987,10 +2050,12 @@ function EditBox({
   message,
   edit,
   onDone,
+  wordFilter,
 }: {
   message: Message
   edit: (id: string, text: string) => Promise<Message>
   onDone: (edited?: Message) => void
+  wordFilter?: (text: string) => string | null
 }) {
   const [text, setText] = useState(() => toTyped(message.text))
   const [error, setError] = useState<string>()
@@ -1999,6 +2064,8 @@ function EditBox({
     const problem = messageError(text)
     if (problem) return setError(problem)
     if (text.trim() === toTyped(message.text)) return onDone()
+    const listed = wordFilter?.(text)
+    if (listed) return setError(notAllowed(listed))
     try {
       onDone(await edit(message.id, text.trim()))
     } catch (e) {

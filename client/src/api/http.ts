@@ -9,13 +9,22 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldErrors
   /** Seconds to wait before trying again (429 responses carry `Retry-After`). */
   readonly retryAfter?: number
+  /** What kind of refusal, when the server says (`"slow_mode"`, ADR 0053). */
+  readonly code?: string
 
-  constructor(message: string, status: number, fieldErrors: FieldErrors = {}, retryAfter?: number) {
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors: FieldErrors = {},
+    retryAfter?: number,
+    code?: string,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fieldErrors = fieldErrors
     this.retryAfter = retryAfter
+    this.code = code
   }
 
   /** First message for a field, or undefined. */
@@ -100,13 +109,14 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   const data = (await response.json().catch(() => ({}))) as {
     error?: string
     errors?: FieldErrors
+    code?: string
   } & T
 
   if (!response.ok) {
     const message =
       data.error ?? (data.errors ? 'Please check the form.' : `Server error ${response.status}.`)
     const retryAfter = Number(response.headers.get('retry-after')) || undefined
-    throw new ApiError(message, response.status, data.errors ?? {}, retryAfter)
+    throw new ApiError(message, response.status, data.errors ?? {}, retryAfter, data.code)
   }
   return data
 }

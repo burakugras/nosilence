@@ -12,7 +12,11 @@ export type CommunitySummary = {
   mentions?: number
   /** Sound effects in its calls (ADR 0052); in the community's own details. */
   sound_effects?: boolean
+  /** The word filter (ADR 0053), sealed with the community's key; null: none. */
+  word_filter?: SealedFilter | null
 }
+/** A word list sealed with the community's key: only the members' apps read it. */
+export type SealedFilter = { ciphertext: string; key_version: number }
 /** A named group of channels, text and voice alike (ADR 0036). */
 export type Category = { id: string; name: string }
 
@@ -27,6 +31,8 @@ type ChannelBase = {
   unread?: number
   /** Unread messages that mention the user (ADR 0018). */
   mentions?: number
+  /** Seconds a member waits between messages here (ADR 0053); 0: off. */
+  slow_mode?: number
 }
 export type Channel =
   | (ChannelBase & { kind: 'voice'; capacity: number })
@@ -66,6 +72,22 @@ export const setSoundEffects = (id: string, on: boolean) =>
     method: 'PATCH',
     body: { sound_effects: on },
   })
+
+/** Sets a channel's slow mode in seconds, 0 for off (moderators, ADR 0053). */
+export const setSlowMode = (channelId: string, seconds: number) =>
+  request<{ channel: Channel }>(`/api/channels/${channelId}/slow-mode`, {
+    method: 'PUT',
+    body: { seconds },
+  })
+
+/** Replaces the community's sealed word filter; null removes it (moderators, ADR 0053). */
+export const putWordFilter = async (communityId: string, sealed: SealedFilter | null) =>
+  (
+    await request<{ word_filter: SealedFilter | null }>(
+      `/api/communities/${communityId}/word-filter`,
+      { method: 'PUT', body: sealed ?? { ciphertext: '' } },
+    )
+  ).word_filter
 
 /** Renames a community (owner only). */
 export const renameCommunity = (id: string, name: string) =>
