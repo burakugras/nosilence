@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The built-in sound effects (ADR 0052), synthesised with the Web Audio API
- * like the interaction sounds (ADR 0020): no recordings, nothing to license
- * or download. They have their own output and volume, apart from the
- * interaction sounds.
+ * The built-in sound effects (ADR 0052). Most are short recordings in the
+ * public domain (CC0; see THIRD-PARTY-NOTICES.md), shipped with the app and
+ * fetched the first time they play. Air horn, Sad trombone and Dun dun dun,
+ * which have no such recording, are synthesised with the Web Audio API like
+ * the interaction sounds (ADR 0020). They have their own output and volume,
+ * apart from the interaction sounds.
  */
+import applauseUrl from './sounds/applause.wav?url'
+import boingUrl from './sounds/boing.wav?url'
+import cricketsUrl from './sounds/crickets.wav?url'
+import dingUrl from './sounds/ding.wav?url'
+import drumUrl from './sounds/drum.wav?url'
+import tadaUrl from './sounds/tada.wav?url'
+import whooshUrl from './sounds/whoosh.wav?url'
 
 export type EffectId =
   | 'tada'
@@ -41,7 +50,6 @@ export const LONGEST = 3
 
 let ctx: AudioContext | undefined
 let out: GainNode | undefined
-let noiseBuffer: AudioBuffer | undefined
 
 function context() {
   if (typeof AudioContext === 'undefined') return undefined
@@ -52,11 +60,37 @@ function context() {
     limit.threshold.value = -10
     limit.ratio.value = 8
     out.connect(limit).connect(ctx.destination)
-    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const data = noiseBuffer.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
   return ctx
+}
+
+/** The effects that are recordings, and where the app keeps them. */
+const RECORDED: Partial<Record<EffectId, string>> = {
+  tada: tadaUrl,
+  drum: drumUrl,
+  applause: applauseUrl,
+  boing: boingUrl,
+  ding: dingUrl,
+  crickets: cricketsUrl,
+  whoosh: whooshUrl,
+}
+
+const recordings = new Map<EffectId, Promise<AudioBuffer | undefined>>()
+
+/** A recording, fetched and decoded once (undefined if that fails; tried again next time). */
+function recording(c: AudioContext, id: EffectId, url: string) {
+  let buffer = recordings.get(id)
+  if (!buffer) {
+    buffer = fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((data) => c.decodeAudioData(data))
+      .catch(() => {
+        recordings.delete(id)
+        return undefined
+      })
+    recordings.set(id, buffer)
+  }
+  return buffer
 }
 
 type Tone = {
@@ -106,111 +140,12 @@ function tone(c: AudioContext, t0: number, n: Tone, into: AudioNode) {
   o.stop(t + n.dur + 0.05)
 }
 
-type Hiss = {
-  at: number
-  dur: number
-  gain: number
-  type: BiquadFilterType
-  freq: number
-  to?: number
-  q?: number
-  /** Seconds to rise; the rest decays. */
-  attack?: number
-}
-
-function hiss(c: AudioContext, t0: number, n: Hiss, into: AudioNode) {
-  const t = t0 + n.at
-  const src = c.createBufferSource()
-  src.buffer = noiseBuffer!
-  src.loop = true
-  const f = c.createBiquadFilter()
-  f.type = n.type
-  f.Q.value = n.q ?? 1
-  f.frequency.setValueAtTime(n.freq, t)
-  if (n.to) f.frequency.exponentialRampToValueAtTime(n.to, t + n.dur)
-  const env = c.createGain()
-  const attack = n.attack ?? 0.005
-  env.gain.setValueAtTime(0, t)
-  env.gain.linearRampToValueAtTime(n.gain, t + attack)
-  env.gain.exponentialRampToValueAtTime(0.0001, t + n.dur)
-  src.connect(f).connect(env).connect(into)
-  src.start(t, Math.random())
-  src.stop(t + n.dur + 0.05)
-}
-
-/** A struck bell: inharmonic sine partials that fade at different speeds. */
-function bell(
-  c: AudioContext,
-  t0: number,
-  at: number,
-  freq: number,
-  gain: number,
-  into: AudioNode,
-) {
-  for (const [ratio, level, dur] of [
-    [1, 1, 2.2],
-    [2.76, 0.45, 1.2],
-    [5.4, 0.25, 0.6],
-    [8.93, 0.12, 0.35],
-  ])
-    tone(
-      c,
-      t0,
-      { at, freq: freq * ratio, dur, gain: gain * level, type: 'sine', cutoff: 12000 },
-      into,
-    )
-}
-
 const C4 = 261.63
 const semis = (n: number) => C4 * Math.pow(2, n / 12)
 
-const SYNTH: Record<EffectId, (c: AudioContext, t: number, o: AudioNode) => void> = {
-  tada(c, t, o) {
-    for (const n of [-5, -1, 2])
-      tone(c, t, { at: 0, freq: semis(n), dur: 0.16, gain: 0.09, cutoff: 2500 }, o)
-    for (const n of [0, 4, 7, 12])
-      tone(c, t, { at: 0.2, freq: semis(n), dur: 1.4, gain: 0.08, cutoff: 2800, vibrato: 3 }, o)
-  },
-  drum(c, t, o) {
-    for (const [at, f] of [
-      [0, 200],
-      [0.22, 150],
-    ])
-      tone(
-        c,
-        t,
-        { at, freq: f, to: f / 2, glide: 0.18, dur: 0.25, gain: 0.5, type: 'sine', cutoff: 1500 },
-        o,
-      )
-    tone(
-      c,
-      t,
-      { at: 0.48, freq: 60, to: 40, glide: 0.2, dur: 0.3, gain: 0.5, type: 'sine', cutoff: 800 },
-      o,
-    )
-    hiss(c, t, { at: 0.48, dur: 1.4, gain: 0.25, type: 'highpass', freq: 6000, q: 0.5 }, o)
-  },
-  applause(c, t, o) {
-    // Many hands: short bands of noise at random, swelling and fading.
-    for (let i = 0; i < 90; i++) {
-      const at = Math.random() * 2.2
-      const swell = Math.sin((Math.PI * at) / 2.4)
-      hiss(
-        c,
-        t,
-        {
-          at,
-          dur: 0.05 + Math.random() * 0.04,
-          gain: 0.18 * swell,
-          type: 'bandpass',
-          freq: 900 + Math.random() * 1800,
-          q: 1.4,
-          attack: 0.002,
-        },
-        o,
-      )
-    }
-  },
+type Synth = (c: AudioContext, t: number, o: AudioNode) => void
+
+const SYNTH: Partial<Record<EffectId, Synth>> = {
   airhorn(c, t, o) {
     for (const [at, dur] of [
       [0, 0.22],
@@ -247,58 +182,6 @@ const SYNTH: Record<EffectId, (c: AudioContext, t: number, o: AudioNode) => void
       o,
     )
   },
-  boing(c, t, o) {
-    tone(
-      c,
-      t,
-      { at: 0, freq: 110, to: 520, glide: 0.12, dur: 0.18, gain: 0.25, type: 'sine', cutoff: 6000 },
-      o,
-    )
-    tone(
-      c,
-      t,
-      {
-        at: 0.12,
-        freq: 520,
-        to: 180,
-        glide: 0.6,
-        dur: 0.7,
-        gain: 0.2,
-        type: 'triangle',
-        cutoff: 5000,
-        vibrato: 40,
-      },
-      o,
-    )
-  },
-  ding(c, t, o) {
-    bell(c, t, 0, 1046.5, 0.18, o)
-  },
-  crickets(c, t, o) {
-    for (let group = 0; group < 4; group++)
-      for (let k = 0; k < 3; k++)
-        tone(
-          c,
-          t,
-          {
-            at: group * 0.6 + k * 0.07 + (group % 2) * 0.12,
-            freq: 4400 + (group % 2) * 300,
-            dur: 0.05,
-            gain: 0.05,
-            type: 'sine',
-            cutoff: 12000,
-          },
-          o,
-        )
-  },
-  whoosh(c, t, o) {
-    hiss(
-      c,
-      t,
-      { at: 0, dur: 0.9, gain: 0.35, type: 'bandpass', freq: 250, to: 3500, q: 2, attack: 0.45 },
-      o,
-    )
-  },
   suspense(c, t, o) {
     for (const [at, n, dur] of [
       [0, 2, 0.32],
@@ -325,7 +208,16 @@ export function playEffect(id: EffectId, volume: number) {
     const into = c.createGain()
     into.gain.value = volume
     into.connect(out!)
-    SYNTH[id](c, c.currentTime + 0.05, into)
+    const url = RECORDED[id]
+    if (url)
+      void recording(c, id, url).then((buffer) => {
+        if (!buffer) return
+        const source = c.createBufferSource()
+        source.buffer = buffer
+        source.connect(into)
+        source.start(c.currentTime + 0.02)
+      })
+    else SYNTH[id]?.(c, c.currentTime + 0.05, into)
   }
   if (c.state === 'running') start()
   else

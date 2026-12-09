@@ -25,7 +25,17 @@ Burak's choices: 1A, 2A, 3A, 4A.
 2. **The built-in set (2A, part 1).** Ten effects synthesised with the Web
    Audio API like the interaction sounds (ADR 0020): Ta-da, Ba dum tss,
    Applause, Air horn, Sad trombone, Boing, Ding, Crickets, Whoosh, Dun dun
-   dun. No recordings, so nothing to license or download.
+   dun. After trying them (Burak), synthesis did not sound real enough, so
+   seven are now short recordings in the public domain (CC0), found on
+   Wikimedia Commons and OpenGameArt: Ta-da, Ba dum tss, Applause, Boing,
+   Ding, Crickets and Whoosh. Each is cut (the start and its natural end
+   kept), mixed to mono at 24 kHz and levelled like community sounds; 700 KB
+   together, shipped with the app in `client/src/soundboard/sounds/` and
+   fetched the first time each plays. Air horn, Sad trombone and Dun dun
+   dun had no such recording and stay synthesised. Sources:
+   THIRD-PARTY-NOTICES.md. "Royalty-free" licences such as Pixabay's were
+   ruled out: they forbid passing the sounds on alone, which an open-source
+   repository does.
    **Community sounds (part 2).** The owner and moderators add up to 24
    sounds in the community settings (Sounds), each with a name and an
    emoji. Like the community's emoji (ADR 0038), the app makes the sound

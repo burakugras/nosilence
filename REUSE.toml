@@ -14,3 +14,10 @@ path = ["client/src/ui/emojiData.json", "server/priv/emoji.txt"]
 precedence = "override"
 SPDX-FileCopyrightText = "Unicode, Inc."
 SPDX-License-Identifier = "Unicode-3.0"
+
+# The built-in sound effects that are recordings, all public domain (THIRD-PARTY-NOTICES.md).
+[[annotations]]
+path = "client/src/soundboard/sounds/**"
+precedence = "override"
+SPDX-FileCopyrightText = "The recordings' authors (THIRD-PARTY-NOTICES.md)"
+SPDX-License-Identifier = "CC0-1.0"
