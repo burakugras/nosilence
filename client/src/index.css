@@ -7302,34 +7302,6 @@ button.lobby-tag.action {
   border-radius: 11px 11px 0 11px;
 }
 
-/* ---- Home's band (ADR 0055) -------------------------------------------- */
-.home-band {
-  position: relative;
-  height: 150px;
-  margin-bottom: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-l);
-  overflow: hidden;
-  background: var(--bg-main);
-}
-
-.home-greeting {
-  position: absolute;
-  left: var(--space-4);
-  top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-l);
-  background: var(--bg-main);
-  box-shadow: 0 0 0 1px var(--border);
-}
-
-.home-greeting h2 {
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 /* ---- Members and roles: a table (ADR 0055) ------------------------------ */
 .member-table-head,
 .member-table > li.member-row {
@@ -7529,4 +7501,284 @@ button.lobby-tag.action {
   background: var(--bg-hover);
   font-family: var(--font);
   font-size: var(--text-xs);
+}
+
+/* ---- Home: Catch up (ADR 0056) ------------------------------------------ */
+.catch-up {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+@container main (max-width: 820px) {
+  .catch-up {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.catch-up-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.catch-up-band {
+  position: relative;
+  height: 110px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--bg-main);
+}
+
+.catch-up-welcome {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.catch-up-welcome h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.catch-up-welcome p {
+  margin: 2px 0 0;
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.catch-up-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.catch-up-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.catch-up-filters button,
+.catch-up-all {
+  padding: 6px 14px;
+  font-size: var(--text-s);
+  background: var(--bg-main);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.catch-up-filters button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.catch-up-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catch-up-card {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+}
+
+.catch-up-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* A small mark in the kind's colour, as on a community's. */
+.catch-up-mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 8px 8px 0 8px;
+  background: var(--pattern-3);
+}
+
+.catch-up-mark.kind-mentions {
+  background: var(--accent);
+}
+
+.catch-up-mark.kind-messages {
+  background: var(--pattern-1);
+}
+
+.catch-up-mark.kind-voice {
+  background: var(--success);
+}
+
+.catch-up-mark.kind-events {
+  background: var(--pattern-4);
+}
+
+.catch-up-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.catch-up-title span {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.catch-up-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.catch-up-tag.kind-mentions {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.catch-up-tag.kind-voice {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success-text);
+}
+
+.catch-up-preview {
+  margin: var(--space-3) 0 0 34px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--bg-page);
+  overflow-wrap: anywhere;
+}
+
+.catch-up-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0 34px;
+}
+
+.catch-up-actions button,
+.catch-up-open {
+  padding: 6px 14px;
+  font-size: var(--text-s);
+}
+
+.catch-up-open {
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.catch-up-actions button.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.catch-up-side {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.catch-up-panel {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--bg-page);
+}
+
+.catch-up-panel h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.catch-up-panel p {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.catch-up-friends {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catch-up-friends li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.catch-up-panel.quick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+}
+
+.catch-up-panel.quick a,
+.catch-up-panel.quick .link-button {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 0;
+  font-weight: 600;
+}
+
+/* Home's header: upcoming events. */
+.events-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-main);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+
+.events-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.events-popover {
+  width: min(360px, 92vw);
+  max-height: 70vh;
+  overflow-y: auto;
 }

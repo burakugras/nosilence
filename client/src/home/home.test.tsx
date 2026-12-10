@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UpcomingEvent } from '../api/events'
 import { emitUserEventForTests } from '../gateway/userLive'
@@ -10,7 +10,6 @@ import {
   type FriendVoice,
 } from '../presence/friendsActivity'
 import { endCall, useCall } from '../voice/call'
-import { ActiveNow } from './ActiveNow'
 import { joinVoiceChannel } from './joinVoice'
 import { UpcomingEvents } from './UpcomingEvents'
 
@@ -51,40 +50,6 @@ describe("friends' activity (ADR 0047)", () => {
     ])
     expect(namesText(['Deniz'])).toBe('Deniz')
     expect(namesText(['Deniz', 'Ali', 'Ece'])).toBe('Deniz, Ali and Ece')
-  })
-
-  it('shows friends in voice live, and joins from Home', async () => {
-    const join = vi.fn(async () => {})
-    render(<ActiveNow join={join} />)
-    expect(screen.getByText(/It is quiet for now/)).toBeInTheDocument()
-
-    act(() => emitUserEventForTests('friends_activity', { activity: { f1: [voice()] } }))
-    act(() =>
-      emitUserEventForTests('friend_activity', { user_id: 'f2', voice: [voice({ live: true })] }),
-    )
-    const card = within(screen.getByRole('list', { name: 'Friends in voice channels' })).getByRole(
-      'listitem',
-    )
-    expect(card).toHaveTextContent('Lounge')
-    expect(card).toHaveTextContent('Club')
-    expect(card).toHaveTextContent('Ali and Deniz')
-    expect(within(card).getByText('LIVE')).toBeInTheDocument()
-    expect(within(card).getByRole('img', { name: '3 in the channel' })).toBeInTheDocument()
-
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Join Lounge' })))
-    expect(join).toHaveBeenCalledWith('c1', 'v1')
-
-    // Leaving clears it.
-    act(() => emitUserEventForTests('friend_activity', { user_id: 'f1', voice: [] }))
-    act(() => emitUserEventForTests('friend_activity', { user_id: 'f2', voice: [] }))
-    expect(screen.getByText(/It is quiet for now/)).toBeInTheDocument()
-  })
-
-  it('says why a join failed', async () => {
-    act(() => emitUserEventForTests('friends_activity', { activity: { f1: [voice()] } }))
-    render(<ActiveNow join={() => Promise.reject(new Error('That voice channel is gone.'))} />)
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Join Lounge' })))
-    expect(screen.getByRole('alert')).toHaveTextContent('That voice channel is gone.')
   })
 
   it('joining starts the call with the channel, wherever the user is', async () => {

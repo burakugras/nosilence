@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { HomeBand } from '../home/HomeBand'
+import { CatchUp } from '../home/CatchUp'
+import { EventsButton } from '../home/EventsButton'
+import { startLastSeen } from '../home/lastSeen'
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
@@ -30,8 +32,6 @@ import { Link } from '../components/Link'
 import { useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
-import { ActiveNow } from '../home/ActiveNow'
-import { UpcomingEvents } from '../home/UpcomingEvents'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
 import { setStreamSlot } from '../voice/screenShare'
@@ -79,6 +79,8 @@ export function AppLayout({
   useEffect(() => void openFavoriteGifs(user.id), [user.id])
   // The quick switcher (ADR 0051): Ctrl+K anywhere, and the places visited.
   useEffect(() => recordVisit(user.id, path), [user.id, path])
+  // How long the user was away, for Catch up (ADR 0056).
+  useEffect(() => startLastSeen(), [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isSwitcherKey(e)) return
@@ -295,11 +297,10 @@ export function AppLayout({
       <Page title="Invite" icon="invite" menuButton={menuButton}>
         <InvitePage token={params.get('token')} />
       </Page>
-    ) : (
+    ) : path === '/friends' ? (
       <Page
         title="Friends"
         icon="people"
-        wide
         menuButton={menuButton}
         headerEnd={
           <>
@@ -309,17 +310,25 @@ export function AppLayout({
           </>
         }
       >
-        <HomeBand name={user.display_name} />
-        <div className="home-page">
-          <div className="home-main">
-            <OwnershipOffers />
-            <FriendsPage />
-          </div>
-          <aside className="home-aside" aria-label="Activity">
-            <ActiveNow />
-            <UpcomingEvents />
-          </aside>
-        </div>
+        <FriendsPage />
+      </Page>
+    ) : (
+      <Page
+        title="Catch up"
+        icon="home"
+        wide
+        menuButton={menuButton}
+        headerEnd={
+          <>
+            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <EventsButton />
+            <InboxButton />
+            <SavedButton />
+          </>
+        }
+      >
+        <OwnershipOffers />
+        <CatchUp currentUserId={user.id} name={user.display_name} />
       </Page>
     )
   return layout(home, page, false)

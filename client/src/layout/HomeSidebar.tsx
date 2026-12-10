@@ -20,10 +20,14 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
         <SwitcherButton />
       </div>
       <nav className="side-list" aria-label="Home">
+        <Link to="/" className="side-item" aria-current={path === '/' ? 'page' : undefined}>
+          <Icon name="home" />
+          <span className="name">Catch up</span>
+        </Link>
         <Link
-          to="/"
+          to="/friends"
           className={requests > 0 ? 'side-item unread' : 'side-item'}
-          aria-current={path === '/' || path === '/friends' ? 'page' : undefined}
+          aria-current={path === '/friends' ? 'page' : undefined}
           aria-label={
             requests > 0
               ? `Friends, ${requests} friend ${requests === 1 ? 'request' : 'requests'}`

@@ -18,7 +18,7 @@ export default {
     // The username scenario may have changed A's name: ask for the current one.
     const { username } = (await call("/api/me", { cookie: t.a.cookie })).user;
     await A.goto(APP + t.channelUrl());
-    await B.goto(`${APP}/`);
+    await B.goto(`${APP}/friends`);
 
     const rail = A.getByRole("navigation", { name: "Communities" });
     const before = await rail
@@ -45,7 +45,7 @@ export default {
     await rail
       .getByRole("link", { name: `Home, ${unread(before) + 1} unread` })
       .waitFor({ timeout: 10_000 });
-    await A.goto(`${APP}/`);
+    await A.goto(`${APP}/friends`);
     await A.getByRole("link", { name: "Friends, 1 friend request" }).waitFor({
       timeout: 10_000,
     });
