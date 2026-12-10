@@ -95,10 +95,18 @@ defmodule NosilenceWeb.GoogleAuthController do
   defp web_result(conn, result) do
     case result do
       {:ok, user} ->
-        conn
-        |> UserAuth.log_sign_in(user)
-        |> UserAuth.put_session_cookie(Accounts.create_session(user))
-        |> to_app("/")
+        if Nosilence.AccountSecurity.enabled?(user) do
+          # The authenticator code comes next (ADR 0058).
+          ticket = Nosilence.AccountSecurity.create_ticket(user, false)
+          conn |> UserAuth.put_two_factor_cookie(ticket) |> to_app("/login?step=code")
+        else
+          conn
+          |> UserAuth.log_sign_in(user)
+          |> UserAuth.put_session_cookie(
+            Accounts.create_session(user, UserAuth.device(conn, false))
+          )
+          |> to_app("/")
+        end
 
       {:new, identity} ->
         conn
@@ -126,13 +134,9 @@ defmodule NosilenceWeb.GoogleAuthController do
 
   def exchange(conn, %{"code" => code, "verifier" => verifier}) do
     case Accounts.redeem_desktop_handoff(code, verifier) do
-      {:ok, user, token} ->
-        conn
-        |> UserAuth.log_sign_in(user)
-        |> json(%{
-          user: NosilenceWeb.UserJSON.user(user),
-          token: token
-        })
+      {:ok, user} ->
+        # A session token, or a ticket for the authenticator code (ADR 0058).
+        UserAuth.sign_in(conn, user, true)
 
       :error ->
         conn |> put_status(:unprocessable_entity) |> json(%{error: "sign-in expired, try again"})
@@ -152,7 +156,7 @@ defmodule NosilenceWeb.GoogleAuthController do
       |> UserAuth.log_sign_in(user)
       |> json(%{
         user: NosilenceWeb.UserJSON.user(user),
-        token: Accounts.create_session(user)
+        token: Accounts.create_session(user, UserAuth.device(conn, true))
       })
     else
       :error ->
@@ -211,7 +215,9 @@ defmodule NosilenceWeb.GoogleAuthController do
             conn
             |> delete_resp_cookie(@signup_cookie, cookie_opts(0))
             |> UserAuth.log_sign_in(user)
-            |> UserAuth.put_session_cookie(Accounts.create_session(user))
+            |> UserAuth.put_session_cookie(
+              Accounts.create_session(user, UserAuth.device(conn, false))
+            )
             |> json(%{user: NosilenceWeb.UserJSON.user(user)})
 
           {:error, changeset} ->

@@ -33,6 +33,7 @@ defmodule NosilenceWeb.RateLimited do
   defp what(:upload), do: "You are uploading too fast."
   defp what(:link_preview), do: "Too many link previews; try again soon."
   defp what(rule) when rule in [:sign_in_email, :sign_in_ip], do: "Too many sign-in attempts."
+  defp what(:two_factor), do: "Too many codes tried."
   defp what(_rule), do: "Too many requests."
 
   defp wait(seconds) when seconds < 60, do: plural(seconds, "second")

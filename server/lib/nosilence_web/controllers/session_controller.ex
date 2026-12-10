@@ -2,7 +2,7 @@
 defmodule NosilenceWeb.SessionController do
   use NosilenceWeb, :controller
 
-  alias Nosilence.Accounts
+  alias Nosilence.{Accounts, AccountSecurity}
   alias NosilenceWeb.{RateLimited, UserAuth}
 
   @doc """
@@ -38,15 +38,8 @@ defmodule NosilenceWeb.SessionController do
   defp authenticate(conn, email, password) do
     case Accounts.authenticate(email, password) do
       {:ok, user} ->
-        token = Accounts.create_session(user)
-        conn = UserAuth.log_sign_in(conn, user)
-
         # The desktop app stores the token itself; web pages only ever get the cookie.
-        if UserAuth.desktop_origin?(conn) do
-          json(conn, %{user: user_json(user), token: token})
-        else
-          conn |> UserAuth.put_session_cookie(token) |> json(%{user: user_json(user)})
-        end
+        UserAuth.sign_in(conn, user)
 
       {:error, :unconfirmed} ->
         conn |> put_status(:forbidden) |> json(%{error: "confirm your email first"})
@@ -57,10 +50,46 @@ defmodule NosilenceWeb.SessionController do
     end
   end
 
+  @doc """
+  The second step of signing in (ADR 0058): an authenticator or recovery code
+  for the ticket the first step gave (the desktop app sends it, a web page has
+  it in a cookie). Wrong codes count against the account, whichever ticket
+  they came with.
+  """
+  def two_factor(conn, %{"code" => code} = params) when is_binary(code) do
+    ticket = params["ticket"] || UserAuth.two_factor_cookie(conn)
+
+    with {:ok, row, user} <- AccountSecurity.ticket_user(ticket),
+         :ok <- RateLimited.check(conn, two_factor: user.id),
+         {:ok, user} <- AccountSecurity.check_code(user, code),
+         :ok <- AccountSecurity.spend_ticket(row) do
+      conn
+      |> UserAuth.delete_two_factor_cookie()
+      |> UserAuth.start_session(user, row.sent_to == "desktop")
+    else
+      {:halted, conn} ->
+        conn
+
+      {:error, :invalid_code} ->
+        conn |> put_status(:unauthorized) |> json(%{error: "That code is not right."})
+
+      :error ->
+        conn
+        |> UserAuth.delete_two_factor_cookie()
+        |> put_status(:gone)
+        |> json(%{error: "Sign-in expired. Start again."})
+    end
+  end
+
+  def two_factor(conn, _params),
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "code is required"})
+
   def delete(conn, _params) do
     if token = conn.assigns.session_token, do: Accounts.delete_session(token)
-    # Close live connections too; the user's other devices reconnect with their own session.
-    if user = conn.assigns.current_user, do: NosilenceWeb.Gateway.Socket.disconnect_user(user.id)
+    # Close this device's live connection too; other devices keep theirs.
+    if user = conn.assigns.current_user,
+      do: NosilenceWeb.Gateway.Socket.disconnect_session(user.id, conn.assigns.session_id)
+
     conn |> UserAuth.delete_session_cookie() |> send_resp(:no_content, "")
   end
 

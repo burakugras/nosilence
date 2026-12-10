@@ -72,19 +72,40 @@ export async function resetPassword(token: string, password: string) {
 }
 
 /**
+ * With two-step verification on, signing in stops before the session (ADR
+ * 0058). The desktop app holds the ticket for the second step; a web page has
+ * it in an HttpOnly cookie, so `ticket` is absent there.
+ */
+export type TwoFactorTicket = { ticket?: string }
+
+type SignInReply = { user: User; token?: string } | { two_factor: true; ticket?: string }
+
+/**
  * Signs in with the login key derived from the password (ADR 0029). Returns
  * the vault key too, which opens the account's keys on this device. The
- * desktop app gets its session token back and stores it.
+ * desktop app gets its session token back and stores it. With two-step
+ * verification on, `twoFactor` comes back instead of `user`.
  */
 export async function signIn(email: string, password: string) {
   const salt = await loginSalt(email)
   const { login, vaultKey } = await passwordKeys(password, salt)
-  const { user, token } = await request<{ user: User; token?: string }>('/api/session', {
+  const reply = await request<SignInReply>('/api/session', {
     method: 'POST',
     body: { email, password: login },
   })
+  if ('two_factor' in reply) return { twoFactor: { ticket: reply.ticket }, vaultKey, salt }
+  if (reply.token) await saveSessionToken(reply.token)
+  return { user: reply.user, vaultKey, salt }
+}
+
+/** The second step: an authenticator code or a recovery code (ADR 0058). */
+export async function verifyTwoFactor(code: string, { ticket }: TwoFactorTicket) {
+  const { user, token } = await request<{ user: User; token?: string }>('/api/session/two-factor', {
+    method: 'POST',
+    body: ticket ? { code, ticket } : { code },
+  })
   if (token) await saveSessionToken(token)
-  return { user, vaultKey, salt }
+  return user
 }
 
 export async function signOut() {
@@ -105,6 +126,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
 
 export type DesktopGoogleOutcome =
   | { user: User }
+  /** Two-step verification is on: the code comes next (ADR 0058). */
+  | { twoFactor: TwoFactorTicket }
   /** A first-time Google user: the app shows the sign-up form, then calls `complete`. */
   | {
       signup: PendingGoogleSignup
@@ -119,10 +142,12 @@ export async function desktopGoogle(): Promise<DesktopGoogleOutcome> {
   const result = await desktopGoogleSignIn()
   if ('error' in result)
     throw new ApiError(GOOGLE_ERRORS[result.error] ?? 'Google sign-in failed. Please try again.', 0)
-  const reply = await request<{ user: User; token: string } | { signup: PendingGoogleSignup }>(
-    '/api/auth/desktop/exchange',
-    { method: 'POST', body: result },
-  )
+  const reply = await request<
+    | { user: User; token: string }
+    | { signup: PendingGoogleSignup }
+    | { two_factor: true; ticket: string }
+  >('/api/auth/desktop/exchange', { method: 'POST', body: result })
+  if ('two_factor' in reply) return { twoFactor: { ticket: reply.ticket } }
   if ('signup' in reply) {
     return {
       signup: reply.signup,

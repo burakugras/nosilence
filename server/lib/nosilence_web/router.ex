@@ -46,6 +46,7 @@ defmodule NosilenceWeb.Router do
 
     post "/session/salt", SessionController, :salt
     post "/session", SessionController, :create
+    post "/session/two-factor", SessionController, :two_factor
     delete "/session", SessionController, :delete
 
     get "/auth/providers", GoogleAuthController, :providers
@@ -234,6 +235,14 @@ defmodule NosilenceWeb.Router do
     put "/conversation-messages/:message_id/pin", ConversationController, :pin
     delete "/conversation-messages/:message_id/pin", ConversationController, :unpin
 
+    get "/account/two-factor", AccountSecurityController, :show
+    post "/account/two-factor/setup", AccountSecurityController, :setup
+    post "/account/two-factor", AccountSecurityController, :enable
+    post "/account/two-factor/disable", AccountSecurityController, :disable
+    post "/account/two-factor/recovery-codes", AccountSecurityController, :recovery_codes
+    get "/account/sessions", AccountSecurityController, :sessions
+    delete "/account/sessions/:id", AccountSecurityController, :revoke
+    post "/account/sessions/sign-out-others", AccountSecurityController, :revoke_others
     get "/account/deletion", PrivacyController, :deletion_preview
     delete "/account", PrivacyController, :delete
     get "/account/export", PrivacyController, :export

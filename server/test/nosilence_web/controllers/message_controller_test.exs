@@ -125,8 +125,11 @@ defmodule NosilenceWeb.MessageControllerTest do
     %{"token" => ticket} = authed(owner) |> post(~p"/api/socket-token") |> json_response(200)
     owner_id = owner.id
 
-    assert {:ok, ^owner_id} =
+    # The ticket names the session too, so signing it out closes the connection.
+    assert {:ok, {^owner_id, session_id}} =
              Phoenix.Token.verify(NosilenceWeb.Endpoint, "gateway socket", ticket, max_age: 60)
+
+    assert is_binary(session_id)
   end
 
   test "removing a member also removes them from voice; deleting closes rooms", ctx do
@@ -146,9 +149,10 @@ defmodule NosilenceWeb.MessageControllerTest do
     assert_receive {:livekit, "DeleteRoom", %{"room" => ^voice}, _}
   end
 
-  test "signing out closes the user's live connections", %{owner: owner} do
-    NosilenceWeb.Endpoint.subscribe("user_socket:" <> owner.id)
+  test "signing out closes this session's live connections", %{owner: owner} do
+    NosilenceWeb.Endpoint.subscribe("user:" <> owner.id)
     assert authed(owner) |> delete(~p"/api/session") |> response(204)
-    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+    assert_receive %Phoenix.Socket.Broadcast{event: "session_ended", payload: %{id: id}}
+    assert is_binary(id)
   end
 end

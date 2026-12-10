@@ -156,3 +156,4 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
 | Repeating events (weekly, daily): needs repeat rules, time zones and daylight saving; one-off events cover the start (ADR 0045) | Scheduled events (2026-12-04) | When Burak decides |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |
+| A way back into an account whose owner lost both the authenticator and every recovery code (today: locked out; the password reset does not turn two-step verification off, ADR 0058) | Account security (2026-12-11) | When Burak decides |

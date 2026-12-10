@@ -91,6 +91,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | sdp-transform | 2.15.0 | MIT |
 | tslib | 2.8.1, 2.9.1 | 0BSD |
 | typed-emitter | 2.1.0 | MIT |
+| uqr (QR codes for two-step verification) | 0.1.3 | MIT |
 | usehooks-ts | 3.1.1 | MIT |
 | webrtc-adapter | 9.0.6 | BSD-3-Clause |
 

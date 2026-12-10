@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { cancelDesktopGoogleSignIn, isDesktop } from '../platform'
 import { FormMessage } from '../components/Field'
 import { setPendingDesktopSignup } from './desktopSignup'
+import { setPendingTwoFactor } from './twoFactorStep'
 
 type Props = {
   check?: typeof providers
@@ -39,6 +40,8 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
       try {
         const outcome = await (signIn ?? desktopGoogle)()
         if ('user' in outcome) onSignedIn?.(outcome.user)
+        // Two-step verification is on: the app shows the code form (ADR 0058).
+        else if ('twoFactor' in outcome) setPendingTwoFactor(outcome.twoFactor)
         // A new account: the app shows only the sign-up form (App.tsx).
         else setPendingDesktopSignup(outcome)
       } catch (e) {

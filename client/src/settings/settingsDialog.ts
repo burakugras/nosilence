@@ -10,6 +10,7 @@ export type UserSettingsSection =
   | 'privacy'
   | 'identity'
   | 'appearance'
+  | 'security'
   | 'account'
   | 'about'
 

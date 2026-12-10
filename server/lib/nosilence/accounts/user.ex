@@ -37,6 +37,11 @@ defmodule Nosilence.Accounts.User do
     field :inbox_seen_at, :utc_datetime_usec
     # Whether mentions and replies in group chats come in too (ADR 0049).
     field :inbox_group_chats, :boolean, default: true
+    # Two-step verification (ADR 0058): see Nosilence.AccountSecurity.
+    field :totp_secret, :binary, redact: true
+    field :totp_enabled_at, :utc_datetime
+    field :totp_last_step, :integer
+    field :recovery_codes, {:array, :binary}, default: [], redact: true
 
     timestamps(type: :utc_datetime)
   end

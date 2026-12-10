@@ -22,6 +22,7 @@ import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { AboutSection } from '../updates/UpdateViews'
 import { useCallState } from '../voice/callState'
 import { VoiceSettingsPanel } from '../voice/VoiceSettingsPanel'
+import { SecuritySection } from '../accounts/SecuritySection'
 import { ProfileSection } from './ProfileSection'
 import { closeDialog, openUserSettings, type UserSettingsSection } from './settingsDialog'
 
@@ -62,6 +63,7 @@ export function UserSettingsDialog({
     { id: 'identity', label: 'Call identity' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'shortcuts', label: 'Keyboard shortcuts' },
+    { id: 'security', label: 'Security' },
     { id: 'account', label: 'Account' },
     ...(isDesktop ? [{ id: 'about', label: 'About' }] : []),
   ]
@@ -98,6 +100,7 @@ export function UserSettingsDialog({
           <ShortcutsList />
         </>
       )}
+      {current === 'security' && <SecuritySection />}
       {current === 'account' && (
         <AccountPage user={user} onDeleted={onDeleted} onSignOut={onSignOut} />
       )}

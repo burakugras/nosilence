@@ -15,6 +15,8 @@ import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignu
 import { ConfirmPage } from './accounts/ConfirmPage'
 import { setPendingDesktopSignup, usePendingDesktopSignup } from './accounts/desktopSignup'
 import { LoginPage } from './accounts/LoginPage'
+import { TwoFactorPage } from './accounts/TwoFactorPage'
+import { usePendingTwoFactor } from './accounts/twoFactorStep'
 import { ForgotPasswordPage, ResetPasswordPage } from './accounts/PasswordResetPages'
 import { RegisterPage } from './accounts/RegisterPage'
 import { currentUser, signOut, type User } from './api/accounts'
@@ -46,6 +48,7 @@ export default function App({ loadUser = currentUser }: Props) {
   const [user, setUser] = useState<User | null>()
   const { path, params } = useLocation()
   const desktopSignup = usePendingDesktopSignup()
+  const pendingTwoFactor = usePendingTwoFactor()
   const dialog = useOpenDialog()
 
   useEffect(() => {
@@ -144,7 +147,11 @@ export default function App({ loadUser = currentUser }: Props) {
       // An invite link opened while signed out continues after signing in.
       if (path !== '/invite') navigate('/', { replace: true })
     }
-    const page = desktopSignup ? (
+    // The web's Google sign-in comes back to /login?step=code (its ticket is a cookie).
+    const twoFactor = pendingTwoFactor ?? (params.get('step') === 'code' ? {} : null)
+    const page = twoFactor ? (
+      <TwoFactorPage pending={twoFactor} onSignedIn={onSignedIn} />
+    ) : desktopSignup ? (
       <CompleteSignupForm
         pending={desktopSignup.signup}
         complete={async (name, adult) => {
