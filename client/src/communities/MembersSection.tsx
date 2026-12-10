@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useState } from 'react'
 import { listMembers, removeMember, setRole, type Member, type Role } from '../api/communities'
 import { openDirect } from '../api/conversations'
@@ -102,9 +103,14 @@ export function MembersSection({
   return (
     <>
       <h3>Members{members ? ` (${members.length})` : ''}</h3>
-      <ul className="plain-list" aria-label="Members">
+      <div className="member-table-head" aria-hidden="true">
+        <span>Member</span>
+        <span>Role</span>
+        <span />
+      </div>
+      <ul className="plain-list member-table" aria-label="Members">
         {members?.map((m) => (
-          <li key={m.user_id}>
+          <li key={m.user_id} className="member-row">
             <span className="member-name">
               <Avatar
                 id={m.user_id}
@@ -116,28 +122,45 @@ export function MembersSection({
               <span className="visually-hidden">
                 {online.has(m.user_id) ? 'online' : 'offline'}
               </span>
-              {m.display_name} {m.role !== 'member' && <span className="badge">{m.role}</span>}
-              {isTimedOut(m) && m.timed_out_until && (
-                <span className="muted timed-out-until">
-                  Timed out until {formatDateTime(m.timed_out_until)}
-                </span>
-              )}
+              <span className="member-who">
+                <strong>{m.display_name}</strong>
+                {isTimedOut(m) && m.timed_out_until ? (
+                  <span className="timed-out-until">
+                    Timed out until {formatDateTime(m.timed_out_until)}
+                  </span>
+                ) : (
+                  m.username && <span className="muted">@{m.username}</span>
+                )}
+              </span>
             </span>
-            <span>
+            <span className={`role-tag ${m.role}`}>{m.role}</span>
+            <span className="member-actions">
               {currentUserId && m.user_id !== currentUserId && (
                 <>
-                  <button type="button" className="link-button" onClick={() => openMessages(m)}>
-                    Message
-                  </button>{' '}
-                  <button type="button" className="link-button" onClick={() => befriend(m)}>
-                    Add friend
-                  </button>{' '}
+                  <button
+                    type="button"
+                    className="member-action"
+                    aria-label="Message"
+                    title="Message"
+                    onClick={() => openMessages(m)}
+                  >
+                    <Icon name="chat" />
+                  </button>
+                  <button
+                    type="button"
+                    className="member-action"
+                    aria-label="Add friend"
+                    title="Add friend"
+                    onClick={() => befriend(m)}
+                  >
+                    <Icon name="invite" />
+                  </button>
                 </>
               )}
               {myRole === 'owner' && m.role === 'member' && (
                 <button
                   type="button"
-                  className="link-button"
+                  className="member-pill"
                   onClick={() => changeRole(m, 'moderator')}
                 >
                   Make moderator
@@ -146,21 +169,18 @@ export function MembersSection({
               {myRole === 'owner' && m.role === 'moderator' && (
                 <button
                   type="button"
-                  className="link-button"
+                  className="member-pill"
                   onClick={() => changeRole(m, 'member')}
                 >
                   Remove moderator
                 </button>
-              )}{' '}
+              )}
               {outranks(myRole, m.role) && (
-                <>
-                  <button type="button" className="link-button" onClick={() => remove(m)}>
-                    Remove
-                  </button>{' '}
+                <span className="member-danger">
                   {isTimedOut(m) ? (
                     <button
                       type="button"
-                      className="link-button"
+                      className="member-pill"
                       onClick={() =>
                         void act(
                           () => timeOut(communityId, m.user_id, 0).then(() => undefined),
@@ -173,24 +193,27 @@ export function MembersSection({
                   ) : (
                     <button
                       type="button"
-                      className="link-button"
+                      className="member-pill danger"
                       onClick={(e) =>
                         setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
                       }
                     >
                       Time out
                     </button>
-                  )}{' '}
+                  )}
+                  <button type="button" className="member-pill danger" onClick={() => remove(m)}>
+                    Remove
+                  </button>
                   <button
                     type="button"
-                    className="link-button"
+                    className="member-pill danger"
                     onClick={(e) =>
                       setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
                     }
                   >
                     Ban
                   </button>
-                </>
+                </span>
               )}
             </span>
           </li>

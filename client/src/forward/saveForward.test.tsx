@@ -203,8 +203,10 @@ describe('in a message list', () => {
     const save = await screen.findAllByRole('button', { name: 'Save message' })
     fireEvent.click(save[0])
     await waitFor(() => expect(api.setSaved).toHaveBeenCalledWith('channel', 'm1', true))
-    expect(await screen.findByRole('button', { name: 'Remove from saved' })).toHaveTextContent(
-      'Saved',
+    // An icon now (ADR 0055): the pressed state says it is saved.
+    expect(await screen.findByRole('button', { name: 'Remove from saved' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
     expect(screen.getAllByRole('button', { name: 'Forward message' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Forward message' }))

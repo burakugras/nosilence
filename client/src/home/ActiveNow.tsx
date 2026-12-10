@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useState } from 'react'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -45,7 +45,7 @@ export function ActiveNow({ join = joinVoiceChannel }: { join?: typeof joinVoice
     <section className="home-card" aria-labelledby="active-now">
       <h2 id="active-now">Active now</h2>
       {cards.length === 0 ? (
-        <EmptyState scene="quiet" className="small">
+        <EmptyState className="small">
           <p className="home-empty">
             It is quiet for now. When a friend joins a voice channel in a community you share, it
             shows here.

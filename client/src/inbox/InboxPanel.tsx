@@ -12,7 +12,7 @@ import { navigate } from '../router'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { setInboxOpen, useInboxVersion } from './inboxStore'
 
 type Shown = { item: InboxItem; message: Message }
@@ -175,7 +175,7 @@ export function InboxPanel({
       {error && <p className="search-note">{error}</p>}
       {!items && !error && <p className="search-note muted">Loading…</p>}
       {items?.length === 0 && (
-        <EmptyState scene={unreadOnly ? 'quiet' : 'letters'} className="small">
+        <EmptyState className="small">
           <p className="search-note">
             {unreadOnly ? 'All caught up.' : 'Nothing here yet.'}
             <br />

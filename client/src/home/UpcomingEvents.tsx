@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useCallback, useEffect, useState } from 'react'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { whenText } from '../communities/events/eventTime'
@@ -53,7 +53,7 @@ export function UpcomingEvents({
           </p>
         )
       ) : events.length === 0 ? (
-        <EmptyState scene="calendar" className="small">
+        <EmptyState className="small">
           <p className="home-empty">Nothing planned this week in your communities.</p>
         </EmptyState>
       ) : (

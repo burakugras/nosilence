@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Icon, type IconName } from '../ui/Icon'
 import { paceLabel } from '../automod/slowMode'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
@@ -73,6 +74,21 @@ export function BansSection({ communityId }: { communityId: string }) {
 }
 
 /** One line of the log, as a sentence. */
+/** Each kind of entry's icon and colour in the log (ADR 0055). */
+const LOG_LOOK: Record<
+  LogEntry['action'],
+  { icon: IconName; tone: 'danger' | 'warn' | 'accent' | 'calm' }
+> = {
+  remove: { icon: 'leave', tone: 'danger' },
+  ban: { icon: 'shield', tone: 'danger' },
+  unban: { icon: 'shield', tone: 'calm' },
+  timeout: { icon: 'clock', tone: 'warn' },
+  end_timeout: { icon: 'clock', tone: 'calm' },
+  resolve_report: { icon: 'flag', tone: 'accent' },
+  slow_mode: { icon: 'clock', tone: 'calm' },
+  word_filter: { icon: 'shield', tone: 'calm' },
+}
+
 function sentence(e: LogEntry) {
   const actor = e.actor ?? 'Deleted user'
   const target = who(e.target)
@@ -135,12 +151,15 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
       ) : (
         <ul className="plain-list moderation-list" aria-label="Moderation log">
           {log.entries.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} className="log-row">
+              <span className={`log-icon ${LOG_LOOK[e.action].tone}`} aria-hidden="true">
+                <Icon name={LOG_LOOK[e.action].icon} />
+              </span>
               <span className="moderation-entry">
                 <span>{sentence(e)}</span>
-                <span className="muted">
-                  {formatDateTime(e.at)}
-                  {e.reason && ` · ${e.reason}`}
+                <span className="log-meta">
+                  <span>{formatDateTime(e.at)}</span>
+                  {e.reason && <span className="log-reason">{e.reason}</span>}
                 </span>
               </span>
             </li>

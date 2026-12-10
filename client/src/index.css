@@ -1519,17 +1519,21 @@ button.voice-person:focus-visible {
 }
 
 /* Edit and delete appear on hover or keyboard focus. */
+/* A message's tools (ADR 0055): a small floating bar of icons, each with its
+   name as a tooltip; reporting and deleting are set apart in red. */
 .message-actions {
   position: absolute;
   right: var(--space-4);
-  top: -14px;
+  top: -18px;
   display: none;
+  align-items: center;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+  box-shadow: 0 6px 18px rgb(20 14 40 / 12%);
+  z-index: 2;
 }
 
 .messages li:hover .message-actions,
@@ -1537,15 +1541,47 @@ button.voice-person:focus-visible {
   display: flex;
 }
 
-.message-actions .link-button {
-  padding: 2px var(--space-2);
+.message-action {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
   color: var(--text-muted);
 }
 
-.message-actions .link-button:hover {
-  color: var(--text);
-  text-decoration: none;
-  background: var(--bg-hover);
+.message-action svg {
+  width: 17px;
+  height: 17px;
+}
+
+.message-action:hover,
+.message-action[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The red ones, after a thin line. */
+.message-action.danger:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.message-action:not(.danger) + .message-action.danger {
+  margin-left: 5px;
+  position: relative;
+}
+
+.message-action:not(.danger) + .message-action.danger::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--border);
 }
 
 /* The first message the reader had not seen. */
@@ -1917,16 +1953,44 @@ button.voice-person:focus-visible {
   right: var(--space-4);
 }
 
+/* The last, irreversible step (ADR 0055): a calm row, not a red box. The
+   button says it in red; the words stay quiet. */
 .danger-zone {
-  margin-top: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-m);
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--danger) 5%, var(--bg-main));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-5);
 }
 
 .danger-zone h3 {
-  margin-top: 0;
+  margin: 0;
+  font-size: var(--text-m);
+}
+
+.danger-zone p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-s);
+}
+
+.danger-zone > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  background: transparent;
   color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.danger-zone > button:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.danger-zone > .message-slot {
+  grid-column: 1 / -1;
 }
 
 .channel-row {
@@ -5987,178 +6051,7 @@ span.gif-still {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Illustrations (ADR 0048) --------------------------------------------- */
-/* Flat scenes in one tight palette: the accent's purples, gold and pink, skin
-   and ink. The light parts follow the theme; they never take a click. */
-.illustration {
-  display: block;
-  pointer-events: none;
-  user-select: none;
-  --ill-bg: #eceeff;
-  --ill-pale: #dfe2ff;
-  --ill-soft: #aab1ff;
-  --ill-accent: #6d78ff;
-  --ill-deep: #3d43b8;
-  --ill-ink: #2a2550;
-  --ill-gold: #ffb547;
-  --ill-pink: #ff7d9c;
-  --ill-rose: #ffa9bd;
-  --ill-skin: #f6c9a6;
-  --ill-skin-d: #e2a983;
-  --ill-white: #ffffff;
-  --ill-night: #2b2f6e;
-  --ill-shadow: rgb(61 67 184 / 14%);
-  --ill-lens: rgb(223 244 255 / 75%);
-}
-
-:root:not([data-theme='light']) .illustration {
-  --ill-bg: #252a45;
-  --ill-pale: #c8ccf8;
-  --ill-shadow: rgb(0 0 0 / 28%);
-  --ill-night: #1a1d47;
-}
-
-.illustration .f-bg {
-  fill: var(--ill-bg);
-}
-
-.illustration .s-bg {
-  fill: none;
-  stroke: var(--ill-bg);
-}
-
-.illustration .f-pale {
-  fill: var(--ill-pale);
-}
-
-.illustration .s-pale {
-  fill: none;
-  stroke: var(--ill-pale);
-}
-
-.illustration .f-soft {
-  fill: var(--ill-soft);
-}
-
-.illustration .s-soft {
-  fill: none;
-  stroke: var(--ill-soft);
-}
-
-.illustration .f-accent {
-  fill: var(--ill-accent);
-}
-
-.illustration .s-accent {
-  fill: none;
-  stroke: var(--ill-accent);
-}
-
-.illustration .f-deep {
-  fill: var(--ill-deep);
-}
-
-.illustration .s-deep {
-  fill: none;
-  stroke: var(--ill-deep);
-}
-
-.illustration .f-ink {
-  fill: var(--ill-ink);
-}
-
-.illustration .s-ink {
-  fill: none;
-  stroke: var(--ill-ink);
-}
-
-.illustration .f-gold {
-  fill: var(--ill-gold);
-}
-
-.illustration .s-gold {
-  fill: none;
-  stroke: var(--ill-gold);
-}
-
-.illustration .f-pink {
-  fill: var(--ill-pink);
-}
-
-.illustration .s-pink {
-  fill: none;
-  stroke: var(--ill-pink);
-}
-
-.illustration .f-rose {
-  fill: var(--ill-rose);
-}
-
-.illustration .s-rose {
-  fill: none;
-  stroke: var(--ill-rose);
-}
-
-.illustration .f-skin {
-  fill: var(--ill-skin);
-}
-
-.illustration .s-skin {
-  fill: none;
-  stroke: var(--ill-skin);
-}
-
-.illustration .f-skin-d {
-  fill: var(--ill-skin-d);
-}
-
-.illustration .s-skin-d {
-  fill: none;
-  stroke: var(--ill-skin-d);
-}
-
-.illustration .f-white {
-  fill: var(--ill-white);
-}
-
-/* On a light page white parts get a soft edge, or they vanish. */
-:root[data-theme='light'] .illustration .f-white {
-  stroke: #c5cafb;
-  stroke-width: 1.5;
-}
-
-.illustration .s-white {
-  fill: none;
-  stroke: var(--ill-white);
-}
-
-.illustration .f-night {
-  fill: var(--ill-night);
-}
-
-.illustration .s-night {
-  fill: none;
-  stroke: var(--ill-night);
-}
-
-.illustration .f-shadow {
-  fill: var(--ill-shadow);
-}
-
-.illustration .s-shadow {
-  fill: none;
-  stroke: var(--ill-shadow);
-}
-
-.illustration .f-lens {
-  fill: var(--ill-lens);
-}
-
-.illustration .s-lens {
-  fill: none;
-  stroke: var(--ill-lens);
-}
-
+/* ---- Empty places (ADR 0055) -------------------------------------------- */
 .empty-state {
   display: grid;
   justify-items: center;
@@ -6166,17 +6059,45 @@ span.gif-still {
   text-align: center;
 }
 
-.empty-state .illustration {
-  width: 220px;
-  max-width: 80%;
+/* Four shapes in the pattern's colours, as on a community's mark. */
+.empty-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 18px);
+  grid-auto-rows: 18px;
+  gap: 3px;
+}
+
+.empty-mark i {
+  border-radius: 50%;
+  background: var(--pattern-2);
+}
+
+.empty-mark i:nth-child(1) {
+  border-radius: 18px 18px 0 18px;
+  background: var(--accent);
+}
+
+.empty-mark i:nth-child(3) {
+  background: var(--pattern-3);
+}
+
+.empty-mark i:nth-child(4) {
+  border-radius: 0 18px 18px 18px;
+  background: var(--pattern-4);
+}
+
+.empty-state {
+  color: var(--text-muted);
 }
 
 .empty-state.small {
   gap: var(--space-2);
 }
 
-.empty-state.small .illustration {
-  width: 150px;
+.empty-state.small .empty-mark {
+  grid-template-columns: repeat(2, 12px);
+  grid-auto-rows: 12px;
+  gap: 2px;
 }
 
 .empty-state p {
@@ -6195,44 +6116,9 @@ span.gif-still {
   font-size: var(--text-s);
 }
 
-/* The big scene behind a bare page: faint, at the bottom right, under the
-   content. Narrow places go without it. */
-.main,
-.text-channel {
-  isolation: isolate;
-}
-
 .text-channel {
   position: relative;
   container-type: inline-size;
-}
-
-.backdrop {
-  position: absolute;
-  right: var(--space-6);
-  bottom: var(--space-5);
-  z-index: -1;
-  width: min(500px, 52%);
-  opacity: 0.22;
-  /* Its edges melt into the page instead of ending in a box. */
-  mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 62%, transparent 100%);
-}
-
-.text-channel > .backdrop {
-  /* Above the composer. */
-  bottom: 96px;
-}
-
-@container (max-width: 640px) {
-  .text-channel > .backdrop {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .main > .backdrop {
-    display: none;
-  }
 }
 
 /* ---- Inbox (ADR 0049) ----------------------------------------------------- */
@@ -7442,4 +7328,205 @@ button.lobby-tag.action {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+/* ---- Members and roles: a table (ADR 0055) ------------------------------ */
+.member-table-head,
+.member-table > li.member-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 2fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.member-table-head {
+  padding: 0 var(--space-3) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.member-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+
+.member-table > li.member-row {
+  justify-content: stretch;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.member-table > li.member-row:last-child {
+  border-bottom: 0;
+}
+
+.member-table > li.member-row:hover {
+  background: var(--bg-hover);
+}
+
+.member-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.member-who strong {
+  font-weight: 600;
+}
+
+.member-who .muted,
+.member-who .timed-out-until {
+  font-size: var(--text-xs);
+}
+
+.member-who .timed-out-until {
+  color: var(--warning);
+}
+
+.role-tag {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.role-tag.owner,
+.role-tag.moderator {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.member-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.member-action svg {
+  width: 17px;
+  height: 17px;
+}
+
+.member-action:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.member-pill {
+  padding: 5px 12px;
+  font-size: var(--text-s);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.member-pill:hover {
+  background: var(--bg-hover);
+}
+
+.member-pill.danger {
+  color: var(--danger);
+}
+
+.member-pill.danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+/* The steps against a member, after a thin line. */
+.member-danger {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
+}
+
+/* ---- The moderation log (ADR 0055) -------------------------------------- */
+.moderation-list > li.log-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.log-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.log-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.log-icon.danger {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.log-icon.warn {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+}
+
+.log-icon.accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.moderation-list > li.log-row > .moderation-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  min-width: 0;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.log-reason {
+  padding: 1px 7px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  font-family: var(--font);
+  font-size: var(--text-xs);
 }

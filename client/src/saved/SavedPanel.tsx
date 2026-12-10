@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { asMessage } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -108,7 +108,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
       {error && <p className="search-note">{error}</p>}
       {!items && !error && <p className="search-note muted">Loading…</p>}
       {items?.length === 0 && (
-        <EmptyState scene="search" className="small">
+        <EmptyState className="small">
           <p className="search-note">
             Nothing saved yet.
             <br />

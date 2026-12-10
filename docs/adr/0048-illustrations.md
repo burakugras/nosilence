@@ -1,6 +1,6 @@
 # ADR 0048: Illustrations in empty places
 
-- Status: accepted
+- Status: superseded by ADR 0055 (2026-12-10: the illustrations are gone; empty places show a small mark of four shapes)
 - Date: 2026-12-04
 
 ## Context

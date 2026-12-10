@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { typingText, useTyping } from '../typing/typingStore'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { Link } from '../components/Link'
@@ -47,7 +47,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
         {conversations === undefined ? (
           <p className="muted section-title">Loading…</p>
         ) : conversations.length === 0 ? (
-          <EmptyState scene="letters" className="small side-empty">
+          <EmptyState className="small side-empty">
             <p className="muted">
               No conversations yet. Message a friend or someone in your communities.
             </p>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import type { Message } from '../api/messages'
 import { isVoice } from '../attachments/files'
@@ -33,7 +33,7 @@ export function PinsPanel({
       ) : pins === 'error' ? (
         <p className="muted">Could not load the pinned messages.</p>
       ) : pins.length === 0 ? (
-        <EmptyState scene="search" className="small">
+        <EmptyState className="small">
           <p className="muted">No pinned messages yet.</p>
         </EmptyState>
       ) : (
