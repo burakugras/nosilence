@@ -1,6 +1,6 @@
 # ADR 0019: Blocks and mentions, the bell's list, and the notification settings window
 
-- Status: accepted
+- Status: accepted; the bell and its list (`GET /api/communities/:id/notifications`) were removed by ADR 0055 (2026-12-10)
 - Date: 2026-11-27
 
 ## Context
