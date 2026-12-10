@@ -12,47 +12,13 @@ import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { Avatar } from '../ui/Avatar'
 import { CommunityMark } from '../ui/CommunityMark'
+import { PatternBand } from '../ui/PatternBand'
 import { Icon } from '../ui/Icon'
 import { useCallState } from '../voice/callState'
 import { useCommunity } from './communityContext'
 import { whenText } from './events/eventTime'
 import { useCommunityEvents } from './events/eventsStore'
 import { useJoinVoice } from './useJoinVoice'
-
-// The band: rows of circles going off its edges, the lower ones in colour.
-const BAND = (() => {
-  const circle = (x: number, y: number, r: number) =>
-    `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
-  const groups: Record<string, string[]> = {
-    d1: [],
-    d2: [],
-    p1: [],
-    p2: [],
-    p3: [],
-    p4: [],
-    live: [],
-  }
-  const order = ['p4', 'p2', 'd2', 'p1', 'p3', 'p2', 'd1', 'p4', 'p1', 'p3', 'live']
-  for (let row = 0; row < 4; row++) {
-    const y = 20 + row * 66
-    for (let i = -1; i < 11; i++) {
-      const x = i * 66 + (row % 2 ? 33 : 0)
-      const key = row >= 2 ? order[(i + 1 + row * 3) % order.length] : (i + row) % 2 ? 'd1' : 'd2'
-      groups[key].push(circle(x, y, 33))
-    }
-  }
-  return Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.join('')]))
-})()
-
-const FILLS: Record<string, string> = {
-  d1: 'var(--pattern-dot-1)',
-  d2: 'var(--pattern-dot-2)',
-  p1: 'var(--pattern-1)',
-  p2: 'var(--pattern-2)',
-  p3: 'var(--pattern-3)',
-  p4: 'var(--pattern-4)',
-  live: 'var(--accent)',
-}
 
 export function CommunityLobby({ header }: { header: ReactNode }) {
   const view = useCommunity()
@@ -76,16 +42,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
       {header}
       <div className="main-scroll lobby">
         <div className="lobby-band">
-          <svg viewBox="0 0 700 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            {Object.entries(BAND).map(([key, d]) => (
-              <path
-                key={key}
-                d={d}
-                style={{ fill: FILLS[key] }}
-                className={key === 'live' ? 'breathing' : undefined}
-              />
-            ))}
-          </svg>
+          <PatternBand />
           <div className="lobby-name">
             <CommunityMark id={community.id} size="large" />
             <div>

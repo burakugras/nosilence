@@ -99,6 +99,146 @@
   --pattern-dot-2: #e5e0f2;
 }
 
+/* The other colours (ADR 0055): each with its dark and light version.
+   Violet is the tokens' own (above). */
+:root[data-tone='ocean'] {
+  --bg-page: #0d1a1c;
+  --bg-main: #132427;
+  --bg-raised: #182c30;
+  --bg-hover: #1c3236;
+  --bg-active: #23393d;
+  --border: #23393d;
+  --border-strong: #31504f;
+  --text: #e7f3f2;
+  --text-muted: #9fbab8;
+  --text-faint: #84a3a1;
+  --accent: #4fd1b5;
+  --accent-text: #0d1a1c;
+  --accent-soft: rgb(79 209 181 / 16%);
+  --unread-tint: rgb(79 209 181 / 10%);
+  --pattern-1: #2f8f86;
+  --pattern-2: #d98a5e;
+  --pattern-3: #c9b458;
+  --pattern-4: #5e86c4;
+  --pattern-dot-1: #16292c;
+  --pattern-dot-2: #1a2f33;
+}
+
+:root[data-theme='light'][data-tone='ocean'] {
+  --bg-page: #f1f6f8;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #e9f1f4;
+  --bg-active: #dceaef;
+  --border: #dce7ec;
+  --border-strong: #c3d5dc;
+  --text: #18303a;
+  --text-muted: #4f6670;
+  --text-faint: #5e7680;
+  --accent: #0e7490;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(14 116 144 / 10%);
+  --unread-tint: rgb(14 116 144 / 7%);
+  --pattern-1: #7fd3e6;
+  --pattern-2: #ffb4a2;
+  --pattern-3: #ffe08a;
+  --pattern-4: #a7c7f2;
+  --pattern-dot-1: #e7f0f3;
+  --pattern-dot-2: #dfeaee;
+}
+
+:root[data-tone='matcha'] {
+  --bg-page: #111a15;
+  --bg-main: #1a261f;
+  --bg-raised: #1f2d25;
+  --bg-hover: #233329;
+  --bg-active: #2a3d31;
+  --border: #27382d;
+  --border-strong: #36503f;
+  --text: #eaf2ec;
+  --text-muted: #a3b8ab;
+  --text-faint: #8aa394;
+  --accent: #8fe3b0;
+  --accent-text: #111a15;
+  --accent-soft: rgb(143 227 176 / 15%);
+  --unread-tint: rgb(143 227 176 / 9%);
+  --pattern-1: #4e8a5e;
+  --pattern-2: #c9a64a;
+  --pattern-3: #b9677b;
+  --pattern-4: #4f8f87;
+  --pattern-dot-1: #18241d;
+  --pattern-dot-2: #1c2a22;
+}
+
+:root[data-theme='light'][data-tone='matcha'] {
+  --bg-page: #f3f5ee;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #ebf0e2;
+  --bg-active: #dfe8d2;
+  --border: #dfe5d5;
+  --border-strong: #c8d2b9;
+  --text: #1f2a1c;
+  --text-muted: #56624f;
+  --text-faint: #66725e;
+  --accent: #3e7b3a;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(62 123 58 / 10%);
+  --unread-tint: rgb(62 123 58 / 7%);
+  --pattern-1: #b5d99c;
+  --pattern-2: #f7d27a;
+  --pattern-3: #e9a7b8;
+  --pattern-4: #9cc9c0;
+  --pattern-dot-1: #eaefe0;
+  --pattern-dot-2: #e2e9d6;
+}
+
+:root[data-tone='peach'] {
+  --bg-page: #1c1320;
+  --bg-main: #261a2b;
+  --bg-raised: #2d2033;
+  --bg-hover: #33243a;
+  --bg-active: #3b2943;
+  --border: #3b2943;
+  --border-strong: #523a5c;
+  --text: #f6ecf4;
+  --text-muted: #bea9bb;
+  --text-faint: #a38fa0;
+  --accent: #ff8fb1;
+  --accent-text: #1c1320;
+  --accent-soft: rgb(255 143 177 / 15%);
+  --unread-tint: rgb(255 143 177 / 9%);
+  --pattern-1: #b8607e;
+  --pattern-2: #c98a4a;
+  --pattern-3: #5e9a93;
+  --pattern-4: #7f7bc4;
+  --pattern-dot-1: #231828;
+  --pattern-dot-2: #291c2f;
+}
+
+:root[data-theme='light'][data-tone='peach'] {
+  --bg-page: #fbf2ee;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #f8eae3;
+  --bg-active: #f2ddd3;
+  --border: #f0dfd7;
+  --border-strong: #e2c6b9;
+  --text: #33211c;
+  --text-muted: #6e564d;
+  --text-faint: #7a635a;
+  --accent: #c23b5e;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(194 59 94 / 10%);
+  --unread-tint: rgb(194 59 94 / 7%);
+  --pattern-1: #ffb38a;
+  --pattern-2: #f7a6c0;
+  --pattern-3: #ffe0a3;
+  --pattern-4: #b8d8f0;
+  --pattern-dot-1: #f6e8e1;
+  --pattern-dot-2: #f1dfd6;
+}
+
 /* ---- Base ---------------------------------------------------------------- */
 *,
 *::before,
@@ -180,6 +320,41 @@ input[type='radio'] {
   width: 16px;
   height: 16px;
   padding: 0;
+}
+
+/* A select draws its own chevron in the theme's colour (ADR 0055). */
+select {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 20px);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 55%,
+    calc(100% - 13px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* A group of choices sits on a soft card, not a grey frame. */
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+fieldset > legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
 }
 
 :focus-visible {
@@ -6919,7 +7094,7 @@ span.gif-still {
   border-bottom: 1px solid var(--border);
 }
 
-.lobby-band svg {
+.pattern-band {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -6927,7 +7102,7 @@ span.gif-still {
 }
 
 /* The accent circle breathes, as if someone is talking. */
-.lobby-band .breathing {
+.pattern-band .breathing {
   transform-box: fill-box;
   transform-origin: center;
   animation: lobby-breathe 2.4s ease-in-out infinite;
@@ -6940,7 +7115,7 @@ span.gif-still {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lobby-band .breathing {
+  .pattern-band .breathing {
     animation: none;
   }
 }
@@ -7149,4 +7324,122 @@ a.lobby-row-name:hover {
 button.lobby-tag.action {
   background: var(--accent);
   color: var(--accent-text);
+}
+
+/* ---- Appearance: theme and colour cards (ADR 0055) -------------------- */
+.theme-cards,
+.tone-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+}
+
+.theme-card,
+.tone-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-l);
+}
+
+.theme-card-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-1);
+  font-weight: 600;
+}
+
+.theme-card-label svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A small window: the page and a card on it. */
+.theme-preview {
+  position: relative;
+  height: 64px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: #f5f3fa;
+}
+
+.theme-preview .card {
+  position: absolute;
+  left: 26%;
+  top: 14px;
+  right: 10px;
+  bottom: -6px;
+  border-radius: 8px 8px 0 0;
+  background: #ffffff;
+  border: 1px solid #e3def0;
+}
+
+.theme-preview.dark {
+  background: #120f24;
+}
+
+.theme-preview.dark .card {
+  background: #1b1733;
+  border-color: #2d2850;
+}
+
+/* Following the system: half light, half dark. */
+.theme-preview.system {
+  background: linear-gradient(90deg, #f5f3fa 50%, #120f24 50%);
+}
+
+.theme-preview.system .card {
+  background: linear-gradient(90deg, #ffffff 50%, #1b1733 50%);
+}
+
+.tone-card {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 600;
+  padding: var(--space-3);
+}
+
+.tone-swatch {
+  display: grid;
+  grid-template-columns: repeat(2, 11px);
+  grid-auto-rows: 11px;
+  gap: 2px;
+}
+
+.tone-swatch span {
+  border-radius: 50%;
+}
+
+.tone-swatch span:first-child {
+  border-radius: 11px 11px 0 11px;
+}
+
+/* ---- Home's band (ADR 0055) -------------------------------------------- */
+.home-band {
+  position: relative;
+  height: 150px;
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--bg-main);
+}
+
+.home-greeting {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.home-greeting h2 {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }

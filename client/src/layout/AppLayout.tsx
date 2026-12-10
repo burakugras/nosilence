@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { HomeBand } from '../home/HomeBand'
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
@@ -309,6 +310,7 @@ export function AppLayout({
           </>
         }
       >
+        <HomeBand name={user.display_name} />
         <div className="home-page">
           <div className="home-main">
             <OwnershipOffers />
