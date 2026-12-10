@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Nothing jumps: the voice and user panels stay put while switching
-// communities, and the bell's list opens at its final size (PR #29).
-import { APP } from "../lib/api.mjs";
-import { say } from "../lib/ui.mjs";
+// communities (PR #29).
 import { joinVoice } from "../lib/voice.mjs";
 
 /** Positions of `selectors` on every frame for `ms`, started before `act`. */
@@ -53,27 +51,5 @@ export default {
         );
       });
     }
-
-    // The bell's list: same size on its first frame as a second later.
-    await t.B.goto(APP + t.channelUrl());
-    await say(t.B, `a message for the bell ${Date.now()}`);
-    await A.goto(APP + t.channelUrl(t.second));
-    await A.goto(APP + t.channelUrl());
-    await A.getByRole("button", {
-      name: new RegExp(`^Notifications for ${t.community.name}`),
-    }).waitFor();
-    const sizes = await watchPositions(A, [".notification-list"], 1000, () =>
-      A.getByRole("button", {
-        name: new RegExp(`^Notifications for ${t.community.name}`),
-      }).click(),
-    );
-    const shown = sizes.map((f) => f[0]).filter(Boolean);
-    t.expect(shown.length > 0, "the bell list opens");
-    const heights = new Set(shown.map((r) => r[2]));
-    t.expect(
-      heights.size === 1,
-      `the bell list opens at its final height: ${[...heights].join(", ")} px`,
-    );
-    await A.keyboard.press("Escape");
   },
 };

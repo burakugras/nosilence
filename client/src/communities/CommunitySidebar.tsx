@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { SwitcherButton } from '../switcher/SwitcherButton'
-import { NotificationList } from '../notifications/NotificationList'
-import type { Level } from '../api/notificationSettings'
 import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import { useState } from 'react'
@@ -55,7 +53,6 @@ export function CommunitySidebar({
   // Reports waiting for the moderators (ADR 0053), next to the name.
   const waitingReports = useOpenReports(community.id, canModerate)
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
-  const [communityBell, setCommunityBell] = useState<HTMLElement | null>(null)
   const { call, joining, message, setMessage, joinChannel } = useJoinVoice(community, join)
   const { speaking } = useCallState()
   // Someone's volume card (ADR 0024), opened from their line in a voice channel.
@@ -66,13 +63,6 @@ export function CommunitySidebar({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
 
   const collapsed = useCollapsedCategories()
-  const waiting = notificationCount(
-    channels.map((c) => ({
-      level: channelLevel(community.id, c.id),
-      unread: unread[c.id] ?? 0,
-      mentions: mentions[c.id] ?? 0,
-    })),
-  )
 
   const textRow = (c: Extract<Channel, { kind: 'text' }>) => {
     const count = unread[c.id] ?? 0
@@ -275,36 +265,8 @@ export function CommunitySidebar({
           <Icon name="chevron" />
         </button>
         <SwitcherButton compact />
-        {/* Burak's choice: the last notifications one click away, with how many
-            unread messages would notify at the levels (ADR 0018, 0019). The
-            levels themselves are in the community name's menu. */}
-        <button
-          type="button"
-          className="icon-button header-bell"
-          aria-haspopup="dialog"
-          aria-label={
-            `Notifications for ${community.name}` + (waiting > 0 ? `, ${waiting} new` : '')
-          }
-          title="Notifications"
-          onClick={(e) => setCommunityBell(communityBell ? null : e.currentTarget)}
-        >
-          <Icon name={communityLevel(community.id) === 'all' ? 'bell' : 'bellOff'} />
-          {waiting > 0 && (
-            <span className="bell-count" aria-hidden="true">
-              {waiting > 10 ? '10+' : waiting}
-            </span>
-          )}
-        </button>
       </div>
       {menuAnchor && <CommunityMenu anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
-      {communityBell && (
-        <NotificationList
-          communityId={community.id}
-          communityName={community.name}
-          anchor={communityBell}
-          onClose={() => setCommunityBell(null)}
-        />
-      )}
 
       <nav className="side-list" aria-label={`${community.name} channels`}>
         {/* The lobby (ADR 0055): the community at a glance. */}
@@ -380,14 +342,6 @@ export function CommunitySidebar({
 }
 
 const LEVEL_LABEL = { all: 'all messages', mentions: 'only mentions', none: 'nothing' } as const
-
-/** Unread messages that would notify: all unread, only mentions, or none, by level. */
-function notificationCount(channels: { level: Level; unread: number; mentions: number }[]) {
-  return channels.reduce(
-    (sum, c) => sum + (c.level === 'all' ? c.unread : c.level === 'mentions' ? c.mentions : 0),
-    0,
-  )
-}
 
 /** The community name's menu: invite, settings, leave or delete. */
 function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }) {

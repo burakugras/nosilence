@@ -3046,31 +3046,7 @@ button.voice-person:focus-visible {
   background: var(--bg-hover);
 }
 
-.header-bell {
-  flex: none;
-  width: auto;
-  min-width: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
-}
-
-/* Next to the bell, not over it: the bell stays readable. */
-.header-bell .bell-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--danger);
-  color: #fff;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 18px;
-  text-align: center;
-}
-
-/* ---- Notification settings and the bell's list (ADR 0019) ------------- */
+/* ---- Notification settings (ADR 0019) ---------------------------------- */
 .popover-header {
   display: grid;
   margin-bottom: var(--space-3);
@@ -3254,77 +3230,6 @@ button.voice-person:focus-visible {
 .until-note {
   margin: var(--space-2) 0 0;
   font-size: var(--text-xs);
-}
-
-/* The bell's list: one line per notification. */
-.notification-list {
-  width: 380px;
-  padding: var(--space-3);
-}
-
-.notification-list .popover-title {
-  margin: 0 var(--space-1) var(--space-2);
-}
-
-.notification-list .plain-list > li {
-  display: block;
-  padding: 0;
-  border: 0;
-}
-
-.notification-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 6px var(--space-1);
-  border: 0;
-  border-radius: var(--radius-s);
-  background: none;
-  color: var(--text-muted);
-  font-weight: 400;
-  text-align: left;
-}
-
-.notification-row:hover {
-  background: var(--bg-hover);
-}
-
-.notification-row .line {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-s);
-}
-
-.notification-row .line strong {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.notification-row.unread .line,
-.notification-row.unread .line strong {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.notification-row .mention-mark {
-  flex: none;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--danger);
-  color: #fff;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 16px;
-}
-
-.notification-row time {
-  flex: none;
-  font-size: var(--text-xs);
-  color: var(--text-faint);
 }
 
 /* ---- Interaction sounds (ADR 0020) ------------------------------------- */
@@ -4532,10 +4437,6 @@ button.live-pill:hover {
   }
 }
 
-.notification-list .loading {
-  min-height: 160px;
-}
-
 /* Renaming a community (owner): label, then the field and Save in one row. */
 .rename-community {
   display: grid;
@@ -5554,7 +5455,13 @@ span.gif-still {
 /* ---- Scheduled events (ADR 0045) ------------------------------------------ */
 .events-entry {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+/* The lobby, what is on now, and Events each stand apart: a selected row's
+   background must not touch the live strip's. */
+.lobby-entry {
   margin-bottom: var(--space-2);
 }
 
