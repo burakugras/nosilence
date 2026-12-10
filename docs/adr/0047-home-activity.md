@@ -1,6 +1,6 @@
 # ADR 0047: Home: active friends, upcoming events, friend tabs
 
-- Status: accepted
+- Status: superseded by ADR 0056 (2026-12-10: Home is Catch up; friends in voice and events soon are cards in its feed, all events under Events in the header)
 - Date: 2026-12-04
 
 ## Context

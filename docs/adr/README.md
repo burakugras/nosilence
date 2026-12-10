@@ -78,3 +78,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0053](0053-reports-and-auto-moderation.md) | Reports to moderators (a sealed copy of the message), slow mode and a word filter |
 | [0054](0054-keyboard-shortcuts.md) | Keyboard shortcuts: moving around, messages, voice; Ctrl+/ lists them |
 | [0055](0055-visual-identity.md) | Visual identity: Violet and Indigo Night (and three more colours), rounded cards, a sidebar instead of the rail, the community lobby, bundled OFL fonts |
+| [0056](0056-catch-up.md) | Home is Catch up: a card per place with something new, friends in voice, events soon; Friends on its own page |

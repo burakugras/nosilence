@@ -3,8 +3,8 @@
 import { APP } from "./api.mjs";
 
 /** Opens the community and joins its first voice channel; waits until encrypted. */
-export async function joinVoice(t, page) {
-  await page.goto(APP + t.channelUrl());
+export async function joinVoice(t, page, c) {
+  await page.goto(APP + t.channelUrl(c));
   // Any voice channel in the channel column, whatever its category (ADR 0036).
   await page
     .locator(".side-list")

@@ -20,12 +20,12 @@ export default {
     for (const scheme of ["light", "dark"]) {
       await A.emulateMedia({ colorScheme: scheme });
 
-      // Home: no scene behind the page.
-      await A.goto(`${APP}/`);
+      // Friends: no scene behind the page.
+      await A.goto(`${APP}/friends`);
       await A.getByRole("tab", { name: /^Pending/ }).waitFor({ timeout: 10_000 });
       t.expect(
         (await A.locator(".main svg.backdrop, .illustration").count()) === 0,
-        "no drawing behind Home",
+        "no drawing behind the friends page",
       );
 
       // An empty channel: the mark above the words.

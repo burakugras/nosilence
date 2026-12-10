@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ConversationSummary } from '../api/conversations'
+import type { Places } from '../api/places'
+import { emitUserEventForTests } from '../gateway/userLive'
+import { resetFriendsActivityForTests } from '../presence/friendsActivity'
+import { catchUpGroups, duration, summary } from './catchUpGroups'
+
+const places: Places = {
+  communities: [{ id: 'c1', name: 'Weekend Raiders' }],
+  channels: [
+    { id: 't1', name: 'general', kind: 'text', community_id: 'c1', unread: 2, mentions: 0 },
+    { id: 't2', name: 'plans', kind: 'text', community_id: 'c1', unread: 3, mentions: 1 },
+    { id: 't3', name: 'quiet', kind: 'text', community_id: 'c1', unread: 0, mentions: 0 },
+  ],
+}
+const dm: ConversationSummary = {
+  id: 'd1',
+  kind: 'direct',
+  name: null,
+  owner_id: null,
+  members: [
+    { id: 'u1', display_name: 'Burak', username: 'burak' },
+    { id: 'u2', display_name: 'Elif', username: 'elif' },
+  ],
+  last_message_at: '2026-12-10T10:00:00Z',
+  unread: 1,
+}
+
+describe('catch up groups (ADR 0056)', () => {
+  it('mentions first, then messages, voice, events, and channels by count', () => {
+    const groups = catchUpGroups({
+      places,
+      conversations: [dm],
+      voice: [
+        {
+          community_id: 'c1',
+          community_name: 'Weekend Raiders',
+          channel_id: 'v1',
+          channel_name: 'Strategy table',
+          people: [{ id: 'f1', display_name: 'Mert' }],
+          friends: ['f1'],
+          live: [],
+        },
+      ],
+      events: [
+        {
+          id: 'e1',
+          title: 'Raid night',
+          status: 'live',
+          starts_at: '2026-12-10T09:00:00Z',
+          community_id: 'c1',
+          community_name: 'Weekend Raiders',
+          channel_name: 'Strategy table',
+        } as never,
+        {
+          id: 'e2',
+          title: 'Next month',
+          status: 'scheduled',
+          starts_at: '2027-01-10T09:00:00Z',
+          community_id: 'c1',
+          community_name: 'Weekend Raiders',
+          channel_name: null,
+        } as never,
+      ],
+      currentUserId: 'u1',
+      title: () => 'Elif',
+      now: Date.parse('2026-12-10T10:00:00Z'),
+    })
+    expect(groups.map((g) => [g.tag, g.title])).toEqual([
+      ['Mention', '# plans'],
+      ['DM', 'Elif'],
+      ['Live', 'Strategy table'],
+      ['Event', 'Raid night'],
+      ['New', '# general'],
+    ])
+    expect(groups[0].href).toBe('/c/c1/t2')
+    expect(summary(groups)).toBe('6 new messages in 3 places')
+  })
+
+  it('leaves out what was marked read, and says when all is caught up', () => {
+    const groups = catchUpGroups({
+      places,
+      voice: [],
+      currentUserId: 'u1',
+      title: () => '',
+      dismissed: new Set(['channel:t1', 'channel:t2']),
+    })
+    expect(groups).toEqual([])
+    expect(summary(groups, 3 * 3600_000)).toBe('Away for 3 hours · You are all caught up.')
+    expect(duration(25 * 60_000)).toBe('25 minutes')
+  })
+})
+
+// The page itself, with the server and the keys stood in for.
+const api = vi.hoisted(() => ({
+  markRead: vi.fn(() => Promise.resolve()),
+}))
+vi.mock('../api/places', () => ({ listPlaces: () => Promise.resolve(places) }))
+vi.mock('../api/events', () => ({ listUpcomingEvents: () => Promise.resolve([]) }))
+vi.mock('../api/social', () => ({
+  listFriends: () => Promise.resolve({ friends: [], incoming: [], outgoing: [], blocked: [] }),
+}))
+vi.mock('../keys/sealedMessages', () => {
+  const list = (id: string) =>
+    Promise.resolve({
+      messages: [
+        {
+          id: `${id}-last`,
+          text: id === 't2' ? '@burak lead the second phase?' : 'see you tonight',
+          author: { id: 'u3', display_name: 'Mert' },
+          inserted_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+      has_more: false,
+    })
+  return {
+    channelApi: () => ({ list, markRead: api.markRead }),
+    conversationMessages: () => ({ list, markRead: api.markRead }),
+  }
+})
+
+afterEach(() => {
+  act(() => resetFriendsActivityForTests())
+})
+
+describe('the Catch up page', () => {
+  it('shows each place with its newest message, and marks one read', async () => {
+    const { CatchUp } = await import('./CatchUp')
+    render(<CatchUp currentUserId="u1" name="Burak" />)
+    expect(await screen.findByText('5 new messages in 2 places')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'What is new' })
+    const plans = within(list).getAllByRole('listitem')[0]
+    expect(plans).toHaveTextContent('# plans')
+    expect(await within(plans).findByText('@burak lead the second phase?')).toBeInTheDocument()
+
+    await act(async () =>
+      fireEvent.click(within(plans).getByRole('button', { name: 'Mark # plans read' })),
+    )
+    expect(api.markRead).toHaveBeenCalledWith('t2', 't2-last')
+    expect(within(list).queryByText('# plans')).toBeNull()
+
+    // Filters: only mentions (none left now).
+    fireEvent.click(screen.getByRole('button', { name: 'Mentions' }))
+    expect(screen.getByText('Nothing here right now.')).toBeInTheDocument()
+  })
+
+  it('shows friends talking in voice, with Join', async () => {
+    const { CatchUp } = await import('./CatchUp')
+    const join = vi.fn(async () => {})
+    render(<CatchUp currentUserId="u1" name="Burak" join={join} />)
+    act(() =>
+      emitUserEventForTests('friends_activity', {
+        activity: {
+          f1: [
+            {
+              community_id: 'c1',
+              community_name: 'Weekend Raiders',
+              channel_id: 'v1',
+              channel_name: 'Strategy table',
+              live: false,
+              people: [{ id: 'f1', display_name: 'Mert' }],
+            },
+          ],
+        },
+      }),
+    )
+    const card = (await screen.findByText('Strategy table')).closest('li')!
+    expect(card).toHaveTextContent('Mert is talking')
+    await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Join' })))
+    expect(join).toHaveBeenCalledWith('c1', 'v1')
+  })
+})
