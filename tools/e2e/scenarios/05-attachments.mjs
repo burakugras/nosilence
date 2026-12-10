@@ -101,7 +101,7 @@ export default {
     // B downloads the text file and gets it back exactly.
     const [download] = await Promise.all([
       B.waitForEvent("download"),
-      B.getByRole("button", { name: "Download notes.txt" }).click(),
+      B.getByRole("button", { name: /^Download notes.txt/ }).click(),
     ]);
     const got = readFileSync(await download.path(), "utf8");
     t.expect(got === note, "the downloaded file is the same as the one sent");

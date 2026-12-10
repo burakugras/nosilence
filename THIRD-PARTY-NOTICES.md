@@ -545,6 +545,10 @@ Windows provides.
 `tools/netlab` uses `playwright-core` 1.65.1 (Apache-2.0) to drive Chrome, and pulls the
 `alpine:3.22` Docker image with `iproute2-tc` to run netem; neither ships with Nosilence.
 
+`tools/e2e` uses `playwright-core` 1.65.1 (Apache-2.0) and `axe-core` 4.14.1 (MPL-2.0;
+the accessibility checks, ADR 0059). Neither ships with Nosilence; `axe-core` is used
+unmodified, so MPL-2.0 asks nothing more of this project.
+
 ## Services used, not distributed
 
 | Software | License |

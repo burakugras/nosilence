@@ -199,10 +199,11 @@ export function InboxPanel({
                 <button
                   type="button"
                   className="search-hit"
-                  aria-label={`${name}, ${WHY[it.kind].toLowerCase()}${it.unread ? ', unread' : ''}`}
+                  // Named by everything it shows, place and text too (WCAG
+                  // 2.5.3, ADR 0059); the parts are spaced for that.
                   onClick={() => navigate(href(s))}
                 >
-                  <span className="search-hit-place">{where(it, currentUserId)}</span>
+                  <span className="search-hit-place">{where(it, currentUserId)}</span>{' '}
                   <span className="search-hit-head">
                     <Avatar
                       id={m.author?.id ?? 'deleted'}
@@ -210,17 +211,17 @@ export function InboxPanel({
                       size="small"
                       avatar={m.author?.avatar}
                     />
-                    <strong>{name}</strong>
+                    <strong>{name}</strong>{' '}
                     <span className={`inbox-why ${it.kind}`}>
                       {it.kind === 'everyone' ? `@${m.mention ?? 'everyone'}` : WHY[it.kind]}
-                    </span>
+                    </span>{' '}
                     <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
-                  </span>
+                  </span>{' '}
                   {quote && (
                     <span className="inbox-quote">
                       {quote.voice ? 'Voice message' : plainText(quote.text ?? '') || 'A file'}
                     </span>
-                  )}
+                  )}{' '}
                   <span className="search-hit-text">
                     {m.locked
                       ? 'This message cannot be opened on this device yet.'
@@ -232,6 +233,7 @@ export function InboxPanel({
                       </span>
                     )}
                   </span>
+                  {it.unread && <span className="visually-hidden">, unread</span>}
                 </button>
               </li>
             )

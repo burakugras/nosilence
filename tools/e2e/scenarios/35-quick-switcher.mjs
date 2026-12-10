@@ -21,8 +21,9 @@ export default {
 
     try {
       await A.goto(`${APP}/`);
+      // Named by its text, "Find a channel or person Ctrl+K" (ADR 0059).
       const field = A.getByRole("button", {
-        name: "Find a channel or person (Ctrl+K)",
+        name: "Find a channel or person Ctrl+K",
       });
       await field.waitFor({ timeout: 10_000 });
       await A.screenshot({ path: `${t.results}/switcher-home.png` });

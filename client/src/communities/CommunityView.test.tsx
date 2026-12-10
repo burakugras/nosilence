@@ -237,7 +237,7 @@ describe('a community', () => {
   it('shows the server message when a voice channel is full', async () => {
     joinError = new ApiError('This voice channel is full.', 409)
     renderCommunity()
-    fireEvent.click(await screen.findByRole('button', { name: 'Join General' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Join General/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('This voice channel is full.')
   })
 

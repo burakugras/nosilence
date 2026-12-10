@@ -1932,8 +1932,9 @@ export function TextChannel({
                   value={text}
                   maxLength={MAX_MESSAGE}
                   rows={1}
+                  // A textarea may not take aria-expanded (ARIA in HTML); the
+                  // list it suggests from is announced by aria-autocomplete.
                   aria-autocomplete="list"
-                  aria-expanded={!!typing && suggested.length > 0}
                   onChange={(e) => onComposerChange(e.target.value, e.target.selectionStart)}
                   onKeyDown={onKeyDown}
                   onBlur={() => setTyping(null)}
@@ -2047,11 +2048,15 @@ function ReactionButton({
 function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: string) => void }) {
   if (reply.deleted) return <p className="reply-quote deleted">Original message was deleted</p>
   const name = reply.author?.display_name ?? 'Deleted user'
+  const shown = (
+    plainText(reply.text ?? '') || (reply.voice ? 'Voice message' : 'Attachment')
+  ).replace(/\s+/g, ' ')
   return (
     <button
       type="button"
       className="reply-quote"
-      aria-label={`Reply to ${name}: ${plainText(reply.text ?? '')}. Show the original`}
+      // The name holds the visible text (WCAG 2.5.3, ADR 0059).
+      aria-label={`Reply to ${name}: ${shown}. Show the original`}
       onClick={() => onJump(reply.id)}
     >
       <Avatar
@@ -2060,13 +2065,7 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
         avatar={reply.author?.avatar}
         size="small"
       />
-      <strong>{name}</strong>
-      <span className="text">
-        {(plainText(reply.text ?? '') || (reply.voice ? 'Voice message' : 'Attachment')).replace(
-          /\s+/g,
-          ' ',
-        )}
-      </span>
+      <strong>{name}</strong> <span className="text">{shown}</span>
     </button>
   )
 }

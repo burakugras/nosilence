@@ -189,22 +189,18 @@ function FileCard({ meta }: { meta: AttachmentMeta }) {
       setState('failed')
     }
   }
+  const detail =
+    state === 'busy' ? 'Opening…' : state === 'failed' ? 'Could not open' : formatSize(meta.size)
   return (
     <button
       type="button"
       className="attachment-file"
-      aria-label={`Download ${meta.name}`}
+      // The name holds the visible text (WCAG 2.5.3, ADR 0059).
+      aria-label={`Download ${meta.name}, ${detail}`}
       onClick={() => void download()}
     >
       <Icon name="file" />
-      <span className="attachment-name">{meta.name}</span>
-      <span className="muted">
-        {state === 'busy'
-          ? 'Opening…'
-          : state === 'failed'
-            ? 'Could not open'
-            : formatSize(meta.size)}
-      </span>
+      <span className="attachment-name">{meta.name}</span> <span className="muted">{detail}</span>
       <Icon name="download" />
     </button>
   )
