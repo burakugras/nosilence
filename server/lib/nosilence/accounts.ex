@@ -92,21 +92,55 @@ defmodule Nosilence.Accounts do
 
   def authenticate(_, _), do: {:error, :invalid_credentials}
 
-  @doc "Creates a session and returns the raw token for the client."
-  def create_session(%User{} = user) do
+  @doc """
+  Creates a session and returns the raw token for the client. `device` is the
+  label the sessions list shows (ADR 0058), such as "Firefox on Windows".
+  """
+  def create_session(%User{} = user, device \\ nil) do
     {token, row} = UserToken.build(user, "session")
-    Repo.insert!(row)
+    now = DateTime.utc_now(:second)
+    Repo.insert!(%{row | device: device, last_seen_at: now})
     token
   end
 
-  def get_user_by_session(token) when is_binary(token) do
-    case UserToken.verify_query(token, "session") do
-      {:ok, query} -> Repo.one(query)
-      :error -> nil
+  def get_user_by_session(token) do
+    case get_session(token) do
+      {_session, user} -> user
+      nil -> nil
     end
   end
 
-  def get_user_by_session(_), do: nil
+  # How often a session's "last used" time is written: not on every request.
+  @seen_every_seconds 5 * 60
+
+  @doc """
+  The session row and its user for a valid token, or nil. Notes when the
+  session was used, at most every few minutes.
+  """
+  def get_session(token) when is_binary(token) do
+    with {:ok, query} <- UserToken.verify_query(token, "session"),
+         {session, user} <- Repo.one(query) do
+      {touch(session), user}
+    else
+      _ -> nil
+    end
+  end
+
+  def get_session(_), do: nil
+
+  defp touch(%UserToken{last_seen_at: seen} = session) do
+    now = DateTime.utc_now(:second)
+
+    if is_nil(seen) or DateTime.diff(now, seen) >= @seen_every_seconds do
+      Repo.update_all(from(t in UserToken, where: t.id == ^session.id),
+        set: [last_seen_at: now]
+      )
+
+      %{session | last_seen_at: now}
+    else
+      session
+    end
+  end
 
   ## Desktop app
 
@@ -121,14 +155,17 @@ defmodule Nosilence.Accounts do
     code
   end
 
-  @doc "Redeems a handoff code once: `{:ok, user, session_token}` or `:error`."
+  @doc """
+  Redeems a handoff code once: `{:ok, user}` or `:error`. The caller signs the
+  user in (or asks for the authenticator code first, ADR 0058).
+  """
   def redeem_desktop_handoff(code, verifier) when is_binary(code) and is_binary(verifier) do
     with {:ok, query} <- UserToken.verify_query(code, "desktop_handoff"),
          {row, user} <- Repo.one(query),
          # Single use, whatever happens next.
          {1, _} <- Repo.delete_all(from t in UserToken, where: t.id == ^row.id),
          true <- Plug.Crypto.secure_compare(row.sent_to, pkce_challenge(verifier)) do
-      {:ok, user, create_session(user)}
+      {:ok, user}
     else
       _ -> :error
     end

@@ -36,7 +36,12 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   alias NosilenceWeb.Gateway.Presence
   alias Phoenix.Socket.Broadcast
 
-  intercept ["memberships_changed", "friends_changed", "notification_settings_changed"]
+  intercept [
+    "memberships_changed",
+    "friends_changed",
+    "notification_settings_changed",
+    "session_ended"
+  ]
 
   # The shortest time between two typing signals passed on for one conversation.
   @typing_gap_ms 1000
@@ -69,6 +74,15 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     push(socket, "friends_changed", payload)
     socket = assign(socket, :blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
     {:noreply, socket |> follow_friends() |> push_activity()}
+  end
+
+  # One session was signed out (ADR 0058): its connections close, so the
+  # device stops getting messages at once. Others ignore it.
+  def handle_out("session_ended", %{id: id}, socket) do
+    if id != nil and id == socket.assigns[:session_id],
+      do: send(socket.transport_pid, %Broadcast{event: "disconnect"})
+
+    {:noreply, socket}
   end
 
   def handle_out("notification_settings_changed", payload, socket) do

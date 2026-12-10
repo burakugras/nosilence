@@ -104,6 +104,41 @@ defmodule NosilenceWeb.DesktopTest do
       location |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
     end
 
+    test "with two-step verification on, the code is traded for a ticket, then a token" do
+      {:ok, user} =
+        Accounts.register_google_user(
+          %{sub: "google-sub-1", email: "g.user@example.com", name: "G"},
+          %{"display_name" => "G", "age_confirmed" => true}
+        )
+
+      %{secret: text, setup: setup} = Nosilence.AccountSecurity.begin_setup(user)
+      secret = Base.decode32!(text, padding: false)
+      totp = fn step -> Nosilence.Accounts.TOTP.code(secret, step) end
+
+      {:ok, _, _} =
+        Nosilence.AccountSecurity.enable(user, setup, totp.(Nosilence.Accounts.TOTP.step()))
+
+      {conn, query} = begin(desktop_params())
+      respond_with(%{"nonce" => query["nonce"]})
+      conn = get(conn, ~p"/api/auth/google/callback", %{state: query["state"], code: "c"})
+      %{"code" => code} = callback_query(conn)
+
+      assert %{"two_factor" => true, "ticket" => ticket} =
+               json_conn(@desktop)
+               |> post(~p"/api/auth/desktop/exchange", %{code: code, verifier: @verifier})
+               |> json_response(200)
+
+      ok =
+        json_conn(@desktop)
+        |> post(~p"/api/session/two-factor", %{
+          ticket: ticket,
+          code: totp.(Nosilence.Accounts.TOTP.step() + 1)
+        })
+
+      assert %{"token" => token} = json_response(ok, 200)
+      assert Accounts.get_user_by_session(token).id == user.id
+    end
+
     test "an existing user goes back to the app with a one-time code bound to its verifier" do
       {:ok, user} =
         Accounts.register_google_user(

@@ -1,0 +1,260 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+defmodule Nosilence.AccountSecurity do
+  @moduledoc """
+  Two-step verification and signed-in devices (ADR 0058).
+
+  Two-step verification uses an authenticator app (TOTP, `Nosilence.Accounts.TOTP`).
+  Turning it on takes two calls: `begin_setup/1` makes a secret and hands it
+  to the app sealed in a 15-minute setup token (nothing is stored yet);
+  `enable/3` checks a first code against it and only then stores the secret,
+  so a setup someone abandons leaves nothing behind. Enabling also makes ten
+  single-use recovery codes, shown once.
+
+  With it on, signing in (password, Google, or the desktop app's Google
+  handoff) gives a 10-minute sign-in ticket instead of a session; the session
+  comes after `check_code/2` accepts an authenticator or recovery code.
+
+  The secret is encrypted at rest with a key derived from the server's secret
+  key base, so a copy of the database alone does not reveal it.
+  """
+  import Ecto.Query
+
+  alias Nosilence.Accounts.{TOTP, User, UserToken}
+  alias Nosilence.Repo
+
+  @setup_salt "totp setup"
+  @setup_max_age 15 * 60
+  @secret_salt "totp secret at rest"
+  @recovery_count 10
+
+  ## Status
+
+  def enabled?(%User{totp_enabled_at: at}), do: not is_nil(at)
+
+  def status(%User{} = user),
+    do: %{enabled: enabled?(user), recovery_codes_left: length(user.recovery_codes)}
+
+  ## Turning it on and off
+
+  @doc """
+  A new secret for the authenticator app: its Base32 text (to type in), the
+  `otpauth://` link (for the QR code) and the sealed setup token.
+  """
+  def begin_setup(%User{} = user) do
+    secret = TOTP.new_secret()
+
+    %{
+      secret: TOTP.encode(secret),
+      uri: TOTP.uri(secret, user.email),
+      setup: Phoenix.Token.encrypt(NosilenceWeb.Endpoint, @setup_salt, {user.id, secret})
+    }
+  end
+
+  @doc """
+  Turns two-step verification on once `code` matches the setup's secret.
+  Returns `{:ok, user, recovery_codes}`; the codes are shown once.
+  """
+  def enable(%User{} = user, setup, code) when is_binary(setup) and is_binary(code) do
+    user_id = user.id
+
+    with false <- enabled?(user),
+         {:ok, {^user_id, secret}} <-
+           Phoenix.Token.decrypt(NosilenceWeb.Endpoint, @setup_salt, setup,
+             max_age: @setup_max_age
+           ),
+         {:ok, step} <- TOTP.verify(secret, code, nil) do
+      {codes, hashes} = new_recovery_codes()
+
+      user =
+        user
+        |> Ecto.Changeset.change(
+          totp_secret: seal(secret),
+          totp_enabled_at: DateTime.utc_now(:second),
+          totp_last_step: step,
+          recovery_codes: hashes
+        )
+        |> Repo.update!()
+
+      {:ok, user, codes}
+    else
+      true -> {:error, :already_enabled}
+      :error -> {:error, :invalid_code}
+      _ -> {:error, :setup_expired}
+    end
+  end
+
+  def enable(_user, _setup, _code), do: {:error, :invalid_code}
+
+  @doc "Turns it off; needs a current code (or a recovery code)."
+  def disable(%User{} = user, code) do
+    with {:ok, user} <- check_code(user, code) do
+      user
+      |> Ecto.Changeset.change(
+        totp_secret: nil,
+        totp_enabled_at: nil,
+        totp_last_step: nil,
+        recovery_codes: []
+      )
+      |> Repo.update()
+    end
+  end
+
+  @doc "Ten new recovery codes in place of the old ones; needs a current code."
+  def regenerate_recovery_codes(%User{} = user, code) do
+    with {:ok, user} <- check_code(user, code) do
+      {codes, hashes} = new_recovery_codes()
+      user = user |> Ecto.Changeset.change(recovery_codes: hashes) |> Repo.update!()
+      {:ok, user, codes}
+    end
+  end
+
+  @doc """
+  Accepts an authenticator code or an unused recovery code: `{:ok, user}`
+  (a recovery code is used up) or `{:error, :invalid_code}`. Both are checked
+  and spent with one conditional update each, so two requests racing with the
+  same code cannot both succeed.
+  """
+  def check_code(%User{totp_secret: sealed} = user, code)
+      when is_binary(sealed) and is_binary(code) do
+    with {:ok, secret} <- unseal(sealed),
+         {:ok, step} <- TOTP.verify(secret, code, user.totp_last_step),
+         {1, _} <-
+           Repo.update_all(
+             from(u in User,
+               where: u.id == ^user.id and (is_nil(u.totp_last_step) or u.totp_last_step < ^step)
+             ),
+             set: [totp_last_step: step]
+           ) do
+      {:ok, %{user | totp_last_step: step}}
+    else
+      _ -> use_recovery_code(user, code)
+    end
+  end
+
+  def check_code(_user, _code), do: {:error, :invalid_code}
+
+  defp use_recovery_code(user, code) do
+    hash = recovery_hash(code)
+
+    # Removed in the database, conditional on still being there: two requests
+    # with the same code cannot both succeed.
+    {count, _} =
+      Repo.update_all(
+        from(u in User,
+          where: u.id == ^user.id and fragment("? = ANY(?)", ^hash, u.recovery_codes),
+          update: [set: [recovery_codes: fragment("array_remove(?, ?)", u.recovery_codes, ^hash)]]
+        ),
+        []
+      )
+
+    if count == 1,
+      do: {:ok, %{user | recovery_codes: List.delete(user.recovery_codes, hash)}},
+      else: {:error, :invalid_code}
+  end
+
+  defp new_recovery_codes do
+    codes =
+      for _ <- 1..@recovery_count do
+        <<a::binary-size(4), b::binary-size(4)>> =
+          :crypto.strong_rand_bytes(5) |> Base.encode32(case: :lower, padding: false)
+
+        a <> "-" <> b
+      end
+
+    {codes, Enum.map(codes, &recovery_hash/1)}
+  end
+
+  defp recovery_hash(code) do
+    normal = code |> String.downcase() |> String.replace(~r/[\s-]/, "")
+    :crypto.hash(:sha256, normal)
+  end
+
+  ## Sign-in tickets
+
+  @doc """
+  A ticket for the second step of signing in. `desktop` remembers that the
+  desktop app asked, so the session token is handed back in the reply there.
+  """
+  def create_ticket(%User{} = user, desktop?) do
+    {ticket, row} = UserToken.build(user, "two_factor", if(desktop?, do: "desktop", else: "web"))
+    Repo.insert!(row)
+    ticket
+  end
+
+  @doc "The user behind a valid ticket: `{:ok, ticket_row, user}` or `:error`."
+  def ticket_user(ticket) when is_binary(ticket) do
+    with {:ok, query} <- UserToken.verify_query(ticket, "two_factor"),
+         {row, user} <- Repo.one(query) do
+      {:ok, row, user}
+    else
+      _ -> :error
+    end
+  end
+
+  def ticket_user(_ticket), do: :error
+
+  @doc "Uses the ticket up once the code was accepted."
+  def spend_ticket(%UserToken{id: id}) do
+    {count, _} = Repo.delete_all(from t in UserToken, where: t.id == ^id)
+    if count == 1, do: :ok, else: :error
+  end
+
+  ## Signed-in devices
+
+  @doc "The user's sessions, the most recently used first."
+  def list_sessions(%User{} = user) do
+    Repo.all(
+      from t in UserToken.by_user_query(user, "session"),
+        where: t.inserted_at > ago(^UserToken.session_validity_days(), "day"),
+        order_by: [desc_nulls_last: t.last_seen_at, desc: t.inserted_at]
+    )
+  end
+
+  @doc "Signs one of the user's sessions out: `:ok` or `{:error, :not_found}`."
+  def revoke_session(%User{} = user, session_id) do
+    query = from t in UserToken.by_user_query(user, "session"), where: t.id == ^session_id
+
+    case Ecto.UUID.cast(session_id) do
+      {:ok, _} ->
+        case Repo.delete_all(query) do
+          {1, _} -> :ok
+          _ -> {:error, :not_found}
+        end
+
+      :error ->
+        {:error, :not_found}
+    end
+  end
+
+  @doc "Signs out every session but `keep_id`. Returns the ids signed out."
+  def revoke_other_sessions(%User{} = user, keep_id) do
+    {_, ids} =
+      Repo.delete_all(
+        from(t in UserToken.by_user_query(user, "session"),
+          where: t.id != ^keep_id,
+          select: t.id
+        )
+      )
+
+    ids
+  end
+
+  ## The secret at rest
+
+  defp seal(secret) do
+    {key, sign} = keys()
+    Plug.Crypto.MessageEncryptor.encrypt(secret, key, sign)
+  end
+
+  defp unseal(sealed) do
+    {key, sign} = keys()
+    Plug.Crypto.MessageEncryptor.decrypt(sealed, key, sign)
+  end
+
+  defp keys do
+    base = NosilenceWeb.Endpoint.config(:secret_key_base)
+
+    {Plug.Crypto.KeyGenerator.generate(base, @secret_salt, length: 32),
+     Plug.Crypto.KeyGenerator.generate(base, @secret_salt <> " signing", length: 32)}
+  end
+end

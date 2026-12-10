@@ -22,11 +22,16 @@ defmodule Nosilence.Accounts.UserToken do
   @reset_validity_hours 1
   # Desktop Google sign-in: the browser hands the app a code it must redeem at once.
   @handoff_validity_minutes 2
+  # Between the password (or Google) and the authenticator code (ADR 0058).
+  @two_factor_validity_minutes 10
 
   schema "users_tokens" do
     field :token_hash, :binary
     field :context, :string
     field :sent_to, :string
+    # Sessions only (ADR 0058): what the sessions list shows.
+    field :device, :string
+    field :last_seen_at, :utc_datetime
     belongs_to :user, User
 
     timestamps(type: :utc_datetime, updated_at: false)
@@ -36,7 +41,7 @@ defmodule Nosilence.Accounts.UserToken do
 
   @doc "Returns `{raw_token, %UserToken{}}` ready to insert."
   def build(%User{} = user, context, sent_to \\ nil)
-      when context in ["session", "confirm", "reset_password", "desktop_handoff"] do
+      when context in ["session", "confirm", "reset_password", "desktop_handoff", "two_factor"] do
     raw = :crypto.strong_rand_bytes(@rand_size)
 
     {Base.url_encode64(raw, padding: false),
@@ -60,7 +65,7 @@ defmodule Nosilence.Accounts.UserToken do
     from t in by_hash_query(hash, "session"),
       join: u in assoc(t, :user),
       where: t.inserted_at > ago(@session_validity_days, "day"),
-      select: u
+      select: {t, u}
   end
 
   defp build_query(hash, "confirm") do
@@ -85,6 +90,14 @@ defmodule Nosilence.Accounts.UserToken do
       select: {t, u}
   end
 
+  defp build_query(hash, "two_factor") do
+    # `sent_to` holds "desktop" when the desktop app asked, so the session goes there.
+    from t in by_hash_query(hash, "two_factor"),
+      join: u in assoc(t, :user),
+      where: t.inserted_at > ago(@two_factor_validity_minutes, "minute"),
+      select: {t, u}
+  end
+
   @doc "Tokens past their validity, each by its own lifetime (for the nightly clean-up)."
   def expired_query do
     from t in __MODULE__,
@@ -93,7 +106,9 @@ defmodule Nosilence.Accounts.UserToken do
           (t.context == "confirm" and t.inserted_at < ago(@confirm_validity_days, "day")) or
           (t.context == "reset_password" and t.inserted_at < ago(@reset_validity_hours, "hour")) or
           (t.context == "desktop_handoff" and
-             t.inserted_at < ago(@handoff_validity_minutes, "minute"))
+             t.inserted_at < ago(@handoff_validity_minutes, "minute")) or
+          (t.context == "two_factor" and
+             t.inserted_at < ago(@two_factor_validity_minutes, "minute"))
   end
 
   @doc "Query for one token row by raw encoded token."

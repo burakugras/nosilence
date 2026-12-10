@@ -11,9 +11,11 @@ defmodule NosilenceWeb.UserAuth do
   import Plug.Conn
   import Phoenix.Controller, only: [json: 2]
 
-  alias Nosilence.Accounts
+  alias Nosilence.{Accounts, AccountSecurity}
 
   @cookie "_nosilence_session"
+  # The web's sign-in ticket between the password and the authenticator code (ADR 0058).
+  @two_factor_cookie "_nosilence_two_factor"
 
   def cookie_name, do: @cookie
 
@@ -26,11 +28,20 @@ defmodule NosilenceWeb.UserAuth do
   def fetch_current_user(conn, _opts) do
     conn = fetch_cookies(conn)
     token = bearer_token(conn) || conn.cookies[@cookie]
-    user = token && Accounts.get_user_by_session(token)
 
-    conn
-    |> assign(:current_user, user)
-    |> assign(:session_token, user && token)
+    case token && Accounts.get_session(token) do
+      {session, user} ->
+        conn
+        |> assign(:current_user, user)
+        |> assign(:session_token, token)
+        |> assign(:session_id, session.id)
+
+      _ ->
+        conn
+        |> assign(:current_user, nil)
+        |> assign(:session_token, nil)
+        |> assign(:session_id, nil)
+    end
   end
 
   defp bearer_token(conn) do
@@ -49,6 +60,106 @@ defmodule NosilenceWeb.UserAuth do
   end
 
   def desktop_origins, do: Application.get_env(:nosilence, :desktop_origins, [])
+
+  @doc """
+  Signs `user` in and answers with JSON: the desktop app gets the session
+  token in the reply, web pages only the HttpOnly cookie. With two-step
+  verification on, answers `two_factor: true` instead (`ask_for_code/3`).
+  """
+  def sign_in(conn, user, desktop? \\ nil) do
+    desktop? = if is_nil(desktop?), do: desktop_origin?(conn), else: desktop?
+
+    if AccountSecurity.enabled?(user) do
+      ask_for_code(conn, user, desktop?)
+    else
+      start_session(conn, user, desktop?)
+    end
+  end
+
+  @doc "Creates the session and answers with JSON, after every check passed."
+  def start_session(conn, user, desktop?) do
+    token = Accounts.create_session(user, device(conn, desktop?))
+    conn = log_sign_in(conn, user)
+    user_json = NosilenceWeb.UserJSON.user(user)
+
+    if desktop? do
+      json(conn, %{user: user_json, token: token})
+    else
+      conn |> put_session_cookie(token) |> json(%{user: user_json})
+    end
+  end
+
+  # The second step: the desktop app keeps the ticket itself; a web page has it
+  # in an HttpOnly cookie, so page scripts never see it.
+  defp ask_for_code(conn, user, desktop?) do
+    ticket = AccountSecurity.create_ticket(user, desktop?)
+
+    if desktop? do
+      json(conn, %{two_factor: true, ticket: ticket})
+    else
+      conn |> put_two_factor_cookie(ticket) |> json(%{two_factor: true})
+    end
+  end
+
+  def put_two_factor_cookie(conn, ticket) do
+    put_resp_cookie(conn, @two_factor_cookie, ticket,
+      http_only: true,
+      secure: Application.get_env(:nosilence, :secure_cookies, true),
+      same_site: "Lax",
+      max_age: 10 * 60
+    )
+  end
+
+  def two_factor_cookie(conn), do: fetch_cookies(conn).cookies[@two_factor_cookie]
+
+  def delete_two_factor_cookie(conn) do
+    delete_resp_cookie(conn, @two_factor_cookie,
+      http_only: true,
+      secure: Application.get_env(:nosilence, :secure_cookies, true),
+      same_site: "Lax"
+    )
+  end
+
+  @doc """
+  The label the sessions list shows, from the request's user agent: "Firefox
+  on Windows", "Nosilence app on Windows". Only the label is kept.
+  """
+  def device(conn, desktop?) do
+    agent = conn |> get_req_header("user-agent") |> List.first("")
+    os = os_name(agent)
+    app = if desktop?, do: "Nosilence app", else: browser_name(agent)
+
+    case {app, os} do
+      {nil, nil} -> nil
+      {nil, os} -> os
+      {app, nil} -> app
+      {app, os} -> "#{app} on #{os}"
+    end
+  end
+
+  # Order matters: Edge and Opera also say "Chrome", Chrome also says "Safari".
+  defp browser_name(agent) do
+    cond do
+      agent =~ "Edg/" -> "Edge"
+      agent =~ "OPR/" -> "Opera"
+      agent =~ "Firefox/" -> "Firefox"
+      agent =~ "Chrome/" -> "Chrome"
+      agent =~ "Safari/" -> "Safari"
+      true -> nil
+    end
+  end
+
+  defp os_name(agent) do
+    cond do
+      agent =~ "Windows" -> "Windows"
+      agent =~ ~r/iPhone|iPad/ -> "iOS"
+      agent =~ "Android" -> "Android"
+      agent =~ "Mac OS X" -> "macOS"
+      agent =~ "CrOS" -> "ChromeOS"
+      agent =~ "Linux" -> "Linux"
+      true -> nil
+    end
+  end
 
   @doc "Records a sign-in in the legally required traffic log (IP address and port)."
   def log_sign_in(conn, user) do

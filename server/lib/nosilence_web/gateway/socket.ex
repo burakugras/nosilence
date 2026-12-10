@@ -17,12 +17,17 @@ defmodule NosilenceWeb.Gateway.Socket do
   @salt "gateway socket"
   @max_age 60
 
-  @doc "A short-lived ticket for opening a connection as `user`."
-  def sign_ticket(user), do: Phoenix.Token.sign(NosilenceWeb.Endpoint, @salt, user.id)
+  @doc """
+  A short-lived ticket for opening a connection as `user`, from the session
+  `session_id`: signing that session out closes the connection (ADR 0058).
+  """
+  def sign_ticket(user, session_id \\ nil),
+    do: Phoenix.Token.sign(NosilenceWeb.Endpoint, @salt, {user.id, session_id})
 
   @impl true
   def connect(_params, socket, %{auth_token: ticket} = info) when is_binary(ticket) do
-    with {:ok, user_id} <- Phoenix.Token.verify(socket, @salt, ticket, max_age: @max_age),
+    with {:ok, {user_id, session_id}} <-
+           Phoenix.Token.verify(socket, @salt, ticket, max_age: @max_age),
          %Accounts.User{} = user <- Accounts.get_user(user_id) do
       # Legally required traffic record of the connection (ADR 0009).
       with %{address: ip, port: port} <- info[:peer_data],
@@ -30,7 +35,7 @@ defmodule NosilenceWeb.Gateway.Socket do
 
       Nosilence.Metrics.count("connections")
 
-      {:ok, assign(socket, :user, user)}
+      {:ok, socket |> assign(:user, user) |> assign(:session_id, session_id)}
     else
       _ -> :error
     end
@@ -46,4 +51,13 @@ defmodule NosilenceWeb.Gateway.Socket do
 
   def disconnect_user(user_id),
     do: NosilenceWeb.Endpoint.broadcast(socket_id(user_id), "disconnect", %{})
+
+  @doc """
+  Closes the connections opened from one session (signed out on its own, or
+  from another device's sessions list). Each connection's `user:` channel
+  checks the id and closes its connection (`UserChannel`).
+  """
+  def disconnect_session(user_id, session_id) do
+    NosilenceWeb.Endpoint.broadcast("user:" <> user_id, "session_ended", %{id: session_id})
+  end
 end

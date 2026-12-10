@@ -50,6 +50,27 @@ defmodule NosilenceWeb.GoogleAuthControllerTest do
     assert Nosilence.Accounts.get_user_by_session(token).id == user.id
   end
 
+  test "with two-step verification on, Google sign-in asks for the code next", %{conn: conn} do
+    {:ok, user} =
+      Nosilence.Accounts.register_google_user(
+        %{sub: "google-sub-1", email: "g.user@example.com", name: "G"},
+        %{"display_name" => "G", "age_confirmed" => true}
+      )
+
+    %{secret: text, setup: setup} = Nosilence.AccountSecurity.begin_setup(user)
+    secret = Base.decode32!(text, padding: false)
+    code = Nosilence.Accounts.TOTP.code(secret, Nosilence.Accounts.TOTP.step())
+    {:ok, _, _} = Nosilence.AccountSecurity.enable(user, setup, code)
+
+    {conn, query} = begin(conn)
+    respond_with(%{"nonce" => query["nonce"]})
+    conn = get(conn, ~p"/api/auth/google/callback", %{state: query["state"], code: "c"})
+
+    assert redirected_to(conn, 302) == "http://app.test/login?step=code"
+    refute conn.resp_cookies[@session]
+    assert conn.resp_cookies["_nosilence_two_factor"].http_only
+  end
+
   test "a first-time Google user completes sign-up with a name and the 18+ confirmation",
        %{conn: conn} do
     {conn, query} = begin(conn)

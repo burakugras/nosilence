@@ -4,6 +4,7 @@ defmodule NosilenceWeb.SocketController do
 
   @doc "A 60-second ticket for opening the real-time connection."
   def create(conn, _params) do
-    json(conn, %{token: NosilenceWeb.Gateway.Socket.sign_ticket(conn.assigns.current_user)})
+    %{current_user: user, session_id: session_id} = conn.assigns
+    json(conn, %{token: NosilenceWeb.Gateway.Socket.sign_ticket(user, session_id)})
   end
 end

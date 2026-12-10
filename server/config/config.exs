@@ -83,6 +83,14 @@ config :nosilence, Nosilence.RateLimit,
     repeat_penalty: 15 * 60_000,
     repeat_window: 60 * 60_000
   ],
+  # authenticator and recovery codes tried, per account (ADR 0058)
+  two_factor: [
+    limit: 5,
+    window: 60_000,
+    penalty: 60_000,
+    repeat_penalty: 15 * 60_000,
+    repeat_window: 60 * 60_000
+  ],
   # keys opened from the escrow (ADR 0032), per user
   key_recover: [limit: 10, window: 60_000],
   # Pairing messages between a user's devices (ADR 0050).

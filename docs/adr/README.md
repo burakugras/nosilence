@@ -79,3 +79,5 @@ What becomes easier, what becomes harder, what we must do next.
 | [0054](0054-keyboard-shortcuts.md) | Keyboard shortcuts: moving around, messages, voice; Ctrl+/ lists them |
 | [0055](0055-visual-identity.md) | Visual identity: Violet and Indigo Night (and three more colours), rounded cards, a sidebar instead of the rail, the community lobby, bundled OFL fonts |
 | [0056](0056-catch-up.md) | Home is Catch up: a card per place with something new, friends in voice, events soon; Friends on its own page |
+| [0057](0057-create-or-join-window.md) | "Create or join" opens a window like the quick switcher's: a name creates, an invite link opens |
+| [0058](0058-account-security.md) | Two-step verification (authenticator app, recovery codes, Google too) and the list of signed-in devices |

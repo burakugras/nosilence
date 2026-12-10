@@ -23,6 +23,19 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     socket
   end
 
+  test "signing a session out closes only that session's connection", %{owner: owner} do
+    {:ok, socket} =
+      connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(owner, "session-a")})
+
+    {:ok, _, _socket} = subscribe_and_join(socket, "user:" <> owner.id, %{})
+
+    Socket.disconnect_session(owner.id, "session-b")
+    refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 100
+
+    Socket.disconnect_session(owner.id, "session-a")
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
   test "only the user can join their own topic", %{owner: owner, member: member} do
     {:ok, socket} = connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(member)})
     assert {:error, _} = subscribe_and_join(socket, "user:" <> owner.id, %{})

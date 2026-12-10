@@ -6,6 +6,7 @@ import { Field, FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { collect, emailError } from '../validation'
 import { GoogleButton } from './GoogleButton'
+import { setPendingTwoFactor } from './twoFactorStep'
 import { googleErrorMessage } from './googleErrors'
 import { useSubmit } from './useSubmit'
 
@@ -29,10 +30,14 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
         password: password ? undefined : 'Enter your password.',
       }),
       async () => {
-        const { user, vaultKey, salt } = await signIn(email.trim(), password)
+        const result = await signIn(email.trim(), password)
+        const { vaultKey, salt } = result
+        // Two-step verification is on: the code first, then the keys (ADR 0058).
+        if (result.twoFactor)
+          return setPendingTwoFactor({ ...result.twoFactor, keys: { vaultKey, salt } })
         // The same password opens the account's keys on this device (ADR 0029).
-        await afterPasswordSignIn(user, vaultKey, salt)
-        onSignedIn(user)
+        await afterPasswordSignIn(result.user, vaultKey, salt)
+        onSignedIn(result.user)
       },
     )
   }
