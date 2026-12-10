@@ -77,3 +77,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0052](0052-sound-effects.md) | Sound effects in calls: built-in and community sounds, played on each device |
 | [0053](0053-reports-and-auto-moderation.md) | Reports to moderators (a sealed copy of the message), slow mode and a word filter |
 | [0054](0054-keyboard-shortcuts.md) | Keyboard shortcuts: moving around, messages, voice; Ctrl+/ lists them |
+| [0055](0055-visual-identity.md) | Visual identity: Violet and Indigo Night, rounded cards, bundled OFL fonts, figures for people |

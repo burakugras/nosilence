@@ -60,6 +60,9 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | @floating-ui/core | 1.8.0 | MIT |
 | @floating-ui/dom | 1.8.0 | MIT |
 | @floating-ui/utils | 0.2.12 | MIT |
+| @fontsource/bricolage-grotesque (Bricolage Grotesque font, ADR 0055) | 5.3.0 | OFL-1.1 |
+| @fontsource/inter (Inter font, ADR 0055) | 5.3.0 | OFL-1.1 |
+| @fontsource/jetbrains-mono (JetBrains Mono font, ADR 0055) | 5.3.0 | OFL-1.1 |
 | @tauri-apps/api (desktop app only) | 2.12.5 | Apache-2.0 OR MIT |
 | @tauri-apps/plugin-deep-link (desktop app only) | 2.6.3 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-notification (desktop app only) | 2.8.1 | MIT OR Apache-2.0 |
@@ -90,6 +93,11 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | typed-emitter | 2.1.0 | MIT |
 | usehooks-ts | 3.1.1 | MIT |
 | webrtc-adapter | 9.0.6 | BSD-3-Clause |
+
+The fonts are under the SIL Open Font License 1.1, which allows bundling them
+with any software (the fonts themselves stay under the OFL, are not sold on their
+own, and keep their names). It is the one exception to the project's
+"CC0 or public domain only" rule for assets, and only for fonts (ADR 0055).
 
 Not used: `@livekit/krisp-noise-filter` is an optional, proprietary LiveKit package
 and must not be added. Strong noise suppression uses RNNoise instead (ADR 0024).
