@@ -117,7 +117,7 @@ export function CatchUp({
       }),
     [places, conversations, voice, events, currentUserId, dismissed],
   )
-  const shown = groups.filter((g) => filter === 'all' || g.filter === filter)
+  const shown = groups.filter((g) => (filter === 'all' ? !g.later : g.filter === filter))
 
   // The newest message of the first places with messages, opened here.
   const previewKey = (g: Group) => `${g.key}:${g.count}`
@@ -185,7 +185,7 @@ export function CatchUp({
   return (
     <div className="catch-up">
       <div className="catch-up-band">
-        <PatternBand />
+        <PatternBand tiled />
         <div className="catch-up-welcome">
           <h2>Welcome back, {name}</h2>
           <p>{places ? summary(groups, awayFor()) : 'Looking at what is new…'}</p>

@@ -13,12 +13,18 @@ export default {
   name: "catch up",
   async run(t) {
     const { A, B } = t;
-    const c = await freshCommunity(t.a, t.b, `E2E catch ${Date.now() % 100000}`);
+    const c = await freshCommunity(
+      t.a,
+      t.b,
+      `E2E catch ${Date.now() % 100000}`,
+    );
     const title = `E2E quiz ${Date.now() % 100000}`;
 
     // B writes while A is on Home.
     await A.goto(`${APP}/`);
-    await A.getByRole("heading", { name: /^Welcome back, / }).waitFor({ timeout: 10_000 });
+    await A.getByRole("heading", { name: /^Welcome back, / }).waitFor({
+      timeout: 10_000,
+    });
     // An event made now shows on the open page, without a reload.
     const { event } = await call(`/api/communities/${c.id}/events`, {
       method: "POST",
@@ -26,22 +32,27 @@ export default {
       body: {
         title,
         channel_id: c.voice.id,
-        starts_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+        // Tomorrow: under Events, not in All (only events on or soon).
+        starts_at: new Date(Date.now() + 26 * 3600_000).toISOString(),
       },
     });
     await B.goto(APP + t.channelUrl(c));
     const plain = `see you at nine ${Date.now() % 100000}`;
     await say(B, plain);
     const list = A.getByRole("list", { name: "What is new" });
-    const general = list.getByRole("listitem").filter({ hasText: `# ${c.text.name}` }).filter({
-      hasText: c.name,
-    });
+    const general = list
+      .getByRole("listitem")
+      .filter({ hasText: `# ${c.text.name}` })
+      .filter({
+        hasText: c.name,
+      });
     // The newest message, opened on A's device.
     await general.getByText(plain).waitFor({ timeout: 15_000 });
     t.expect(true, "the card shows the newest message");
 
     // A mention comes first.
-    const username = (await call("/api/me", { cookie: t.a.cookie })).user.username;
+    const username = (await call("/api/me", { cookie: t.a.cookie })).user
+      .username;
     await say(B, `@${username} can you lead?`);
     await list
       .getByRole("listitem")
@@ -69,19 +80,28 @@ export default {
       .getByText(title)
       .waitFor({ timeout: 10_000 });
     await A.keyboard.press("Escape");
-    await A.getByRole("group", { name: "Show" }).getByRole("button", { name: "Events" }).click();
+    await A.getByRole("group", { name: "Show" })
+      .getByRole("button", { name: "Events" })
+      .click();
     await list.getByText(title).waitFor({ timeout: 10_000 });
     t.expect(true, "a new event shows on Home at once");
-    await A.getByRole("group", { name: "Show" }).getByRole("button", { name: "All" }).click();
+    await A.getByRole("group", { name: "Show" })
+      .getByRole("button", { name: "All" })
+      .click();
 
     // B talks in voice: A joins from Home and stays there.
     await joinVoice(t, B, c);
-    const room = list.getByRole("listitem").filter({ hasText: c.voice.name }).filter({
-      hasText: "talking",
-    });
+    const room = list
+      .getByRole("listitem")
+      .filter({ hasText: c.voice.name })
+      .filter({
+        hasText: "talking",
+      });
     await room.waitFor({ timeout: 15_000 });
     // The side says what each friend is doing.
-    const doing = A.getByRole("complementary", { name: "What friends are doing" });
+    const doing = A.getByRole("complementary", {
+      name: "What friends are doing",
+    });
     await doing
       .getByRole("listitem")
       .filter({ hasText: t.b.user.display_name })
@@ -90,7 +110,9 @@ export default {
     t.expect(true, "the side says B is talking in the voice channel");
     await A.screenshot({ path: `${t.results}/catch-up-activity-A.png` });
     await room.getByRole("button", { name: "Join" }).click();
-    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
+    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({
+      timeout: 20_000,
+    });
     t.expect(new URL(A.url()).pathname === "/", "A stays on Home");
     await A.getByRole("button", { name: "Leave call" }).click();
     await B.getByRole("button", { name: "Leave call" }).click();
@@ -99,9 +121,17 @@ export default {
     await A.getByRole("navigation", { name: "Home" })
       .getByRole("link", { name: /^Friends/ })
       .click();
-    await A.getByRole("tablist", { name: "Friends" }).waitFor({ timeout: 10_000 });
-    t.expect(new URL(A.url()).pathname === "/friends", "Friends has its own page");
+    await A.getByRole("tablist", { name: "Friends" }).waitFor({
+      timeout: 10_000,
+    });
+    t.expect(
+      new URL(A.url()).pathname === "/friends",
+      "Friends has its own page",
+    );
 
-    await call(`/api/events/${event.id}`, { method: "DELETE", cookie: t.a.cookie });
+    await call(`/api/events/${event.id}`, {
+      method: "DELETE",
+      cookie: t.a.cookie,
+    });
   },
 };

@@ -68,13 +68,16 @@ describe('catch up groups (ADR 0056)', () => {
       title: () => 'Elif',
       now: Date.parse('2026-12-10T10:00:00Z'),
     })
-    expect(groups.map((g) => [g.tag, g.title])).toEqual([
-      ['Mention', '# plans'],
-      ['DM', 'Elif'],
-      ['Live', 'Strategy table'],
-      ['Event', 'Raid night'],
-      ['New', '# general'],
+    // A far-off event only under the Events filter ("later").
+    expect(groups.map((g) => [g.tag, g.title, Boolean(g.later)])).toEqual([
+      ['Mention', '# plans', false],
+      ['DM', 'Elif', false],
+      ['Live', 'Strategy table', false],
+      ['Event', 'Raid night', false],
+      ['Event', 'Next month', true],
+      ['New', '# general', false],
     ])
+    expect(groups[4].note).toMatch(/^Starts .*10.* at /)
     expect(groups[0].href).toBe('/c/c1/t2')
     expect(summary(groups)).toBe('6 new messages in 3 places')
   })
