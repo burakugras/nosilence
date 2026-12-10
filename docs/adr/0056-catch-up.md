@@ -36,7 +36,11 @@ their own.
   they set; else their status. Those in voice come first. (It replaced
   "Online now" and a list of quick links, all of which are in the header and
   the sidebar.) The welcome band runs the full width above the feed and the
-  side.
+  side, and the page has no width limit: on a wide window the band shows
+  more circles of the same size (as in the concept), not bigger ones.
+- **Events**: "All" shows the events on now or starting within three hours;
+  the Events filter shows every upcoming one (this week's, and later ones
+  the user is interested in; up to ten), with its day when not today.
 - **Friends** moved to `/friends`, with "Friends" (and its request count) in
   Home's column under "Catch up". Every upcoming event is under "Events" in
   the header. The "Active now" card is gone: friends in voice are cards in

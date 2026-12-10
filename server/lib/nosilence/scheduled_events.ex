@@ -113,7 +113,7 @@ defmodule Nosilence.ScheduledEvents do
   first, then soonest; at most `limit`. Each carries its community's and its
   voice channel's names.
   """
-  def upcoming(%User{id: user_id}, limit \\ 5, now \\ now()) do
+  def upcoming(%User{id: user_id}, limit \\ 10, now \\ now()) do
     soon = DateTime.add(now, @upcoming_days * 86_400, :second)
 
     mine =

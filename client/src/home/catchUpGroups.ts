@@ -43,6 +43,8 @@ export type Group = {
   note?: string
   /** For the summary: how many new messages. */
   count: number
+  /** An event further off than "soon": only under the Events filter. */
+  later?: boolean
 }
 
 /** How soon an event counts as "starting soon". */
@@ -110,18 +112,21 @@ export function catchUpGroups(input: {
     },
     count: 0,
   }))
-  const events: Group[] = (input.events ?? [])
-    .filter((e) => e.status === 'live' || new Date(e.starts_at).getTime() - now <= SOON_MS)
-    .map((e) => ({
+  // Every upcoming event is under Events; "All" keeps the ones on or soon.
+  const events: Group[] = (input.events ?? []).map((e) => {
+    const later = e.status !== 'live' && new Date(e.starts_at).getTime() - now > SOON_MS
+    return {
       key: `event:${e.id}`,
       filter: 'events',
       tag: 'Event',
       title: e.title,
       meta: `${e.community_name}${e.channel_name ? ` · ${e.channel_name}` : ''}`,
       href: `/c/${e.community_id}`,
-      note: e.status === 'live' ? 'Happening now.' : `Starts at ${clock(e.starts_at)}.`,
+      note: e.status === 'live' ? 'Happening now.' : `Starts ${startsAt(e.starts_at, now)}.`,
       count: 0,
-    }))
+      later,
+    } satisfies Group
+  })
   channels.sort((a, b) => b.count - a.count)
   return [...mentions, ...direct, ...voice, ...events, ...channels].filter(
     (g) => !input.dismissed?.has(g.key),
@@ -130,6 +135,18 @@ export function catchUpGroups(input: {
 
 const clock = (at: string) =>
   new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+
+/** "at 21:00" today, else "Fri 12 Dec at 21:00". */
+function startsAt(at: string, now: number) {
+  const day = (t: Date) => t.toDateString()
+  if (day(new Date(at)) === day(new Date(now))) return `at ${clock(at)}`
+  const date = new Date(at).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+  return `${date} at ${clock(at)}`
+}
 
 /** "Mert", "Mert and Can", "Mert, Can and 2 more". */
 export function names(list: string[]) {

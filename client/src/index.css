@@ -5964,7 +5964,7 @@ span.gif-still {
 /* Friends in the middle; on the right what is happening: who is in voice, and
    the events coming up. On a narrow page the right column goes on top. */
 .main-scroll > section.wide {
-  max-width: 1120px;
+  max-width: none;
 }
 
 .home-page {
@@ -7165,6 +7165,13 @@ span.gif-still {
 }
 
 /* The accent circle breathes, as if someone is talking. */
+/* One size of circle, anchored to the bottom edge, cut off on the right. */
+.pattern-band.tiled {
+  top: auto;
+  bottom: 0;
+  height: 134px;
+}
+
 .pattern-band .breathing {
   transform-box: fill-box;
   transform-origin: center;
