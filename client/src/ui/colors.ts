@@ -35,3 +35,21 @@ export function figureFor(id: string) {
   const [bg, fg] = FIGURES[Math.abs(hash) % FIGURES.length]
   return { bg, fg }
 }
+
+// A community's mark (ADR 0055): two colours for its four shapes.
+const PAIRS: [string, string][] = [
+  ['#ffc5e1', '#7c5cff'],
+  ['#b9a8ff', '#ffd36e'],
+  ['#9ee0d2', '#ff8fb1'],
+  ['#ffd36e', '#7c5cff'],
+  ['#a7c7f2', '#ffb38a'],
+  ['#f7a6c0', '#5fc7b3'],
+  ['#c4f2d5', '#9b87ff'],
+  ['#ffb38a', '#7fa6e8'],
+]
+
+export function markColors(id: string) {
+  let hash = 0
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) | 0
+  return PAIRS[Math.abs(hash) % PAIRS.length]
+}

@@ -41,7 +41,7 @@ import { useSearch } from '../search/searchStore'
 import { communitySource, conversationsSource } from '../search/sources'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { HomeSidebar } from './HomeSidebar'
-import { Rail } from './Rail'
+import { CommunityNav } from './CommunityNav'
 import { UserPanel } from './UserPanel'
 import { VoicePanel } from './VoicePanel'
 
@@ -194,13 +194,13 @@ export function AppLayout({
         .filter(Boolean)
         .join(' ')}
     >
-      <Rail path={path} />
       {/* Another of the user's devices asks to be confirmed (ADR 0050). */}
       <PairingDialog />
       <VerifyDialog />
       <QuickSwitcher currentUserId={user.id} />
       <ShortcutsDialog />
       <aside className="sidebar" aria-label="Channels">
+        <CommunityNav path={path} />
         {side}
         <VoicePanel />
         <UserPanel user={user} />

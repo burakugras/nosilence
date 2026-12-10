@@ -14,7 +14,6 @@
   color-scheme: dark;
   /* The page behind the cards, and the cards. */
   --bg-page: #120f24;
-  --bg-rail: var(--bg-page);
   --bg-side: var(--bg-page);
   --bg-main: #1b1733;
   --bg-raised: #221d3f;
@@ -65,8 +64,7 @@
 
   /* The gap around the cards. */
   --gutter: 12px;
-  --rail-width: 72px;
-  --side-width: 248px;
+  --side-width: 264px;
   --members-width: 248px;
   --search-width: 360px;
   --header-height: 56px;
@@ -516,10 +514,10 @@ kbd {
   max-width: none;
 }
 
-/* ---- Signed in: rail | sidebar | main | members ------------------------ */
+/* ---- Signed in: sidebar | main | members ------------------------------- */
 .app-layout {
   display: grid;
-  grid-template-columns: var(--rail-width) var(--side-width) minmax(0, 1fr) var(--members-width);
+  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--members-width);
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -534,7 +532,7 @@ kbd {
 }
 
 .app-layout.no-members {
-  grid-template-columns: var(--rail-width) var(--side-width) minmax(0, 1fr);
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
 }
 
 /* Without its column the members list is never laid out: it would wrap to a
@@ -546,75 +544,170 @@ kbd {
 
 /* Search results (ADR 0025) in the members column's place, wider. */
 .app-layout.with-search {
-  grid-template-columns: var(--rail-width) var(--side-width) minmax(0, 1fr) var(--search-width);
+  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--search-width);
 }
 
-.rail {
-  background: var(--bg-rail);
+/* The top of the sidebar (ADR 0055): Home, the communities with their
+   marks, create or join. It replaced the rail of round icons. */
+.community-nav {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  overflow-y: auto;
-}
-
-.rail-item {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--bg-raised);
-  color: var(--text);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  position: relative;
-  text-decoration: none;
-  transition: border-radius 0.15s;
+  gap: 2px;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--border);
   flex: none;
 }
 
-.rail-item:hover,
-.rail-item[aria-current='page'] {
-  border-radius: var(--radius-l);
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-3);
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+}
+
+.brand-logo circle {
+  fill: var(--accent);
+}
+
+.brand-logo path {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+/* Many communities scroll inside their own part, Home and the rest stay. */
+.community-nav-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* Six rows exactly (38 px and a 2 px gap): no row shows cut in half. */
+  max-height: 238px;
+  overflow-y: auto;
+}
+
+.community-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 38px;
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+  text-decoration: none;
+  flex: none;
+}
+
+.community-nav-item .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.community-nav-item[aria-current='page'] {
+  background: var(--bg-main);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.community-nav-item.unread {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.community-nav-item.muted {
+  opacity: 0.6;
+}
+
+.community-nav-item .unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  flex: none;
+}
+
+/* A community's mark: four shapes in two colours (CommunityMark). */
+.community-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 11px);
+  grid-auto-rows: 11px;
+  gap: 2px;
+  flex: none;
+}
+
+.community-mark.large {
+  grid-template-columns: repeat(2, 20px);
+  grid-auto-rows: 20px;
+  gap: 3px;
+}
+
+.community-mark .q {
+  border-radius: 50%;
+}
+
+.community-mark .q.tl {
+  border-radius: 11px 11px 0 11px;
+}
+
+.community-mark .q.br {
+  border-radius: 0 11px 11px 11px;
+}
+
+.community-mark.large .q.tl {
+  border-radius: 20px 20px 0 20px;
+}
+
+.community-mark.large .q.br {
+  border-radius: 0 20px 20px 20px;
+}
+
+/* Home and create: an icon in the mark's place. */
+.community-mark.home,
+.community-mark.add {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s);
+  grid-template-columns: none;
+  grid-auto-rows: auto;
+}
+
+.community-mark.home {
   background: var(--accent);
   color: var(--accent-text);
 }
 
-.rail-item[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  width: 4px;
-  height: 32px;
-  border-radius: 0 4px 4px 0;
-  background: var(--text);
+.community-mark.add {
+  border: 1.5px dashed var(--border-strong);
+  color: var(--text-muted);
 }
 
-.rail-item .unread-count {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  border: 3px solid var(--bg-rail);
-  line-height: 14px;
-}
-
-.rail-item.add {
-  color: var(--success);
-}
-
-.rail-item.add:hover {
-  background: var(--success);
-  color: #fff;
-}
-
-.rail-divider {
-  width: 32px;
-  height: 2px;
-  background: var(--border);
-  border-radius: 2px;
-  flex: none;
+.community-mark svg {
+  width: 15px;
+  height: 15px;
 }
 
 .sidebar {
@@ -948,7 +1041,10 @@ button.voice-person:focus-visible {
 }
 
 .user-panel {
-  background: var(--bg-rail);
+  background: var(--bg-main);
+  margin: var(--space-2) var(--space-3) var(--gutter);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
   height: 56px;
   padding: 0 var(--space-2);
   display: flex;
@@ -978,7 +1074,7 @@ button.voice-person:focus-visible {
 }
 
 .user-panel .avatar .presence {
-  border-color: var(--bg-rail);
+  border-color: var(--bg-main);
 }
 
 /* ---- Main column ------------------------------------------------------- */
@@ -1830,7 +1926,7 @@ button.voice-person:focus-visible {
   .app-layout,
   .app-layout.no-members,
   .app-layout.with-search {
-    grid-template-columns: var(--rail-width) 220px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
 
   .search-panel {
@@ -1863,7 +1959,11 @@ button.voice-person:focus-visible {
   .app-layout,
   .app-layout.no-members,
   .app-layout.with-search {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    margin-left: var(--gutter);
   }
 
   .search-box input {
@@ -1877,10 +1977,11 @@ button.voice-person:focus-visible {
   .app-layout.show-side .sidebar {
     display: flex;
     position: fixed;
-    left: 64px;
+    left: 0;
     top: 0;
     bottom: 0;
     width: var(--side-width);
+    background: var(--bg-page);
     z-index: 10;
     box-shadow: var(--shadow);
   }
@@ -2399,26 +2500,7 @@ button.voice-person:focus-visible {
 }
 
 /* ---- Notifications: levels, mentions, friends' status (ADR 0018) ------- */
-/* Unread without a mention: a dot on the rail, a quiet count in the channel list. */
-.rail-item .unread-dot {
-  position: absolute;
-  left: -10px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: var(--text);
-}
-
-.rail-item[aria-current='page'] .unread-dot {
-  display: none;
-}
-
-.rail-item.muted {
-  opacity: 0.55;
-}
-
+/* Unread without a mention: a dot in the communities list, a quiet count in the channel list. */
 .side-item .unread-count:not(.mention-count) {
   background: var(--bg-active);
   color: var(--text);
@@ -4224,11 +4306,6 @@ button.live-pill:hover {
   gap: 6px;
   color: var(--text-muted);
   font-style: italic;
-}
-
-/* Communities on the rail have a colour of their own (by id, like people). */
-.rail-item.community {
-  color: #fff;
 }
 
 /* Inside the account deletion form its grid gap spaces the paragraphs. */
@@ -6827,4 +6904,249 @@ span.gif-still {
   font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: 0.08em;
+}
+
+/* ---- A community's lobby (ADR 0055) ------------------------------------ */
+.lobby {
+  padding: 0;
+}
+
+.lobby-band {
+  position: relative;
+  height: 250px;
+  overflow: hidden;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border);
+}
+
+.lobby-band svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The accent circle breathes, as if someone is talking. */
+.lobby-band .breathing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lobby-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes lobby-breathe {
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-band .breathing {
+    animation: none;
+  }
+}
+
+.lobby-name {
+  position: absolute;
+  left: var(--space-5);
+  top: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.lobby-name h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.lobby-name p {
+  margin: 2px 0 0;
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.lobby-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lobby-live {
+  position: relative;
+  margin: -88px var(--space-5) 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--border);
+  border-bottom: 5px solid var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lobby-live-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lobby-live-top h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.lobby-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lobby-pill.live {
+  color: var(--text);
+}
+
+.lobby-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.lobby-live-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lobby-people {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-people li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 12px 3px 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-hover);
+  font-weight: 500;
+}
+
+.lobby-people li.speaking {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.lobby-open {
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.lobby-open:hover {
+  background: var(--bg-hover);
+}
+
+.lobby-join {
+  padding: 10px 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lobby-list {
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.lobby-list h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.lobby-count {
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.lobby-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.lobby-row-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.lobby-row-name:hover {
+  text-decoration: underline;
+}
+
+.lobby-row-name .muted {
+  font-weight: 400;
+  font-size: var(--text-xs);
+}
+
+.lobby-tag {
+  padding: 3px 9px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+button.lobby-tag.action {
+  background: var(--accent);
+  color: var(--accent-text);
 }

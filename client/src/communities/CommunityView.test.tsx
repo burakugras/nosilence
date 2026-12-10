@@ -151,7 +151,8 @@ function fakeGateway() {
 
 const user = { id: 'u1', email: 'b@x', display_name: 'Burak', username: 'burak' }
 
-function renderCommunity(path = `/c/${C}`) {
+// The first text channel, as the app opened it before the lobby (ADR 0055).
+function renderCommunity(path = `/c/${C}/${T1}`) {
   const gateway = fakeGateway()
   render(
     <GatewayContext.Provider value={gateway.connect}>
@@ -176,6 +177,20 @@ describe('a community', () => {
     act(closeDialog)
     act(closeSearch)
     vi.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+
+  it('opens its lobby without a channel: name, rooms and channels (ADR 0055)', async () => {
+    renderCommunity(`/c/${C}`)
+    const lobby = await screen.findByRole('heading', { level: 1, name: 'Ekip' })
+    expect(lobby).toBeInTheDocument()
+    const list = screen.getByRole('heading', { name: /Rooms and channels/ }).parentElement!
+    expect(within(list).getByRole('link', { name: /^general/ })).toHaveAttribute(
+      'href',
+      `/c/${C}/${T1}`,
+    )
+    expect(screen.getByRole('link', { name: 'Lobby' })).toHaveAttribute('aria-current', 'page')
+    // No channel is open: no message box.
+    expect(screen.queryByRole('textbox', { name: /^Message / })).toBeNull()
   })
 
   it('the owner runs it from the menu: settings with channels, members, invites, ownership', async () => {

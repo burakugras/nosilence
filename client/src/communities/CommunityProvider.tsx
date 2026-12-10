@@ -94,9 +94,8 @@ export function CommunityProvider({
   // Any channel's messages can be open (a voice channel's chat, ADR 0037);
   // without one in the address, the first text channel.
   const channels = data?.channels ?? []
-  const openChannelId = channels.some((c) => c.id === channelId)
-    ? channelId
-    : channels.find((c) => c.kind === 'text')?.id
+  // No channel in the address: the lobby (ADR 0055), nothing open.
+  const openChannelId = channels.some((c) => c.id === channelId) ? channelId : undefined
 
   useEffect(() => {
     setOpenChannel(openChannelId)

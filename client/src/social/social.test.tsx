@@ -9,7 +9,7 @@ import { refreshConversations } from './conversationsStore'
 import { FriendsPage } from './FriendsPage'
 import { followFriends } from './friendsStore'
 import { HomeSidebar } from '../layout/HomeSidebar'
-import { Rail } from '../layout/Rail'
+import { CommunityNav } from '../layout/CommunityNav'
 
 const calls: string[] = []
 const friends = {
@@ -170,7 +170,7 @@ describe('social pages', () => {
     const stop = followFriends()
     render(
       <>
-        <Rail path="/c/x" />
+        <CommunityNav path="/c/x" />
         <HomeSidebar path="/c/x" currentUserId="u1" />
       </>,
     )
