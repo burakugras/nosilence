@@ -38,7 +38,7 @@ export function UpcomingEvents({
     return () => window.clearInterval(timer)
   }, [reload])
   useUserEvents((event) => {
-    if (event === 'event_started' || event === 'joined') reload()
+    if (event === 'event_started' || event === 'events_changed' || event === 'joined') reload()
   })
 
   return (

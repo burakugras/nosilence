@@ -454,7 +454,15 @@ defmodule Nosilence.ScheduledEvents do
     %{created: created, interested: interested}
   end
 
-  defp changed(community_id), do: Events.broadcast(community_id, "events_changed", %{})
+  # The community's open pages hear it, and every member's own topic too:
+  # Home (ADR 0056) lists the events of all their communities.
+  defp changed(community_id) do
+    Events.broadcast(community_id, "events_changed", %{})
+
+    from(m in Membership, where: m.community_id == ^community_id, select: m.user_id)
+    |> Repo.all()
+    |> Enum.each(&Events.to_user(&1, "events_changed", %{community_id: community_id}))
+  end
 
   defp now, do: DateTime.utc_now(:second)
 

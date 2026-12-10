@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Brand } from '../ui/Brand'
 import { useEffect, useRef } from 'react'
 import { communityLevel, useLevels } from '../notifications/levels'
 import { useCommunityList } from '../communities/communityList'
@@ -49,12 +50,8 @@ export function CommunityNav({ path }: { path: string }) {
 
   return (
     <nav className="community-nav" aria-label="Communities">
-      <div className="brand" aria-hidden="true">
-        <svg viewBox="0 0 30 30" className="brand-logo">
-          <circle cx="15" cy="15" r="14" />
-          <path d="M8 15c1.8-3.4 3.6-3.4 5.4 0s3.6 3.4 5.4 0 3-3 4.2-1" />
-        </svg>
-        <span className="brand-name">nosilence</span>
+      <div aria-hidden="true">
+        <Brand />
       </div>
       <Link
         to="/"

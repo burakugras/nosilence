@@ -169,6 +169,7 @@ const USER_EVENTS = [
   'friends_changed',
   'saved_changed',
   'event_started',
+  'events_changed',
   'friend_requested',
   'conversation_changed',
   'dm_created',
