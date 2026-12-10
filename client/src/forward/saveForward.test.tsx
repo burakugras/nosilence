@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import type { Message } from '../api/messages'
 import { TextChannel, type MessageApi } from '../communities/TextChannel'
 import { SavedPanel } from '../saved/SavedPanel'
+import { SavedMark } from '../saved/SavedMark'
 import { isSaved, reloadSaved, toggleSaved } from '../saved/savedStore'
 import { ForwardDialog } from './ForwardDialog'
 import { MAX_TARGETS, originOf, type ForwardTarget } from './origin'
@@ -69,6 +70,13 @@ describe('where a forwarded copy says it came from (ADR 0043)', () => {
 })
 
 describe('saved messages', () => {
+  it('a saved message carries a mark: a tag, or a bookmark when grouped', () => {
+    const { rerender } = render(<SavedMark />)
+    expect(screen.getByRole('img', { name: 'Saved' })).toHaveTextContent('Saved')
+    rerender(<SavedMark compact />)
+    expect(screen.getByRole('img', { name: 'Saved' })).toHaveTextContent('')
+  })
+
   it('a save shows at once and is put back when the server refuses', async () => {
     await toggleSaved('channel', 'm1', true)
     expect(isSaved('channel', 'm1')).toBe(true)

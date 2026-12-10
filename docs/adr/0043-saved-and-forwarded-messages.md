@@ -47,6 +47,10 @@ Burak's choices: 1A, 2A, 3A, 4A, 5A, 6A.
    replies do not (a poll has no Forward). Files and a card's picture are
    opened by the forwarder's app and stored again as new encrypted files,
    counted for the forwarder. A copy mentions no one.
+7. **A saved message is marked where it is** (added later): a small "Saved"
+   tag with a filled bookmark beside its time (a filled bookmark alone in
+   the gutter of a grouped message), and its Save tool stays lit while it is
+   saved. Only the one who saved it sees the mark.
 
 ## Consequences
 

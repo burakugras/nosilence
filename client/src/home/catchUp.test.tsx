@@ -5,7 +5,7 @@ import type { ConversationSummary } from '../api/conversations'
 import type { Places } from '../api/places'
 import { emitUserEventForTests } from '../gateway/userLive'
 import { resetFriendsActivityForTests } from '../presence/friendsActivity'
-import { catchUpGroups, duration, summary } from './catchUpGroups'
+import { catchUpGroups, duration, friendsDoing, summary } from './catchUpGroups'
 
 const places: Places = {
   communities: [{ id: 'c1', name: 'Weekend Raiders' }],
@@ -123,6 +123,42 @@ vi.mock('../keys/sealedMessages', () => {
 
 afterEach(() => {
   act(() => resetFriendsActivityForTests())
+})
+
+describe('what friends are doing (ADR 0056)', () => {
+  it('voice first, then a status text, then the status; offline friends left out', () => {
+    const now = Date.parse('2026-12-10T12:00:00Z')
+    const friends = ['Ada', 'Bora', 'Cem', 'Deniz', 'Ece'].map((n) => ({
+      id: n.toLowerCase(),
+      display_name: n,
+      username: n.toLowerCase(),
+    }))
+    const presence = new Map([
+      ['ada', { status: 'idle' as const, status_text: null, status_expires_at: null }],
+      ['bora', { status: 'online' as const, status_text: 'Raid tonight', status_expires_at: null }],
+      [
+        'cem',
+        { status: 'dnd' as const, status_text: 'Old', status_expires_at: '2026-12-10T11:00:00Z' },
+      ],
+      ['ece', { status: 'online' as const, status_text: null, status_expires_at: null }],
+    ])
+    const room = {
+      community_id: 'c1',
+      community_name: 'Weekend Raiders',
+      channel_id: 'v1',
+      channel_name: 'Strategy table',
+      people: [],
+    }
+    const activity = new Map([['ece', [{ ...room, live: true }]]])
+    const rows = friendsDoing(friends, presence, activity, now)
+    expect(rows.map((r) => [r.name, r.what])).toEqual([
+      ['Ece', 'Sharing their screen in Strategy table'],
+      ['Bora', 'Raid tonight'],
+      ['Cem', 'Do not disturb'],
+      ['Ada', 'Idle'],
+    ])
+    expect(rows[0]).toMatchObject({ where: 'Weekend Raiders', href: '/c/c1/v1' })
+  })
 })
 
 describe('the Catch up page', () => {

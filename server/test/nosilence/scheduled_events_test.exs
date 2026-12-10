@@ -38,8 +38,18 @@ defmodule Nosilence.ScheduledEventsTest do
 
   test "moderators and the owner create events; members see them", ctx do
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(ctx.community.id))
+    # Members hear it on their own topic too: Home lists every community's events.
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))
     event = game_night(ctx, %{"description" => "Bring snacks"})
-    assert_receive %Phoenix.Socket.Broadcast{event: "events_changed"}
+    assert_receive %Phoenix.Socket.Broadcast{topic: "community:" <> _, event: "events_changed"}
+    cid = ctx.community.id
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      topic: "user:" <> _,
+      event: "events_changed",
+      payload: %{community_id: ^cid}
+    }
+
     assert event.title == "Game night"
     assert event.status == "scheduled"
     # No end given: three hours after the start.

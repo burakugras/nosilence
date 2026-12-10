@@ -31,14 +31,20 @@ their own.
   fetched and opened on the device (still end-to-end: the server sends it
   sealed); a newer message refreshes it. Mark read marks the place read up
   to its newest message; Mark all read does it for every place.
-- **On the side**: friends online, and quick links (friends, the quick
-  switcher, saved messages).
+- **On the side**: Activity, what each friend around is doing: talking (or
+  sharing their screen) in a voice channel, linked there; else a status text
+  they set; else their status. Those in voice come first. (It replaced
+  "Online now" and a list of quick links, all of which are in the header and
+  the sidebar.) The welcome band runs the full width above the feed and the
+  side.
 - **Friends** moved to `/friends`, with "Friends" (and its request count) in
   Home's column under "Catch up". Every upcoming event is under "Events" in
   the header. The "Active now" card is gone: friends in voice are cards in
   the feed.
-- Counts come from `/api/places` and the conversations list; nothing new on
-  the server.
+- Counts come from `/api/places` and the conversations list. Creating,
+  changing or cancelling an event now also tells every member on their own
+  topic (`events_changed`), so an open Home (and the Events list) shows it at
+  once: before, only pages of that community heard it.
 
 ## Consequences
 

@@ -7,7 +7,10 @@
 import type { ConversationSummary } from '../api/conversations'
 import type { UpcomingEvent } from '../api/events'
 import type { Places } from '../api/places'
-import type { ActiveChannel } from '../presence/friendsActivity'
+import type { Person } from '../api/social'
+import type { ActiveChannel, FriendVoice } from '../presence/friendsActivity'
+import type { FriendPresence } from '../presence/friendsPresence'
+import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
 
 export type Filter = 'all' | 'mentions' | 'messages' | 'voice' | 'events'
 
@@ -150,4 +153,57 @@ export function duration(ms: number) {
   const hours = Math.round(minutes / 60)
   if (hours < 48) return plural(hours, 'hour', 'hours')
   return plural(Math.round(hours / 24), 'day', 'days')
+}
+
+/** What one friend is doing, for Home's Activity panel. */
+export type Doing = {
+  id: string
+  name: string
+  avatar?: number | null
+  status: Status
+  /** "Talking in General", "Sharing their screen in Raid", a status text, or the status. */
+  what: string
+  /** The community, for a voice channel. */
+  where?: string
+  href?: string
+}
+
+const RANK: Record<Status, number> = { online: 0, dnd: 1, idle: 2, offline: 3 }
+
+/**
+ * Friends who are around, and what each is doing: in a voice channel first
+ * (sharing a screen, or talking), then a status text they set, else the
+ * status itself.
+ */
+export function friendsDoing(
+  friends: Person[],
+  presence: ReadonlyMap<string, FriendPresence>,
+  activity: ReadonlyMap<string, FriendVoice[]>,
+  now = Date.now(),
+): Doing[] {
+  const rows: Doing[] = []
+  for (const f of friends) {
+    const p = presence.get(f.id)
+    const voice = activity.get(f.id)?.[0]
+    if (!p && !voice) continue
+    const status = p?.status ?? 'online'
+    const base = { id: f.id, name: f.display_name, avatar: f.avatar, status }
+    if (voice) {
+      rows.push({
+        ...base,
+        what: `${voice.live ? 'Sharing their screen in' : 'Talking in'} ${voice.channel_name}`,
+        where: voice.community_name,
+        href: `/c/${voice.community_id}/${voice.channel_id}`,
+      })
+    } else {
+      const text = p ? liveStatusText(p.status_text, p.status_expires_at, now) : null
+      rows.push({ ...base, what: text ?? STATUS_LABEL[status] })
+    }
+  }
+  return rows.sort(
+    (a, b) =>
+      Number(!a.href) - Number(!b.href) ||
+      RANK[a.status] - RANK[b.status] ||
+      a.name.localeCompare(b.name),
+  )
 }

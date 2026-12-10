@@ -2,8 +2,8 @@
 /**
  * Home (ADR 0056): Catch up. A welcome over the pattern band, filters, and a
  * card per place with something new: its newest message (opened on this
- * device), Open or Join, and Mark read. Friends online and quick links on the
- * side.
+ * device), Open or Join, and Mark read. On the side, what each friend around
+ * is doing: talking in a voice channel, a status they set, or their status.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations } from '../api/conversations'
@@ -17,20 +17,18 @@ import { useUserEvents } from '../gateway/userLive'
 import { channelApi, conversationMessages } from '../keys/sealedMessages'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { activeChannels, useFriendsActivity } from '../presence/friendsActivity'
-import { setSavedOpen } from '../saved/savedStore'
 import {
   conversationTitle,
   refreshConversations,
   useConversations,
 } from '../social/conversationsStore'
-import { useFriendRequests } from '../social/friendsStore'
-import { setSwitcherOpen } from '../switcher/switcherStore'
 import { Avatar } from '../ui/Avatar'
 import { EmptyState } from '../ui/EmptyState'
 import { PatternBand } from '../ui/PatternBand'
 import {
   catchUpGroups,
   FILTERS,
+  friendsDoing,
   summary,
   type Filter,
   type Group,
@@ -79,9 +77,9 @@ export function CatchUp({
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
   const conversations = useConversations()
-  const voice = activeChannels(useFriendsActivity())
+  const activity = useFriendsActivity()
+  const voice = useMemo(() => activeChannels(activity), [activity])
   const presence = useFriendsPresence()
-  const requests = useFriendRequests()
 
   const reload = () => {
     listPlaces()
@@ -100,7 +98,7 @@ export function CatchUp({
   // Something new arrived: count it again (a little later, once).
   const soon = useRef<number>(undefined)
   useUserEvents((event) => {
-    if (event !== 'notify' && event !== 'dm_created' && event !== 'event_started') return
+    if (!['notify', 'dm_created', 'event_started', 'events_changed'].includes(event)) return
     window.clearTimeout(soon.current)
     soon.current = window.setTimeout(reload, 800)
   })
@@ -182,18 +180,18 @@ export function CatchUp({
     }
   }
 
-  const online = (friends ?? []).filter((f) => presence.has(f.id))
+  const doing = friendsDoing(friends ?? [], presence, activity)
 
   return (
     <div className="catch-up">
-      <div className="catch-up-main">
-        <div className="catch-up-band">
-          <PatternBand />
-          <div className="catch-up-welcome">
-            <h2>Welcome back, {name}</h2>
-            <p>{places ? summary(groups, awayFor()) : 'Looking at what is new…'}</p>
-          </div>
+      <div className="catch-up-band">
+        <PatternBand />
+        <div className="catch-up-welcome">
+          <h2>Welcome back, {name}</h2>
+          <p>{places ? summary(groups, awayFor()) : 'Looking at what is new…'}</p>
         </div>
+      </div>
+      <div className="catch-up-main">
         <div className="catch-up-tools">
           <div className="catch-up-filters" role="group" aria-label="Show">
             {FILTERS.map((f) => (
@@ -281,40 +279,37 @@ export function CatchUp({
           </ul>
         )}
       </div>
-      <aside className="catch-up-side" aria-label="Friends and shortcuts">
+      <aside className="catch-up-side" aria-label="What friends are doing">
         <section className="catch-up-panel">
-          <h2>Online now</h2>
-          {online.length === 0 ? (
-            <p className="muted">None of your friends is online right now.</p>
+          <h2>Activity</h2>
+          {doing.length === 0 ? (
+            <p className="muted">None of your friends is around right now.</p>
           ) : (
             <ul className="catch-up-friends">
-              {online.map((f) => (
-                <li key={f.id}>
+              {doing.map((d) => (
+                <li key={d.id}>
                   <Avatar
-                    id={f.id}
-                    name={f.display_name}
-                    avatar={f.avatar}
+                    id={d.id}
+                    name={d.name}
+                    avatar={d.avatar}
                     size="small"
-                    status={presence.get(f.id)?.status ?? 'online'}
+                    status={d.status}
                   />
-                  {f.display_name}
+                  <span className="catch-up-doing">
+                    <strong>{d.name}</strong>
+                    {d.href ? (
+                      <Link to={d.href} className={d.where ? 'in-voice' : undefined}>
+                        {d.what}
+                        <small>{d.where}</small>
+                      </Link>
+                    ) : (
+                      <span>{d.what}</span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-        <section className="catch-up-panel quick">
-          <h2>Quick</h2>
-          <Link to="/friends">
-            Your friends
-            {requests > 0 && <span className="unread-count">{requests}</span>}
-          </Link>
-          <button type="button" className="link-button" onClick={() => setSwitcherOpen(true)}>
-            Jump to a place
-          </button>
-          <button type="button" className="link-button" onClick={() => setSavedOpen(true)}>
-            Messages you saved
-          </button>
         </section>
       </aside>
     </div>

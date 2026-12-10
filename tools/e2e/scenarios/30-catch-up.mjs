@@ -2,7 +2,8 @@
 // Home is Catch up (ADR 0056): what came while the user was elsewhere, a card
 // per place with its newest message opened on the device, Open and Mark
 // read; a mention comes first; friends talking in voice with Join; events
-// starting soon, and all of them under Events in the header. The friends
+// starting soon (live: made while Home is open), and all of them under
+// Events in the header; on the side, what each friend is doing. The friends
 // page has its own place.
 import { APP, call, freshCommunity } from "../lib/api.mjs";
 import { say } from "../lib/ui.mjs";
@@ -14,6 +15,11 @@ export default {
     const { A, B } = t;
     const c = await freshCommunity(t.a, t.b, `E2E catch ${Date.now() % 100000}`);
     const title = `E2E quiz ${Date.now() % 100000}`;
+
+    // B writes while A is on Home.
+    await A.goto(`${APP}/`);
+    await A.getByRole("heading", { name: /^Welcome back, / }).waitFor({ timeout: 10_000 });
+    // An event made now shows on the open page, without a reload.
     const { event } = await call(`/api/communities/${c.id}/events`, {
       method: "POST",
       cookie: t.a.cookie,
@@ -23,10 +29,6 @@ export default {
         starts_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
       },
     });
-
-    // B writes while A is on Home.
-    await A.goto(`${APP}/`);
-    await A.getByRole("heading", { name: /^Welcome back, / }).waitFor({ timeout: 10_000 });
     await B.goto(APP + t.channelUrl(c));
     const plain = `see you at nine ${Date.now() % 100000}`;
     await say(B, plain);
@@ -69,6 +71,7 @@ export default {
     await A.keyboard.press("Escape");
     await A.getByRole("group", { name: "Show" }).getByRole("button", { name: "Events" }).click();
     await list.getByText(title).waitFor({ timeout: 10_000 });
+    t.expect(true, "a new event shows on Home at once");
     await A.getByRole("group", { name: "Show" }).getByRole("button", { name: "All" }).click();
 
     // B talks in voice: A joins from Home and stays there.
@@ -77,6 +80,15 @@ export default {
       hasText: "talking",
     });
     await room.waitFor({ timeout: 15_000 });
+    // The side says what each friend is doing.
+    const doing = A.getByRole("complementary", { name: "What friends are doing" });
+    await doing
+      .getByRole("listitem")
+      .filter({ hasText: t.b.user.display_name })
+      .getByRole("link", { name: new RegExp(`Talking in ${c.voice.name}`) })
+      .waitFor({ timeout: 15_000 });
+    t.expect(true, "the side says B is talking in the voice channel");
+    await A.screenshot({ path: `${t.results}/catch-up-activity-A.png` });
     await room.getByRole("button", { name: "Join" }).click();
     await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
     t.expect(new URL(A.url()).pathname === "/", "A stays on Home");

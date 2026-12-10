@@ -50,7 +50,7 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
     }
     return (
       <>
-        <p>
+        <p className="google-sign-in">
           <button type="button" disabled={busy} onClick={() => void start()}>
             {busy ? 'Waiting for the browser…' : 'Continue with Google'}
           </button>
@@ -73,7 +73,7 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
   }
 
   return (
-    <p>
+    <p className="google-sign-in">
       <a className="button-link" href={GOOGLE_SIGN_IN_URL}>
         Continue with Google
       </a>

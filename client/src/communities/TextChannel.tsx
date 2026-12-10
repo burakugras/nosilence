@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SavedMark } from '../saved/SavedMark'
 import { EmptyState } from '../ui/EmptyState'
 import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
@@ -1389,6 +1390,7 @@ export function TextChannel({
                 >
                   <div className="gutter">
                     {grouped && m.pinned && <PinnedMark />}
+                    {grouped && savedKind && isSaved(savedKind, m.id) && <SavedMark compact />}
                     {grouped ? (
                       <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
                     ) : (
@@ -1409,6 +1411,7 @@ export function TextChannel({
                         <strong>{name}</strong>
                         <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                         {m.pinned && <PinnedMark />}
+                        {savedKind && isSaved(savedKind, m.id) && <SavedMark />}
                       </div>
                     )}
                     {!m.deleted && (

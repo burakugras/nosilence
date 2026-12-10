@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Brand } from './ui/Brand'
+import { PatternBand } from './ui/PatternBand'
 import { startSounds } from './sounds/sounds'
 import { followFriends } from './social/friendsStore'
 import { followSaved } from './saved/savedStore'
@@ -210,16 +212,34 @@ export default function App({ loadUser = currentUser }: Props) {
   )
 }
 
-/** Signed out: a card in the middle of the window. */
+/**
+ * Signed out (ADR 0055): the form on one side, the pattern band on the other
+ * with what Nosilence is. Narrow windows keep the form and a strip of band.
+ */
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app-root">
       {isDesktop && <UpdateBanner />}
       <main className="auth-page">
-        <div className="auth-card">
-          <h1 className="brand">Nosilence</h1>
-          {children}
+        <div className="auth-form">
+          <Brand as="h1" />
+          <div className="auth-card">{children}</div>
+          <p className="auth-foot">Free and open source · AGPL-3.0</p>
         </div>
+        <aside className="auth-art" aria-label="About Nosilence">
+          <PatternBand />
+          <div className="auth-pitch">
+            <span className="auth-live" aria-hidden="true">
+              <span /> live
+            </span>
+            <p className="auth-title">Talk with your people, not at them.</p>
+            <ul>
+              <li>Voice rooms you drop in and out of</li>
+              <li>Messages and calls sealed end to end</li>
+              <li>Communities with their own events</li>
+            </ul>
+          </div>
+        </aside>
         {isDesktop && <UpdateCorner />}
       </main>
     </div>

@@ -67,6 +67,10 @@ export default {
     await itemB
       .getByRole("button", { name: "Remove from saved" })
       .waitFor({ timeout: 10_000 });
+    // Marked on the message itself, not only on its tool.
+    await itemB.getByRole("img", { name: "Saved", exact: true }).waitFor({ timeout: 10_000 });
+    await B.mouse.move(0, 0);
+    await itemB.screenshot({ path: `${t.results}/saved-mark-B.png` });
     t.expect(true, "B saves a message; it shows as saved");
 
     // The saved panel, from the friends page, opens it in its channel.
