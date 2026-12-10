@@ -55,7 +55,7 @@ themes.
   as before. The navigation keeps its name and its links their labels.
 - **The lobby.** A community opens on its lobby (`/c/:id`; a channel is
   `/c/:id/:channel`, as before). A band of circles in the theme's pattern
-  colours, the accent one breathing (still with reduced motion), with the
+  colours, the accent one breathing (still for those who ask for reduced motion), with the
   community's mark, name, members and how many are in voice. Over the band,
   the room with the most people: who is there (speaking ringed), Open chat
   and Join room; with nobody in voice, the first room, "Quiet". Below, every
