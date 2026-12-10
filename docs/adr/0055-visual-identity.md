@@ -1,6 +1,6 @@
 # ADR 0055: Visual identity
 
-- Status: accepted (stage 1 of 3 done: the foundation; stage 2 the layout; stage 3 the signature touches)
+- Status: accepted (stages 1 and 2 of 3 done: the foundation and the layout; stage 3 the signature touches)
 - Date: 2026-12-10
 
 ## Context
@@ -43,6 +43,29 @@ themes.
   window's, so a panel opening beside them (the inbox) stacks the home page
   instead of crushing it.
 
+**Stage 2: the layout.**
+
+- **No rail.** The round community icons are gone. The sidebar starts with
+  the brand, Home (with the count of direct messages and friend requests),
+  every community with its mark (four shapes in two colours picked by its
+  id; mentions as a count, other unread as a dot, muted ones faded) and
+  "Create or join". The list scrolls in its own part, six rows at a time,
+  and keeps the open community in sight (also when a narrow window opens
+  the sidebar as a drawer). Below it, the community's or Home's own column,
+  as before. The navigation keeps its name and its links their labels.
+- **The lobby.** A community opens on its lobby (`/c/:id`; a channel is
+  `/c/:id/:channel`, as before). A band of circles in the theme's pattern
+  colours, the accent one breathing (still for those who ask for reduced motion), with the
+  community's mark, name, members and how many are in voice. Over the band,
+  the room with the most people: who is there (speaking ringed), Open chat
+  and Join room; with nobody in voice, the first room, "Quiet". Below, every
+  voice room (live count, or seats; Join), every text channel (mentions or
+  unread) and the next three events. The page's tools (members, search,
+  inbox, saved) are in its header like a channel's. "Lobby" heads the
+  channel list.
+- Joining a voice channel is one hook (`useJoinVoice`), for the channel list
+  and the lobby.
+
 ## Consequences
 
 - `--bg-page`, `--font-display`, `--font-mono`, `--radius-xl`,
@@ -51,4 +74,5 @@ themes.
 - The fonts add about 540 KB to the build (every script, the weights
   used); a browser downloads only what a page needs, about 350 KB for Latin
   and Latin Extended (Turkish).
-- The rail and the community page change in stage 2.
+- Opening a community no longer opens its first text channel; links that
+  name a channel still open it.

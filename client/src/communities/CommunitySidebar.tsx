@@ -16,7 +16,6 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
-import { startCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { usePeopleAudio } from '../voice/peopleAudio'
 import { watchScreen } from '../voice/screenShare'
@@ -27,6 +26,7 @@ import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
 import { EventsEntry } from './events/EventsEntry'
+import { useJoinVoice } from './useJoinVoice'
 
 /**
  * A community's channel column (ADR 0016): its name with a menu, then its
@@ -56,7 +56,7 @@ export function CommunitySidebar({
   const waitingReports = useOpenReports(community.id, canModerate)
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
   const [communityBell, setCommunityBell] = useState<HTMLElement | null>(null)
-  const call = useCall()
+  const { call, joining, message, setMessage, joinChannel } = useJoinVoice(community, join)
   const { speaking } = useCallState()
   // Someone's volume card (ADR 0024), opened from their line in a voice channel.
   const [audioFor, setAudioFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
@@ -64,32 +64,6 @@ export function CommunitySidebar({
   )
   const peopleAudio = usePeopleAudio()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
-  const [joining, setJoining] = useState<string>()
-  const [message, setMessage] = useState<string>()
-
-  /** Joins (or is already in) the channel: true; it failed: false. */
-  async function joinChannel(channel: Channel): Promise<boolean> {
-    if (call?.channel.id === channel.id) return true
-    setJoining(channel.id)
-    setMessage(undefined)
-    const startedAt = performance.now()
-    try {
-      const granted = await join(channel.id)
-      startCall({
-        communityId: community.id,
-        communityName: community.name,
-        channel,
-        join: granted,
-        startedAt,
-      })
-      return true
-    } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : 'Could not join the channel.')
-      return false
-    } finally {
-      setJoining(undefined)
-    }
-  }
 
   const collapsed = useCollapsedCategories()
   const waiting = notificationCount(
@@ -333,6 +307,15 @@ export function CommunitySidebar({
       )}
 
       <nav className="side-list" aria-label={`${community.name} channels`}>
+        {/* The lobby (ADR 0055): the community at a glance. */}
+        <Link
+          to={`/c/${community.id}`}
+          className="side-item lobby-entry"
+          aria-current={openChannelId ? undefined : 'page'}
+        >
+          <Icon name="home" />
+          <span className="name">Lobby</span>
+        </Link>
         <EventsEntry onJoin={(c) => void joinChannel(c)} />
         {groups(categories, channels).map(({ category, channels: inGroup }) => {
           if (!category && inGroup.length === 0) return null

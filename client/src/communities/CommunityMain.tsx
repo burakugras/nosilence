@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { CommunityLobby } from './CommunityLobby'
 import { useChannelShortcuts } from '../shortcuts/useChannelShortcuts'
 import { useWordFilter } from '../automod/wordFilter'
-import { EmptyState } from '../ui/Illustration'
 import { useCallback, useState, type ReactNode } from 'react'
 import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
@@ -86,6 +86,27 @@ export function CommunityMain({
       }
     : undefined
 
+  // The page's tools, in a channel and in the lobby alike.
+  const tools = (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Show or hide members"
+        title="Members"
+        onClick={onToggleMembers}
+      >
+        <Icon name="people" />
+      </button>
+      <SearchBox
+        scope={{ kind: 'community', id: view.community.id }}
+        label={`Search ${view.community.name}`}
+      />
+      <InboxButton />
+      <SavedButton />
+    </>
+  )
+
   return (
     <>
       <OwnershipSection
@@ -116,25 +137,7 @@ export function CommunityMain({
             composerName={channelPlace(channel.name, channel.kind)}
             icon={<Icon name={channel.kind === 'text' ? 'hash' : 'speaker'} />}
             headerStart={menuButton}
-            headerEnd={
-              <>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Show or hide members"
-                  title="Members"
-                  onClick={onToggleMembers}
-                >
-                  <Icon name="people" />
-                </button>
-                <SearchBox
-                  scope={{ kind: 'community', id: view.community.id }}
-                  label={`Search ${view.community.name}`}
-                />
-                <InboxButton />
-                <SavedButton />
-              </>
-            }
+            headerEnd={tools}
             // A reply in a thread: the channel shows the thread's first message.
             focusId={focusThread ?? focusId}
             threads={threads}
@@ -177,12 +180,19 @@ export function CommunityMain({
           )}
         </div>
       ) : (
-        <>
-          <header className="main-header">{menuButton}</header>
-          <EmptyState scene="hello" className="empty">
-            <p>This community has no text channels yet.</p>
-          </EmptyState>
-        </>
+        <CommunityLobby
+          header={
+            <header className="main-header">
+              {menuButton}
+              <h1>
+                <Icon name="home" />
+                Lobby
+              </h1>
+              <span className="topic" />
+              {tools}
+            </header>
+          }
+        />
       )}
     </>
   )
