@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Dark or light (ADR 0016): follows the system by default; the choice is kept
- * on this device. Applied as data-theme on <html>, which the tokens in
- * index.css read.
+ * Dark or light (ADR 0016): follows the system by default; and a colour
+ * (ADR 0055): violet by default, or ocean, matcha or peach, each with a light
+ * and a dark version. Both choices are kept on this device and applied as
+ * data-theme and data-tone on <html>, which the tokens in index.css read.
  */
 import { useSyncExternalStore } from 'react'
 
 export type ThemeChoice = 'system' | 'dark' | 'light'
 
 const KEY = 'nosilence.theme'
+const TONE_KEY = 'nosilence.tone'
+
+export const TONES = ['violet', 'ocean', 'matcha', 'peach'] as const
+export type Tone = (typeof TONES)[number]
 const listeners = new Set<() => void>()
 
 function read(): ThemeChoice {
@@ -22,6 +27,17 @@ function read(): ThemeChoice {
 
 let choice: ThemeChoice = read()
 
+function readTone(): Tone {
+  try {
+    const value = localStorage.getItem(TONE_KEY)
+    return (TONES as readonly string[]).includes(value ?? '') ? (value as Tone) : 'violet'
+  } catch {
+    return 'violet'
+  }
+}
+
+let tone: Tone = readTone()
+
 const systemQuery = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -34,6 +50,9 @@ export function appliedTheme(value: ThemeChoice = choice): 'dark' | 'light' {
 
 function apply() {
   document.documentElement.dataset.theme = appliedTheme()
+  // Violet is the tokens' own; the others override them.
+  if (tone === 'violet') delete document.documentElement.dataset.tone
+  else document.documentElement.dataset.tone = tone
 }
 
 export function setThemeChoice(value: ThemeChoice) {
@@ -61,3 +80,16 @@ const subscribe = (l: () => void) => {
 }
 
 export const useThemeChoice = () => useSyncExternalStore(subscribe, () => choice)
+
+export function setTone(value: Tone) {
+  tone = value
+  try {
+    localStorage.setItem(TONE_KEY, value)
+  } catch {
+    // Not stored: still applies until the app restarts.
+  }
+  apply()
+  listeners.forEach((l) => l())
+}
+
+export const useTone = () => useSyncExternalStore(subscribe, () => tone)

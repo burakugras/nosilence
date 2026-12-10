@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it } from 'vitest'
 import { initials } from '../communities/communityList'
-import { setThemeChoice } from '../theme'
+import { setThemeChoice, setTone } from '../theme'
 import {
   connectionQuality,
   getControls,
@@ -17,6 +17,16 @@ describe('theme', () => {
     expect(localStorage.getItem('nosilence.theme')).toBe('light')
     setThemeChoice('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+})
+
+describe('colour', () => {
+  it('applies a colour other than violet as data-tone, and violet as none (ADR 0055)', () => {
+    setTone('ocean')
+    expect(document.documentElement.dataset.tone).toBe('ocean')
+    expect(localStorage.getItem('nosilence.tone')).toBe('ocean')
+    setTone('violet')
+    expect(document.documentElement.dataset.tone).toBeUndefined()
   })
 })
 

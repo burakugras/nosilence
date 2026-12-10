@@ -1,6 +1,6 @@
 # ADR 0055: Visual identity
 
-- Status: accepted (stages 1 and 2 of 3 done: the foundation and the layout; stage 3 the signature touches)
+- Status: accepted (all three stages done)
 - Date: 2026-12-10
 
 ## Context
@@ -65,6 +65,21 @@ themes.
   channel list.
 - Joining a voice channel is one hook (`useJoinVoice`), for the channel list
   and the lobby.
+
+**Stage 3: the signature touches.**
+
+- **Colours to choose.** Besides the mode (system, light, dark), a colour:
+  Violet (the default; dark is Indigo Night), Ocean (dark: Deep Teal),
+  Matcha and Peach, each with a light and a dark version. Kept on the device
+  (`nosilence.tone`), applied as `data-tone` on `<html>`; every token is
+  overridden, the pattern's colours too. The settings show both as cards:
+  the mode with a small window of the page and a card, the colour with its
+  four swatches.
+- **Home** starts with the pattern band and a greeting for the time of day.
+  The band is one component (`PatternBand`) for Home and the lobby.
+- **Fields.** Selects draw their own chevron in the theme's colour; fields
+  get an accent ring when focused; groups of choices sit on a soft rounded
+  card instead of a grey frame.
 
 ## Consequences
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Icon, type IconName } from '../ui/Icon'
 import { ShortcutsList } from '../shortcuts/ShortcutsDialog'
 import { KEYS, keyLabels } from '../shortcuts/keys'
 import type { User } from '../api/accounts'
@@ -8,7 +9,15 @@ import { isDesktop } from '../platform'
 import { IdentitySection } from '../keys/IdentityViews'
 import { PrivacySection } from '../social/PrivacySection'
 import { setPlayGifsOn, usePlayGifsOn } from '../gifs/play'
-import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme'
+import {
+  setThemeChoice,
+  setTone,
+  TONES,
+  useThemeChoice,
+  useTone,
+  type ThemeChoice,
+  type Tone,
+} from '../theme'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { AboutSection } from '../updates/UpdateViews'
 import { useCallState } from '../voice/callState'
@@ -17,6 +26,20 @@ import { ProfileSection } from './ProfileSection'
 import { closeDialog, openUserSettings, type UserSettingsSection } from './settingsDialog'
 
 /** All of the user's settings in one window (ADR 0016). */
+
+/** The colours' names and swatches (their accent and pattern colours, light). */
+const TONE_NAMES: Record<Tone, string> = {
+  violet: 'Violet',
+  ocean: 'Ocean',
+  matcha: 'Matcha',
+  peach: 'Peach',
+}
+const TONE_SWATCHES: Record<Tone, string[]> = {
+  violet: ['#5b3fd0', '#ffc5e1', '#ffd36e', '#9ee0d2'],
+  ocean: ['#0e7490', '#7fd3e6', '#ffb4a2', '#ffe08a'],
+  matcha: ['#3e7b3a', '#b5d99c', '#f7d27a', '#e9a7b8'],
+  peach: ['#c23b5e', '#ffb38a', '#f7a6c0', '#b8d8f0'],
+}
 export function UserSettingsDialog({
   section,
   user,
@@ -85,11 +108,12 @@ export function UserSettingsDialog({
 
 function Appearance() {
   const choice = useThemeChoice()
+  const tone = useTone()
   const playGifs = usePlayGifsOn()
-  const options: [ThemeChoice, string][] = [
-    ['system', 'Follow the system'],
-    ['dark', 'Dark'],
-    ['light', 'Light'],
+  const modes: [ThemeChoice, string, IconName][] = [
+    ['system', 'Follow the system', 'monitor'],
+    ['light', 'Light', 'sun'],
+    ['dark', 'Dark', 'moon'],
   ]
   return (
     <>
@@ -98,18 +122,57 @@ function Appearance() {
         <legend className="section-title" style={{ padding: 0 }}>
           Theme
         </legend>
-        {options.map(([value, label]) => (
-          <label key={value} className="radio-label">
-            <input
-              type="radio"
-              name="theme"
-              value={value}
-              checked={choice === value}
-              onChange={() => setThemeChoice(value)}
-            />
-            {label}
-          </label>
-        ))}
+        <div className="theme-cards">
+          {modes.map(([value, label, icon]) => (
+            <label
+              key={value}
+              className={choice === value ? 'level-card theme-card on' : 'level-card theme-card'}
+            >
+              <input
+                type="radio"
+                name="theme"
+                value={value}
+                checked={choice === value}
+                onChange={() => setThemeChoice(value)}
+              />
+              <span className={`theme-preview ${value}`} aria-hidden="true">
+                <span className="card" />
+              </span>
+              <span className="theme-card-label">
+                <Icon name={icon} />
+                {label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
+        <legend className="section-title" style={{ padding: 0 }}>
+          Colour
+        </legend>
+        <div className="tone-cards">
+          {TONES.map((value) => (
+            <label
+              key={value}
+              className={tone === value ? 'level-card tone-card on' : 'level-card tone-card'}
+            >
+              <input
+                type="radio"
+                name="tone"
+                value={value}
+                checked={tone === value}
+                onChange={() => setTone(value)}
+              />
+              <span className="tone-swatch" aria-hidden="true">
+                {TONE_SWATCHES[value].map((c, i) => (
+                  <span key={i} style={{ background: c }} />
+                ))}
+              </span>
+              {TONE_NAMES[value]}
+            </label>
+          ))}
+        </div>
+        <p className="muted">Each colour has a light and a dark version, picked by the theme.</p>
       </fieldset>
       <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
         <legend className="section-title" style={{ padding: 0 }}>
