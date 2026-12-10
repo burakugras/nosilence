@@ -125,7 +125,7 @@ defmodule Nosilence.NotificationSettingsTest do
     assert {:error, :not_found} = Messaging.reactors(confirmed_user_fixture(), msg.id, "👍")
   end
 
-  describe "blocks and the bell's list (ADR 0019)" do
+  describe "blocks (ADR 0019)" do
     test "a mention of someone who blocked the author is dropped without a trace", ctx do
       %{text_channel: ch, owner: o, member: m} = ctx
       :ok = Social.block(o, m.id)
@@ -137,56 +137,6 @@ defmodule Nosilence.NotificationSettingsTest do
       :ok = Communities.set_role(o, ctx.community.id, m.id, "moderator")
       {:ok, _} = send_text(m, ch.id, "@everyone", %{"mention" => "everyone"})
       assert Messaging.mention_counts(o, [ch.id]) == %{ch.id => 0}
-    end
-
-    test "the last 10 messages that notify, newest first, with unread and mentions", ctx do
-      %{community: c, text_channel: ch, owner: o, member: m} = ctx
-      # Straight into the table: twelve sends in a row would hit the rate limit.
-      for i <- 1..12,
-          do:
-            Nosilence.Repo.insert!(%Nosilence.Messaging.Message{
-              channel_id: ch.id,
-              author_id: o.id,
-              content: "note #{i}",
-              encryption: "community",
-              key_version: 1
-            })
-
-      # Writing marks the channel read: the member's own message comes first.
-      {:ok, _} = send_text(m, ch.id, "my own")
-      {:ok, _} = send_text(o, ch.id, "hey @member", %{"mentions" => [m.id]})
-
-      assert {:ok, list} = Messaging.recent_notifications(m, c.id)
-      assert length(list) == 10
-
-      assert [
-               %{
-                 ciphertext: "aGV5IEBtZW1iZXI=",
-                 mentioned: true,
-                 unread: true,
-                 channel_name: "general"
-               }
-               | _
-             ] =
-               list
-
-      refute Enum.any?(list, &(&1.ciphertext == Base.encode64("my own")))
-
-      # Only mentions: just the mention is left.
-      :ok = NotificationSettings.put(m, "community", c.id, %{"level" => "mentions"})
-      assert {:ok, [%{ciphertext: "aGV5IEBtZW1iZXI="}]} = Messaging.recent_notifications(m, c.id)
-
-      :ok = NotificationSettings.put(m, "channel", ch.id, %{"level" => "none"})
-      assert {:ok, []} = Messaging.recent_notifications(m, c.id)
-
-      assert {:error, :not_found} = Messaging.recent_notifications(confirmed_user_fixture(), c.id)
-    end
-
-    test "messages from people the user blocked are not in the list", ctx do
-      %{community: c, text_channel: ch, owner: o, member: m} = ctx
-      {:ok, _} = send_text(o, ch.id, "from the owner")
-      :ok = Social.block(m, o.id)
-      assert {:ok, []} = Messaging.recent_notifications(m, c.id)
     end
   end
 end

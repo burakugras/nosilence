@@ -183,17 +183,6 @@ defmodule Nosilence.ThreadsTest do
       assert Enum.map(threads, & &1.id) == [a.id, b.id]
       assert Enum.all?(threads, &(&1.thread_summary.unread == 1))
     end
-
-    test "notifications: thread replies for followers and the named", ctx do
-      root = say(ctx, ctx.owner, "Plans?")
-      reply(ctx, ctx.member, root, "Saturday")
-
-      {:ok, owner_sees} = Messaging.recent_notifications(ctx.owner, ctx.community.id)
-      {:ok, other_sees} = Messaging.recent_notifications(ctx.other, ctx.community.id)
-      assert [%{thread_id: id, unread: true}] = Enum.filter(owner_sees, & &1.thread_id)
-      assert id == root.id
-      assert Enum.filter(other_sees, & &1.thread_id) == []
-    end
   end
 
   describe "deleting" do

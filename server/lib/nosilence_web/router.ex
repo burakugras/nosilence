@@ -79,7 +79,6 @@ defmodule NosilenceWeb.Router do
     patch "/communities/:id", CommunityController, :update
     delete "/communities/:id", CommunityController, :delete
     get "/communities/:id/members", CommunityController, :members
-    get "/communities/:id/notifications", CommunityController, :notifications
     post "/communities/:id/search", SearchController, :community
     get "/communities/:id/keys", GroupKeysController, :show
     post "/communities/:id/keys", GroupKeysController, :create

@@ -96,7 +96,7 @@ for reports), the sentence left-aligned and the time and reason below.
 switcher; the bell beside it, with its list of the last notifications (ADR
 0019), is gone (Burak: it cluttered the name). Notification levels stay in
 the name's menu and on each channel; mentions are in the Inbox (ADR 0049).
-The server's recent-notifications endpoint is unused for now. In the
+The server's recent-notifications endpoint went with it. In the
 sidebar the Lobby row, what is on now and Events stand a little apart, so a
 selected row's background does not touch the live strip's.
 
