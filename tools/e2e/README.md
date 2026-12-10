@@ -62,3 +62,12 @@ once in the temp folder); screen capture is Chrome's fake screen.
 Options through the environment: `E2E_APP` (default `http://127.0.0.1:5173`),
 `E2E_API` (Phoenix, for the development mailbox; default `http://127.0.0.1:4000`),
 `E2E_CHROME` (the Chrome executable).
+
+## Accessibility
+
+The `accessibility` scenario runs [axe-core](https://github.com/dequelabs/axe-core)
+(4.14.1, MPL-2.0, development only) inside the page on the main screens, against
+WCAG 2.2 level A and AA. Catch up, a text channel, the first settings section and
+the sign-in page are checked in all eight looks (light and dark, four colours).
+On failure, `results/accessibility.txt` lists every broken rule with its element
+(ADR 0059). `lib/a11y.mjs` has `axeViolations(page)` for other scenarios.

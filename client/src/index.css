@@ -81,13 +81,13 @@
   --border-strong: #cfc7e4;
   --text: #231f33;
   --text-muted: #625b78;
-  --text-faint: #746d8c;
+  --text-faint: #6d6684;
   --accent: #5b3fd0;
   --accent-text: #ffffff;
   --accent-soft: rgb(91 63 208 / 10%);
   --success: #2f9e5e;
   --success-text: #1d7a45;
-  --danger: #d7374b;
+  --danger: #ce3548;
   --warning: #b7791f;
   --unread-tint: rgb(91 63 208 / 7%);
   --shadow: 0 16px 40px rgb(35 31 51 / 14%);
@@ -134,7 +134,7 @@
   --border-strong: #c3d5dc;
   --text: #18303a;
   --text-muted: #4f6670;
-  --text-faint: #5e7680;
+  --text-faint: #586f78;
   --accent: #0e7490;
   --accent-text: #ffffff;
   --accent-soft: rgb(14 116 144 / 10%);
@@ -227,10 +227,10 @@
   --text: #33211c;
   --text-muted: #6e564d;
   --text-faint: #7a635a;
-  --accent: #c23b5e;
+  --accent: #b23656;
   --accent-text: #ffffff;
-  --accent-soft: rgb(194 59 94 / 10%);
-  --unread-tint: rgb(194 59 94 / 7%);
+  --accent-soft: rgb(178 54 86 / 10%);
+  --unread-tint: rgb(178 54 86 / 7%);
   --pattern-1: #ffb38a;
   --pattern-2: #f7a6c0;
   --pattern-3: #ffe0a3;
@@ -594,6 +594,14 @@ kbd {
   gap: var(--space-2);
   color: var(--text);
   font-size: var(--text-m);
+}
+
+/* A row per choice, tall enough that each radio has 24 px of its own (WCAG 2.5.8). */
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
 }
 
 .inline-form {
@@ -6591,6 +6599,11 @@ span.gif-still {
   font-size: var(--text-s);
   font-weight: 400;
   color: var(--text-faint);
+}
+
+.switcher-list li[aria-selected='true'] .switcher-detail {
+  /* The faint grey is too light on the selected row's background (WCAG 1.4.3). */
+  color: var(--text-muted);
 }
 
 .switcher-list li .unread-count,

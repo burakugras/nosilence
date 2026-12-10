@@ -40,12 +40,14 @@ export function PinsPanel({
         <ol>
           {pins.map((m) => {
             const name = m.author?.display_name ?? 'Deleted user'
+            const text = plainText(m.text) || filesLabel(m)
             return (
               <li key={m.id}>
                 <button
                   type="button"
                   className="pin-item"
-                  aria-label={`${name}: ${plainText(m.text)}. Show the message`}
+                  // The name holds the visible text (WCAG 2.5.3, ADR 0059).
+                  aria-label={`${name} ${when(m.inserted_at)}: ${text}. Show the message`}
                   onClick={() => onJump(m.id)}
                 >
                   <Avatar
@@ -56,10 +58,10 @@ export function PinsPanel({
                   />
                   <span className="pin-body">
                     <span className="pin-head">
-                      <strong>{name}</strong>
+                      <strong>{name}</strong>{' '}
                       <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
-                    </span>
-                    <span className="pin-text">{plainText(m.text) || filesLabel(m)}</span>
+                    </span>{' '}
+                    <span className="pin-text">{text}</span>
                   </span>
                 </button>
                 {canPin && (
@@ -100,6 +102,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
   }, [step, pins.length, held])
   const m = pins[at]
   const name = m.author?.display_name ?? 'Deleted user'
+  const shown = (plainText(m.text) || filesLabel(m)).replace(/\s+/g, ' ')
   return (
     <div
       className="pinned-bar"
@@ -116,7 +119,8 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
       <button
         type="button"
         className="pinned-current"
-        aria-label={`Pinned message ${at + 1} of ${pins.length}, ${name}: ${plainText(m.text)}`}
+        // The name holds the visible text (WCAG 2.5.3, ADR 0059).
+        aria-label={`Pinned message ${at + 1} of ${pins.length}, ${name}: ${shown}`}
         onClick={() => {
           onJump(m.id)
           setStep(at + 1)
@@ -125,8 +129,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
         <Icon name="pin" />
         {/* Keyed, so each change fades in. */}
         <span className="pinned-shown" key={m.id}>
-          <strong>{name}</strong>
-          <span className="text">{(plainText(m.text) || filesLabel(m)).replace(/\s+/g, ' ')}</span>
+          <strong>{name}</strong> <span className="text">{shown}</span>
         </span>
       </button>
       {pins.length > 1 && (

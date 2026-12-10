@@ -35,7 +35,7 @@ describe('files (ADR 0027)', () => {
         ]}
       />,
     )
-    expect(screen.getByRole('button', { name: 'Download notes.pdf' })).toHaveTextContent('2 KB')
+    expect(screen.getByRole('button', { name: /^Download notes.pdf/ })).toHaveTextContent('2 KB')
   })
 
   it('files are added, can be removed, and are sent with the message (text may be empty)', async () => {

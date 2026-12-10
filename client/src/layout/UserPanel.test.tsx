@@ -30,7 +30,7 @@ describe('the user panel status menu (ADR 0017)', () => {
   it('chooses do not disturb and sets a status text', async () => {
     act(() => setMyProfile(user))
     render(<UserPanel user={user} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Set your status (Online)' }))
+    fireEvent.click(screen.getByRole('button', { name: /Set your status \(Online\)/ }))
     const menu = screen.getByRole('dialog', { name: 'Your status' })
 
     await act(async () => {
@@ -53,7 +53,7 @@ describe('the user panel status menu (ADR 0017)', () => {
     expect(screen.queryByRole('dialog', { name: 'Your status' })).toBeNull()
     expect(screen.getByText('In a match')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Set your status (Do not disturb)' }),
+      screen.getByRole('button', { name: /Set your status \(Do not disturb\)/ }),
     ).toBeInTheDocument()
   })
 })

@@ -18,7 +18,7 @@ export default {
     // A opens B's card and times them out for five minutes.
     const card = async () => {
       await A.getByRole("complementary", { name: "Members" })
-        .getByRole("button", { name: /^E2E B,/ })
+        .getByRole("button", { name: /^E2E B\b/ })
         .click();
       return A.getByRole("dialog", { name: "E2E B" });
     };
@@ -49,7 +49,7 @@ export default {
     t.expect(sent.status === 403 && !!sent.json.timed_out_until, `writing is refused (${sent.status})`);
     // A sees the clock next to B.
     await A.getByRole("complementary", { name: "Members" })
-      .getByRole("button", { name: /^E2E B,/ })
+      .getByRole("button", { name: /^E2E B\b/ })
       .getByText("Timed out")
       .waitFor({ timeout: 10_000 });
 

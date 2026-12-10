@@ -68,7 +68,9 @@ export default {
         await settings.getByLabel("Setup key").textContent(),
       );
       await settings.getByLabel("Code from the app").fill(totp(secret));
-      await settings.getByRole("button", { name: "Turn on", exact: true }).click();
+      await settings
+        .getByRole("button", { name: "Turn on", exact: true })
+        .click();
       const list = settings.getByRole("list", { name: "Recovery codes" });
       await list.waitFor({ timeout: 5_000 });
       recovery = (await list.getByRole("listitem").allTextContents()).map((c) =>
@@ -115,7 +117,9 @@ export default {
       // The first browser lists both devices and signs the second one out.
       await settings.getByRole("button", { name: "Account" }).click();
       await settings.getByRole("button", { name: "Security" }).click();
-      const devices = settings.getByRole("group", { name: "Signed-in devices" });
+      const devices = settings.getByRole("group", {
+        name: "Signed-in devices",
+      });
       await devices.getByText("This device").waitFor({ timeout: 5_000 });
       await t.until(
         async () => (await devices.getByRole("listitem").count()) >= 2,
@@ -124,7 +128,9 @@ export default {
       await settings.getByText("9 recovery codes left.").waitFor();
       await first.screenshot({ path: `${t.results}/security-devices.png` });
       await first.setViewportSize({ width: 1920, height: 1080 });
-      await first.screenshot({ path: `${t.results}/security-devices-wide.png` });
+      await first.screenshot({
+        path: `${t.results}/security-devices-wide.png`,
+      });
       await first.setViewportSize({ width: 1280, height: 900 });
 
       await devices

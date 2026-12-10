@@ -129,12 +129,19 @@ export function CommunitySidebar({
             // In the call: green and "Connected", not the grey of the open
             // text channel, so the two never look both selected.
             className={current ? 'side-item joined' : 'side-item'}
-            aria-label={current ? `${c.name}, connected` : `Join ${c.name}`}
+            // The name holds the row's visible text too (WCAG 2.5.3, ADR 0059).
+            aria-label={
+              joining === c.id
+                ? `${c.name}, joining…`
+                : current
+                  ? `${c.name}, connected`
+                  : `Join ${c.name}, ${inside.length}/${c.capacity}`
+            }
             disabled={joining !== undefined}
             onClick={() => void joinChannel(c)}
           >
             <Icon name="speaker" />
-            <span className="name">{c.name}</span>
+            <span className="name">{c.name}</span>{' '}
             <span className="capacity">
               {joining === c.id
                 ? 'Joining…'

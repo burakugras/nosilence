@@ -34,7 +34,6 @@ export function UserPanel({ user }: { user: User }) {
         type="button"
         className="who-button"
         aria-haspopup="dialog"
-        aria-label={`Set your status (${CHOICES.find((c) => c.value === profile.status)?.label})`}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <Avatar
@@ -46,6 +45,10 @@ export function UserPanel({ user }: { user: User }) {
         <span className="who">
           <strong>{user.display_name}</strong>
           <span>{text ?? (user.username ? `@${user.username}` : '')}</span>
+        </span>
+        {/* After the visible text, so the name starts with what is seen (WCAG 2.5.3). */}
+        <span className="visually-hidden">
+          , Set your status ({CHOICES.find((c) => c.value === profile.status)?.label})
         </span>
       </button>
       <button

@@ -55,7 +55,6 @@ export function MembersColumn() {
           type="button"
           className={isOnline ? 'member' : 'member offline'}
           aria-haspopup="dialog"
-          aria-label={`${m.display_name}, ${STATUS_LABEL[status]}${text ? `: ${text}` : ''}`}
           onClick={(e) => setCard({ member: m, anchor: e.currentTarget })}
         >
           <Avatar id={m.user_id} name={m.display_name} avatar={m.avatar} status={status} />
@@ -70,6 +69,8 @@ export function MembersColumn() {
               <span className="visually-hidden">Timed out</span>
             </span>
           )}
+          {/* Last, so the name starts with the visible text (WCAG 2.5.3, ADR 0059). */}
+          <span className="visually-hidden">, {STATUS_LABEL[status]}</span>
         </button>
       </li>
     )

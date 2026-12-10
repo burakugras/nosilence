@@ -19,7 +19,7 @@ export default {
     await A.getByRole("textbox", { name: "Message General chat" }).waitFor({ timeout: 10_000 });
     t.expect(
       (await sideA.getByRole("link", { name: /^General chat/ }).getAttribute("aria-current")) ===
-        "page" && (await sideA.getByRole("button", { name: "Join General" }).count()) === 1,
+        "page" && (await sideA.getByRole("button", { name: /^Join General/ }).count()) === 1,
       "A reads the chat, not in the call",
     );
     const text = `in the call ${Date.now().toString(36)}`;
@@ -42,7 +42,7 @@ export default {
     await sideB.getByRole("link", { name: "General chat" }).waitFor({ timeout: 10_000 });
 
     // B joins the call: the chat stays open; B answers in it.
-    await sideB.getByRole("button", { name: "Join General" }).click();
+    await sideB.getByRole("button", { name: /^Join General/ }).click();
     await sideB
       .getByRole("button", { name: "General, connected" })
       .waitFor({ timeout: 20_000 });
