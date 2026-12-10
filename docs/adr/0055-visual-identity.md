@@ -81,6 +81,17 @@ themes.
   get an accent ring when focused; groups of choices sit on a soft rounded
   card instead of a grey frame.
 
+**Polish after use (Burak's notes).** The illustrations of ADR 0048 are
+gone (they did not fit): no scene behind pages, and an empty place shows a
+small mark of four shapes in the pattern's colours above its words. A
+message's tools are a small bar of icons with their names as tooltips,
+reporting and deleting set apart in red. Members and roles is a table
+(member, role tag, actions: icons, the role step, and the steps against a
+member in red after a thin line). Deleting or leaving a community is a calm
+row with an outlined red button. The moderation log gives each entry an
+icon in its colour (red for removals and bans, amber for timeouts, violet
+for reports), the sentence left-aligned and the time and reason below.
+
 ## Consequences
 
 - `--bg-page`, `--font-display`, `--font-mono`, `--radius-xl`,

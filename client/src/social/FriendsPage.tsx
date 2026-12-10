@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { liveStatusText, STATUS_LABEL } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
@@ -169,7 +169,7 @@ function FriendTabs({
               {friendActions}
             </People>
           ) : (
-            <EmptyState scene={list.friends.length === 0 ? 'letters' : 'quiet'}>
+            <EmptyState>
               <p className="muted">
                 {list.friends.length === 0
                   ? 'No friends yet. Add someone by their username.'
@@ -189,7 +189,7 @@ function FriendTabs({
               {friendActions}
             </People>
           ) : (
-            <EmptyState scene="letters">
+            <EmptyState>
               <p className="muted">No friends yet. Add someone by their username.</p>
             </EmptyState>
           ))}
@@ -227,7 +227,7 @@ function FriendTabs({
               </People>
             )}
             {pending === 0 && (
-              <EmptyState scene="letters">
+              <EmptyState>
                 <p className="muted">No requests waiting.</p>
               </EmptyState>
             )}

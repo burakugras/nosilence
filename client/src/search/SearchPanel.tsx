@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { when } from '../communities/when'
@@ -86,7 +86,7 @@ export function SearchPanel({
       </header>
       {current && 'error' in current && <p className="search-note">{current.error}</p>}
       {hits?.length === 0 && (
-        <EmptyState scene="search" className="small">
+        <EmptyState className="small">
           <p className="search-note">
             No messages found for “{query}”.
             <br />

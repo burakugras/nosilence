@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Backdrop, EmptyState } from '../ui/Illustration'
+import { EmptyState } from '../ui/EmptyState'
 import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
 import { useBlocked } from '../social/friendsStore'
@@ -207,9 +207,6 @@ type Props = {
 /** A message's words as the word filter reads them: its text, and a poll's options. */
 const filterText = (m: { text: string; poll?: { choices?: string[] } | null }) =>
   [m.text, ...(m.poll?.choices ?? [])].join('\n')
-
-/** Fewer messages than this leave room for the background scene. */
-const FEW_MESSAGES = 12
 
 /** What a channel needs for its threads (ADR 0040). */
 export type ThreadsControl = {
@@ -1281,10 +1278,6 @@ export function TextChannel({
         addFiles(e.dataTransfer.files)
       }}
     >
-      {/* A few messages leave the page bare: a faint scene behind them (ADR 0048). */}
-      {messages !== undefined && messages.length > 0 && messages.length < FEW_MESSAGES && (
-        <Backdrop />
-      )}
       <header className="main-header">
         {headerStart}
         <h1>
@@ -1343,7 +1336,7 @@ export function TextChannel({
           Loading messages…
         </p>
       ) : messages.length === 0 ? (
-        <EmptyState scene="hello" className="empty">
+        <EmptyState className="empty">
           <p>No messages yet. Say hello!</p>
         </EmptyState>
       ) : (
@@ -1422,48 +1415,53 @@ export function TextChannel({
                       <div className="message-actions">
                         <button
                           type="button"
-                          className="link-button"
+                          className="message-action"
                           aria-label="Reply"
+                          title="Reply"
                           onClick={() => startReply(m)}
                         >
-                          Reply
+                          <Icon name="reply" />
                         </button>
                         {threads && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action"
                             aria-label={m.thread ? 'Open thread' : 'Start a thread'}
+                            title={m.thread ? 'Open thread' : 'Start a thread'}
                             onClick={() => threads.onOpen(m)}
                           >
-                            Thread
+                            <Icon name="thread" />
                           </button>
                         )}
                         {canPin && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action"
                             aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
+                            title={m.pinned ? 'Unpin message' : 'Pin message'}
                             onClick={() => void togglePin(m)}
                           >
-                            {m.pinned ? 'Unpin' : 'Pin'}
+                            <Icon name="pin" />
                           </button>
                         )}
                         <button
                           type="button"
-                          className="link-button"
+                          className="message-action"
                           aria-label="Add reaction"
+                          title="Add reaction"
                           aria-haspopup="dialog"
                           onClick={(e) => setPicking({ id: m.id, anchor: e.currentTarget })}
                         >
-                          React
+                          <Icon name="smile" />
                         </button>
                         {savedKind && !m.locked && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action"
                             aria-label={
                               isSaved(savedKind, m.id) ? 'Remove from saved' : 'Save message'
                             }
+                            title={isSaved(savedKind, m.id) ? 'Remove from saved' : 'Save message'}
                             aria-pressed={isSaved(savedKind, m.id)}
                             onClick={() =>
                               void toggleSaved(savedKind, m.id, !isSaved(savedKind, m.id)).catch(
@@ -1474,18 +1472,19 @@ export function TextChannel({
                               )
                             }
                           >
-                            {isSaved(savedKind, m.id) ? 'Saved' : 'Save'}
+                            <Icon name="bookmark" />
                           </button>
                         )}
                         {source && !m.locked && !m.poll && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action"
                             aria-label="Forward message"
+                            title="Forward message"
                             aria-haspopup="dialog"
                             onClick={() => setForwarding(m)}
                           >
-                            Forward
+                            <Icon name="forward" />
                           </button>
                         )}
                         {m.author?.id === currentUserId &&
@@ -1494,32 +1493,35 @@ export function TextChannel({
                           (m.edits_left ?? 1) > 0 && (
                             <button
                               type="button"
-                              className="link-button"
+                              className="message-action"
                               aria-label="Edit message"
+                              title="Edit message"
                               onClick={() => setEditingId(m.id)}
                             >
-                              Edit
+                              <Icon name="edit" />
                             </button>
                           )}
                         {onReport && m.author && m.author.id !== currentUserId && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action danger"
                             aria-label="Report message"
+                            title="Report message"
                             aria-haspopup="dialog"
                             onClick={() => onReport(m)}
                           >
-                            Report
+                            <Icon name="flag" />
                           </button>
                         )}
                         {(canDeleteAny || m.author?.id === currentUserId) && (
                           <button
                             type="button"
-                            className="link-button"
+                            className="message-action danger"
                             aria-label="Delete message"
+                            title="Delete message"
                             onClick={() => void remove(m)}
                           >
-                            Delete
+                            <Icon name="trash" />
                           </button>
                         )}
                       </div>
