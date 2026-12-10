@@ -36,7 +36,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | mint | 1.11.0 | Apache-2.0 |
 | nimble_options | 1.2.0 | Apache-2.0 |
 | nimble_pool | 1.2.0 | Apache-2.0 |
-| phoenix | 1.8.17 | MIT |
+| phoenix | 1.8.18 | MIT |
 | phoenix_ecto | 4.7.0 | MIT |
 | phoenix_pubsub | 2.4.1 | MIT |
 | phoenix_template | 1.1.0 | MIT |
