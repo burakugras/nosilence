@@ -26,7 +26,7 @@ import { CommunitySettingsDialog } from '../communities/CommunitySettingsDialog'
 import { CommunitySidebar } from '../communities/CommunitySidebar'
 import { InvitePage } from '../communities/InvitePage'
 import { MembersColumn } from '../communities/MembersColumn'
-import { NewCommunityPage } from '../communities/NewCommunityPage'
+import { CreateOrJoin } from '../communities/CreateOrJoin'
 import { OwnershipOffers } from '../communities/OwnershipOffers'
 import { Link } from '../components/Link'
 import { useOpenDialog } from '../settings/settingsDialog'
@@ -200,6 +200,7 @@ export function AppLayout({
       <PairingDialog />
       <VerifyDialog />
       <QuickSwitcher currentUserId={user.id} />
+      <CreateOrJoin />
       <ShortcutsDialog />
       <aside className="sidebar" aria-label="Channels">
         <CommunityNav path={path} />
@@ -285,11 +286,7 @@ export function AppLayout({
     )
 
   const page =
-    path === '/new' ? (
-      <Page title="Create or join a community" icon="plus" menuButton={menuButton}>
-        <NewCommunityPage />
-      </Page>
-    ) : path === '/messages' ? (
+    path === '/messages' ? (
       <Page title="New group" icon="people" menuButton={menuButton}>
         <MessagesPage />
       </Page>

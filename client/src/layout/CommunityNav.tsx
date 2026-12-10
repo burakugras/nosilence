@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { Brand } from '../ui/Brand'
 import { useEffect, useRef } from 'react'
 import { communityLevel, useLevels } from '../notifications/levels'
@@ -102,18 +103,19 @@ export function CommunityNav({ path }: { path: string }) {
           )
         })}
       </div>
-      <Link
-        to="/new"
+      <button
+        type="button"
         className="community-nav-item add"
         aria-label="Create or join a community"
+        aria-haspopup="dialog"
         title="Create or join a community"
-        aria-current={path === '/new' ? 'page' : undefined}
+        onClick={() => setCreateJoinOpen(true)}
       >
         <span className="community-mark add" aria-hidden="true">
           <Icon name="plus" />
         </span>
         <span className="name">Create or join</span>
-      </Link>
+      </button>
     </nav>
   )
 }

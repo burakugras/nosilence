@@ -92,18 +92,19 @@ describe('App', () => {
 
   it('a pasted invite link opens the invite (the desktop app has no address bar)', async () => {
     render(<App loadUser={() => Promise.resolve(user)} />)
-    fireEvent.click(await screen.findByRole('link', { name: 'Create or join a community' }))
-    const field = await screen.findByLabelText('Invite link')
-    fireEvent.change(field, { target: { value: 'not a link' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Open invite' }))
-    expect(
-      await screen.findByText('Paste the whole invite link you were sent.'),
-    ).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create or join a community' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create or join a community' })
+    const field = within(dialog).getByRole('textbox')
+    // A name would make a community; a link opens its invite.
+    fireEvent.change(field, { target: { value: 'Board games' } })
+    expect(within(dialog).getByText('Create “Board games”')).toBeInTheDocument()
 
     const code = 'Q2hhbmdlTWVJbnRvQVJlYWxUb2tlbkZvclRlc3RzMTIz'
     fireEvent.change(field, { target: { value: `http://127.0.0.1:5173/invite?token=${code}` } })
-    fireEvent.click(screen.getByRole('button', { name: 'Open invite' }))
+    expect(within(dialog).getByText('Open this invite')).toBeInTheDocument()
+    fireEvent.keyDown(field, { key: 'Enter' })
     expect(await screen.findByRole('heading', { name: 'Join Ekip?' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Create or join a community' })).toBeNull()
     expect(window.location.search).toBe(`?token=${code}`)
   })
 
