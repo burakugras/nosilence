@@ -413,6 +413,7 @@ defmodule Nosilence.Social do
 
     ids = Enum.map(mine, fn {c, _} -> c.id end)
     members = members_by_conversation(ids)
+    unread = unread_counts(ids, me)
 
     last =
       Map.new(
@@ -425,7 +426,7 @@ defmodule Nosilence.Social do
       )
 
     mine
-    |> Enum.map(fn {c, read_seq} ->
+    |> Enum.map(fn {c, _read_seq} ->
       %{
         id: c.id,
         kind: c.kind,
@@ -433,7 +434,7 @@ defmodule Nosilence.Social do
         owner_id: c.owner_id,
         members: Map.get(members, c.id, []),
         last_message_at: last[c.id],
-        unread: unread(c.id, me, read_seq),
+        unread: Map.get(unread, c.id, 0),
         # The app closes the composer when the user cannot write here.
         can_write: may_still_write(%User{id: me}, c) == :ok,
         sort: last[c.id] || c.inserted_at
@@ -1010,14 +1011,20 @@ defmodule Nosilence.Social do
     )
   end
 
-  defp unread(conversation_id, user_id, read_seq) do
-    query =
-      from m in ConversationMessage,
-        where: m.conversation_id == ^conversation_id and m.author_id != ^user_id,
-        limit: @unread_cap,
-        select: m.id
-
-    query = if read_seq, do: where(query, [m], m.seq > ^read_seq), else: query
-    Repo.aggregate(subquery(query), :count)
+  # Messages from others after the user's read position, per conversation, up
+  # to 100: one query for all of them (ADR 0060).
+  defp unread_counts(conversation_ids, user_id) do
+    Messaging.count_each(
+      conversation_ids,
+      from(m in ConversationMessage,
+        join: me in ConversationMember,
+        on: me.conversation_id == m.conversation_id and me.user_id == ^user_id,
+        where:
+          m.conversation_id == parent_as(:each).id and m.author_id != ^user_id and
+            (is_nil(me.last_read_seq) or m.seq > me.last_read_seq),
+        select: %{id: m.id},
+        limit: @unread_cap
+      )
+    )
   end
 end

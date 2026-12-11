@@ -17,6 +17,9 @@ export default {
   name: "accessibility",
   async run(t) {
     const { A } = t;
+    // Without motion, so a fade-in is never checked halfway (the pinned
+    // message bar fades in over 0.25 s and was sometimes caught faint).
+    await A.emulateMedia({ reducedMotion: "reduce" });
     const found = [];
     const check = async (where, page = A, within) => {
       for (const line of await axeViolations(page, within))
@@ -166,6 +169,7 @@ export default {
       .browser()
       .newContext({
         viewport: { width: 1280, height: 900 },
+        reducedMotion: "reduce",
       });
     const out = await ctx.newPage();
     for (const path of ["/login", "/register", "/forgot-password"]) {
