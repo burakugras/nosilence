@@ -15,9 +15,9 @@ of every community the user is in, run one after another.
 Measured on the development stack (median of five, the E2E account):
 
 | Channels | `/api/communities` | `/api/places` | `/api/conversations` |
-| --- | --- | --- | --- |
-| 44 | 167 ms | 156 ms | 108 ms |
-| 244 | 446 ms | 434 ms | 86 ms |
+| -------- | ------------------ | ------------- | -------------------- |
+| 44       | 167 ms             | 156 ms        | 108 ms               |
+| 244      | 446 ms             | 434 ms        | 86 ms                |
 
 The time grew with the number of channels. Burak chose to batch the queries
 over keeping stored counters (fast reads, but every message would update every
@@ -40,9 +40,9 @@ same index (`messages (channel_id, seq)`) serves each lateral subquery.
 ## Consequences
 
 | Channels | `/api/communities` | `/api/places` | `/api/conversations` |
-| --- | --- | --- | --- |
-| 44 | 50 ms | 48 ms | 50 ms |
-| 244 | 54 ms | 52 ms | 50 ms |
+| -------- | ------------------ | ------------- | -------------------- |
+| 44       | 50 ms              | 48 ms         | 50 ms                |
+| 244      | 54 ms              | 52 ms         | 50 ms                |
 
 - The lists take about the same time whatever the number of channels; at 244
   channels about 8 times faster than before.
