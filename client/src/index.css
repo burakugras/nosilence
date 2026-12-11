@@ -367,7 +367,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: max(11px, 0.85em);
   white-space: nowrap;
   background: var(--bg-raised);
 }
@@ -1238,6 +1238,20 @@ button.side-header:hover {
   min-width: 0;
 }
 
+/* The hover covers the whole line, its chat button too, like a text
+   channel's row. */
+.voice-line {
+  border-radius: var(--radius-s);
+}
+
+.voice-line:hover {
+  background: var(--bg-hover);
+}
+
+.voice-line .side-item:hover {
+  background: none;
+}
+
 .voice-line .voice-chat {
   position: relative;
   flex: none;
@@ -1582,7 +1596,7 @@ button.voice-person:focus-visible {
   left: 0;
   right: 0;
   top: 5px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 12px;
   color: var(--text-faint);
 }
@@ -2254,7 +2268,9 @@ button.voice-person:focus-visible {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
+  font-family: var(--font);
   font-size: var(--text-m);
+  font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
 }
@@ -2277,8 +2293,9 @@ button.voice-person:focus-visible {
 }
 
 .channel-row .actions select {
-  max-width: 160px;
-  padding: var(--space-1) var(--space-2);
+  max-width: 180px;
+  padding: var(--space-1) calc(var(--space-2) + 20px) var(--space-1) var(--space-2);
+  text-overflow: ellipsis;
 }
 
 .grip {
@@ -3978,7 +3995,7 @@ button.voice-person:focus-visible {
   border-radius: 4px;
   background: var(--danger);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 16px;
   letter-spacing: 0.04em;
@@ -4381,7 +4398,7 @@ button.live-pill:hover {
   border-radius: 4px;
   background: var(--bg-raised);
   color: var(--text-muted);
-  font: 600 10px/14px var(--font, inherit);
+  font: 600 11px/14px var(--font, inherit);
 }
 
 .ptt-key.talking {
@@ -4665,6 +4682,7 @@ input[type='range'] {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 /* ---- Polls (ADR 0039) ---------------------------------------------------- */
@@ -5178,7 +5196,7 @@ input[type='range'] {
   padding: 1px 4px;
   border: 1.5px solid currentColor;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -5305,7 +5323,7 @@ span.gif-still {
   border-radius: 4px;
   background: rgb(0 0 0 / 65%);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   pointer-events: none;
@@ -5880,10 +5898,14 @@ span.gif-still {
   text-align: right;
 }
 
+/* A chip, but 24 px tall so it is easy to hit (WCAG 2.5.8). */
 .voice-speed {
+  display: inline-grid;
   flex: none;
+  place-items: center;
   min-width: 34px;
-  padding: 2px 6px;
+  height: 24px;
+  padding: 0 6px;
   border-radius: var(--radius-s);
   background: var(--bg-hover);
   color: var(--text);
@@ -6415,7 +6437,7 @@ span.gif-still {
   overflow: hidden;
   max-width: 100%;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -7285,13 +7307,11 @@ span.gif-still {
   background: var(--bg-hover);
 }
 
+/* The same size and type as "Open chat" next to it; the fill tells them apart. */
 .lobby-join {
-  padding: 10px 20px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  font-weight: 600;
 }
 
 .lobby-list {
@@ -7363,11 +7383,31 @@ button.lobby-tag.action {
 }
 
 /* ---- Appearance: theme and colour cards (ADR 0055) -------------------- */
+.look-form {
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.look-form + .look-form {
+  margin-top: var(--space-5);
+}
+
+.look-form > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
 .theme-cards,
 .tone-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+.tone-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .theme-card,
@@ -7430,7 +7470,8 @@ button.lobby-tag.action {
   background: linear-gradient(90deg, #ffffff 50%, #1b1733 50%);
 }
 
-.tone-card {
+.stack-form .tone-card {
+  display: flex;
   flex-direction: row;
   align-items: center;
   font-weight: 600;
@@ -7456,7 +7497,8 @@ button.lobby-tag.action {
 .member-table-head,
 .member-table > li.member-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 2fr);
+  /* Fixed, not auto: each row is its own grid, and the columns must line up. */
+  grid-template-columns: minmax(0, 1fr) 96px 340px;
   align-items: center;
   gap: var(--space-3);
 }
@@ -7497,6 +7539,13 @@ button.lobby-tag.action {
   line-height: 1.25;
 }
 
+.member-who strong,
+.member-who .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .member-who strong {
   font-weight: 600;
 }
@@ -7522,15 +7571,20 @@ button.lobby-tag.action {
   text-transform: uppercase;
 }
 
-.role-tag.owner,
-.role-tag.moderator {
+.role-tag.role-owner,
+.role-tag.role-moderator {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
+/* One line, close together: not the list's general "last span" rule. */
+.member-table > li.member-row > span.member-actions {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
 .member-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
@@ -7556,6 +7610,21 @@ button.lobby-tag.action {
   color: var(--accent);
 }
 
+.member-action.danger {
+  color: var(--danger);
+}
+
+.member-action.danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+/* Timed out now: the clock lit, a click lifts it. */
+.member-action.on {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+
 .member-pill {
   padding: 5px 12px;
   font-size: var(--text-s);
@@ -7566,14 +7635,6 @@ button.lobby-tag.action {
 
 .member-pill:hover {
   background: var(--bg-hover);
-}
-
-.member-pill.danger {
-  color: var(--danger);
-}
-
-.member-pill.danger:hover {
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 /* The steps against a member, after a thin line. */
@@ -7893,10 +7954,6 @@ button.lobby-tag.action {
   font-weight: 500;
 }
 
-.catch-up-friends li {
-  align-items: flex-start;
-}
-
 /* Who, then what they are doing: a voice channel links there. */
 .catch-up-doing {
   display: grid;
@@ -7960,7 +8017,7 @@ button.lobby-tag.action {
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -8003,7 +8060,7 @@ button.lobby-tag.action {
   background: var(--bg-hover);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -8145,6 +8202,6 @@ button.lobby-tag.action {
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }

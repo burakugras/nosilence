@@ -133,7 +133,7 @@ export function MembersSection({
                 )}
               </span>
             </span>
-            <span className={`role-tag ${m.role}`}>{m.role}</span>
+            <span className={`role-tag role-${m.role}`}>{m.role}</span>
             <span className="member-actions">
               {currentUserId && m.user_id !== currentUserId && (
                 <>
@@ -180,7 +180,9 @@ export function MembersSection({
                   {isTimedOut(m) ? (
                     <button
                       type="button"
-                      className="member-pill"
+                      className="member-action on"
+                      aria-label="Remove timeout"
+                      title="Remove timeout"
                       onClick={() =>
                         void act(
                           () => timeOut(communityId, m.user_id, 0).then(() => undefined),
@@ -188,30 +190,40 @@ export function MembersSection({
                         )
                       }
                     >
-                      Remove timeout
+                      <Icon name="clock" />
                     </button>
                   ) : (
                     <button
                       type="button"
-                      className="member-pill danger"
+                      className="member-action danger"
+                      aria-label="Time out"
+                      title="Time out"
                       onClick={(e) =>
                         setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
                       }
                     >
-                      Time out
+                      <Icon name="clock" />
                     </button>
                   )}
-                  <button type="button" className="member-pill danger" onClick={() => remove(m)}>
-                    Remove
+                  <button
+                    type="button"
+                    className="member-action danger"
+                    aria-label="Remove"
+                    title="Remove from the community"
+                    onClick={() => remove(m)}
+                  >
+                    <Icon name="user-minus" />
                   </button>
                   <button
                     type="button"
-                    className="member-pill danger"
+                    className="member-action danger"
+                    aria-label="Ban"
+                    title="Ban"
                     onClick={(e) =>
                       setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
                     }
                   >
-                    Ban
+                    <Icon name="ban" />
                   </button>
                 </span>
               )}

@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
  */
 export function Popover({
   anchor,
+  around,
   side = 'below',
   label,
   onClose,
@@ -14,6 +15,8 @@ export function Popover({
   children,
 }: {
   anchor: HTMLElement
+  /** The box to sit above or below, when not the anchor itself (the whole composer). */
+  around?: HTMLElement | null
   side?: 'below' | 'above' | 'left'
   label: string
   onClose: () => void
@@ -25,17 +28,28 @@ export function Popover({
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const r = anchor.getBoundingClientRect()
-    const w = el.offsetWidth
-    const h = el.offsetHeight
-    let left = side === 'left' ? r.left - w - 8 : r.left
-    let top = side === 'left' ? r.top : side === 'above' ? r.top - h - 6 : r.bottom + 6
-    left = Math.max(8, Math.min(left, window.innerWidth - w - 8))
-    top = Math.max(8, Math.min(top, window.innerHeight - h - 8))
-    el.style.left = `${left}px`
-    el.style.top = `${top}px`
+    // Placed again when the panel changes size (an emoji list that loads,
+    // a form that grows), so it never runs past the window.
+    const place = () => {
+      const r = anchor.getBoundingClientRect()
+      // Across from the anchor, but above or below the whole box around it.
+      const box = (around ?? anchor).getBoundingClientRect()
+      const w = el.offsetWidth
+      const h = el.offsetHeight
+      let left = side === 'left' ? r.left - w - 8 : r.left
+      let top = side === 'left' ? r.top : side === 'above' ? box.top - h - 6 : box.bottom + 6
+      left = Math.max(8, Math.min(left, window.innerWidth - w - 8))
+      top = Math.max(8, Math.min(top, window.innerHeight - h - 8))
+      el.style.left = `${left}px`
+      el.style.top = `${top}px`
+    }
+    place()
     el.querySelector<HTMLElement>('button, a, input')?.focus()
-  }, [anchor, side])
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [anchor, around, side])
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {

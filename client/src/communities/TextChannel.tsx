@@ -1798,6 +1798,7 @@ export function TextChannel({
             {gifsAt && (
               <Popover
                 anchor={gifsAt}
+                around={gifsAt.closest<HTMLElement>('.composer')}
                 side="above"
                 label="GIFs"
                 className="gif-popover"
@@ -1809,6 +1810,8 @@ export function TextChannel({
             {emojiFor && (
               <Popover
                 anchor={emojiFor.anchor}
+                around={emojiFor.anchor.closest<HTMLElement>('.composer')}
+                side="above"
                 label="Emoji"
                 className="reaction-popover composer-emoji"
                 onClose={() => setEmojiFor(null)}
