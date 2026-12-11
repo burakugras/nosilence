@@ -67,7 +67,7 @@ export function IdentitySection() {
       </p>
       {state === 'checking' && <p className="muted">Checking…</p>}
       {state === 'failed' && (
-        <p className="error">Could not check this device. Reload to try again.</p>
+        <p className="form-message">Could not check this device. Reload to try again.</p>
       )}
       {state === 'confirmed' && (
         <p className="identity-status confirmed">This device is confirmed.</p>
@@ -114,7 +114,7 @@ export function IdentitySection() {
         </p>
       )}
       {mine?.phase === 'failed' && (
-        <p className="error" role="status">
+        <p className="form-message" role="status">
           The other device did not confirm this one.{' '}
           <button type="button" className="link-button" onClick={() => void startPairing()}>
             Try again
@@ -131,7 +131,7 @@ export function IdentitySection() {
           <button type="button" className="danger" disabled={busy} onClick={() => void startOver()}>
             Start over with a new identity
           </button>
-          {error && <p className="error">{error}</p>}
+          {error && <p className="form-message">{error}</p>}
         </details>
       )}
     </section>
