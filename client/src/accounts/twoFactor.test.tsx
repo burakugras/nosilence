@@ -15,6 +15,8 @@ const signIn = vi.fn()
 vi.mock('../api/accounts', () => ({
   signIn: (...args: unknown[]) => signIn(...args),
   verifyTwoFactor: vi.fn(),
+  requestTwoFactorRecovery: vi.fn(),
+  finishTwoFactorRecovery: vi.fn(),
   resendConfirmation: () => Promise.resolve(),
   providers: () => Promise.resolve({ google: false }),
   GOOGLE_SIGN_IN_URL: '/api/auth/google',

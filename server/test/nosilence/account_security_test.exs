@@ -65,7 +65,12 @@ defmodule Nosilence.AccountSecurityTest do
       stored = Repo.get!(User, user.id)
       refute stored.totp_secret =~ secret
       refute Enum.any?(stored.recovery_codes, &(&1 in codes))
-      assert AccountSecurity.status(stored) == %{enabled: true, recovery_codes_left: 10}
+
+      assert AccountSecurity.status(stored) == %{
+               enabled: true,
+               recovery_codes_left: 10,
+               recovery_at: nil
+             }
     end
 
     test "a setup only works for the account that started it" do

@@ -28,6 +28,7 @@ import { InvitePage } from '../communities/InvitePage'
 import { MembersColumn } from '../communities/MembersColumn'
 import { CreateOrJoin } from '../communities/CreateOrJoin'
 import { OwnershipOffers } from '../communities/OwnershipOffers'
+import { TwoFactorRecoveryNotice } from '../accounts/TwoFactorRecoveryNotice'
 import { Link } from '../components/Link'
 import { useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
@@ -212,6 +213,7 @@ export function AppLayout({
         {/* A watched screen (ADR 0026): above the page, the chat stays below. */}
         <div className="stream-slot" ref={setStreamSlot} />
         {!isDesktop && <NotificationPrompt />}
+        <TwoFactorRecoveryNotice />
         {main}
       </main>
       {results ||

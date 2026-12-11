@@ -42,6 +42,8 @@ defmodule Nosilence.Accounts.User do
     field :totp_enabled_at, :utc_datetime
     field :totp_last_step, :integer
     field :recovery_codes, {:array, :binary}, default: [], redact: true
+    # When a confirmed recovery may turn two-step verification off (ADR 0062).
+    field :two_factor_recovery_at, :utc_datetime
 
     timestamps(type: :utc_datetime)
   end

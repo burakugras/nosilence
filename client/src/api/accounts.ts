@@ -76,9 +76,15 @@ export async function resetPassword(token: string, password: string) {
  * 0058). The desktop app holds the ticket for the second step; a web page has
  * it in an HttpOnly cookie, so `ticket` is absent there.
  */
-export type TwoFactorTicket = { ticket?: string }
+/**
+ * The second step of signing in (ADR 0058). `recovery_at`: a request to turn
+ * two-step verification off waits until then, or is ready (ADR 0062).
+ */
+export type TwoFactorTicket = { ticket?: string; recovery_at?: string | null }
 
-type SignInReply = { user: User; token?: string } | { two_factor: true; ticket?: string }
+type SignInReply =
+  | { user: User; token?: string }
+  | { two_factor: true; ticket?: string; recovery_at?: string | null }
 
 /**
  * Signs in with the login key derived from the password (ADR 0029). Returns
@@ -93,7 +99,12 @@ export async function signIn(email: string, password: string) {
     method: 'POST',
     body: { email, password: login },
   })
-  if ('two_factor' in reply) return { twoFactor: { ticket: reply.ticket }, vaultKey, salt }
+  if ('two_factor' in reply)
+    return {
+      twoFactor: { ticket: reply.ticket, recovery_at: reply.recovery_at },
+      vaultKey,
+      salt,
+    }
   if (reply.token) await saveSessionToken(reply.token)
   return { user: reply.user, vaultKey, salt }
 }
@@ -107,6 +118,37 @@ export async function verifyTwoFactor(code: string, { ticket }: TwoFactorTicket)
   if (token) await saveSessionToken(token)
   return user
 }
+
+/**
+ * Lost the authenticator and the recovery codes (ADR 0062): emails a link
+ * that starts the wait, or tells that a request already waits.
+ */
+export const requestTwoFactorRecovery = ({ ticket }: TwoFactorTicket) =>
+  request<{ status: 'sent' } | { status: 'waiting'; recovery_at: string }>(
+    '/api/session/two-factor/recovery',
+    { method: 'POST', body: ticket ? { ticket } : {} },
+  )
+
+/** After the wait: two-step verification goes off, other devices are signed out, this one signs in. */
+export async function finishTwoFactorRecovery({ ticket }: TwoFactorTicket) {
+  const { user, token } = await request<{ user: User; token?: string }>(
+    '/api/session/two-factor/recover',
+    { method: 'POST', body: ticket ? { ticket } : {} },
+  )
+  if (token) await saveSessionToken(token)
+  return user
+}
+
+/** The emailed link that starts the wait; returns when it can be finished. */
+export const confirmTwoFactorRecovery = (token: string) =>
+  request<{ recovery_at: string }>('/api/two-factor-recovery/confirm', {
+    method: 'POST',
+    body: { token },
+  })
+
+/** The emailed link that cancels a waiting request. */
+export const cancelTwoFactorRecoveryByLink = (token: string) =>
+  request<void>('/api/two-factor-recovery/cancel', { method: 'POST', body: { token } })
 
 export async function signOut() {
   try {
@@ -145,9 +187,10 @@ export async function desktopGoogle(): Promise<DesktopGoogleOutcome> {
   const reply = await request<
     | { user: User; token: string }
     | { signup: PendingGoogleSignup }
-    | { two_factor: true; ticket: string }
+    | { two_factor: true; ticket: string; recovery_at?: string | null }
   >('/api/auth/desktop/exchange', { method: 'POST', body: result })
-  if ('two_factor' in reply) return { twoFactor: { ticket: reply.ticket } }
+  if ('two_factor' in reply)
+    return { twoFactor: { ticket: reply.ticket, recovery_at: reply.recovery_at } }
   if ('signup' in reply) {
     return {
       signup: reply.signup,

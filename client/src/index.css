@@ -671,6 +671,11 @@ kbd {
   border-left-color: var(--danger);
 }
 
+/* Inside a card or a settings section: lined up with the text around it. */
+.banner.inline {
+  margin: 0 0 var(--space-3);
+}
+
 /* ---- Signed out (ADR 0055): the form, and the band beside it ---------- */
 .auth-page {
   position: relative;

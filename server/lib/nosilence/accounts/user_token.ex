@@ -24,6 +24,10 @@ defmodule Nosilence.Accounts.UserToken do
   @handoff_validity_minutes 2
   # Between the password (or Google) and the authenticator code (ADR 0058).
   @two_factor_validity_minutes 10
+  # Lost authenticator (ADR 0062): the emailed link that starts the wait, and
+  # the one that cancels it (valid through the wait, and a day more).
+  @recovery_validity_hours 1
+  @cancel_recovery_validity_days 4
 
   schema "users_tokens" do
     field :token_hash, :binary
@@ -41,7 +45,15 @@ defmodule Nosilence.Accounts.UserToken do
 
   @doc "Returns `{raw_token, %UserToken{}}` ready to insert."
   def build(%User{} = user, context, sent_to \\ nil)
-      when context in ["session", "confirm", "reset_password", "desktop_handoff", "two_factor"] do
+      when context in [
+             "session",
+             "confirm",
+             "reset_password",
+             "desktop_handoff",
+             "two_factor",
+             "two_factor_recovery",
+             "cancel_recovery"
+           ] do
     raw = :crypto.strong_rand_bytes(@rand_size)
 
     {Base.url_encode64(raw, padding: false),
@@ -82,6 +94,20 @@ defmodule Nosilence.Accounts.UserToken do
       select: u
   end
 
+  defp build_query(hash, "two_factor_recovery") do
+    from t in by_hash_query(hash, "two_factor_recovery"),
+      join: u in assoc(t, :user),
+      where: t.inserted_at > ago(@recovery_validity_hours, "hour") and t.sent_to == u.email,
+      select: u
+  end
+
+  defp build_query(hash, "cancel_recovery") do
+    from t in by_hash_query(hash, "cancel_recovery"),
+      join: u in assoc(t, :user),
+      where: t.inserted_at > ago(@cancel_recovery_validity_days, "day"),
+      select: u
+  end
+
   defp build_query(hash, "desktop_handoff") do
     # `sent_to` holds the app's PKCE code challenge (see Accounts.create_desktop_handoff/2).
     from t in by_hash_query(hash, "desktop_handoff"),
@@ -108,7 +134,11 @@ defmodule Nosilence.Accounts.UserToken do
           (t.context == "desktop_handoff" and
              t.inserted_at < ago(@handoff_validity_minutes, "minute")) or
           (t.context == "two_factor" and
-             t.inserted_at < ago(@two_factor_validity_minutes, "minute"))
+             t.inserted_at < ago(@two_factor_validity_minutes, "minute")) or
+          (t.context == "two_factor_recovery" and
+             t.inserted_at < ago(@recovery_validity_hours, "hour")) or
+          (t.context == "cancel_recovery" and
+             t.inserted_at < ago(@cancel_recovery_validity_days, "day"))
   end
 
   @doc "Query for one token row by raw encoded token."

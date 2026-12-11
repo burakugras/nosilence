@@ -50,6 +50,60 @@ defmodule Nosilence.Accounts.UserNotifier do
     """)
   end
 
+  # Lost authenticator (ADR 0062).
+
+  def deliver_two_factor_recovery(user, url) do
+    deliver(user.email, "Lost your Nosilence verification codes?", """
+    Hi #{user.display_name},
+
+    Someone signed in with your password (or your Google account) and asked to
+    turn off two-step verification, because the authenticator app and the
+    recovery codes were lost.
+
+    If it was you, start the request with this link:
+
+    #{url}
+
+    It then takes #{Nosilence.AccountSecurity.recovery_wait_hours()} hours, so that you can stop it if it was not you.
+    The link works once and expires in 1 hour. If you did not ask, change your password.
+    """)
+  end
+
+  def deliver_two_factor_recovery_started(user, ready_at, cancel_url) do
+    deliver(user.email, "Two-step verification will be turned off", """
+    Hi #{user.display_name},
+
+    A request to turn off two-step verification on your account was confirmed.
+    It can be completed after #{Calendar.strftime(ready_at, "%Y-%m-%d %H:%M")} UTC, by signing in
+    with your password. Every device will then be signed out.
+
+    If it was not you, cancel it now and change your password:
+
+    #{cancel_url}
+
+    Signing in with a code from your authenticator app also cancels it.
+    """)
+  end
+
+  def deliver_two_factor_recovery_cancelled(user) do
+    deliver(user.email, "Two-step verification stays on", """
+    Hi #{user.display_name},
+
+    The request to turn off two-step verification on your account was cancelled.
+    Nothing changed.
+    """)
+  end
+
+  def deliver_two_factor_recovered(user) do
+    deliver(user.email, "Two-step verification was turned off", """
+    Hi #{user.display_name},
+
+    Two-step verification on your account was turned off after the waiting
+    time, and every other device was signed out. Turn it on again in
+    Settings > Security with a new authenticator app.
+    """)
+  end
+
   defp deliver(to, subject, body) do
     email =
       new()

@@ -94,10 +94,13 @@ defmodule NosilenceWeb.UserAuth do
   defp ask_for_code(conn, user, desktop?) do
     ticket = AccountSecurity.create_ticket(user, desktop?)
 
+    # A request to turn it off that waits, or is ready (ADR 0062).
+    reply = %{two_factor: true, recovery_at: user.two_factor_recovery_at}
+
     if desktop? do
-      json(conn, %{two_factor: true, ticket: ticket})
+      json(conn, Map.put(reply, :ticket, ticket))
     else
-      conn |> put_two_factor_cookie(ticket) |> json(%{two_factor: true})
+      conn |> put_two_factor_cookie(ticket) |> json(reply)
     end
   end
 
