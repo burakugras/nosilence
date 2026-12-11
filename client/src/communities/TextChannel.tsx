@@ -9,7 +9,9 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
+  memo,
   useId,
   useState,
   type FormEvent,
@@ -44,7 +46,17 @@ import { formatWait, useCountdown, withoutWait } from '../components/useCountdow
 import { paceLabel } from '../automod/slowMode'
 import { notAllowed } from '../automod/match'
 import type { CommunityLive } from '../gateway/useCommunityLive'
-import { merge, reconcile, withReactions, type History } from './messageHistory'
+import {
+  LIVE_SLACK,
+  MAX_LOADED,
+  merge,
+  reconcile,
+  withNewer,
+  withOlder,
+  withoutOldest,
+  withReactions,
+  type History,
+} from './messageHistory'
 import { MAX_MESSAGE, messageError } from '../validation'
 import { Avatar } from '../ui/Avatar'
 import { EmojiPicker } from '../ui/EmojiPicker'
@@ -290,7 +302,8 @@ export function TextChannel({
   const historyNow = useRef(history)
   // The newest `markAllRead`, for the document's key listener.
   const markAllReadRef = useRef(() => {})
-  useEffect(() => {
+  // Set as the list is drawn, so a live event right after sees what is shown.
+  useLayoutEffect(() => {
     historyNow.current = history
     markAllReadRef.current = markAllRead
   })
@@ -454,7 +467,15 @@ export function TextChannel({
   const savedSeq = useRef(-1)
   // Messages from others waiting to be checked: did they land in sight?
   const incoming = useRef<string[]>([])
-  const heightBeforeOlder = useRef<number>(undefined)
+  // A message that stays in place while messages come or go around it
+  // (loading older or newer ones, the far end let go; ADR 0061): its
+  // distance from the top of the view.
+  const anchor = useRef<{ id: string; top: number } | null>(null)
+  function holdPlace(id: string | undefined) {
+    const el = list.current
+    const li = el && id ? item(el, id) : null
+    anchor.current = el && li && id ? { id, top: li.offsetTop - el.scrollTop } : null
+  }
   // Messages from others that arrived out of sight and have not been on screen
   // yet (tinted until they are), and the first of them (marked with a "New"
   // line; the strip takes the reader there).
@@ -583,12 +604,39 @@ export function TextChannel({
   }, [lastId, noneUnseen, sent])
 
   useLayoutEffect(() => {
+    const held = anchor.current
     const el = list.current
-    if (el && heightBeforeOlder.current !== undefined) {
-      el.scrollTop += el.scrollHeight - heightBeforeOlder.current
-      heightBeforeOlder.current = undefined
-    }
-  }, [firstId])
+    if (!held || !el) return
+    anchor.current = null
+    const li = item(el, held.id)
+    if (li) el.scrollTop = li.offsetTop - held.top
+  }, [firstId, lastId])
+
+  // At the present, a long stay in a busy channel lets the oldest messages go
+  // (they load again with "Load older messages"); the view stays put.
+  const atPresent = !history?.hasNewer
+  useLayoutEffect(() => {
+    if (!history || !atPresent) return
+    const all = history.messages
+    if (all.length <= MAX_LOADED + LIVE_SLACK) return
+    // Only messages above the view go; the first one on screen holds the place.
+    const el = list.current
+    const first = el ? all.findIndex((m) => inSight(el, m.id)) : -1
+    const fewer = withoutOldest(history, first < 0 ? all.length : first)
+    if (!fewer) return
+    holdPlace(fewer.messages[0].id)
+    setHistory(fewer)
+  }, [history, atPresent])
+
+  // Messages no longer loaded (let go at the far end, or deleted) are not unseen.
+  useEffect(() => {
+    if (!messages) return
+    const loadedIds = new Set(messages.map((m) => m.id))
+    setUnseenIds((ids) => {
+      const left = ids.filter((id) => loadedIds.has(id))
+      return left.length === ids.length ? ids : left
+    })
+  }, [messages])
 
   // Latest page on open and after every reconnect.
   useEffect(() => {
@@ -834,7 +882,7 @@ export function TextChannel({
 
   /** Shows a page in place of what is shown, starting fresh (nothing unseen). */
   function showPage(page: MessagePage) {
-    heightBeforeOlder.current = undefined
+    anchor.current = null
     setUnseenIds([])
     setFirstUnseenId(undefined)
     setMoreUnreadAbove(false)
@@ -906,11 +954,8 @@ export function TextChannel({
     if (!messages?.length) return
     try {
       const page = await api.list(channel.id, { after: messages[messages.length - 1].id })
-      setHistory((h) => ({
-        messages: merge(h?.messages ?? [], page.messages),
-        hasMore: h?.hasMore ?? true,
-        hasNewer: !!page.has_newer,
-      }))
+      holdPlace(messages[messages.length - 1].id)
+      setHistory((h) => withNewer(h, page))
       if (!page.has_newer) setNewerArrived(false)
     } catch {
       setMessage('Could not load newer messages.')
@@ -921,12 +966,8 @@ export function TextChannel({
     if (!messages?.length) return
     try {
       const page = await api.list(channel.id, messages[0].id)
-      heightBeforeOlder.current = list.current?.scrollHeight
-      setHistory((h) => ({
-        messages: merge(h?.messages ?? [], page.messages),
-        hasMore: page.has_more,
-        hasNewer: h?.hasNewer,
-      }))
+      holdPlace(messages[0].id)
+      setHistory((h) => withOlder(h, page))
     } catch {
       setMessage('Could not load older messages.')
     }
@@ -1254,7 +1295,48 @@ export function TextChannel({
       : message
 
   // Usernames of the people each message mentions, for highlighting.
-  const usernames = new Map(people.flatMap((p) => (p.username ? [[p.id, p.username]] : [])))
+  const usernames = useMemo(
+    () => new Map(people.flatMap((p) => (p.username ? [[p.id, p.username] as const] : []))),
+    [people],
+  )
+  const unseenSet = new Set(unseenIds)
+  // Changes with the day, so "Today" and "Yesterday" on the rows stay right.
+  const today = new Date().toDateString()
+
+  // What the rows do, through one object that never changes: a row draws
+  // again only when its own message or marks change, not on every key typed
+  // in the composer (ADR 0061).
+  const latest = useRef<RowActions>(null!)
+  latest.current = {
+    reply: startReply,
+    openThread: (m) => threads?.onOpen(m),
+    togglePin: (m) => void togglePin(m),
+    pickReaction: (id, anchor) => setPicking({ id, anchor }),
+    toggleSaved: (m, save) => {
+      if (!savedKind) return
+      void toggleSaved(savedKind, m.id, save).catch((e) =>
+        setMessage(e instanceof ApiError ? e.message : 'Could not save it.'),
+      )
+    },
+    forward: setForwarding,
+    startEdit: setEditingId,
+    report: (m) => onReport?.(m),
+    remove: (m) => void remove(m),
+    showAnyway: (id) => setShownAnyway((s) => new Set(s).add(id)),
+    saveEdit: (id, value) =>
+      api.edit(id, toWire(value, customEmoji.list), mentionsIn(value, people, canMentionEveryone)),
+    editDone: (edited) => {
+      if (edited) update((ms) => ms.map((x) => (x.id === edited.id ? withReactions(edited, x) : x)))
+      setEditingId(undefined)
+    },
+    jumpTo: (id) => void jumpTo(id),
+    vote: (m, choices) => void vote(m, choices),
+    finishPoll: (m) => void finishPoll(m),
+    pollVoters: (id, option) => api.pollVoters(id, option),
+    reactors: (id, emoji) => api.reactors(id, emoji),
+    toggleReaction: (m, emoji) => void toggleReaction(m, emoji),
+  }
+  const [rowActions] = useState(() => forwardTo(latest))
 
   async function remove(m: Message) {
     if (!window.confirm('Delete this message?')) return
@@ -1361,282 +1443,37 @@ export function TextChannel({
                 prev.author?.id === m.author?.id &&
                 m.id !== firstUnseenId &&
                 new Date(m.inserted_at).getTime() - new Date(prev.inserted_at).getTime() < GROUP_MS
-              const name = m.deleted
-                ? 'Deleted message'
-                : (m.author?.display_name ?? 'Deleted user')
               // A mention from someone the reader blocked does not stand out.
               const mentionsMe =
                 m.author?.id !== currentUserId &&
                 !blocked.has(m.author?.id ?? '') &&
                 (!!m.mention || (m.mentions ?? []).includes(currentUserId))
               return (
-                <li
+                <MessageRow
                   key={m.id}
-                  data-message-id={m.id}
-                  className={
-                    [
-                      !grouped && 'grouped-start',
-                      m.id === firstUnseenId && 'first-unseen',
-                      unseenIds.includes(m.id) && 'unseen',
-                      mentionsMe && 'mentions-me',
-                      m.reply_to && 'has-reply',
-                      m.pinned && 'pinned',
-                      m.id === thread && 'thread-root',
-                      m.deleted && 'deleted',
-                    ]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  }
-                >
-                  <div className="gutter">
-                    {grouped && m.pinned && <PinnedMark />}
-                    {grouped && savedKind && isSaved(savedKind, m.id) && <SavedMark compact />}
-                    {grouped ? (
-                      <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
-                    ) : (
-                      <Avatar
-                        id={m.author?.id ?? 'deleted'}
-                        name={name}
-                        size="large"
-                        avatar={m.author?.avatar}
-                      />
-                    )}
-                  </div>
-                  <div className="body">
-                    {m.reply_to && (
-                      <ReplyQuote reply={m.reply_to} onJump={(id) => void jumpTo(id)} />
-                    )}
-                    {!grouped && (
-                      <div className="message-head">
-                        <strong>{name}</strong>
-                        <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
-                        {m.pinned && <PinnedMark />}
-                        {savedKind && isSaved(savedKind, m.id) && <SavedMark />}
-                      </div>
-                    )}
-                    {!m.deleted && (
-                      <div className="message-actions">
-                        <button
-                          type="button"
-                          className="message-action"
-                          aria-label="Reply"
-                          title="Reply"
-                          onClick={() => startReply(m)}
-                        >
-                          <Icon name="reply" />
-                        </button>
-                        {threads && (
-                          <button
-                            type="button"
-                            className="message-action"
-                            aria-label={m.thread ? 'Open thread' : 'Start a thread'}
-                            title={m.thread ? 'Open thread' : 'Start a thread'}
-                            onClick={() => threads.onOpen(m)}
-                          >
-                            <Icon name="thread" />
-                          </button>
-                        )}
-                        {canPin && (
-                          <button
-                            type="button"
-                            className="message-action"
-                            aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
-                            title={m.pinned ? 'Unpin message' : 'Pin message'}
-                            onClick={() => void togglePin(m)}
-                          >
-                            <Icon name="pin" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="message-action"
-                          aria-label="Add reaction"
-                          title="Add reaction"
-                          aria-haspopup="dialog"
-                          onClick={(e) => setPicking({ id: m.id, anchor: e.currentTarget })}
-                        >
-                          <Icon name="smile" />
-                        </button>
-                        {savedKind && !m.locked && (
-                          <button
-                            type="button"
-                            className="message-action"
-                            aria-label={
-                              isSaved(savedKind, m.id) ? 'Remove from saved' : 'Save message'
-                            }
-                            title={isSaved(savedKind, m.id) ? 'Remove from saved' : 'Save message'}
-                            aria-pressed={isSaved(savedKind, m.id)}
-                            onClick={() =>
-                              void toggleSaved(savedKind, m.id, !isSaved(savedKind, m.id)).catch(
-                                (e) =>
-                                  setMessage(
-                                    e instanceof ApiError ? e.message : 'Could not save it.',
-                                  ),
-                              )
-                            }
-                          >
-                            <Icon name="bookmark" />
-                          </button>
-                        )}
-                        {source && !m.locked && !m.poll && (
-                          <button
-                            type="button"
-                            className="message-action"
-                            aria-label="Forward message"
-                            title="Forward message"
-                            aria-haspopup="dialog"
-                            onClick={() => setForwarding(m)}
-                          >
-                            <Icon name="forward" />
-                          </button>
-                        )}
-                        {m.author?.id === currentUserId &&
-                          editingId !== m.id &&
-                          !m.poll &&
-                          (m.edits_left ?? 1) > 0 && (
-                            <button
-                              type="button"
-                              className="message-action"
-                              aria-label="Edit message"
-                              title="Edit message"
-                              onClick={() => setEditingId(m.id)}
-                            >
-                              <Icon name="edit" />
-                            </button>
-                          )}
-                        {onReport && m.author && m.author.id !== currentUserId && (
-                          <button
-                            type="button"
-                            className="message-action danger"
-                            aria-label="Report message"
-                            title="Report message"
-                            aria-haspopup="dialog"
-                            onClick={() => onReport(m)}
-                          >
-                            <Icon name="flag" />
-                          </button>
-                        )}
-                        {(canDeleteAny || m.author?.id === currentUserId) && (
-                          <button
-                            type="button"
-                            className="message-action danger"
-                            aria-label="Delete message"
-                            title="Delete message"
-                            onClick={() => void remove(m)}
-                          >
-                            <Icon name="trash" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {wrapForwarded(
-                      m,
-                      <>
-                        {m.deleted ? (
-                          <p className="message-text deleted-text">
-                            This message was deleted. Its thread stays.
-                          </p>
-                        ) : hidden(m) ? (
-                          /* The word filter (ADR 0053): hidden, and reported by
-                             the app; the reader may still look. */
-                          <p className="message-text filtered">
-                            <Icon name="shield" /> Hidden by this community's word filter.{' '}
-                            <button
-                              type="button"
-                              className="link-button"
-                              onClick={() => setShownAnyway((s) => new Set(s).add(m.id))}
-                            >
-                              Show
-                            </button>
-                          </p>
-                        ) : editingId === m.id ? (
-                          <EditBox
-                            wordFilter={wordFilter}
-                            edit={(id, value) =>
-                              api.edit(
-                                id,
-                                toWire(value, customEmoji.list),
-                                mentionsIn(value, people, canMentionEveryone),
-                              )
-                            }
-                            message={m}
-                            onDone={(edited) => {
-                              if (edited)
-                                update((ms) =>
-                                  ms.map((x) =>
-                                    x.id === edited.id ? withReactions(edited, x) : x,
-                                  ),
-                                )
-                              setEditingId(undefined)
-                            }}
-                          />
-                        ) : m.locked ? (
-                          /* End-to-end encrypted with a key that has not reached this
-                         user yet (ADR 0030): a member's app shares it when online. */
-                          <p className="message-text locked">
-                            <Icon name="lock" /> Waiting for this community's key to open this
-                            message.
-                          </p>
-                        ) : m.poll ? (
-                          <PollView
-                            message={{ ...m, poll: m.poll }}
-                            question={
-                              <MessageText
-                                text={m.text}
-                                names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
-                                everyone={m.mention}
-                              />
-                            }
-                            canEnd={canDeleteAny || m.author?.id === currentUserId}
-                            canVote={!closed}
-                            onVote={(choices) => void vote(m, choices)}
-                            onEnd={() => void finishPoll(m)}
-                            loadVoters={(option) => api.pollVoters(m.id, option)}
-                          />
-                        ) : m.text || m.edited_at ? (
-                          /* Formatted (ADR 0035), drawn as elements, never as HTML. */
-                          <MessageText
-                            text={m.text}
-                            names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
-                            everyone={m.mention}
-                          >
-                            {m.edited_at && <span className="edited"> (edited)</span>}
-                          </MessageText>
-                        ) : null}
-                        {m.link && !m.deleted && !hidden(m) && <LinkCard link={m.link} />}
-                        {(m.attachments?.length ?? 0) > 0 && !hidden(m) && (
-                          <Attachments files={m.attachments!} />
-                        )}
-                      </>,
-                    )}
-                    {(m.reactions?.length ?? 0) > 0 && (
-                      <div className="reactions" aria-label="Reactions">
-                        {m.reactions!.map((r) => (
-                          <ReactionButton
-                            key={r.emoji}
-                            reaction={r}
-                            load={() => api.reactors(m.id, r.emoji)}
-                            onToggle={() => void toggleReaction(m, r.emoji)}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {threads && m.thread && (
-                      <button
-                        type="button"
-                        className={m.id === openThreadId ? 'thread-summary open' : 'thread-summary'}
-                        onClick={() => threads.onOpen(m)}
-                      >
-                        <Icon name="thread" />
-                        <strong>{repliesText(m.thread.replies)}</strong>
-                        <span className="muted">Last reply {agoText(m.thread.last_at)}</span>
-                        {m.thread.following && m.thread.unread > 0 && (
-                          <span className="thread-new">{m.thread.unread} new</span>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </li>
+                  m={m}
+                  grouped={grouped}
+                  mentionsMe={mentionsMe}
+                  firstUnseen={m.id === firstUnseenId}
+                  unseen={unseenSet.has(m.id)}
+                  threadRoot={m.id === thread}
+                  threadOpen={m.id === openThreadId}
+                  saved={!!savedKind && isSaved(savedKind, m.id)}
+                  editing={editingId === m.id}
+                  isHidden={hidden(m)}
+                  today={today}
+                  currentUserId={currentUserId}
+                  usernames={usernames}
+                  wordFilter={wordFilter}
+                  canPin={canPin}
+                  canDeleteAny={canDeleteAny}
+                  canSave={!!savedKind}
+                  canForward={!!source}
+                  canReport={!!onReport}
+                  hasThreads={!!threads}
+                  closed={!!closed}
+                  actions={rowActions}
+                />
               )
             })}
             {history?.hasNewer && (
@@ -2169,3 +2006,327 @@ function wrapForwarded(m: Message, content: ReactNode) {
     </div>
   )
 }
+
+/** What a message row can do; see `rowActions` in `TextChannel`. */
+type RowActions = {
+  reply: (m: Message) => void
+  openThread: (m: Message) => void
+  togglePin: (m: Message) => void
+  pickReaction: (id: string, anchor: HTMLElement) => void
+  toggleSaved: (m: Message, save: boolean) => void
+  forward: (m: Message) => void
+  startEdit: (id: string) => void
+  report: (m: Message) => void
+  remove: (m: Message) => void
+  showAnyway: (id: string) => void
+  saveEdit: (id: string, text: string) => Promise<Message>
+  editDone: (edited?: Message) => void
+  jumpTo: (id: string) => void
+  vote: (m: Message, choices: number[]) => void
+  finishPoll: (m: Message) => void
+  pollVoters: (id: string, option: number) => Promise<Reactors>
+  reactors: (id: string, emoji: string) => Promise<Reactors>
+  toggleReaction: (m: Message, emoji: string) => void
+}
+
+/** An object whose functions always call the newest ones in `ref`. */
+function forwardTo(ref: { current: RowActions }): RowActions {
+  return new Proxy({} as RowActions, {
+    get:
+      (_, key: keyof RowActions) =>
+      (...args: unknown[]) =>
+        (ref.current[key] as (...a: unknown[]) => unknown)(...args),
+  })
+}
+
+type RowProps = {
+  m: Message
+  grouped: boolean
+  mentionsMe: boolean
+  firstUnseen: boolean
+  unseen: boolean
+  threadRoot: boolean
+  threadOpen: boolean
+  saved: boolean
+  editing: boolean
+  isHidden: boolean
+  /** Only to draw again when the day changes ("Today", "Yesterday"). */
+  today: string
+  currentUserId: string
+  usernames: ReadonlyMap<string, string>
+  wordFilter?: (text: string) => string | null
+  canPin: boolean
+  canDeleteAny: boolean
+  canSave: boolean
+  canForward: boolean
+  canReport: boolean
+  hasThreads: boolean
+  closed?: boolean
+  actions: RowActions
+}
+
+/** One message in the list; drawn again only when its own props change. */
+const MessageRow = memo(function MessageRow({
+  m,
+  grouped,
+  mentionsMe,
+  firstUnseen,
+  unseen,
+  threadRoot,
+  threadOpen,
+  saved,
+  editing,
+  isHidden,
+  currentUserId,
+  usernames,
+  wordFilter,
+  canPin,
+  canDeleteAny,
+  canSave,
+  canForward,
+  canReport,
+  hasThreads,
+  closed,
+  actions,
+}: RowProps) {
+  const name = m.deleted ? 'Deleted message' : (m.author?.display_name ?? 'Deleted user')
+  return (
+    <li
+      data-message-id={m.id}
+      className={
+        [
+          !grouped && 'grouped-start',
+          firstUnseen && 'first-unseen',
+          unseen && 'unseen',
+          mentionsMe && 'mentions-me',
+          m.reply_to && 'has-reply',
+          m.pinned && 'pinned',
+          threadRoot && 'thread-root',
+          m.deleted && 'deleted',
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined
+      }
+    >
+      <div className="gutter">
+        {grouped && m.pinned && <PinnedMark />}
+        {grouped && saved && <SavedMark compact />}
+        {grouped ? (
+          <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
+        ) : (
+          <Avatar
+            id={m.author?.id ?? 'deleted'}
+            name={name}
+            size="large"
+            avatar={m.author?.avatar}
+          />
+        )}
+      </div>
+      <div className="body">
+        {m.reply_to && <ReplyQuote reply={m.reply_to} onJump={actions.jumpTo} />}
+        {!grouped && (
+          <div className="message-head">
+            <strong>{name}</strong>
+            <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
+            {m.pinned && <PinnedMark />}
+            {saved && <SavedMark />}
+          </div>
+        )}
+        {!m.deleted && (
+          <div className="message-actions">
+            <button
+              type="button"
+              className="message-action"
+              aria-label="Reply"
+              title="Reply"
+              onClick={() => actions.reply(m)}
+            >
+              <Icon name="reply" />
+            </button>
+            {hasThreads && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label={m.thread ? 'Open thread' : 'Start a thread'}
+                title={m.thread ? 'Open thread' : 'Start a thread'}
+                onClick={() => actions.openThread(m)}
+              >
+                <Icon name="thread" />
+              </button>
+            )}
+            {canPin && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
+                title={m.pinned ? 'Unpin message' : 'Pin message'}
+                onClick={() => actions.togglePin(m)}
+              >
+                <Icon name="pin" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="message-action"
+              aria-label="Add reaction"
+              title="Add reaction"
+              aria-haspopup="dialog"
+              onClick={(e) => actions.pickReaction(m.id, e.currentTarget)}
+            >
+              <Icon name="smile" />
+            </button>
+            {canSave && !m.locked && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label={saved ? 'Remove from saved' : 'Save message'}
+                title={saved ? 'Remove from saved' : 'Save message'}
+                aria-pressed={saved}
+                onClick={() => actions.toggleSaved(m, !saved)}
+              >
+                <Icon name="bookmark" />
+              </button>
+            )}
+            {canForward && !m.locked && !m.poll && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label="Forward message"
+                title="Forward message"
+                aria-haspopup="dialog"
+                onClick={() => actions.forward(m)}
+              >
+                <Icon name="forward" />
+              </button>
+            )}
+            {m.author?.id === currentUserId && !editing && !m.poll && (m.edits_left ?? 1) > 0 && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label="Edit message"
+                title="Edit message"
+                onClick={() => actions.startEdit(m.id)}
+              >
+                <Icon name="edit" />
+              </button>
+            )}
+            {canReport && m.author && m.author.id !== currentUserId && (
+              <button
+                type="button"
+                className="message-action danger"
+                aria-label="Report message"
+                title="Report message"
+                aria-haspopup="dialog"
+                onClick={() => actions.report(m)}
+              >
+                <Icon name="flag" />
+              </button>
+            )}
+            {(canDeleteAny || m.author?.id === currentUserId) && (
+              <button
+                type="button"
+                className="message-action danger"
+                aria-label="Delete message"
+                title="Delete message"
+                onClick={() => actions.remove(m)}
+              >
+                <Icon name="trash" />
+              </button>
+            )}
+          </div>
+        )}
+        {wrapForwarded(
+          m,
+          <>
+            {m.deleted ? (
+              <p className="message-text deleted-text">
+                This message was deleted. Its thread stays.
+              </p>
+            ) : isHidden ? (
+              /* The word filter (ADR 0053): hidden, and reported by
+                 the app; the reader may still look. */
+              <p className="message-text filtered">
+                <Icon name="shield" /> Hidden by this community's word filter.{' '}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => actions.showAnyway(m.id)}
+                >
+                  Show
+                </button>
+              </p>
+            ) : editing ? (
+              <EditBox
+                wordFilter={wordFilter}
+                edit={actions.saveEdit}
+                message={m}
+                onDone={actions.editDone}
+              />
+            ) : m.locked ? (
+              /* End-to-end encrypted with a key that has not reached this
+             user yet (ADR 0030): a member's app shares it when online. */
+              <p className="message-text locked">
+                <Icon name="lock" /> Waiting for this community's key to open this message.
+              </p>
+            ) : m.poll ? (
+              <PollView
+                message={{ ...m, poll: m.poll }}
+                question={
+                  <MessageText
+                    text={m.text}
+                    names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                    everyone={m.mention}
+                  />
+                }
+                canEnd={canDeleteAny || m.author?.id === currentUserId}
+                canVote={!closed}
+                onVote={(choices) => actions.vote(m, choices)}
+                onEnd={() => actions.finishPoll(m)}
+                loadVoters={(option) => actions.pollVoters(m.id, option)}
+              />
+            ) : m.text || m.edited_at ? (
+              /* Formatted (ADR 0035), drawn as elements, never as HTML. */
+              <MessageText
+                text={m.text}
+                names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                everyone={m.mention}
+              >
+                {m.edited_at && <span className="edited"> (edited)</span>}
+              </MessageText>
+            ) : null}
+            {m.link && !m.deleted && !isHidden && <LinkCard link={m.link} />}
+            {(m.attachments?.length ?? 0) > 0 && !isHidden && (
+              <Attachments files={m.attachments!} />
+            )}
+          </>,
+        )}
+        {(m.reactions?.length ?? 0) > 0 && (
+          <div className="reactions" aria-label="Reactions">
+            {m.reactions!.map((r) => (
+              <ReactionButton
+                key={r.emoji}
+                reaction={r}
+                load={() => actions.reactors(m.id, r.emoji)}
+                onToggle={() => actions.toggleReaction(m, r.emoji)}
+              />
+            ))}
+          </div>
+        )}
+        {hasThreads && m.thread && (
+          <button
+            type="button"
+            className={threadOpen ? 'thread-summary open' : 'thread-summary'}
+            onClick={() => actions.openThread(m)}
+          >
+            <Icon name="thread" />
+            <strong>{repliesText(m.thread.replies)}</strong>
+            <span className="muted">Last reply {agoText(m.thread.last_at)}</span>
+            {m.thread.following && m.thread.unread > 0 && (
+              <span className="thread-new">{m.thread.unread} new</span>
+            )}
+          </button>
+        )}
+      </div>
+    </li>
+  )
+})

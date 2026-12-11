@@ -10,6 +10,45 @@ import type { Message, MessagePage } from '../api/messages'
 export type History = { messages: Message[]; hasMore: boolean; hasNewer?: boolean }
 
 // The server's sequence number decides; time and id only for messages without one.
+/**
+ * At most this many messages are kept loaded (ADR 0061): going further back
+ * or forward lets the far end go, and it loads again when the reader returns.
+ * The page stays light however long someone reads.
+ */
+export const MAX_LOADED = 300
+/** At the present, live messages may go this far past `MAX_LOADED` before the oldest go. */
+export const LIVE_SLACK = 50
+
+/** An older page added; past `MAX_LOADED` the newest go, to be loaded again. */
+export function withOlder(current: History | undefined, page: MessagePage): History {
+  const messages = merge(current?.messages ?? [], page.messages)
+  if (messages.length > MAX_LOADED)
+    return { messages: messages.slice(0, MAX_LOADED), hasMore: page.has_more, hasNewer: true }
+  return { messages, hasMore: page.has_more, hasNewer: current?.hasNewer }
+}
+
+/** A newer page added; past `MAX_LOADED` the oldest go, to be loaded again. */
+export function withNewer(current: History | undefined, page: MessagePage): History {
+  const messages = merge(current?.messages ?? [], page.messages)
+  const hasNewer = !!page.has_newer
+  if (messages.length > MAX_LOADED)
+    return { messages: messages.slice(-MAX_LOADED), hasMore: true, hasNewer }
+  return { messages, hasMore: current?.hasMore ?? true, hasNewer }
+}
+
+/**
+ * Live messages at the present: once there are `LIVE_SLACK` more than
+ * `MAX_LOADED`, the oldest go, but never one at or after `firstInSight` (the
+ * index of the first message on screen). Null when none can go.
+ */
+export function withoutOldest(current: History, firstInSight: number): History | null {
+  const count = current.messages.length
+  if (count <= MAX_LOADED + LIVE_SLACK) return null
+  const drop = Math.min(count - MAX_LOADED, firstInSight)
+  if (drop <= 0) return null
+  return { ...current, messages: current.messages.slice(drop), hasMore: true }
+}
+
 const byTime = (a: Message, b: Message) =>
   (a.seq ?? 0) - (b.seq ?? 0) ||
   a.inserted_at.localeCompare(b.inserted_at) ||
