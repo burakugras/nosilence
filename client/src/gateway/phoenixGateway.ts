@@ -204,6 +204,8 @@ const USER_EVENTS = [
   'conversation_key_rotation_needed',
   'conversation_keys_shared',
   'conversation_keys_needed',
+  // A request to turn two-step verification off waits, or went (ADR 0062).
+  'two_factor_recovery',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 

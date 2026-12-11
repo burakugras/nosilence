@@ -47,6 +47,10 @@ defmodule NosilenceWeb.Router do
     post "/session/salt", SessionController, :salt
     post "/session", SessionController, :create
     post "/session/two-factor", SessionController, :two_factor
+    post "/session/two-factor/recovery", SessionController, :two_factor_recovery
+    post "/session/two-factor/recover", SessionController, :two_factor_recover
+    post "/two-factor-recovery/confirm", TwoFactorRecoveryController, :confirm
+    post "/two-factor-recovery/cancel", TwoFactorRecoveryController, :cancel
     delete "/session", SessionController, :delete
 
     get "/auth/providers", GoogleAuthController, :providers
@@ -240,6 +244,7 @@ defmodule NosilenceWeb.Router do
     post "/account/two-factor", AccountSecurityController, :enable
     post "/account/two-factor/disable", AccountSecurityController, :disable
     post "/account/two-factor/recovery-codes", AccountSecurityController, :recovery_codes
+    post "/account/two-factor/recovery/cancel", AccountSecurityController, :cancel_recovery
     get "/account/sessions", AccountSecurityController, :sessions
     delete "/account/sessions/:id", AccountSecurityController, :revoke
     post "/account/sessions/sign-out-others", AccountSecurityController, :revoke_others

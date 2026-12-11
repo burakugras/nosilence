@@ -18,6 +18,10 @@ import { LoginPage } from './accounts/LoginPage'
 import { TwoFactorPage } from './accounts/TwoFactorPage'
 import { usePendingTwoFactor } from './accounts/twoFactorStep'
 import { ForgotPasswordPage, ResetPasswordPage } from './accounts/PasswordResetPages'
+import {
+  CancelTwoFactorRecoveryPage,
+  ConfirmTwoFactorRecoveryPage,
+} from './accounts/TwoFactorRecoveryPages'
 import { RegisterPage } from './accounts/RegisterPage'
 import { currentUser, signOut, type User } from './api/accounts'
 import { followCommunities } from './communities/communityList'
@@ -131,6 +135,18 @@ export default function App({ loadUser = currentUser }: Props) {
     return (
       <AuthLayout>
         <ResetPasswordPage token={params.get('token')} />
+      </AuthLayout>
+    )
+  if (path === '/recover-two-factor')
+    return (
+      <AuthLayout>
+        <ConfirmTwoFactorRecoveryPage token={params.get('token')} />
+      </AuthLayout>
+    )
+  if (path === '/cancel-two-factor-recovery')
+    return (
+      <AuthLayout>
+        <CancelTwoFactorRecoveryPage token={params.get('token')} />
       </AuthLayout>
     )
 

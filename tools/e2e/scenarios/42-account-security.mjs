@@ -5,31 +5,9 @@
 // then a recovery code), sees that browser in its devices list and signs it
 // out from there; the second browser drops to the sign-in page. Turning it off
 // at the end leaves the account as it was, even when a step fails.
-import { createHmac } from "node:crypto";
 import { APP, account, call } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
-
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-
-function base32(text) {
-  let bits = "";
-  for (const ch of text.replace(/\s|=/g, "").toUpperCase())
-    bits += ALPHABET.indexOf(ch).toString(2).padStart(5, "0");
-  const bytes = [];
-  for (let i = 0; i + 8 <= bits.length; i += 8)
-    bytes.push(parseInt(bits.slice(i, i + 8), 2));
-  return Buffer.from(bytes);
-}
-
-/** The authenticator app's code (RFC 6238) for `step` (default: now). */
-function totp(secret, step = Math.floor(Date.now() / 30_000)) {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(step));
-  const mac = createHmac("sha1", secret).update(counter).digest();
-  const at = mac[mac.length - 1] & 0x0f;
-  const n = mac.readUInt32BE(at) & 0x7fffffff;
-  return String(n % 1_000_000).padStart(6, "0");
-}
+import { base32, totp } from "../lib/totp.mjs";
 
 async function openSecurity(page) {
   await page.getByRole("button", { name: "Settings" }).click();

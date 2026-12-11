@@ -9,6 +9,13 @@ defmodule NosilenceWeb.AccountSecurityController do
 
   def show(conn, _params), do: json(conn, AccountSecurity.status(conn.assigns.current_user))
 
+  @doc "A signed-in device stops a waiting request to turn it off (ADR 0062)."
+  def cancel_recovery(conn, _params) do
+    user = conn.assigns.current_user
+    :ok = AccountSecurity.cancel_recovery(user)
+    json(conn, AccountSecurity.status(%{user | two_factor_recovery_at: nil}))
+  end
+
   def setup(conn, _params) do
     user = conn.assigns.current_user
 

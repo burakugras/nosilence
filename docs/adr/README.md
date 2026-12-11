@@ -84,3 +84,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0059](0059-accessibility-checks.md) | Accessibility: axe-core checks WCAG 2.2 AA on the main screens in every look in each E2E run; first findings fixed |
 | [0060](0060-unread-counts-in-one-query.md) | Unread and mention counts for all channels and conversations in one query (lateral subqueries), about 8 times faster at 244 channels |
 | [0061](0061-message-list-window.md) | Message rows drawn once (memo) and at most 300 messages loaded, the far end let go and loaded again; typing no longer slows with history |
+| [0062](0062-two-factor-recovery.md) | Lost authenticator and recovery codes: the password (or Google), an emailed link and a 3-day wait (cancelled from any signed-in device, the email, or a code), then two-step verification goes off and every device is signed out |

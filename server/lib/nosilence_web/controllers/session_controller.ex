@@ -63,6 +63,9 @@ defmodule NosilenceWeb.SessionController do
          :ok <- RateLimited.check(conn, two_factor: user.id),
          {:ok, user} <- AccountSecurity.check_code(user, code),
          :ok <- AccountSecurity.spend_ticket(row) do
+      # The code is at hand after all: a waiting request to turn it off stops (ADR 0062).
+      if user.two_factor_recovery_at, do: AccountSecurity.cancel_recovery(user)
+
       conn
       |> UserAuth.delete_two_factor_cookie()
       |> UserAuth.start_session(user, row.sent_to == "desktop")
@@ -83,6 +86,57 @@ defmodule NosilenceWeb.SessionController do
 
   def two_factor(conn, _params),
     do: conn |> put_status(:unprocessable_entity) |> json(%{error: "code is required"})
+
+  @doc """
+  Lost the authenticator and the recovery codes (ADR 0062): with a sign-in
+  ticket, emails the link that starts the wait.
+  """
+  def two_factor_recovery(conn, params) do
+    with {:ok, _row, user} <- AccountSecurity.ticket_user(ticket(conn, params)),
+         :ok <- RateLimited.check(conn, two_factor: user.id) do
+      case AccountSecurity.request_recovery(user) do
+        {:ok, :sent} -> json(conn, %{status: "sent"})
+        {:ok, {:pending, at}} -> json(conn, %{status: "waiting", recovery_at: at})
+        {:error, :not_enabled} -> expired(conn)
+      end
+    else
+      {:halted, conn} -> conn
+      :error -> expired(conn)
+    end
+  end
+
+  @doc "After the wait: turns two-step verification off and signs in (ADR 0062)."
+  def two_factor_recover(conn, params) do
+    with {:ok, row, user} <- AccountSecurity.ticket_user(ticket(conn, params)),
+         {:ok, user, signed_out} <- AccountSecurity.complete_recovery(user),
+         :ok <- AccountSecurity.spend_ticket(row) do
+      Enum.each(signed_out, &NosilenceWeb.Gateway.Socket.disconnect_session(user.id, &1))
+
+      conn
+      |> UserAuth.delete_two_factor_cookie()
+      |> UserAuth.start_session(user, row.sent_to == "desktop")
+    else
+      {:error, {:not_ready, at}} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "The waiting time is not over yet.", recovery_at: at})
+
+      {:error, :no_request} ->
+        conn |> put_status(:not_found) |> json(%{error: "There is no request to finish."})
+
+      :error ->
+        expired(conn)
+    end
+  end
+
+  defp ticket(conn, params), do: params["ticket"] || UserAuth.two_factor_cookie(conn)
+
+  defp expired(conn) do
+    conn
+    |> UserAuth.delete_two_factor_cookie()
+    |> put_status(:gone)
+    |> json(%{error: "Sign-in expired. Start again."})
+  end
 
   def delete(conn, _params) do
     if token = conn.assigns.session_token, do: Accounts.delete_session(token)

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 import {
   beginTwoFactorSetup,
+  cancelTwoFactorRecovery,
   disableTwoFactor,
   enableTwoFactor,
   listSessions,
@@ -16,7 +17,8 @@ import {
 } from '../api/accountSecurity'
 import { ApiError } from '../api/http'
 import { Field, FormMessage } from '../components/Field'
-import { formatDate } from '../ui/dates'
+import { formatDate, formatDateTime } from '../ui/dates'
+import { useUserEvents } from '../gateway/userLive'
 import { seenText } from './seenText'
 import { Icon } from '../ui/Icon'
 
@@ -50,6 +52,25 @@ function TwoFactor() {
       .then(setStatus)
       .catch((e) => setError(message(e, 'Could not load two-step verification.')))
   }, [])
+  // A request to turn it off started or went, here or on another device (ADR 0062).
+  useUserEvents((event, payload) => {
+    if (event === 'two_factor_recovery')
+      setStatus(
+        (s) => s && { ...s, recovery_at: (payload as { recovery_at: string | null }).recovery_at },
+      )
+  })
+
+  async function cancelRecovery() {
+    setBusy(true)
+    setError(undefined)
+    try {
+      setStatus(await cancelTwoFactorRecovery())
+    } catch (e) {
+      setError(message(e, 'Could not cancel the request.'))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function start() {
     setBusy(true)
@@ -77,6 +98,23 @@ function TwoFactor() {
         Signing in asks for a code from an authenticator app on your phone too, so a stolen password
         alone cannot open your account.
       </p>
+      {status?.recovery_at && (
+        <div
+          className="banner danger-banner inline"
+          role="group"
+          aria-label="Request to turn it off"
+        >
+          <p>
+            Someone signed in with your password (or Google) and asked to turn two-step verification
+            off, saying the authenticator was lost. It can be finished after{' '}
+            <strong>{formatDateTime(status.recovery_at)}</strong>. If it was not you, cancel it and
+            change your password.
+          </p>
+          <button type="button" disabled={busy} onClick={() => void cancelRecovery()}>
+            {busy ? 'Cancelling…' : 'Cancel the request'}
+          </button>
+        </div>
+      )}
       {step.kind === 'setup' && (
         <SetupForm
           setup={step.setup}
