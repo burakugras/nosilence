@@ -183,7 +183,7 @@ export function VerifyDialog() {
         )}
         {v.phase === 'mismatch' && (
           <>
-            <p className="error">
+            <p className="form-message">
               The emoji did not match. Someone may be between you and {name}: do not share anything
               private in this call, and try again later.
             </p>
