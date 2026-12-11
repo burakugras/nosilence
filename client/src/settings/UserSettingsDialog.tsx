@@ -121,10 +121,8 @@ function Appearance() {
   return (
     <>
       <h2>Appearance</h2>
-      <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
-        <legend className="section-title" style={{ padding: 0 }}>
-          Theme
-        </legend>
+      <fieldset className="stack-form look-form">
+        <legend className="section-title">Theme</legend>
         <div className="theme-cards">
           {modes.map(([value, label, icon]) => (
             <label
@@ -149,10 +147,8 @@ function Appearance() {
           ))}
         </div>
       </fieldset>
-      <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
-        <legend className="section-title" style={{ padding: 0 }}>
-          Colour
-        </legend>
+      <fieldset className="stack-form look-form">
+        <legend className="section-title">Colour</legend>
         <div className="tone-cards">
           {TONES.map((value) => (
             <label
@@ -177,10 +173,8 @@ function Appearance() {
         </div>
         <p className="muted">Each colour has a light and a dark version, picked by the theme.</p>
       </fieldset>
-      <fieldset className="stack-form" style={{ border: 0, padding: 0 }}>
-        <legend className="section-title" style={{ padding: 0 }}>
-          Motion
-        </legend>
+      <fieldset className="stack-form look-form">
+        <legend className="section-title">Motion</legend>
         <label className="checkbox">
           <input
             type="checkbox"

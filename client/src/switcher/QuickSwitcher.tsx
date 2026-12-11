@@ -27,13 +27,16 @@ function Highlighted({ name, hits }: { name: string; hits: number[] }) {
 
 function PlaceIcon({ place }: { place: Ranked }) {
   if (place.person)
+    // In the same 28 px slot as the other marks, so every name starts in line.
     return (
-      <Avatar
-        id={place.person.id}
-        name={place.person.display_name}
-        avatar={place.person.avatar}
-        size="small"
-      />
+      <span className="switcher-icon">
+        <Avatar
+          id={place.person.id}
+          name={place.person.display_name}
+          avatar={place.person.avatar}
+          size="small"
+        />
+      </span>
     )
   if (place.kind === 'community')
     return (

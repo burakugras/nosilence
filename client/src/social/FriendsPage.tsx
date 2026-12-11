@@ -121,7 +121,7 @@ function FriendTabs({
       </button>{' '}
       <button
         type="button"
-        className="link-button"
+        className="secondary"
         onClick={() =>
           window.confirm(`Remove ${p.display_name} from your friends?`) &&
           void act(() => removeFriend(p.id))
@@ -204,7 +204,7 @@ function FriendTabs({
                     </button>{' '}
                     <button
                       type="button"
-                      className="link-button"
+                      className="secondary"
                       onClick={() => void act(() => removeFriend(p.id))}
                     >
                       Decline
@@ -218,7 +218,7 @@ function FriendTabs({
                 {(p) => (
                   <button
                     type="button"
-                    className="link-button"
+                    className="secondary"
                     onClick={() => void act(() => removeFriend(p.id))}
                   >
                     Cancel
@@ -239,7 +239,7 @@ function FriendTabs({
               {(p) => (
                 <button
                   type="button"
-                  className="link-button"
+                  className="secondary"
                   onClick={() => void act(() => unblockUser(p.id))}
                 >
                   Unblock
@@ -309,7 +309,7 @@ export function BlockButton({
   return (
     <button
       type="button"
-      className="link-button"
+      className="secondary"
       onClick={() =>
         window.confirm(
           `Block ${person.display_name}? You will not get messages or friend requests from them, and they are not told.`,

@@ -49,6 +49,9 @@ const PATHS = {
   bell: 'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0',
   at: 'M16 12a4 4 0 10-8 0 4 4 0 008 0zM16 12v1.5a2.5 2.5 0 005 0V12a9 9 0 10-3.5 7.1',
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
+  // Taking a member out of a community, and banning them.
+  'user-minus': 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 3a4 4 0 100 8 4 4 0 000-8zM22 11h-6',
+  ban: 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8',
   poll: 'M5 20V10M12 20V4M19 20v-7',
   thread: 'M4 5h16v10H10l-5 4v-4H4zM8 9h8M8 12h5',
   bookmark: 'M6 3h12v18l-6-4.5L6 21z',
