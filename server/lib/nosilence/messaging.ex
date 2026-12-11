@@ -296,55 +296,78 @@ defmodule Nosilence.Messaging do
   @doc """
   Unread messages from others per text channel, `%{channel_id => count}`,
   counted up to 100 (the client shows "99+"). Without a read position, every
-  message from others counts.
+  message from others counts. One query for any number of channels.
   """
   def unread_counts(%User{id: user_id}, channel_ids) do
-    Map.new(channel_ids, fn channel_id ->
-      unread =
-        from m in Message,
-          left_join: r in ReadState,
-          on: r.channel_id == m.channel_id and r.user_id == ^user_id,
-          where:
-            m.channel_id == ^channel_id and is_nil(m.thread_id) and
-              (is_nil(m.author_id) or m.author_id != ^user_id) and
-              (is_nil(r.last_read_seq) or m.seq > r.last_read_seq),
-          select: m.id,
-          limit: @unread_cap
-
-      {channel_id, Repo.aggregate(subquery(unread), :count)}
-    end)
+    count_each(
+      channel_ids,
+      from(m in Message,
+        left_join: r in ReadState,
+        on: r.channel_id == m.channel_id and r.user_id == ^user_id,
+        where:
+          m.channel_id == parent_as(:each).id and is_nil(m.thread_id) and
+            (is_nil(m.author_id) or m.author_id != ^user_id) and
+            (is_nil(r.last_read_seq) or m.seq > r.last_read_seq),
+        select: %{id: m.id},
+        limit: @unread_cap
+      )
+    )
   end
 
   @doc """
   Unread messages from others that mention the user (by name, or everyone/here),
   per text channel, `%{channel_id => count}`, counted up to 100 (ADR 0018).
   In a thread (ADR 0040) the count goes by the thread's read position, and
-  everyone/here reach only its followers.
+  everyone/here reach only its followers. One query for any number of channels.
   """
   def mention_counts(%User{id: user_id}, channel_ids) do
     blocked = Nosilence.Social.blocked_ids(user_id)
 
-    Map.new(channel_ids, fn channel_id ->
-      mentions =
-        from m in Message,
-          left_join: r in ReadState,
-          on: r.channel_id == m.channel_id and r.user_id == ^user_id,
-          left_join: f in Threads.Follow,
-          on: f.thread_id == m.thread_id and f.user_id == ^user_id,
-          where:
-            m.channel_id == ^channel_id and
-              (is_nil(m.author_id) or (m.author_id != ^user_id and m.author_id not in ^blocked)) and
-              ((is_nil(m.thread_id) and (is_nil(r.last_read_seq) or m.seq > r.last_read_seq) and
+    count_each(
+      channel_ids,
+      from(m in Message,
+        left_join: r in ReadState,
+        on: r.channel_id == m.channel_id and r.user_id == ^user_id,
+        left_join: f in Threads.Follow,
+        on: f.thread_id == m.thread_id and f.user_id == ^user_id,
+        where:
+          m.channel_id == parent_as(:each).id and
+            (is_nil(m.author_id) or (m.author_id != ^user_id and m.author_id not in ^blocked)) and
+            ((is_nil(m.thread_id) and (is_nil(r.last_read_seq) or m.seq > r.last_read_seq) and
+                (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
+                   not is_nil(m.mention_scope))) or
+               (not is_nil(m.thread_id) and m.seq > coalesce(f.last_read_seq, 0) and
                   (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
-                     not is_nil(m.mention_scope))) or
-                 (not is_nil(m.thread_id) and m.seq > coalesce(f.last_read_seq, 0) and
-                    (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
-                       (not is_nil(m.mention_scope) and f.following)))),
-          select: m.id,
-          limit: @unread_cap
+                     (not is_nil(m.mention_scope) and f.following)))),
+        select: %{id: m.id},
+        limit: @unread_cap
+      )
+    )
+  end
 
-      {channel_id, Repo.aggregate(subquery(mentions), :count)}
-    end)
+  @doc """
+  Counts, for each id, the rows `limited` gives for it: `%{id => count}`, 0
+  where there are none. `limited` refers to the id as `parent_as(:each).id`
+  and carries its own `limit`, so each count stops at that limit (ADR 0060).
+
+  It is one query, whatever the number of ids: the ids are unnested and
+  `limited` runs for each as a lateral subquery, using the same indexes as
+  before (`messages (channel_id, seq)`), instead of one query per id.
+  """
+  def count_each([], _limited), do: %{}
+
+  def count_each(ids, limited) do
+    ids = Enum.uniq(ids)
+
+    from(e in fragment("SELECT unnest(?::uuid[]) AS id", type(^ids, {:array, Ecto.UUID})),
+      as: :each,
+      left_lateral_join: row in subquery(limited),
+      on: true,
+      group_by: e.id,
+      select: {type(e.id, Ecto.UUID), count(row.id)}
+    )
+    |> Repo.all()
+    |> Map.new()
   end
 
   @doc "Read positions, for the user's data export."
