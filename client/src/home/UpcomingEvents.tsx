@@ -2,7 +2,7 @@
 import { EmptyState } from '../ui/EmptyState'
 import { useCallback, useEffect, useState } from 'react'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
-import { whenText } from '../communities/events/eventTime'
+import { repeatText, whenText } from '../communities/events/eventTime'
 import { useUserEvents } from '../gateway/userLive'
 import { Link } from '../components/Link'
 import { Icon } from '../ui/Icon'
@@ -72,6 +72,12 @@ export function UpcomingEvents({
                       </>
                     ) : (
                       whenText(e.starts_at, null)
+                    )}
+                    {e.repeat && (
+                      <span className="upcoming-repeat" title={repeatText(e)}>
+                        <Icon name="repeat" />
+                        <span className="visually-hidden">{repeatText(e)}</span>
+                      </span>
                     )}
                   </span>
                   <strong className="upcoming-title">{e.title}</strong>

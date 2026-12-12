@@ -5771,6 +5771,7 @@ span.gif-still {
 
 .event-when,
 .event-place,
+.event-repeat,
 .event-interested {
   display: flex;
   align-items: center;
@@ -5781,6 +5782,7 @@ span.gif-still {
 
 .event-when .icon,
 .event-place .icon,
+.event-repeat .icon,
 .event-interested .icon {
   flex: none;
   width: 15px;
@@ -5864,8 +5866,20 @@ span.gif-still {
 
 .event-times {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
+  /* minmax: a long choice ("Every month on the second Saturday") does not widen the form. */
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.2fr);
   gap: var(--space-2);
+}
+
+.event-times select,
+.event-times input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The repeat under the day and the start; its last day under the end. */
+.event-repeat-choice {
+  grid-column: span 2;
 }
 
 .event-hint {
@@ -6116,6 +6130,16 @@ span.gif-still {
   color: var(--accent);
   font-size: var(--text-xs);
   font-weight: 700;
+}
+
+/* A repeating event (ADR 0066): a small mark after its time. */
+.upcoming-repeat {
+  display: inline-flex;
+}
+
+.upcoming-repeat .icon {
+  width: 13px;
+  height: 13px;
 }
 
 .upcoming.live .upcoming-when {

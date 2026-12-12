@@ -3,6 +3,7 @@
  * An event's times (ADR 0045): the form's date and clock fields in the
  * device's time zone, and how a card says when it is.
  */
+import type { CommunityEvent, Repeat } from '../../api/events'
 import { formatDate, formatTime } from '../../ui/dates'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -57,4 +58,49 @@ export function whenText(startsAt: string, endsAt: string | null, now = new Date
   return sameDay
     ? `${text}–${formatTime(end)}`
     : `${text} – ${dayWord(end, now)} ${formatTime(end)}`
+}
+
+// ---- Repeating events (ADR 0066) ----
+
+/** The device's time zone, which a new repeating event follows. */
+export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+const ORDINAL = ['first', 'second', 'third', 'fourth', 'last']
+
+/** The weekday and which one of the month ("second", or "last" for a fifth), in `zone`. */
+function weekdayOf(at: Date, zone?: string) {
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: zone }).format(at)
+  const day = Number(
+    new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: zone }).format(at),
+  )
+  return { weekday, nth: ORDINAL[Math.floor((day - 1) / 7)] }
+}
+
+/** The repeat choices for a first time: "Every week on Tuesday", and so on. */
+export function repeatChoices(start: Date, zone?: string): { value: Repeat; label: string }[] {
+  const { weekday, nth } = weekdayOf(start, zone)
+  return [
+    { value: 'daily', label: 'Every day' },
+    { value: 'weekly', label: `Every week on ${weekday}` },
+    { value: 'biweekly', label: `Every 2 weeks on ${weekday}` },
+    { value: 'monthly', label: `Every month on the ${nth} ${weekday}` },
+  ]
+}
+
+/** How a card says an event repeats ("Every week on Tuesday · until 31 Mar 2027"), or undefined. */
+export function repeatText(
+  event: Pick<
+    CommunityEvent,
+    'repeat' | 'time_zone' | 'repeat_until' | 'series_start' | 'starts_at'
+  >,
+) {
+  if (!event.repeat) return undefined
+  const first = new Date(event.series_start ?? event.starts_at)
+  const label = repeatChoices(first, event.time_zone ?? undefined).find(
+    (c) => c.value === event.repeat,
+  )?.label
+  if (!label) return undefined
+  if (!event.repeat_until) return label
+  const [y, m, d] = event.repeat_until.split('-').map(Number)
+  return `${label} · until ${formatDate(new Date(y, m - 1, d))}`
 }

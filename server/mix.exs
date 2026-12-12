@@ -51,7 +51,9 @@ defmodule Nosilence.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:argon2_elixir, "~> 4.1"}
+      {:argon2_elixir, "~> 4.1"},
+      # Time zones for repeating events (ADR 0066): no dependencies, IANA data built in.
+      {:tz, "~> 0.28.4"}
     ]
   end
 

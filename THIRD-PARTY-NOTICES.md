@@ -48,6 +48,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | telemetry | 1.4.3 | Apache-2.0 |
 | telemetry_metrics | 1.2.0 | Apache-2.0 |
 | telemetry_poller | 1.3.0 | Apache-2.0 |
+| tz | 0.28.4 | Apache-2.0 (IANA time zone data: public domain) |
 | thousand_island | 1.6.0 | MIT |
 | websock | 0.5.3 | MIT |
 | websock_adapter | 0.7.2 | MIT |

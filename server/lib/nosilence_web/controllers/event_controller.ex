@@ -40,6 +40,11 @@ defmodule NosilenceWeb.EventController do
          do: send_resp(conn, :no_content, "")
   end
 
+  def skip(conn, %{"id" => id}) do
+    with :ok <- ScheduledEvents.skip(conn.assigns.current_user, id),
+         do: send_resp(conn, :no_content, "")
+  end
+
   def interest(conn, %{"id" => id} = params) do
     with :ok <-
            ScheduledEvents.set_interest(conn.assigns.current_user, id, params["interested"]),
@@ -47,5 +52,9 @@ defmodule NosilenceWeb.EventController do
   end
 
   defp fields(params),
-    do: Map.take(params, ~w(title description channel_id location starts_at ends_at))
+    do:
+      Map.take(
+        params,
+        ~w(title description channel_id location starts_at ends_at repeat time_zone repeat_until)
+      )
 end

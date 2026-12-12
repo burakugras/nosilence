@@ -70,6 +70,12 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :event_ended}),
     do: error(conn, :unprocessable_entity, "This event has ended.")
 
+  def call(conn, {:error, :event_live}),
+    do: error(conn, :unprocessable_entity, "This time is on now: end it instead.")
+
+  def call(conn, {:error, :last_time}),
+    do: error(conn, :unprocessable_entity, "This is the last time: delete the event instead.")
+
   def call(conn, {:error, :poll_ended}),
     do: error(conn, :unprocessable_entity, "This poll has ended.")
 

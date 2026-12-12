@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from './http'
 
+/** How an event repeats (ADR 0066); monthly is the same weekday of the month. */
+export type Repeat = 'daily' | 'weekly' | 'biweekly' | 'monthly'
+
 /** A community's scheduled event (ADR 0045), as the server sends it. */
 export type CommunityEvent = {
   id: string
@@ -17,6 +20,14 @@ export type CommunityEvent = {
   creator: { id: string; display_name: string } | null
   /** Members interested, in the order they said so. */
   interested: string[]
+  /** A repeating event (ADR 0066): `starts_at` is its next time. */
+  repeat?: Repeat | null
+  /** The time zone whose clock the repeat follows ("Europe/Istanbul"). */
+  time_zone?: string | null
+  /** Its last day (a date in that zone), or none. */
+  repeat_until?: string | null
+  /** The first time of the series, which the rule follows. */
+  series_start?: string | null
 }
 
 export type EventFields = {
@@ -26,6 +37,9 @@ export type EventFields = {
   location: string | null
   starts_at: string
   ends_at: string | null
+  repeat: Repeat | null
+  time_zone: string | null
+  repeat_until: string | null
 }
 
 export const listEvents = async (communityId: string) =>
@@ -58,6 +72,8 @@ export const deleteEvent = (id: string) => request<void>(`/api/events/${id}`, { 
 export const startEvent = (id: string) =>
   request<void>(`/api/events/${id}/start`, { method: 'POST' })
 export const endEvent = (id: string) => request<void>(`/api/events/${id}/end`, { method: 'POST' })
+/** A repeating event's next time is skipped: it moves to the one after (ADR 0066). */
+export const skipEvent = (id: string) => request<void>(`/api/events/${id}/skip`, { method: 'POST' })
 
 export const setInterest = (id: string, interested: boolean) =>
   request<void>(`/api/events/${id}/interest`, { method: 'PUT', body: { interested } })

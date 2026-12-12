@@ -56,6 +56,7 @@ const PATHS = {
   thread: 'M4 5h16v10H10l-5 4v-4H4zM8 9h8M8 12h5',
   bookmark: 'M6 3h12v18l-6-4.5L6 21z',
   calendar: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
+  repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4',
   place:
     'M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
   forward: 'M14 5l7 7-7 7M21 12H10a6 6 0 00-6 6v1',
