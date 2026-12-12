@@ -254,8 +254,15 @@ export function CatchUp({
                     </Link>
                     <span className={`catch-up-tag kind-${g.filter}`}>{g.tag}</span>
                   </div>
+                  {/* Its place is kept while it opens, and it fades in: the
+                      cards do not jump (ADR 0078). */}
+                  {preview === undefined && wanted.split(' ').includes(previewKey(g)) && (
+                    <p className="catch-up-preview pending" aria-hidden="true">
+                      <span className="skeleton-bar" />
+                    </p>
+                  )}
                   {preview && (
-                    <p className="catch-up-preview">
+                    <p className="catch-up-preview arrived">
                       <strong>{preview.who}</strong> {preview.text}
                     </p>
                   )}
