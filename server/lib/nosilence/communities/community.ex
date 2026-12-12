@@ -6,8 +6,15 @@ defmodule Nosilence.Communities.Community do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
+  # The palette a community's colour comes from (ADR 0072); the client holds
+  # the two shades of each.
+  @colors ~w(blossom lilac mint sun sky rose sage peach)
+  def colors, do: @colors
+
   schema "communities" do
     field :name, :string
+    # Chosen by the owner (ADR 0072); nil: the colour picked by its id.
+    field :color, :string
     # Someone left: the next message goes with a new key version (ADR 0030).
     field :key_rotation_needed, :boolean, default: false
     # Sound effects in its calls (ADR 0052); the owner can turn them off.
@@ -23,7 +30,8 @@ defmodule Nosilence.Communities.Community do
 
   def changeset(community, attrs) do
     community
-    |> cast(attrs, [:name, :sound_effects])
+    |> cast(attrs, [:name, :sound_effects, :color])
     |> Nosilence.Communities.Names.validate(:name, max: 50)
+    |> validate_inclusion(:color, @colors)
   end
 end

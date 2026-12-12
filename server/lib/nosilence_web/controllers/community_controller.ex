@@ -29,6 +29,7 @@ defmodule NosilenceWeb.CommunityController do
           %{
             id: c.id,
             name: c.name,
+            color: c.color,
             role: role,
             unread: min(total, 100),
             mentions: min(mentioned, 100)
@@ -88,6 +89,7 @@ defmodule NosilenceWeb.CommunityController do
         community: %{
           id: c.id,
           name: c.name,
+          color: c.color,
           role: m.role,
           sound_effects: c.sound_effects,
           word_filter: AutoModeration.filter_json(c.word_filter, c.word_filter_version)
@@ -109,6 +111,7 @@ defmodule NosilenceWeb.CommunityController do
              community: %{
                id: community.id,
                name: community.name,
+               color: community.color,
                sound_effects: community.sound_effects
              }
            })

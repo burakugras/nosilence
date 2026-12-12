@@ -3374,7 +3374,20 @@ button.mention:hover {
 
 /* The community name (its menu) and its bell, side by side (ADR 0018). */
 .side-header.community-header {
+  position: relative;
   padding: 0 var(--space-2) 0 0;
+}
+
+/* The community's colours under its name (ADR 0072), over the border. */
+.side-header.community-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--community-a) 0 50%, var(--community-b) 50% 100%);
+  pointer-events: none;
 }
 
 .community-header .community-name {
@@ -7817,6 +7830,16 @@ button.lobby-tag.action {
 
 .tone-swatch span:first-child {
   border-radius: var(--leaf);
+}
+
+/* A community's colours (ADR 0072): four in a row, each with its mark. */
+.tone-cards.community-colors {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.community-color-setting {
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
 }
 
 /* ---- Members and roles: a table (ADR 0055) ------------------------------ */

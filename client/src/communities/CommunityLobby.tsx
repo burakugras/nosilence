@@ -6,13 +6,14 @@
  * room and channel and what is planned. The interface stays calm; the colour
  * is in the band.
  */
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Channel } from '../api/communities'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { Avatar } from '../ui/Avatar'
 import { CommunityMark } from '../ui/CommunityMark'
 import { PatternBand } from '../ui/PatternBand'
+import { markColors } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { useCallState } from '../voice/callState'
 import { useCommunity } from './communityContext'
@@ -41,10 +42,10 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
     <>
       {header}
       <div className="main-scroll lobby">
-        <div className="lobby-band">
+        <div className="lobby-band" style={bandColors(community.id, community.color)}>
           <PatternBand />
           <div className="lobby-name">
-            <CommunityMark id={community.id} size="large" />
+            <CommunityMark id={community.id} color={community.color} size="large" />
             <div>
               <span className="lobby-label">Community</span>
               <h1>{community.name}</h1>
@@ -172,4 +173,21 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
       </div>
     </>
   )
+}
+
+/**
+ * The band in the community's colour (ADR 0072): its circles in the two
+ * shades and softer ones, the breathing one in the second. The dotted top
+ * rows keep the theme's quiet colours. Soft ones are pastel in both themes.
+ */
+function bandColors(id: string, color?: string | null) {
+  const [a, b] = markColors(id, color)
+  const soft = (c: string) => `color-mix(in srgb, ${c} 50%, #ffffff)`
+  return {
+    '--pattern-1': a,
+    '--pattern-2': soft(a),
+    '--pattern-3': b,
+    '--pattern-4': soft(b),
+    '--pattern-live': b,
+  } as CSSProperties
 }

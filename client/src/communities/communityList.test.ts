@@ -32,6 +32,21 @@ describe('the rail list', () => {
     expect(result.current?.[0].name).toBe('New')
   })
 
+  it('repaints a community in its new colour, and no older list undoes it', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    await act(async () => pending[0](named('Ekip')))
+    act(() => emitUserEventForTests('community_restyled', { community_id: 'c1', color: 'mint' }))
+    expect(result.current?.[0].color).toBe('mint')
+    // A load that started before the change is fetched again, not shown.
+    act(() => emitUserEventForTests('joined', {}))
+    act(() => emitUserEventForTests('community_restyled', { community_id: 'c1', color: 'sky' }))
+    await act(async () => pending[1](named('Ekip')))
+    expect(result.current?.[0].color).toBe('sky')
+    await waitFor(() => expect(pending).toHaveLength(3))
+  })
+
   it('shows only the newest of overlapping loads', async () => {
     const { load, pending } = loads()
     stop = followCommunities(load)

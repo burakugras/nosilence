@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A community's mark (ADR 0055): four shapes in two colours picked by its id,
- * so every community keeps its own. Decorative: its name is next to it.
+ * A community's mark (ADR 0055): four shapes in its two colours, chosen by
+ * the owner or picked by its id (ADR 0072). Decorative: its name is next to it.
  */
 import { markColors } from './colors'
 
-export function CommunityMark({ id, size = 'medium' }: { id: string; size?: 'medium' | 'large' }) {
-  const [a, b] = markColors(id)
+export function CommunityMark({
+  id,
+  color,
+  size = 'medium',
+}: {
+  id: string
+  color?: string | null
+  size?: 'medium' | 'large'
+}) {
+  const [a, b] = markColors(id, color)
   return (
     <span className={`community-mark ${size}`} aria-hidden="true">
       <span className="q tl" style={{ background: a }} />

@@ -25,7 +25,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const [folded, setFolded] = useState(false)
   const here = live.online.filter((m) => m.voice_channel_id === channel.id)
   const inThisCall = call?.channel.id === channel.id
-  const [table, rim] = markColors(community.id)
+  const [table, rim] = markColors(community.id, community.color)
   const count = here.length === 1 ? '1 person here' : `${here.length} people here`
 
   return (

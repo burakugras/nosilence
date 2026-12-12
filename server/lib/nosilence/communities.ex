@@ -142,13 +142,13 @@ defmodule Nosilence.Communities do
     do: update_community(user, community_id, %{"name" => name})
 
   @doc """
-  Changes the community's name or whether its calls have sound effects
-  (ADR 0052). Owner only. Members hear of a new name on the community and
+  Changes the community's name, colour (ADR 0072) or whether its calls have
+  sound effects (ADR 0052). Owner only. Members hear of a new name on the community and
   their own topics; of sound effects on their own topic, since a call goes on
   while another community is on screen.
   """
   def update_community(%User{} = user, community_id, attrs) do
-    attrs = Map.take(attrs, ["name", "sound_effects"])
+    attrs = Map.take(attrs, ["name", "sound_effects", "color"])
 
     with {:ok, membership} <- authorize(user, community_id, :rename_community),
          before = Repo.get!(Community, membership.community_id),
@@ -172,6 +172,19 @@ defmodule Nosilence.Communities do
         )
 
         for member <- members, do: Events.to_user(member, "sound_effects_changed", payload)
+      end
+
+      # A new colour: open pages reload; the rail of every member repaints.
+      if community.color != before.color do
+        payload = %{community_id: community.id, color: community.color}
+
+        Events.broadcast(
+          community.id,
+          "community_updated",
+          Map.put(payload, :name, community.name)
+        )
+
+        for member <- members, do: Events.to_user(member, "community_restyled", payload)
       end
 
       {:ok, community}

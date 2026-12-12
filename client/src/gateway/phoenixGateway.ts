@@ -195,6 +195,7 @@ const USER_EVENTS = [
   'verifications_changed',
   'dm_typing',
   'community_renamed',
+  'community_restyled',
   // Reports to moderators (ADR 0053): how many wait; a report was reviewed.
   'reports_changed',
   'report_reviewed',

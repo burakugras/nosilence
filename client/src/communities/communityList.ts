@@ -64,11 +64,16 @@ export function followCommunities(load = listCommunities): () => void {
   void refreshCommunities(load)
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined') return void refreshCommunities(load)
-    if (event === 'community_renamed' || event === 'notify') changes++
+    if (event === 'community_renamed' || event === 'community_restyled' || event === 'notify')
+      changes++
     if (event === 'community_renamed' && list) {
       const { community_id, name } = payload as { community_id: string; name: string }
       renameCallCommunity(community_id, name)
       return set(list.map((c) => (c.id === community_id ? { ...c, name } : c)))
+    }
+    if (event === 'community_restyled' && list) {
+      const { community_id, color } = payload as { community_id: string; color: string | null }
+      return set(list.map((c) => (c.id === community_id ? { ...c, color } : c)))
     }
     if (event !== 'notify' || !list) return
     const notice = payload as MessageNotice
