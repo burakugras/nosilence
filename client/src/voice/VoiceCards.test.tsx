@@ -43,6 +43,25 @@ describe('the people in the call as cards (ADR 0026)', () => {
     expect(result.current.watching).toBeNull()
   })
 
+  it('around a table: each seat placed on the ellipse; no Watch stream outside the call (ADR 0071)', () => {
+    render(
+      <VoiceCards
+        people={[person('a', 'Ayşe', true), person('b', 'Bora'), person('c', 'Cem')]}
+        speaking={[]}
+        currentUserId="me"
+        table
+        inCall={false}
+      />,
+    )
+    const seats = within(screen.getByRole('list', { name: 'Around the table' })).getAllByRole(
+      'listitem',
+    )
+    const places = seats.map((s) => `${s.style.left} ${s.style.top}`)
+    expect(new Set(places).size).toBe(3)
+    expect(screen.getByText('LIVE')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: "Watch Ayşe's stream" })).toBeNull()
+  })
+
   it('shows how many watch a stream, and who', () => {
     const viewer = { ...person('b', 'Cem'), watching: 'a' }
     render(

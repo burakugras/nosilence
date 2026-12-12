@@ -84,7 +84,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                 ))}
               </ul>
               <Link to={`/c/${community.id}/${busiest.id}`} className="lobby-open">
-                Open chat
+                Open room
               </Link>
               {call?.channel.id === busiest.id ? (
                 <span className="lobby-pill">You are here</span>

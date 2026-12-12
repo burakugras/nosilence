@@ -277,6 +277,47 @@ describe('a community', () => {
     expect(within(online).getByText('Burak')).toBeInTheDocument()
   })
 
+  it('a voice channel’s page shows its room above its chat: people at the table, Join (ADR 0071)', async () => {
+    const { state } = renderCommunity(`/c/${C}/${VOICE}`)
+    const room = await screen.findByRole('region', { name: 'Room: General' })
+    expect(within(room).getByText('Nobody here yet')).toBeInTheDocument()
+    act(() =>
+      state.listener!.presence([
+        {
+          id: 'u2',
+          display_name: 'Ayşe',
+          voice_channel_id: VOICE,
+          avatar: null,
+          status: 'online' as const,
+          status_text: null,
+          status_expires_at: null,
+        },
+      ]),
+    )
+    expect(within(room).getByText('1 person here')).toBeInTheDocument()
+    const table = within(room).getByRole('list', { name: 'Around the table' })
+    expect(within(table).getByText('Ayşe')).toBeInTheDocument()
+    // Seated on the ellipse: a place of its own on the stage.
+    expect(within(table).getByRole('listitem').style.left).toMatch(/%$/)
+    // The room's chat is still under it.
+    expect(screen.getByRole('textbox', { name: /^Message / })).toBeInTheDocument()
+    // Not in the call: joining is on the table; it folds to its header.
+    fireEvent.click(within(room).getByRole('button', { name: 'Join the room' }))
+    expect(await within(room).findByRole('button', { name: 'Joining…' })).toBeDisabled()
+    fireEvent.click(within(room).getByRole('button', { name: 'Hide the room' }))
+    expect(within(room).queryByRole('list', { name: 'Around the table' })).toBeNull()
+    expect(within(room).getByRole('button', { name: 'Show the room' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('a text channel has no room', async () => {
+    renderCommunity()
+    await screen.findByRole('textbox', { name: /^Message / })
+    expect(screen.queryByRole('region', { name: /^Room:/ })).toBeNull()
+  })
+
   it('opens a person’s volume from their line in a voice channel, not the user’s own', async () => {
     resetPeopleAudioForTests()
     localStorage.removeItem('nosilence.person-audio')
