@@ -24,6 +24,39 @@ defmodule NosilenceWeb.CommunityControllerTest do
     %{owner: owner, id: id, channel_id: channel_id}
   end
 
+  test "an invite shows its community's name and colour before signing in (ADR 0077)", %{
+    owner: owner,
+    id: id
+  } do
+    {:ok, _} =
+      Nosilence.Communities.update_community(owner, id, %{"color" => "mint"})
+
+    created = authed(owner) |> post(~p"/api/communities/#{id}/invites", %{})
+    %{"url" => "http://app.test/invite?token=" <> token} = json_response(created, 201)
+
+    stranger = fn ->
+      build_conn()
+      |> put_req_header("content-type", "application/json")
+      |> Map.put(:remote_ip, {10, 7, 7, 7})
+    end
+
+    assert %{"community" => community} =
+             json_response(stranger.() |> post(~p"/api/invites/preview", %{token: token}), 200)
+
+    assert community == %{"id" => id, "name" => "Ekip", "color" => "mint"}
+
+    # Nothing else, and no joining without an account.
+    assert json_response(stranger.() |> post(~p"/api/invites/preview", %{token: "nope"}), 422)
+
+    assert stranger.() |> post(~p"/api/invites/accept", %{token: token}) |> Map.get(:status) ==
+             401
+
+    # Tokens cannot be tried in bulk from one address.
+    for _ <- 1..3, do: stranger.() |> post(~p"/api/invites/preview", %{token: "nope"})
+    limited = stranger.() |> post(~p"/api/invites/preview", %{token: token})
+    assert json_response(limited, 429)["error"] =~ "Too many requests."
+  end
+
   test "invite flow: owner creates a link, a new user previews and joins it", %{
     owner: owner,
     id: id

@@ -7,6 +7,8 @@ import { followSaved } from './saved/savedStore'
 import { followConversationTyping } from './typing/typingStore'
 import { onDeepLink } from './platform'
 import { inviteToken } from './communities/inviteLink'
+import { SignedOutInvite } from './communities/InviteCard'
+import { pendingInvite, rememberInvite, takeInvite } from './communities/pendingInvite'
 import { followLevels } from './notifications/levels'
 import { startIdleWatch } from './presence/idle'
 import { clearMyProfile, setMyProfile } from './presence/myProfile'
@@ -110,6 +112,21 @@ export default function App({ loadUser = currentUser }: Props) {
 
   // Old addresses of the settings and account pages open the settings window.
   const signedIn = !!user?.username
+
+  // An invite opened while signed out is kept for this tab and opens once the
+  // account is ready: after signing in, signing up or Google (ADR 0077).
+  const inviteParam = path === '/invite' ? params.get('token') : null
+  useEffect(() => {
+    if (user === null && inviteParam) rememberInvite(inviteParam)
+  }, [user, inviteParam])
+  useEffect(() => {
+    if (!signedIn) return
+    const token = takeInvite()
+    if (token && token !== inviteParam)
+      navigate(`/invite?token=${encodeURIComponent(token)}`, { replace: true })
+    // Once, as the account becomes ready.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn])
   useEffect(() => {
     if (!signedIn || (path !== '/settings' && path !== '/account')) return
     openUserSettings(path === '/account' ? 'account' : 'voice')
@@ -184,12 +201,19 @@ export default function App({ loadUser = currentUser }: Props) {
     ) : path === '/forgot-password' ? (
       <ForgotPasswordPage />
     ) : (
-      <>
-        {path === '/invite' && <p>Sign in to accept your invite.</p>}
-        <LoginPage onSignedIn={onSignedIn} googleError={params.get('error')} />
-      </>
+      <LoginPage onSignedIn={onSignedIn} googleError={params.get('error')} />
     )
-    return <AuthLayout>{page}</AuthLayout>
+    // Who invites them, above signing in or up (ADR 0077).
+    const invite =
+      !twoFactor && !desktopSignup && path !== '/complete-signup' && path !== '/forgot-password'
+        ? (inviteParam ?? pendingInvite())
+        : null
+    return (
+      <AuthLayout>
+        {invite && <SignedOutInvite token={invite} />}
+        {page}
+      </AuthLayout>
+    )
   }
 
   // This device gets the account's keys first: vault or escrow (ADR 0029, 0032).

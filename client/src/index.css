@@ -6041,6 +6041,11 @@ span.gif-still {
   text-align: center;
 }
 
+/* Empty: the button under the message, in the middle (ADR 0077). */
+.events-empty + .events-new {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
 .event-cards {
   display: grid;
   gap: var(--space-3);
@@ -9447,4 +9452,69 @@ fieldset.choice-cards > p {
 .group-create .stack-label {
   flex: 1;
   max-width: 360px;
+}
+
+/* An invite: the community's mark and name, before and after signing in
+   (ADR 0077). */
+.invite-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.invite-card .invite-what,
+.auth-card .invite-card .invite-what {
+  display: grid;
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--text-m);
+  font-weight: 400;
+}
+
+.invite-kicker {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.invite-name {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-card > :not(.community-mark, .invite-what) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.invite-next {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.invite-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.invite-gone {
+  margin-bottom: var(--space-4);
+}
+
+.invite-page {
+  width: min(440px, 100%);
+  margin: var(--space-6) auto;
+  padding: 0 var(--space-4);
 }

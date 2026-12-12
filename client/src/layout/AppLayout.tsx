@@ -32,6 +32,7 @@ import { CreateOrJoin } from '../communities/CreateOrJoin'
 import { OwnershipOffers } from '../communities/OwnershipOffers'
 import { TwoFactorRecoveryNotice } from '../accounts/TwoFactorRecoveryNotice'
 import { Link } from '../components/Link'
+import { EmptyState } from '../ui/EmptyState'
 import { useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
@@ -48,6 +49,20 @@ import { CommunityNav } from './CommunityNav'
 import { UserPanel } from './UserPanel'
 import { VoicePanel } from './VoicePanel'
 
+/**
+ * The addresses that show Catch up or Friends. The sign-in pages and the old
+ * settings addresses land here once signed in; anything else is not found.
+ */
+const HOME_PATHS = new Set([
+  '/',
+  '/friends',
+  '/login',
+  '/register',
+  '/complete-signup',
+  '/forgot-password',
+  '/settings',
+  '/account',
+])
 const COMMUNITY_PATH = /^\/c\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?$/
 const CONVERSATION_PATH = /^\/messages\/([0-9a-f-]{36})$/
 const MEMBERS_HIDDEN = 'nosilence.members-hidden'
@@ -296,6 +311,14 @@ export function AppLayout({
     ) : path === '/invite' ? (
       <Page title="Invite" icon="invite" menuButton={menuButton}>
         <InvitePage token={params.get('token')} />
+      </Page>
+    ) : !HOME_PATHS.has(path) ? (
+      // An address the app does not know (ADR 0077): said, not hidden.
+      <Page title="Not found" icon="home" menuButton={menuButton}>
+        <EmptyState>
+          <p>Nothing lives at this address.</p>
+          <Link to="/">Go to Catch up</Link>
+        </EmptyState>
       </Page>
     ) : path === '/friends' ? (
       <Page

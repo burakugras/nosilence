@@ -84,25 +84,28 @@ export function EventsDialog({
       Number(b.status === 'live') - Number(a.status === 'live') ||
       a.starts_at.localeCompare(b.starts_at),
   )
+  const newEvent = (
+    <button
+      type="button"
+      className="events-new"
+      onClick={() => setMode({ view: 'new' })}
+      disabled={events.length >= 50}
+    >
+      <Icon name="plus" /> New event
+    </button>
+  )
   return (
     <Dialog title="Events" onClose={onClose}>
       <div className="events-dialog">
-        {canManage && (
-          <button
-            type="button"
-            className="events-new"
-            onClick={() => setMode({ view: 'new' })}
-            disabled={events.length >= 50}
-          >
-            <Icon name="plus" /> New event
-          </button>
-        )}
+        {/* Empty, the button follows the message, centred (ADR 0077). */}
+        {canManage && ordered.length > 0 && newEvent}
         {ordered.length === 0 ? (
           <EmptyState className="small">
             <p className="muted events-empty">
               No events planned.
               {canManage ? ' Plan one so people can make time for it.' : ''}
             </p>
+            {canManage && newEvent}
           </EmptyState>
         ) : (
           <ul className="event-cards" aria-label="Events">

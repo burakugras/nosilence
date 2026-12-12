@@ -44,6 +44,9 @@ defmodule NosilenceWeb.Router do
     post "/accounts/password-reset", AccountController, :request_password_reset
     post "/accounts/password-reset/confirm", AccountController, :reset_password
 
+    # Who invites you, before signing in (ADR 0077): the name and colour only.
+    post "/invites/preview", InviteController, :preview
+
     post "/session/salt", SessionController, :salt
     post "/session", SessionController, :create
     post "/session/two-factor", SessionController, :two_factor
@@ -140,7 +143,6 @@ defmodule NosilenceWeb.Router do
     get "/communities/:id/invites", InviteController, :index
     post "/communities/:id/invites", InviteController, :create
     delete "/invites/:invite_id", InviteController, :revoke
-    post "/invites/preview", InviteController, :preview
     post "/invites/accept", InviteController, :accept
 
     post "/channels/:channel_id/voice-token", VoiceController, :token

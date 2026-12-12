@@ -60,6 +60,10 @@ export default {
     const pinned = A.locator(".toast", { hasText: "Pinned" });
     await pinned.waitFor({ timeout: 5_000 });
     t.expect(true, "pinning says Pinned");
+    // The pinned bar moves the list down: point at the row once it settled
+    // (a click's focus no longer keeps the toolbar, ADR 0076).
+    await A.locator(".pinned-bar").waitFor({ timeout: 5_000 });
+    await A.waitForTimeout(300);
     await row.hover();
     await row.getByRole("button", { name: "Save message" }).click();
     await A.locator(".toast", { hasText: "Saved" }).waitFor({ timeout: 5_000 });

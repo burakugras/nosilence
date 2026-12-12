@@ -149,9 +149,12 @@ export const revokeInvite = (inviteId: string) =>
   request<void>(`/api/invites/${inviteId}`, { method: 'DELETE' })
 
 // Invite tokens go in the request body, never in a URL path, so they stay out of logs.
+/** What an invite shows, also before signing in (ADR 0077). */
+export type InvitePreview = { id: string; name: string; color?: string | null }
+
 export const previewInvite = async (token: string) =>
   (
-    await request<{ community: { id: string; name: string } }>('/api/invites/preview', {
+    await request<{ community: InvitePreview }>('/api/invites/preview', {
       method: 'POST',
       body: { token },
     })
