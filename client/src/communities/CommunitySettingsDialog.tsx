@@ -17,6 +17,7 @@ import { ROLE_LABEL } from './roles'
 import { refreshCommunities } from './communityList'
 import { ChannelsSection } from './ChannelsSection'
 import { EmojiSection } from './EmojiSection'
+import { StickersSection } from './StickersSection'
 import { SoundsSection } from '../soundboard/SoundsSection'
 import { InvitesSection } from './InvitesSection'
 import { MembersSection } from './MembersSection'
@@ -28,7 +29,7 @@ import { useOpenReports } from '../reports/reportCount'
 /**
  * Everything about running a community, out of the way of the chat (ADR
  * 0016). Sections depend on the role: channels and ownership for the owner,
- * members, reports, emoji, invites, bans and the moderation log for moderators too.
+ * members, reports, emoji, stickers, invites, bans and the moderation log for moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
   const view = useCommunity()
@@ -44,6 +45,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
       : []),
     ...(canModerate ? [{ id: 'automod', label: 'Auto moderation' }] : []),
     ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
+    ...(canModerate ? [{ id: 'stickers', label: 'Stickers' }] : []),
     ...(canModerate ? [{ id: 'sounds', label: 'Sounds' }] : []),
     ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
     ...(canModerate ? [{ id: 'bans', label: 'Bans' }] : []),
@@ -102,6 +104,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
         <>
           <h2>Emoji</h2>
           <EmojiSection communityId={community.id} />
+        </>
+      )}
+      {current === 'stickers' && (
+        <>
+          <h2>Stickers</h2>
+          <StickersSection communityId={community.id} />
         </>
       )}
       {current === 'sounds' && (

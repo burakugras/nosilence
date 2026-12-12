@@ -111,6 +111,12 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :too_many_emoji}),
     do: error(conn, :unprocessable_entity, "A community can have at most 50 emoji.")
 
+  def call(conn, {:error, :sticker_too_large}),
+    do: error(conn, :request_entity_too_large, "A sticker can be at most 512 KB.")
+
+  def call(conn, {:error, :too_many_stickers}),
+    do: error(conn, :unprocessable_entity, "A community can have at most 30 stickers.")
+
   def call(conn, {:error, :upload_missing}),
     do: error(conn, :unprocessable_entity, "A file did not finish uploading. Try again.")
 

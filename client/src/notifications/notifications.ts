@@ -10,7 +10,7 @@
 import { filteredWord, loadWordFilter } from '../automod/wordFilter'
 import type { EventStartedNotice } from '../api/events'
 import { channelPlace } from '../communities/channelName'
-import { openText } from '../keys/sealedMessages'
+import { openNoticeText, openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
 import { plainText } from '../communities/format'
@@ -158,7 +158,7 @@ export function startMessageNotifications(
       // The text arrives sealed (ADR 0030): opened here, on the device.
       // The word filter (ADR 0053) hides a listed word here too.
       void Promise.all([
-        openText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice),
+        openNoticeText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice),
         loadWordFilter(notice.community_id),
       ])
         .then(([text]) => text)

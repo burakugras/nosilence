@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Nosilence.CommunityEmoji do
   @moduledoc """
-  A community's own emoji (ADR 0038). The owner and moderators add them; every
-  member uses them in messages (`<:name:id>` inside the sealed text) and as
-  reactions (`"c:" <> id`).
+  A community's own emoji (ADR 0038) and stickers (ADR 0065). The owner and
+  moderators add them; every member uses them: an emoji in messages
+  (`<:name:id>` inside the sealed text) and as reactions (`"c:" <> id`), a
+  sticker as a message of its own (its id inside the sealed message).
 
-  Like an attachment, the picture (a 128 px PNG the app draws again) is
-  encrypted by the app and put straight into the object store through a signed
+  Like an attachment, the picture (an emoji is a 128 px PNG the app draws
+  again; a sticker may also be an animated GIF or PNG) is encrypted by the app and put straight into the object store through a signed
   link. Its name and the picture's key are sealed with the community's key
   (`ciphertext`, `key_version`): the server sees only an id and a size.
 
   Two steps: `create_upload/3` reserves a row and gives the upload link;
   `finish/4` stores the sealed description once the picture is in the store.
-  At most 50 a community; a picture at most 64 KB.
+  At most 50 emoji a community, each picture at most 64 KB; at most 30
+  stickers, each at most 512 KB.
   """
   import Ecto.Query
 
@@ -22,13 +24,16 @@ defmodule Nosilence.CommunityEmoji do
   alias Nosilence.Repo
   alias Nosilence.Storage
 
-  @max_per_community 50
-  # A 128 px PNG with the encryption's 16 bytes.
-  @max_bytes 64 * 1024 + 16
+  # How many a community keeps, and the encrypted picture's largest size
+  # (with the encryption's 16 bytes).
+  @limits %{
+    "emoji" => %{max: 50, bytes: 64 * 1024 + 16},
+    "sticker" => %{max: 30, bytes: 512 * 1024 + 16}
+  }
   @max_ciphertext 4096
   @pending_minutes 60
 
-  def max_per_community, do: @max_per_community
+  def max_per_community(kind \\ "emoji"), do: @limits[kind].max
 
   defmodule Emoji do
     @moduledoc false
@@ -42,6 +47,7 @@ defmodule Nosilence.CommunityEmoji do
       field :bytes, :integer
       field :ciphertext, :string
       field :key_version, :integer
+      field :kind, :string, default: "emoji"
       timestamps(type: :utc_datetime_usec)
     end
   end
@@ -49,30 +55,36 @@ defmodule Nosilence.CommunityEmoji do
   @doc "Where a picture lives in the store."
   def key(id), do: "e/#{id}"
 
-  @doc "The community's finished emoji, oldest first, each with a link to its picture."
-  def list(%User{} = user, community_id) do
+  @doc """
+  The community's finished emoji (or stickers, `kind`), oldest first, each
+  with a link to its picture.
+  """
+  def list(%User{} = user, community_id, kind \\ "emoji") do
     with {:ok, membership} <- Communities.authorize(user, community_id, :view) do
       {:ok,
        Repo.all(
          from e in Emoji,
-           where: e.community_id == ^membership.community_id and not is_nil(e.ciphertext),
+           where:
+             e.community_id == ^membership.community_id and e.kind == ^kind and
+               not is_nil(e.ciphertext),
            order_by: [asc: e.inserted_at]
        )
        |> Enum.map(&to_payload/1)}
     end
   end
 
-  @doc "Reserves an emoji and its upload link: `{:ok, id, upload_url}`."
-  def create_upload(%User{} = user, community_id, bytes) do
+  @doc "Reserves an emoji (or a sticker) and its upload link: `{:ok, id, upload_url}`."
+  def create_upload(%User{} = user, community_id, bytes, kind \\ "emoji") do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_emoji),
-         :ok <- check_bytes(bytes),
-         :ok <- room_for_one(membership.community_id),
+         :ok <- check_bytes(bytes, kind),
+         :ok <- room_for_one(membership.community_id, kind),
          :ok <- allowed(user) do
       emoji =
         Repo.insert!(%Emoji{
           community_id: membership.community_id,
           created_by_id: user.id,
-          bytes: bytes
+          bytes: bytes,
+          kind: kind
         })
 
       {:ok, emoji.id, Storage.upload_url(key(emoji.id), bytes)}
@@ -83,9 +95,9 @@ defmodule Nosilence.CommunityEmoji do
   Stores the sealed name and key of an uploaded emoji (`finish`), or of one
   being renamed: the members are told at once.
   """
-  def finish(%User{} = user, community_id, emoji_id, params) do
+  def finish(%User{} = user, community_id, emoji_id, params, kind \\ "emoji") do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_emoji),
-         {:ok, emoji} <- get(membership.community_id, emoji_id),
+         {:ok, emoji} <- get(membership.community_id, emoji_id, kind),
          {:ok, ciphertext, version} <- sealed(params),
          :ok <- stored(emoji) do
       emoji =
@@ -93,23 +105,28 @@ defmodule Nosilence.CommunityEmoji do
         |> Ecto.Changeset.change(ciphertext: ciphertext, key_version: version)
         |> Repo.update!()
 
-      Events.broadcast(emoji.community_id, "emoji_changed", %{})
+      Events.broadcast(emoji.community_id, changed(kind), %{})
       {:ok, to_payload(emoji)}
     end
   end
 
-  @doc "Deletes an emoji, its picture and the reactions made with it."
-  def delete(%User{} = user, community_id, emoji_id) do
+  @doc """
+  Deletes an emoji, its picture and the reactions made with it; or a
+  sticker and its picture (its messages then show that it is gone).
+  """
+  def delete(%User{} = user, community_id, emoji_id, kind \\ "emoji") do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_emoji),
-         {:ok, emoji} <- get(membership.community_id, emoji_id) do
+         {:ok, emoji} <- get(membership.community_id, emoji_id, kind) do
       Repo.delete!(emoji)
       Storage.delete(key(emoji.id))
 
-      Repo.delete_all(
-        from r in Nosilence.Reactions.ChannelReaction, where: r.emoji == ^reaction(emoji.id)
-      )
+      if kind == "emoji",
+        do:
+          Repo.delete_all(
+            from r in Nosilence.Reactions.ChannelReaction, where: r.emoji == ^reaction(emoji.id)
+          )
 
-      Events.broadcast(emoji.community_id, "emoji_changed", %{})
+      Events.broadcast(emoji.community_id, changed(kind), %{})
       :ok
     end
   end
@@ -123,7 +140,9 @@ defmodule Nosilence.CommunityEmoji do
       {:ok, id} ->
         Repo.exists?(
           from e in Emoji,
-            where: e.id == ^id and e.community_id == ^community_id and not is_nil(e.ciphertext)
+            where:
+              e.id == ^id and e.community_id == ^community_id and e.kind == "emoji" and
+                not is_nil(e.ciphertext)
         )
 
       :error ->
@@ -164,28 +183,41 @@ defmodule Nosilence.CommunityEmoji do
     }
   end
 
-  defp get(community_id, emoji_id) do
+  defp changed("emoji"), do: "emoji_changed"
+  defp changed("sticker"), do: "stickers_changed"
+
+  defp get(community_id, emoji_id, kind) do
     with {:ok, id} <- Ecto.UUID.cast(emoji_id),
          %Emoji{} = emoji <-
-           Repo.one(from e in Emoji, where: e.id == ^id and e.community_id == ^community_id) do
+           Repo.one(
+             from e in Emoji,
+               where: e.id == ^id and e.community_id == ^community_id and e.kind == ^kind
+           ) do
       {:ok, emoji}
     else
       _ -> {:error, :not_found}
     end
   end
 
-  defp check_bytes(bytes) when is_integer(bytes) and bytes > 16 and bytes <= @max_bytes, do: :ok
-  defp check_bytes(_), do: {:error, :emoji_too_large}
+  defp check_bytes(bytes, kind) do
+    if is_integer(bytes) and bytes > 16 and bytes <= @limits[kind].bytes,
+      do: :ok,
+      else: {:error, if(kind == "emoji", do: :emoji_too_large, else: :sticker_too_large)}
+  end
 
-  defp room_for_one(community_id) do
+  defp room_for_one(community_id, kind) do
     count =
       Repo.one(
         from e in Emoji,
-          where: e.community_id == ^community_id and not is_nil(e.ciphertext),
+          where: e.community_id == ^community_id and e.kind == ^kind and not is_nil(e.ciphertext),
           select: count()
       )
 
-    if count < @max_per_community, do: :ok, else: {:error, :too_many_emoji}
+    cond do
+      count < @limits[kind].max -> :ok
+      kind == "emoji" -> {:error, :too_many_emoji}
+      true -> {:error, :too_many_stickers}
+    end
   end
 
   defp sealed(%{"ciphertext" => c, "key_version" => v})

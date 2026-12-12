@@ -108,6 +108,11 @@ defmodule NosilenceWeb.Router do
     post "/communities/:id/emoji", CommunityEmojiController, :create_upload
     put "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :finish
     delete "/communities/:id/emoji/:emoji_id", CommunityEmojiController, :delete
+    # And its stickers (ADR 0065), kept the same way.
+    get "/communities/:id/stickers", CommunityStickerController, :index
+    post "/communities/:id/stickers", CommunityStickerController, :create_upload
+    put "/communities/:id/stickers/:sticker_id", CommunityStickerController, :finish
+    delete "/communities/:id/stickers/:sticker_id", CommunityStickerController, :delete
     # A community's own sound effects (ADR 0052, part 2).
     get "/communities/:id/sounds", CommunitySoundController, :index
     post "/communities/:id/sounds", CommunitySoundController, :create_upload

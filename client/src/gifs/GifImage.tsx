@@ -34,12 +34,15 @@ export function GifImage({
   width,
   height,
   active = false,
+  mark = true,
 }: {
   src: string
   alt: string
   width?: number
   height?: number
   active?: boolean
+  /** The "GIF" mark on the still frame (stickers go without, ADR 0065). */
+  mark?: boolean
 }) {
   const moves = useGifsMove() || active
   const [still, setStill] = useState<{ src: string; still?: string }>()
@@ -60,9 +63,11 @@ export function GifImage({
       ) : (
         <span className="gif-still" role="img" aria-label={alt} style={{ width, height }} />
       )}
-      <span className="gif-mark" aria-hidden="true">
-        GIF
-      </span>
+      {mark && (
+        <span className="gif-mark" aria-hidden="true">
+          GIF
+        </span>
+      )}
     </>
   )
 }

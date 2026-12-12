@@ -86,11 +86,14 @@ import { useEmojiGroups } from '../ui/emojiList'
 import { useSkinTone } from '../ui/skinTone'
 import { PollDialog } from './PollDialog'
 import { PollView } from './PollView'
+import { useStickerView } from './stickerContext'
+import type { Sticker } from './stickers'
 import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
 import { ThreadsPanel } from './ThreadsPanel'
 import { LinkCard } from '../links/LinkCard'
 import { GifPicker } from '../gifs/GifPicker'
+import { StickerImage } from '../ui/StickerImage'
 import type { Recording } from '../voiceMessages/recorder'
 import { VoiceRecorder } from '../voiceMessages/VoiceRecorder'
 import { ForwardDialog } from '../forward/ForwardDialog'
@@ -275,6 +278,9 @@ export function TextChannel({
   } | null>(null)
   // The community's own emoji (ADR 0038); none in conversations.
   const customEmoji = useCustomEmojiView()
+  // Stickers only where they belong: a community's channels (ADR 0065).
+  const stickers = useStickerView()
+  const canSticker = source?.kind === 'channel'
   const emojiGroups = useEmojiGroups(typing?.kind === 'emoji')
   const tone = useSkinTone()
   // Making a poll (ADR 0039).
@@ -1005,6 +1011,8 @@ export function TextChannel({
     gif?: FavoriteGif
     /** A recorded voice message (ADR 0046), sent on its own. */
     voice?: Recording
+    /** A community sticker (ADR 0065), sent on its own: only its id. */
+    sticker?: Sticker
   }) {
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
@@ -1045,6 +1053,7 @@ export function TextChannel({
         reply_to: what.replyTo?.id ?? null,
         ...(attachments.length ? { attachments } : {}),
         ...(link ? { link } : {}),
+        ...(what.sticker ? { sticker: what.sticker.id } : {}),
       })
       // Your own message always brings you to the end.
       if (historyNow.current?.hasNewer) await jumpToPresent()
@@ -1058,7 +1067,7 @@ export function TextChannel({
       setText((t) => (t === what.text ? '' : t))
       setFiles((f) => (f === what.files ? [] : f))
       setReplyTo((r) => (r === what.replyTo ? null : r))
-      if (!what.gif && !what.voice) setNoPreview([])
+      if (!what.gif && !what.voice && !what.sticker) setNoPreview([])
       setMessage(undefined)
       if (slowMode > 0) pace.start(slowMode)
     } catch (e) {
@@ -1096,6 +1105,13 @@ export function TextChannel({
     setGifsAt(null)
     if (waiting) return
     const what = { text: '', files: [], replyTo, gif }
+    sendQueue.current = sendQueue.current.then(() => sendOne(what))
+  }
+
+  function sendSticker(sticker: Sticker) {
+    setGifsAt(null)
+    if (waiting) return
+    const what = { text: '', files: [], replyTo, sticker }
     sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
 
@@ -1210,7 +1226,12 @@ export function TextChannel({
         ?.slice()
         .reverse()
         .find(
-          (m) => m.author?.id === currentUserId && !m.deleted && !m.poll && (m.edits_left ?? 1) > 0,
+          (m) =>
+            m.author?.id === currentUserId &&
+            !m.deleted &&
+            !m.poll &&
+            !m.sticker &&
+            (m.edits_left ?? 1) > 0,
         )
       if (last) {
         event.preventDefault()
@@ -1804,7 +1825,10 @@ export function TextChannel({
                 className="gif-popover"
                 onClose={() => setGifsAt(null)}
               >
-                <GifPicker onPick={sendGif} />
+                <GifPicker
+                  onPick={sendGif}
+                  {...(canSticker ? { stickers: stickers.list, onSticker: sendSticker } : {})}
+                />
               </Popover>
             )}
             {emojiFor && (
@@ -1884,12 +1908,35 @@ function ReactionButton({
   )
 }
 
+/** A sticker message (ADR 0065): the community's picture, large; or a note once deleted. */
+function MessageSticker({ id }: { id: string }) {
+  const { byId, loaded } = useStickerView()
+  const [pointed, setPointed] = useState(false)
+  const sticker = byId.get(id)
+  if (!sticker)
+    return loaded ? (
+      <p className="message-text sticker-gone">Sticker removed</p>
+    ) : (
+      <span className="message-sticker sticker-loading" style={{ width: 160, height: 160 }} />
+    )
+  return (
+    <span
+      className="message-sticker"
+      onMouseEnter={() => setPointed(true)}
+      onMouseLeave={() => setPointed(false)}
+    >
+      <StickerImage sticker={sticker} active={pointed} square={false} />
+    </span>
+  )
+}
+
 /** The original a reply answers: its author and first line; a click jumps to it. */
 function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: string) => void }) {
   if (reply.deleted) return <p className="reply-quote deleted">Original message was deleted</p>
   const name = reply.author?.display_name ?? 'Deleted user'
   const shown = (
-    plainText(reply.text ?? '') || (reply.voice ? 'Voice message' : 'Attachment')
+    plainText(reply.text ?? '') ||
+    (reply.sticker ? 'Sticker' : reply.voice ? 'Voice message' : 'Attachment')
   ).replace(/\s+/g, ' ')
   return (
     <button
@@ -2190,7 +2237,7 @@ const MessageRow = memo(function MessageRow({
                 <Icon name="bookmark" />
               </button>
             )}
-            {canForward && !m.locked && !m.poll && (
+            {canForward && !m.locked && !m.poll && !m.sticker && (
               <button
                 type="button"
                 className="message-action"
@@ -2202,17 +2249,21 @@ const MessageRow = memo(function MessageRow({
                 <Icon name="forward" />
               </button>
             )}
-            {m.author?.id === currentUserId && !editing && !m.poll && (m.edits_left ?? 1) > 0 && (
-              <button
-                type="button"
-                className="message-action"
-                aria-label="Edit message"
-                title="Edit message"
-                onClick={() => actions.startEdit(m.id)}
-              >
-                <Icon name="edit" />
-              </button>
-            )}
+            {m.author?.id === currentUserId &&
+              !editing &&
+              !m.poll &&
+              !m.sticker &&
+              (m.edits_left ?? 1) > 0 && (
+                <button
+                  type="button"
+                  className="message-action"
+                  aria-label="Edit message"
+                  title="Edit message"
+                  onClick={() => actions.startEdit(m.id)}
+                >
+                  <Icon name="edit" />
+                </button>
+              )}
             {canReport && m.author && m.author.id !== currentUserId && (
               <button
                 type="button"
@@ -2287,6 +2338,8 @@ const MessageRow = memo(function MessageRow({
                 onEnd={() => actions.finishPoll(m)}
                 loadVoters={(option) => actions.pollVoters(m.id, option)}
               />
+            ) : m.sticker ? (
+              <MessageSticker id={m.sticker} />
             ) : m.text || m.edited_at ? (
               /* Formatted (ADR 0035), drawn as elements, never as HTML. */
               <MessageText
