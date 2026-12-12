@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { asMessage } from '../api/conversations'
@@ -106,7 +107,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
         </button>
       </header>
       {error && <p className="search-note">{error}</p>}
-      {!items && !error && <p className="search-note muted">Loading…</p>}
+      {!items && !error && <Skeleton kind="messages" rows={4} />}
       {items?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toast } from '../ui/toasts'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 import {
@@ -295,7 +296,10 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
           className="secondary"
           onClick={() =>
             void navigator.clipboard?.writeText(text).then(
-              () => setCopied(true),
+              () => {
+                setCopied(true)
+                toast('Recovery codes copied')
+              },
               () => {},
             )
           }

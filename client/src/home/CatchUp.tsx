@@ -5,6 +5,7 @@
  * device), Open or Join, and Mark read. On the side, what each friend around
  * is doing: talking in a voice channel, a status they set, or their status.
  */
+import { toast } from '../ui/toasts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations } from '../api/conversations'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
@@ -25,6 +26,7 @@ import {
 } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { EmptyState } from '../ui/EmptyState'
+import { Skeleton } from '../ui/Skeleton'
 import { Icon, type IconName } from '../ui/Icon'
 import { navigate } from '../router'
 import { setSwitcherOpen, SHORTCUT } from '../switcher/switcherStore'
@@ -146,8 +148,12 @@ export function CatchUp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
 
-  async function markRead(g: Group) {
-    if (!g.source) return setDismissed((d) => new Set(d).add(g.key))
+  /** Marks a card's place read; false if that failed (the error is shown). */
+  async function markRead(g: Group): Promise<boolean> {
+    if (!g.source) {
+      setDismissed((d) => new Set(d).add(g.key))
+      return true
+    }
     setBusy(g.key)
     setError(undefined)
     try {
@@ -160,15 +166,19 @@ export function CatchUp({
       setDismissed((d) => new Set(d).add(g.key))
       if (g.source.kind === 'conversation') void refreshConversations(listConversations)
       else void refreshCommunities()
+      return true
     } catch {
       setError('Could not mark it read.')
+      return false
     } finally {
       setBusy(undefined)
     }
   }
 
   async function markAllRead() {
-    for (const g of groups.filter((x) => x.source)) await markRead(g)
+    let ok = true
+    for (const g of groups.filter((x) => x.source)) ok = (await markRead(g)) && ok
+    if (ok) toast('Marked all read')
   }
 
   async function joinRoom(g: Group) {
@@ -221,7 +231,9 @@ export function CatchUp({
           )}
         </div>
         <FormMessage reserve={false} text={error} />
-        {places && shown.length === 0 ? (
+        {!places ? (
+          !error && <Skeleton kind="cards" label="Loading what is new…" />
+        ) : shown.length === 0 ? (
           <>
             <EmptyState>
               <p>{filter === 'all' ? 'You are all caught up.' : 'Nothing here right now.'}</p>

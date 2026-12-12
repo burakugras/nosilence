@@ -4,6 +4,8 @@ import { EventsButton } from '../home/EventsButton'
 import { startLastSeen } from '../home/lastSeen'
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
+import { Toaster } from '../ui/Toaster'
+import { Skeleton } from '../ui/Skeleton'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
 import { useAppShortcuts } from '../shortcuts/useAppShortcuts'
 import { recordVisit } from '../switcher/recent'
@@ -203,6 +205,7 @@ export function AppLayout({
       <QuickSwitcher currentUserId={user.id} />
       <CreateOrJoin />
       <ShortcutsDialog />
+      <Toaster />
       <aside className="sidebar" aria-label="Channels">
         <CommunityNav path={path} />
         {side}
@@ -243,9 +246,7 @@ export function AppLayout({
             <div className="side-header" />
             <div className="side-list" aria-busy="true" />
           </>,
-          <p className="empty" role="status">
-            Loading…
-          </p>,
+          <Skeleton kind="messages" />,
           'placeholder',
         )}
         notFound={layout(

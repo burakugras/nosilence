@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -95,9 +96,7 @@ export function StickersSection({ communityId }: { communityId: string }) {
       )}
       {full && <FormMessage text={`A community can have at most ${max} stickers.`} />}
       {!loaded ? (
-        <p className="muted" role="status">
-          Loading…
-        </p>
+        <Skeleton kind="lines" rows={3} />
       ) : (
         list.length > 0 && (
           <ul className="plain-list emoji-list sticker-list" aria-label="Community stickers">

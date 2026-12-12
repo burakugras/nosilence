@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createGroup } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -36,7 +37,7 @@ export function MessagesPage() {
     }
   }
 
-  if (friends === undefined) return <p role="status">Loading…</p>
+  if (friends === undefined) return <Skeleton kind="people" rows={4} />
   if (friends.length < 2)
     return (
       <p className="muted">

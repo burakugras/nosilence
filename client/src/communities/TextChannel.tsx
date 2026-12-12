@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toast } from '../ui/toasts'
+import { Skeleton } from '../ui/Skeleton'
 import { SavedMark } from '../saved/SavedMark'
 import { EmptyState } from '../ui/EmptyState'
 import { mayShowTyping } from '../typing/typingSetting'
@@ -875,6 +877,7 @@ export function TextChannel({
       await api.pin(m.id, pin)
       update((ms) => ms.map((x) => (x.id === m.id ? { ...x, pinned: pin } : x)))
       setPinsVersion((v) => v + 1)
+      toast(pin ? 'Pinned' : 'Unpinned')
     } catch (e) {
       setMessage(e instanceof ApiError ? e.message : 'Could not change the pin.')
     }
@@ -1350,8 +1353,9 @@ export function TextChannel({
     pickReaction: (id, anchor) => setPicking({ id, anchor }),
     toggleSaved: (m, save) => {
       if (!savedKind) return
-      void toggleSaved(savedKind, m.id, save).catch((e) =>
-        setMessage(e instanceof ApiError ? e.message : 'Could not save it.'),
+      void toggleSaved(savedKind, m.id, save).then(
+        () => toast(save ? 'Saved' : 'Removed from saved'),
+        (e) => setMessage(e instanceof ApiError ? e.message : 'Could not save it.'),
       )
     },
     forward: setForwarding,
@@ -1456,9 +1460,7 @@ export function TextChannel({
         <PinnedBar pins={pins} onJump={(id) => void jumpTo(id)} />
       )}
       {messages === undefined ? (
-        <p role="status" className="empty">
-          Loading messages…
-        </p>
+        <Skeleton kind="messages" label="Loading messages…" className="messages-loading" />
       ) : messages.length === 0 ? (
         <EmptyState className="empty">
           <p>No messages yet. Say hello!</p>

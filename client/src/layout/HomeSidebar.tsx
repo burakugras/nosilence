@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { typingText, useTyping } from '../typing/typingStore'
 import { useFriendsPresence } from '../presence/friendsPresence'
@@ -49,7 +50,12 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
           </Link>
         </p>
         {conversations === undefined ? (
-          <p className="muted section-title">Loading…</p>
+          <Skeleton
+            kind="people"
+            rows={4}
+            className="side-skeleton"
+            label="Loading conversations…"
+          />
         ) : conversations.length === 0 ? (
           <EmptyState className="small side-empty">
             <p className="muted">

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/http'
 import { listReports, resolveReport, type Report, type Resolution } from '../api/reports'
@@ -129,7 +130,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
       </div>
       <FormMessage reserve={false} text={notice?.text} kind={notice?.kind} />
       {groups === undefined ? (
-        <p role="status">Loading…</p>
+        <Skeleton kind="lines" rows={3} />
       ) : groups.length === 0 ? (
         <p className="muted">{status === 'open' ? 'Nothing waiting.' : 'No closed reports.'}</p>
       ) : (

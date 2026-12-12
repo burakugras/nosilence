@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
@@ -173,7 +174,7 @@ export function InboxPanel({
         </label>
       </div>
       {error && <p className="search-note">{error}</p>}
-      {!items && !error && <p className="search-note muted">Loading…</p>}
+      {!items && !error && <Skeleton kind="messages" rows={4} />}
       {items?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">

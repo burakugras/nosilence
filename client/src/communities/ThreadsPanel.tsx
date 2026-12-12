@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import type { Message } from '../api/messages'
 import { Avatar } from '../ui/Avatar'
 import { agoText, repliesText, threadTitle } from './threads'
@@ -19,9 +20,7 @@ export function ThreadsPanel({
     <div className="pins-panel threads-panel">
       <h2>Threads</h2>
       {threads === undefined ? (
-        <p className="muted" role="status">
-          Loading…
-        </p>
+        <Skeleton kind="messages" rows={3} />
       ) : threads === 'error' ? (
         <p className="muted">Could not load the threads.</p>
       ) : threads.length === 0 ? (
