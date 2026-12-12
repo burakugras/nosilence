@@ -6,6 +6,7 @@ import {
   createEvent,
   deleteEvent,
   endEvent,
+  skipEvent,
   setInterest,
   startEvent,
   updateEvent,
@@ -17,7 +18,7 @@ import { Icon } from '../../ui/Icon'
 import { formatTime } from '../../ui/dates'
 import { Dialog } from '../../ui/Modal'
 import { EventForm } from './EventForm'
-import { whenText } from './eventTime'
+import { repeatText, whenText } from './eventTime'
 
 type Mode = { view: 'list' } | { view: 'new' } | { view: 'edit'; event: CommunityEvent }
 
@@ -121,6 +122,7 @@ export function EventsDialog({
                 onEdit={() => setMode({ view: 'edit', event: e })}
                 onStart={() => void act(() => startEvent(e.id))}
                 onEnd={() => void act(() => endEvent(e.id))}
+                onSkip={() => void act(() => skipEvent(e.id))}
                 onDelete={() => {
                   if (window.confirm(`Delete "${e.title}"?`)) void act(() => deleteEvent(e.id))
                 }}
@@ -145,6 +147,7 @@ function EventCard({
   onEdit,
   onStart,
   onEnd,
+  onSkip,
   onDelete,
 }: {
   event: CommunityEvent
@@ -157,8 +160,10 @@ function EventCard({
   onEdit: () => void
   onStart: () => void
   onEnd: () => void
+  onSkip: () => void
   onDelete: () => void
 }) {
+  const repeats = repeatText(event)
   const live = event.status === 'live'
   const mine = event.interested.includes(currentUserId)
   const names = event.interested
@@ -183,6 +188,12 @@ function EventCard({
         {live && <span className="muted"> · until {formatTime(event.end_at)}</span>}
       </p>
       <h3 className="event-title">{event.title}</h3>
+      {repeats && (
+        <p className="event-repeat">
+          <Icon name="repeat" />
+          {repeats}
+        </p>
+      )}
       <p className="event-place">
         {event.channel_id ? (
           <>
@@ -227,11 +238,16 @@ function EventCard({
           </button>
           {live ? (
             <button type="button" className="link-button" onClick={onEnd}>
-              End event
+              {repeats ? 'End this time' : 'End event'}
             </button>
           ) : (
             <button type="button" className="link-button" onClick={onStart}>
               Start now
+            </button>
+          )}
+          {repeats && !live && (
+            <button type="button" className="link-button" onClick={onSkip}>
+              Skip this time
             </button>
           )}
           <button type="button" className="link-button danger-link" onClick={onDelete}>

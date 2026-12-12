@@ -7,6 +7,9 @@
 # General application configuration
 import Config
 
+# Time zones for repeating events (ADR 0066): the IANA data built into `tz`.
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :nosilence,
   ecto_repos: [Nosilence.Repo],
   generators: [timestamp_type: :utc_datetime, binary_id: true]

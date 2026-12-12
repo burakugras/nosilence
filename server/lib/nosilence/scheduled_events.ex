@@ -2,7 +2,9 @@
 defmodule Nosilence.ScheduledEvents do
   @moduledoc """
   Scheduled events (ADR 0045): a community's gatherings, in one of its voice
-  channels or somewhere else (a short free text), one at a time (no repeats).
+  channels or somewhere else (a short free text). An event may repeat
+  (ADR 0066): one row per series, moved to its next time when a time ends;
+  those interested stay interested.
 
   Moderators and the owner create, edit, start, end and delete them; every
   member sees them and may say they are interested. An event starts by itself
@@ -17,6 +19,7 @@ defmodule Nosilence.ScheduledEvents do
   alias Nosilence.Communities
   alias Nosilence.Communities.{Channel, Community, Membership}
   alias Nosilence.{Events, Repo}
+  alias Nosilence.ScheduledEvents.Repeat
 
   @default_length 3 * 3600
   @max_length 24 * 3600
@@ -45,10 +48,24 @@ defmodule Nosilence.ScheduledEvents do
       field :started_at, :utc_datetime
       field :ended_at, :utc_datetime
       field :start_notified_at, :utc_datetime
+      field :repeat, :string
+      field :time_zone, :string
+      field :series_start, :utc_datetime
+      field :repeat_until, :date
       timestamps(type: :utc_datetime_usec)
     end
 
-    @fields [:title, :description, :channel_id, :location, :starts_at, :ends_at]
+    @fields [
+      :title,
+      :description,
+      :channel_id,
+      :location,
+      :starts_at,
+      :ends_at,
+      :repeat,
+      :time_zone,
+      :repeat_until
+    ]
 
     def changeset(event, params) do
       event
@@ -57,6 +74,31 @@ defmodule Nosilence.ScheduledEvents do
       |> validate_length(:title, max: 100)
       |> validate_length(:description, max: 1000)
       |> validate_length(:location, max: 100)
+      |> validate_inclusion(:repeat, Repeat.rules())
+      |> validate_repeat()
+    end
+
+    # A repeating event names its time zone; its last day is not before its first.
+    defp validate_repeat(cs) do
+      repeat = get_field(cs, :repeat)
+      zone = get_field(cs, :time_zone)
+      until = get_field(cs, :repeat_until)
+      starts = get_field(cs, :starts_at)
+
+      cond do
+        is_nil(repeat) ->
+          cs |> put_change(:time_zone, nil) |> put_change(:repeat_until, nil)
+
+        not Repeat.valid_zone?(zone) ->
+          add_error(cs, :time_zone, "is not a known time zone")
+
+        until && starts &&
+            Date.compare(until, DateTime.to_date(DateTime.shift_zone!(starts, zone))) == :lt ->
+          add_error(cs, :repeat_until, "must be on or after the first day")
+
+        true ->
+          cs
+      end
     end
 
     defp trimmed(params) when is_map(params) do
@@ -201,13 +243,70 @@ defmodule Nosilence.ScheduledEvents do
     end
   end
 
-  @doc "Ends an event now."
+  @doc "Ends an event now; a repeating one moves to its next time."
   def finish(%User{} = user, id) do
     with {:ok, event} <- fetch(user, id, :manage_events),
          :ok <- not_ended(event) do
-      event |> Ecto.Changeset.change(ended_at: now()) |> Repo.update!()
+      now = now()
+      move_on(event, now, now)
       changed(event.community_id)
       :ok
+    end
+  end
+
+  @doc "Skips a repeating event's next time (not one that is on): it moves to the one after."
+  def skip(%User{} = user, id) do
+    with {:ok, event} <- fetch(user, id, :manage_events),
+         :ok <- not_ended(event) do
+      now = now()
+
+      cond do
+        is_nil(event.repeat) -> {:error, {:invalid, "repeat"}}
+        status(event, now) == "live" -> {:error, :event_live}
+        is_nil(following(event)) -> {:error, :last_time}
+        true -> skip_now(event, now)
+      end
+    end
+  end
+
+  defp skip_now(event, now) do
+    move_on(event, now, now)
+    changed(event.community_id)
+    :ok
+  end
+
+  # The time after a repeating event's current one, within its series; nil when none.
+  defp following(e),
+    do: Repeat.next(e.repeat, e.time_zone, e.series_start, e.starts_at, e.repeat_until)
+
+  # A time ended (or was skipped): a repeating event moves to its next time
+  # (keeping its length and those interested); otherwise, or after its last
+  # day, it ends (`ended_at`).
+  defp move_on(event, ended_at, now) do
+    next =
+      event.repeat &&
+        Repeat.next(
+          event.repeat,
+          event.time_zone,
+          event.series_start,
+          Enum.max([event.starts_at, now], DateTime),
+          event.repeat_until
+        )
+
+    if next do
+      length = event.ends_at && DateTime.diff(event.ends_at, event.starts_at)
+
+      event
+      |> Ecto.Changeset.change(
+        starts_at: next,
+        ends_at: length && DateTime.add(next, length, :second),
+        started_at: nil,
+        ended_at: nil,
+        start_notified_at: nil
+      )
+      |> Repo.update!()
+    else
+      event |> Ecto.Changeset.change(ended_at: ended_at) |> Repo.update!()
     end
   end
 
@@ -265,7 +364,7 @@ defmodule Nosilence.ScheduledEvents do
     |> Repo.all()
     |> Enum.filter(&(status(&1, now) == "ended"))
     |> Enum.each(fn event ->
-      event |> Ecto.Changeset.change(ended_at: end_of(event)) |> Repo.update!()
+      move_on(event, end_of(event), now)
       changed(event.community_id)
     end)
 
@@ -321,6 +420,23 @@ defmodule Nosilence.ScheduledEvents do
     |> Event.changeset(params)
     |> validate_place()
     |> validate_times(now)
+    |> follow_series()
+  end
+
+  # A new first time (or a new rule) starts the series again from the event's time.
+  defp follow_series(cs) do
+    cond do
+      not cs.valid? or is_nil(Ecto.Changeset.get_field(cs, :repeat)) ->
+        Ecto.Changeset.put_change(cs, :series_start, nil)
+
+      Ecto.Changeset.get_change(cs, :starts_at) || Ecto.Changeset.get_change(cs, :repeat) ||
+        Ecto.Changeset.get_change(cs, :time_zone) ||
+          is_nil(Ecto.Changeset.get_field(cs, :series_start)) ->
+        Ecto.Changeset.put_change(cs, :series_start, Ecto.Changeset.get_field(cs, :starts_at))
+
+      true ->
+        cs
+    end
   end
 
   # A voice channel of the same community, or a place written out; not both.
@@ -426,7 +542,11 @@ defmodule Nosilence.ScheduledEvents do
       end_at: end_of(event),
       status: status(event, now),
       creator: event.creator && %{id: event.creator.id, display_name: event.creator.display_name},
-      interested: interested
+      interested: interested,
+      repeat: event.repeat,
+      time_zone: event.time_zone,
+      repeat_until: event.repeat_until,
+      series_start: event.series_start
     }
   end
 
@@ -442,7 +562,10 @@ defmodule Nosilence.ScheduledEvents do
           description: e.description,
           location: e.location,
           starts_at: e.starts_at,
-          ends_at: e.ends_at
+          ends_at: e.ends_at,
+          repeat: e.repeat,
+          time_zone: e.time_zone,
+          repeat_until: e.repeat_until
         }
       )
       |> Repo.all()

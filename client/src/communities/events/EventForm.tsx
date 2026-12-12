@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react'
 import type { Channel } from '../../api/communities'
-import type { CommunityEvent, EventFields } from '../../api/events'
+import type { CommunityEvent, EventFields, Repeat } from '../../api/events'
 import { ApiError } from '../../api/http'
 import { FormMessage } from '../../components/Field'
-import { dateField, endAfter, moment, nextHour, timeField } from './eventTime'
+import {
+  dateField,
+  deviceZone,
+  endAfter,
+  moment,
+  nextHour,
+  repeatChoices,
+  timeField,
+} from './eventTime'
 
 const MAX_TITLE = 100
 const MAX_DESCRIPTION = 1000
@@ -14,7 +22,8 @@ const MAX_LOCATION = 100
  * A new event or changes to one (ADR 0045): a title, where (one of the
  * community's voice channels or a place written out), the day, the start and
  * an optional end (earlier than the start means the next day), a description.
- * A started event keeps its start.
+ * A started event keeps its start. It may repeat (ADR 0066), on the clock of
+ * the device's time zone (or the one it already follows), until a last day.
  */
 export function EventForm({
   event,
@@ -39,6 +48,11 @@ export function EventForm({
   const [startTime, setStartTime] = useState(timeField(start0))
   const [endTime, setEndTime] = useState(event?.ends_at ? timeField(new Date(event.ends_at)) : '')
   const [description, setDescription] = useState(event?.description ?? '')
+  const [repeat, setRepeat] = useState<Repeat | ''>(event?.repeat ?? '')
+  const [until, setUntil] = useState(event?.repeat_until ?? '')
+  const zone = event?.time_zone ?? deviceZone()
+  // The choices name the weekday of the time being chosen.
+  const shownStart = (live && event ? new Date(event.starts_at) : moment(date, startTime)) ?? start0
   const [message, setMessage] = useState<string>()
   const [saving, setSaving] = useState(false)
 
@@ -50,6 +64,7 @@ export function EventForm({
     if (!start) return 'Choose the day and the start time.'
     if (!live && start.getTime() < Date.now() - 60_000) return 'The start is in the past.'
     const end = endTime ? endAfter(start, endTime) : undefined
+    if (repeat && until && until < dateField(start)) return 'The last day is before the first.'
     return {
       title: title.trim(),
       description: description.trim() || null,
@@ -57,6 +72,9 @@ export function EventForm({
       location: where === 'elsewhere' ? location.trim() : null,
       starts_at: start.toISOString(),
       ends_at: end ? end.toISOString() : null,
+      repeat: repeat || null,
+      time_zone: repeat ? zone : null,
+      repeat_until: repeat && until ? until : null,
     }
   }
 
@@ -73,6 +91,7 @@ export function EventForm({
         error instanceof ApiError
           ? (error.field('starts_at') && `The start ${error.field('starts_at')}.`) ||
               (error.field('ends_at') && `The end ${error.field('ends_at')}.`) ||
+              (error.field('repeat_until') && `The last day ${error.field('repeat_until')}.`) ||
               error.field('location') ||
               error.message
           : 'Could not save the event.',
@@ -160,10 +179,36 @@ export function EventForm({
           <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
         </label>
       </div>
+      <div className="event-times">
+        <label className="event-repeat-choice">
+          Repeats
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat | '')}>
+            <option value="">Does not repeat</option>
+            {repeatChoices(shownStart, zone).map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {repeat && (
+          <label>
+            Last day (optional)
+            <input
+              type="date"
+              value={until}
+              min={dateField(shownStart)}
+              onChange={(e) => setUntil(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
       <p className="muted event-hint">
         {live
           ? 'It has started: its start stays.'
-          : 'Without an end it ends three hours after it starts. It starts by itself.'}
+          : repeat
+            ? 'Each time starts by itself; when one ends, the next is planned.'
+            : 'Without an end it ends three hours after it starts. It starts by itself.'}
       </p>
       <label>
         Description (optional)

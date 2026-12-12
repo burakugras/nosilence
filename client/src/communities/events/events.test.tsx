@@ -7,7 +7,7 @@ import type { LiveEvent } from '../../gateway/types'
 import { eventNotification } from '../../notifications/notifications'
 import { EventsDialog } from './EventsDialog'
 import { useCommunityEvents } from './eventsStore'
-import { endAfter, moment, whenText } from './eventTime'
+import { endAfter, moment, repeatChoices, repeatText, whenText } from './eventTime'
 
 const api = vi.hoisted(() => ({
   createEvent: vi.fn(async () => ({})),
@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   deleteEvent: vi.fn(async () => undefined),
   startEvent: vi.fn(async () => undefined),
   endEvent: vi.fn(async () => undefined),
+  skipEvent: vi.fn(async () => undefined),
   setInterest: vi.fn(async () => undefined),
   listEvents: vi.fn(),
 }))
@@ -173,6 +174,85 @@ describe('the events dialog', () => {
     expect(api.endEvent).toHaveBeenCalledWith('e2')
     await act(async () => fireEvent.click(within(planned).getByRole('button', { name: 'Delete' })))
     expect(api.deleteEvent).toHaveBeenCalledWith('e1')
+  })
+})
+
+describe('repeating events (ADR 0066)', () => {
+  it('names the choices and the rule on the clock of its time zone', () => {
+    // Tuesday 12 January 2027, 21:00 in Istanbul: the second Tuesday.
+    const first = new Date('2027-01-12T18:00:00Z')
+    expect(repeatChoices(first, 'Europe/Istanbul').map((c) => c.label)).toEqual([
+      'Every day',
+      'Every week on Tuesday',
+      'Every 2 weeks on Tuesday',
+      'Every month on the second Tuesday',
+    ])
+    // The fifth Tuesday of March is "the last".
+    expect(repeatChoices(new Date('2027-03-30T18:00:00Z'), 'Europe/Istanbul')[3].label).toBe(
+      'Every month on the last Tuesday',
+    )
+    expect(
+      repeatText({
+        repeat: 'weekly',
+        time_zone: 'Europe/Istanbul',
+        repeat_until: '2027-03-31',
+        series_start: first.toISOString(),
+        starts_at: first.toISOString(),
+      }),
+    ).toMatch(/^Every week on Tuesday · until 31 Mar 2027$/)
+    expect(
+      repeatText({ repeat: null, time_zone: null, repeat_until: null, starts_at: '' }),
+    ).toBeUndefined()
+  })
+
+  it('a moderator makes an event repeat every week, until a day', async () => {
+    dialog([], true)
+    fireEvent.click(screen.getByRole('button', { name: /New event/ }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Game night' } })
+    const repeats = screen.getByLabelText('Repeats')
+    const weekly = within(repeats).getByRole('option', { name: /^Every week on / })
+    fireEvent.change(repeats, { target: { value: 'weekly' } })
+    expect(weekly).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Last day (optional)'), {
+      target: { value: '2000-01-01' },
+    })
+    // The browser stops it first (the field's min); the form says it too.
+    const form = screen.getByRole('button', { name: 'Create event' }).closest('form')!
+    await act(async () => fireEvent.submit(form))
+    expect(screen.getByText('The last day is before the first.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Last day (optional)'), {
+      target: { value: '2099-12-31' },
+    })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    expect(api.createEvent).toHaveBeenCalledWith(
+      'c1',
+      expect.objectContaining({
+        repeat: 'weekly',
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        repeat_until: '2099-12-31',
+      }),
+    )
+  })
+
+  it('a repeating card says how it repeats; a moderator skips a time or ends this one', async () => {
+    const rule = {
+      repeat: 'weekly' as const,
+      time_zone: 'Europe/Istanbul',
+      repeat_until: null,
+      series_start: '2027-01-12T18:00:00Z',
+    }
+    dialog([event(rule), event({ ...rule, id: 'e2', title: 'Live one', status: 'live' })], true)
+    const [live, planned] = screen.getAllByRole('listitem')
+    expect(within(planned).getByText('Every week on Tuesday')).toBeInTheDocument()
+    await act(async () =>
+      fireEvent.click(within(planned).getByRole('button', { name: 'Skip this time' })),
+    )
+    expect(api.skipEvent).toHaveBeenCalledWith('e1')
+    expect(within(live).queryByRole('button', { name: 'Skip this time' })).toBeNull()
+    await act(async () =>
+      fireEvent.click(within(live).getByRole('button', { name: 'End this time' })),
+    )
+    expect(api.endEvent).toHaveBeenCalledWith('e2')
   })
 })
 

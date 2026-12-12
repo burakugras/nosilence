@@ -167,6 +167,7 @@ defmodule NosilenceWeb.Router do
     delete "/events/:id", EventController, :delete
     post "/events/:id/start", EventController, :start
     post "/events/:id/end", EventController, :finish
+    post "/events/:id/skip", EventController, :skip
     put "/events/:id/interest", EventController, :interest
     post "/link-preview/image", LinkPreviewController, :image
     post "/channels/:channel_id/threads/:thread_id/read", MessageController, :thread_read
