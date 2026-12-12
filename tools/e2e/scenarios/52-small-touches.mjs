@@ -78,6 +78,8 @@ export default {
       "with reduced motion nothing moves",
     );
     await A.mouse.up();
+    // That press was a click: the members column is shown again for others.
+    if (!(await members.isVisible())) await toggle.click();
     await A.emulateMedia({ reducedMotion: "no-preference" });
   },
 };

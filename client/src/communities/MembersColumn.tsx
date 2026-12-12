@@ -29,8 +29,17 @@ import { outranks } from './roles'
  * Clicking someone opens a card with what can be done with them.
  */
 export function MembersColumn() {
-  const { community, members, online, presence, membersReady, live, currentUserId, canModerate } =
-    useCommunity()
+  const {
+    community,
+    members,
+    online,
+    presence,
+    membersReady,
+    live,
+    currentUserId,
+    canModerate,
+    openChannelId,
+  } = useCommunity()
   const [card, setCard] = useState<{ member: Member; anchor: HTMLElement } | null>(null)
   // The user's call in this community (ADR 0026): its people as cards, in a tab.
   const call = useCall()
@@ -38,11 +47,16 @@ export function MembersColumn() {
   const callHere = call?.communityId === community.id ? call.channel : undefined
   const inCall = callHere ? live.online.filter((m) => m.voice_channel_id === callHere.id) : []
   // Joining a call shows its people at once (no frame of the members list
-  // first); the user's own choice holds until the call changes.
+  // first); the user's own choice holds until the call changes. On the
+  // room's own page its people are round the table already (ADR 0071), so
+  // the members come first there (ADR 0074).
   const callChannelId = callHere?.id ?? null
-  const [chosen, setChosen] = useState<{ call: string | null; tab: 'members' | 'voice' }>()
-  const tab = chosen?.call === callChannelId ? chosen.tab : callChannelId ? 'voice' : 'members'
-  const setTab = (next: 'members' | 'voice') => setChosen({ call: callChannelId, tab: next })
+  const onRoomPage = !!callChannelId && openChannelId === callChannelId
+  const place = `${callChannelId}:${onRoomPage}`
+  const [chosen, setChosen] = useState<{ place: string; tab: 'members' | 'voice' }>()
+  const tab =
+    chosen?.place === place ? chosen.tab : callChannelId && !onRoomPage ? 'voice' : 'members'
+  const setTab = (next: 'members' | 'voice') => setChosen({ place, tab: next })
   const on = members.filter((m) => online.has(m.user_id))
   const off = members.filter((m) => !online.has(m.user_id))
 
