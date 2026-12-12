@@ -1031,6 +1031,31 @@ kbd {
   /* Six rows exactly (38 px and a 2 px gap): no row shows cut in half. */
   max-height: 238px;
   overflow-y: auto;
+  /* Scrolling stops on a row's edge (ADR 0074). */
+  scroll-snap-type: y proximity;
+}
+
+.community-nav-list > * {
+  scroll-snap-align: start;
+}
+
+/* More rows past an edge: that edge fades out. */
+.community-nav-list.more-above {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+}
+
+.community-nav-list.more-below {
+  mask-image: linear-gradient(to top, transparent 0, #000 22px);
+}
+
+.community-nav-list.more-above.more-below {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
 }
 
 .community-nav-item {
@@ -9120,4 +9145,135 @@ button.lobby-tag.action {
     opacity: 0;
     translate: 0 6px;
   }
+}
+
+/* ---- The start of a channel or conversation (ADR 0074) ------------------- */
+.messages li.messages-start {
+  display: block;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.messages li.messages-start:hover {
+  box-shadow: none;
+}
+
+.messages-start-only {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+}
+
+.messages-start-only > .muted {
+  margin: var(--space-4) 0 0;
+}
+
+.conversation-start {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-width: 560px;
+}
+
+.conversation-start h2 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.conversation-start p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.conversation-start .start-handle {
+  margin-top: calc(-1 * var(--space-1-5));
+  font-weight: 600;
+}
+
+.conversation-start .start-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-s);
+}
+
+.conversation-start .start-note svg {
+  width: 14px;
+  height: 14px;
+}
+
+.conversation-start > button {
+  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+/* A tile in the community's colours: the first, with a quarter of the second. */
+.start-mark {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-l);
+  background: radial-gradient(circle at 100% 100%, var(--start-b) 0 36%, var(--start-a) 37%);
+  color: #1d1640;
+}
+
+.start-mark svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* A voice room's chat: the tile beside the words, one line each. */
+.conversation-start.compact {
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-3);
+  row-gap: var(--space-0-5);
+  align-items: center;
+}
+
+.conversation-start.compact .start-mark {
+  grid-row: span 3;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-m);
+}
+
+.conversation-start.compact .start-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.conversation-start.compact h2 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+
+.messages li.messages-start:has(.compact) {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* The people of the conversation, overlapping a little in a group. */
+.start-faces {
+  display: flex;
+}
+
+.start-faces .avatar.large {
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--bg-main);
+  box-sizing: content-box;
+}
+
+.start-faces .avatar + .avatar {
+  margin-left: -18px;
+}
+
+.start-faces.one .avatar.large {
+  width: 80px;
+  height: 80px;
 }

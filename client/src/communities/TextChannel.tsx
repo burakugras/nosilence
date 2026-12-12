@@ -180,6 +180,8 @@ type Props = {
   composerName?: string
   /** Shown under the heading (for example "not end-to-end encrypted"). */
   notice?: ReactNode
+  /** The top of the history (ADR 0074), once nothing older is left to load. */
+  intro?: ReactNode
   /** In front of the title in the header (an icon). */
   icon?: ReactNode
   /** Next to the title, smaller (the other person's @username). */
@@ -243,6 +245,7 @@ export function TextChannel({
   title = `#${channel.name}`,
   composerName = title,
   notice,
+  intro,
   icon,
   subtitle,
   headerStart,
@@ -1462,18 +1465,27 @@ export function TextChannel({
       {messages === undefined ? (
         <Skeleton kind="messages" label="Loading messages…" className="messages-loading" />
       ) : messages.length === 0 ? (
-        <EmptyState className="empty">
-          <p>No messages yet. Say hello!</p>
-        </EmptyState>
+        intro ? (
+          <div className="messages-start-only">
+            {intro}
+            <p className="muted">No messages yet. Say hello!</p>
+          </div>
+        ) : (
+          <EmptyState className="empty">
+            <p>No messages yet. Say hello!</p>
+          </EmptyState>
+        )
       ) : (
         <div className="messages-wrap">
           <ol className="messages" aria-label="Messages" ref={list} onScroll={onScroll}>
-            {history?.hasMore && (
+            {history?.hasMore ? (
               <li className="load-older">
                 <button type="button" className="secondary" onClick={() => void loadOlder()}>
                   Load older messages
                 </button>
               </li>
+            ) : (
+              intro && <li className="messages-start">{intro}</li>
             )}
             {messages.map((m, i) => {
               const prev = messages[i - 1]

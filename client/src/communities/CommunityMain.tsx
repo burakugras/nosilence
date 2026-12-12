@@ -12,6 +12,7 @@ import { OwnershipSection } from './OwnershipSection'
 import { channelApi, openChannelMessages } from '../keys/sealedMessages'
 import { TextChannel, type ThreadsControl } from './TextChannel'
 import { ThreadPanel } from './ThreadPanel'
+import { ChannelStart } from './ChannelStart'
 import { VoiceRoomScene } from './VoiceRoomScene'
 import { MemberCard } from './MembersColumn'
 import { PersonCard, type CardPerson } from '../social/PersonCard'
@@ -167,6 +168,7 @@ export function CommunityMain({
             onOpenPerson={openPerson}
             // A voice channel's page (ADR 0071): its room above its chat.
             notice={channel.kind === 'voice' ? <VoiceRoomScene channel={channel} /> : undefined}
+            intro={<ChannelStart channel={channel} />}
             slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
             wordFilter={wordFilter}
           />

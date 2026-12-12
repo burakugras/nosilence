@@ -189,7 +189,7 @@ describe('social pages', () => {
     await refreshConversations(() => Promise.resolve([direct]))
     render(<ConversationPage id="d1" currentUserId="u1" />)
     expect(await screen.findByText('selam')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Ayşe' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Ayşe' })).toBeInTheDocument()
     expect(screen.queryByText(/not end-to-end encrypted/)).toBeNull()
 
     act(() =>

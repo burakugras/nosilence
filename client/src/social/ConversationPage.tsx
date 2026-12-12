@@ -42,6 +42,7 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import type { PollEvent } from '../communities/polls'
 import { conversationTitle, refreshSoon, useConversations } from './conversationsStore'
+import { ConversationStart } from './ConversationStart'
 import { PersonCard, type CardPerson } from './PersonCard'
 
 const MAX_GROUP = 10
@@ -183,6 +184,13 @@ export function ConversationPage({
           </>
         }
         focusId={focusId}
+        intro={
+          <ConversationStart
+            conversation={conversation}
+            title={title}
+            currentUserId={currentUserId}
+          />
+        }
         notice={
           conversation.kind === 'group' && (
             <GroupDetails conversation={conversation} currentUserId={currentUserId} />

@@ -28,20 +28,21 @@ export default {
         "no drawing behind the friends page",
       );
 
-      // An empty channel: the mark above the words.
+      // An empty channel: its start (ADR 0074), a tile in the community's
+      // two colours above the words.
       await A.goto(APP + t.channelUrl(t.community, channel));
-      const empty = A.locator(".text-channel .empty-state");
+      const empty = A.locator(".text-channel .messages-start-only");
       await empty.waitFor({ timeout: 10_000 });
       t.expect(
-        (await empty.locator(".empty-mark i").count()) === 4,
-        "four shapes in the mark",
+        (await empty.textContent()).includes("No messages yet"),
+        "the channel says it has no messages yet",
       );
-      const colours = await empty
-        .locator(".empty-mark i")
-        .evaluateAll((is) => is.map((i) => getComputedStyle(i).backgroundColor));
+      const tile = await empty
+        .locator(".start-mark")
+        .evaluate((m) => getComputedStyle(m).backgroundImage);
       t.expect(
-        new Set(colours).size >= 3,
-        `the mark is in the theme's colours (${colours.join(", ")})`,
+        (tile.match(/rgb\(/g) ?? []).length >= 2,
+        `the start's tile is in the community's two colours (${tile})`,
       );
       t.expect(
         (await A.locator(".text-channel svg.backdrop, .illustration").count()) === 0,

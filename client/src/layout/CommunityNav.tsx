@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { Brand } from '../ui/Brand'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { communityLevel, useLevels } from '../notifications/levels'
 import { useCommunityList } from '../communities/communityList'
 import { Link } from '../components/Link'
@@ -20,6 +20,9 @@ const count = (n: number) => (n > 99 ? '99+' : String(n))
  * unread messages show as a dot, except in communities set to nothing
  * (ADR 0018).
  */
+/** The gap between rows, as in the CSS (`--space-0-5`). */
+const ROW_GAP = 2
+
 export function CommunityNav({ path }: { path: string }) {
   const communities = useCommunityList()
   useLevels()
@@ -29,6 +32,16 @@ export function CommunityNav({ path }: { path: string }) {
   const list = useRef<HTMLDivElement>(null)
   const open = /^\/c\/([^/]+)/.exec(path)?.[1]
   const known = !!communities?.length
+  // More rows above or below the visible ones: that edge fades (ADR 0074).
+  const [more, setMore] = useState({ above: false, below: false })
+  const edges = useCallback(() => {
+    const box = list.current
+    if (!box) return
+    const above = box.scrollTop > 1
+    const below = box.scrollTop + box.clientHeight < box.scrollHeight - 1
+    setMore((m) => (m.above === above && m.below === below ? m : { above, below }))
+  }, [])
+  const listed = communities?.length ?? 0
   useEffect(() => {
     const box = list.current
     if (!box) return
@@ -39,7 +52,9 @@ export function CommunityNav({ path }: { path: string }) {
         el.offsetTop < box.scrollTop ||
         el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight
       )
-        box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2
+        // Two rows above it, on a row's edge: no row shows cut (ADR 0074).
+        box.scrollTop = Math.max(0, el.offsetTop - 2 * (el.offsetHeight + ROW_GAP))
+      edges()
     }
     reveal()
     // A drawer that opens later (narrow windows) shows the list then.
@@ -47,7 +62,7 @@ export function CommunityNav({ path }: { path: string }) {
     const watch = new ResizeObserver(reveal)
     watch.observe(box)
     return () => watch.disconnect()
-  }, [open, known])
+  }, [open, known, listed, edges])
 
   return (
     <nav className="community-nav" aria-label="Communities">
@@ -67,7 +82,13 @@ export function CommunityNav({ path }: { path: string }) {
         <span className="name">Home</span>
         {homeUnread > 0 && <span className="unread-count">{count(homeUnread)}</span>}
       </Link>
-      <div className="community-nav-list" ref={list}>
+      <div
+        className={['community-nav-list', more.above && 'more-above', more.below && 'more-below']
+          .filter(Boolean)
+          .join(' ')}
+        ref={list}
+        onScroll={edges}
+      >
         {communities?.map((c) => {
           const mentions = c.mentions ?? 0
           const muted = communityLevel(c.id) === 'none'
