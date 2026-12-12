@@ -4,6 +4,7 @@ import { accountKeys } from '../keys/accountKeys'
 import { refreshKeyring } from '../keys/groupKeys'
 import { openMessage } from '../keys/sealedMessages'
 import { connectCommunity } from './phoenixGateway'
+import { keep, recall } from '../data/memoryCache'
 import { sharing } from './sharedConnections'
 import type { CommunityConnection, ConnectCommunity, LiveEvent, OnlineMember } from './types'
 
@@ -62,8 +63,12 @@ export type CommunityLive = {
 export function useCommunityLive(communityId: string, onRemoved: () => void): CommunityLive {
   // Shared with an ongoing call in the same community (see sharing()).
   const connect = sharing(useContext(GatewayContext))
-  const [online, setOnline] = useState<OnlineMember[]>([])
-  const [synced, setSynced] = useState(false)
+  // Who was online last time shows at once, until the connection says
+  // again (ADR 0080).
+  const [online, setOnline] = useState<OnlineMember[]>(
+    () => recall<OnlineMember[]>(`presence:${communityId}`) ?? [],
+  )
+  const [synced, setSynced] = useState(() => recall(`presence:${communityId}`) !== undefined)
   const [generation, setGeneration] = useState(0)
   const connection = useRef<CommunityConnection>(undefined)
   const handlers = useRef(new Set<Handler>())
@@ -81,6 +86,7 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     const dispatch = (e: LiveEvent) => handlers.current.forEach((h) => h(e))
     const conn = connect(communityId, {
       presence: (members) => {
+        keep(`presence:${communityId}`, members)
         setOnline(members)
         setSynced(true)
       },

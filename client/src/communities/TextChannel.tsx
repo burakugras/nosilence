@@ -41,7 +41,6 @@ import {
   pinMessage,
   type Reactors,
   type ReplyPreview,
-  type ReadPosition,
 } from '../api/messages'
 import { FormMessage } from '../components/Field'
 import { formatWait, useCountdown, withoutWait } from '../components/useCountdown'
@@ -112,6 +111,7 @@ import {
   type LinkDraft,
   type LinkPreview,
 } from '../links/preview'
+import { keep, recall } from '../data/memoryCache'
 import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
 
 /** Wait this long after typing stops before making a link's preview. */
@@ -126,6 +126,9 @@ const OPENING_TINT_MS = 3000
 const NEW_LINE_LINGER_MS = 5000
 /** Wait this long after reading before saving the position (fewer requests). */
 const SAVE_READ_MS = 800
+/** The latest messages a channel keeps in memory for the next visit (ADR 0080). */
+const KEPT_MESSAGES = 50
+type KeptMessages = { messages: Message[]; hasMore: boolean; readSeq: number }
 
 const item = (el: HTMLElement, id: string) =>
   el.querySelector<HTMLElement>(`[data-message-id="${id}"]`)
@@ -275,7 +278,14 @@ export function TextChannel({
   useSavedVersion()
   const savedKind = source?.kind
   const [forwarding, setForwarding] = useState<Message | null>(null)
-  const [history, setHistory] = useState<History>()
+  // A channel seen before shows its last messages at once while the latest
+  // page loads (ADR 0080); not when it opens to show one message.
+  const keptKey = `messages:${channel.id}`
+  const [kept] = useState(() => (focusId ? undefined : recall<KeptMessages>(keptKey)))
+  const [history, setHistory] = useState<History | undefined>(
+    kept && { messages: kept.messages, hasMore: kept.hasMore },
+  )
+  const fromKept = useRef(kept !== undefined)
   // Something new arrived while an older part of the history was shown.
   const [newerArrived, setNewerArrived] = useState(false)
   const [text, setText] = useState('')
@@ -476,11 +486,13 @@ export function TextChannel({
   // before the reply, so the last message may not change when the reply comes.
   const [sent, setSent] = useState(0)
   // Set by the first load: where the user had stopped reading (ADR 0010).
-  const opening = useRef<{ read: ReadPosition } | null>(null)
+  const opening = useRef<{ readSeq: number | undefined } | null>(
+    kept ? { readSeq: kept.readSeq } : null,
+  )
   // More unread messages above the loaded page ("50+").
   const [moreUnreadAbove, setMoreUnreadAbove] = useState(false)
   // The read position last saved to the server.
-  const savedSeq = useRef(-1)
+  const savedSeq = useRef(kept?.readSeq ?? -1)
   // Messages from others waiting to be checked: did they land in sight?
   const incoming = useRef<string[]>([])
   // A message that stays in place while messages come or go around it
@@ -565,7 +577,7 @@ export function TextChannel({
     const el = list.current
     if (!el || !opening.current || !messages) return
     {
-      const readSeq = opening.current.read?.seq
+      const readSeq = opening.current.readSeq
       opening.current = null
       // A thread's first message is its subject, already read in the channel
       // (ADR 0076): only its replies can be new.
@@ -681,12 +693,24 @@ export function TextChannel({
         if (arrivedDuringLoad.current === arrived) arrivedDuringLoad.current = null
         const inPage = new Set(page.messages.map((m) => m.id))
         const missing = [...arrived.values()].filter((m) => !inPage.has(m.id))
+        // Shown from memory: what others wrote since then is new (ADR 0080).
+        if (fromKept.current && kept) {
+          fromKept.current = false
+          const since = Math.max(kept.messages.at(-1)?.seq ?? -1, savedSeq.current)
+          const fresh = page.messages.filter(
+            (m) => m.seq > since && m.author?.id !== currentUserId && m.id !== thread,
+          )
+          if (fresh.length > 0) {
+            setUnseenIds((ids) => [...ids, ...fresh.map((m) => m.id)])
+            setFirstUnseenId((id) => id ?? fresh[0].id)
+          }
+        }
         setHistory((current) => {
           // An older part of the history is shown: "Jump to present" brings the latest.
           if (current?.hasNewer) return current
           // Only the first load sets the starting point; reconnects keep the view.
           if (!current) {
-            opening.current = { read: page.read ?? null }
+            opening.current = { readSeq: page.read?.seq }
             savedSeq.current = page.read?.seq ?? -1
           }
           if (page.threads_unread !== undefined) setThreadsUnread(page.threads_unread)
@@ -698,7 +722,26 @@ export function TextChannel({
     return () => {
       active = false
     }
-  }, [api, channel.id, generation])
+  }, [api, channel.id, generation, kept, currentUserId, thread])
+
+  // The latest messages as they are now, for the next visit (ADR 0080). The
+  // read position is the one saved when the channel closes.
+  useEffect(() => {
+    if (!history || history.hasNewer) return
+    const tail = history.messages.slice(-KEPT_MESSAGES)
+    keep<KeptMessages>(keptKey, {
+      messages: tail,
+      hasMore: history.hasMore || history.messages.length > tail.length,
+      readSeq: savedSeq.current,
+    })
+  }, [history, keptKey])
+  useEffect(
+    () => () => {
+      const last = recall<KeptMessages>(keptKey)
+      if (last) keep<KeptMessages>(keptKey, { ...last, readSeq: savedSeq.current })
+    },
+    [keptKey],
+  )
 
   useEffect(() => {
     let active = true

@@ -14,6 +14,7 @@ import {
 } from '../api/communities'
 import { useCommunityLive } from '../gateway/useCommunityLive'
 import { rememberAvatars } from '../ui/avatars'
+import { keep, recall } from '../data/memoryCache'
 import { CommunityContext, type CommunityView } from './communityContext'
 import { setCommunityUnread, setOpenChannel } from './communityList'
 import { latestOnly, STALE } from './latestOnly'
@@ -23,6 +24,13 @@ import { reloadStickers, useStickers } from './stickers'
 import { CustomEmojiContext } from './customEmojiContext'
 
 type Loaded = { community: CommunitySummary; categories?: Category[]; channels: Channel[] }
+/** A community as the user last saw it (ADR 0080). */
+type KeptCommunity = {
+  data: Loaded
+  members?: Member[]
+  unread: Record<string, number>
+  mentions: Record<string, number>
+}
 
 /** How long the members column waits for who is online before showing everyone. */
 const PRESENCE_WAIT_MS = 1500
@@ -48,9 +56,12 @@ export function CommunityProvider({
   notFound: ReactNode
   children: ReactNode
 }) {
-  const [data, setData] = useState<Loaded | null>()
-  const [members, setMembers] = useState<Member[]>([])
-  const [membersLoaded, setMembersLoaded] = useState(false)
+  // Back to a community seen before: it shows as it was at once, and loads
+  // again behind it (ADR 0080).
+  const [last] = useState(() => recall<KeptCommunity>(`community:${communityId}`))
+  const [data, setData] = useState<Loaded | null | undefined>(last?.data)
+  const [members, setMembers] = useState<Member[]>(last?.members ?? [])
+  const [membersLoaded, setMembersLoaded] = useState(last?.members !== undefined)
   // If the live connection does not come, show the members anyway after a moment.
   const [presenceLate, setPresenceLate] = useState(false)
   useEffect(() => {
@@ -61,9 +72,18 @@ export function CommunityProvider({
   const [ownershipKey, setOwnershipKey] = useState(0)
   // Unread messages per text channel (ADR 0010): from the server on load, then
   // counted live for the other channels; the open channel reports its own.
-  const [unread, setUnread] = useState<Record<string, number>>({})
+  const [unread, setUnread] = useState<Record<string, number>>(last?.unread ?? {})
   // Unread messages that mention the user, per text channel (ADR 0018).
-  const [mentions, setMentions] = useState<Record<string, number>>({})
+  const [mentions, setMentions] = useState<Record<string, number>>(last?.mentions ?? {})
+  useEffect(() => {
+    if (data)
+      keep<KeptCommunity>(`community:${communityId}`, {
+        data,
+        members: membersLoaded ? members : undefined,
+        unread,
+        mentions,
+      })
+  }, [communityId, data, members, membersLoaded, unread, mentions])
 
   // Several reloads can overlap (a change and its live event): only the
   // latest one asked for counts, so an older answer never undoes a newer one.
