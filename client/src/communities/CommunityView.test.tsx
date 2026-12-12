@@ -161,12 +161,12 @@ const user = { id: 'u1', email: 'b@x', display_name: 'Burak', username: 'burak' 
 // The first text channel, as the app opened it before the lobby (ADR 0055).
 function renderCommunity(path = `/c/${C}/${T1}`) {
   const gateway = fakeGateway()
-  render(
+  const { unmount } = render(
     <GatewayContext.Provider value={gateway.connect}>
       <AppLayout user={user} path={path} params={new URLSearchParams()} />
     </GatewayContext.Provider>,
   )
-  return gateway
+  return { ...gateway, unmount }
 }
 
 const communityMenu = async () => {
@@ -355,6 +355,20 @@ describe('a community', () => {
     expect(within(list).getByRole('img', { name: 'Muted for you' })).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Reset to 100%' }))
     expect(personAudio('u2')).toEqual({ volume: 1, muted: true })
+  })
+
+  it('coming back shows what was there at once, then loads again (ADR 0080)', async () => {
+    const first = renderCommunity()
+    expect(await screen.findByText('hello')).toBeInTheDocument()
+    await screen.findByRole('list', { name: 'Members offline' })
+    first.unmount()
+
+    renderCommunity()
+    // No skeleton: the channels and the messages are there before any answer.
+    expect(screen.getByRole('link', { name: /^#general/ })).toBeInTheDocument()
+    expect(screen.getByText('hello')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading messages…')).toBeNull()
+    expect(await screen.findByRole('list', { name: 'Members offline' })).toBeInTheDocument()
   })
 
   it('a moderator can disconnect only people below them; a refusal is a toast (ADR 0079)', async () => {

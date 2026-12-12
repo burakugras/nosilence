@@ -6,6 +6,7 @@
  * is doing: talking in a voice channel, a status they set, or their status.
  */
 import { toast } from '../ui/toasts'
+import { keep, recall } from '../data/memoryCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations } from '../api/conversations'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
@@ -48,6 +49,14 @@ const PREVIEWS = 6
 
 type Preview = { id: string; who: string; text: string }
 
+const KEY = 'catch-up'
+type KeptCatchUp = {
+  places: Places
+  events?: UpcomingEvent[]
+  friends?: Person[]
+  previews: Record<string, Preview | null>
+}
+
 const apiFor = (s: Source) =>
   s.kind === 'channel'
     ? { api: channelApi(s.communityId, s.channelId), where: s.channelId }
@@ -74,12 +83,17 @@ export function CatchUp({
   name: string
   join?: typeof joinVoiceChannel
 }) {
-  const [places, setPlaces] = useState<Places>()
-  const [events, setEvents] = useState<UpcomingEvent[]>()
-  const [friends, setFriends] = useState<Person[]>()
+  // What was here last time shows at once while it loads again (ADR 0080).
+  const [last] = useState(() => recall<KeptCatchUp>(KEY))
+  const [places, setPlaces] = useState<Places | undefined>(last?.places)
+  const [events, setEvents] = useState<UpcomingEvent[] | undefined>(last?.events)
+  const [friends, setFriends] = useState<Person[] | undefined>(last?.friends)
   const [filter, setFilter] = useState<Filter>('all')
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
-  const [previews, setPreviews] = useState<Record<string, Preview | null>>({})
+  const [previews, setPreviews] = useState<Record<string, Preview | null>>(last?.previews ?? {})
+  useEffect(() => {
+    if (places) keep<KeptCatchUp>(KEY, { places, events, friends, previews })
+  }, [places, events, friends, previews])
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
   const conversations = useConversations()

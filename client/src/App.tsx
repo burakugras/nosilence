@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Brand } from './ui/Brand'
+import { forgetKept } from './data/memoryCache'
 import { PatternBand } from './ui/PatternBand'
 import { startSounds } from './sounds/sounds'
 import { followFriends } from './social/friendsStore'
@@ -137,6 +138,7 @@ export default function App({ loadUser = currentUser }: Props) {
     await signOut()
     if (user) await forgetKeys(user.id)
     forgetKeyrings()
+    forgetKept()
     setUser(null)
     navigate('/login', { replace: true })
   }
