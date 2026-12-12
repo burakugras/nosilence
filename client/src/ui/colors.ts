@@ -49,20 +49,31 @@ export function figureFor(id: string) {
   return { bg, fg, accent, layout: (h >>> 7) % 6, turn: ((h >>> 11) % 4) * 90 }
 }
 
-// A community's mark (ADR 0055): two colours for its four shapes.
-const PAIRS: [string, string][] = [
-  ['#ffc5e1', '#7c5cff'],
-  ['#b9a8ff', '#ffd36e'],
-  ['#9ee0d2', '#ff8fb1'],
-  ['#ffd36e', '#7c5cff'],
-  ['#a7c7f2', '#ffb38a'],
-  ['#f7a6c0', '#5fc7b3'],
-  ['#c4f2d5', '#9b87ff'],
-  ['#ffb38a', '#7fa6e8'],
-]
+/**
+ * A community's colour (ADR 0055, 0072): two shades for its mark's four
+ * shapes, its lobby, its room's table. The owner picks one by name (the
+ * server knows the names only); without one, its id picks.
+ */
+export const COMMUNITY_COLORS = {
+  blossom: ['#ffc5e1', '#7c5cff'],
+  lilac: ['#b9a8ff', '#ffd36e'],
+  mint: ['#9ee0d2', '#ff8fb1'],
+  sun: ['#ffd36e', '#7c5cff'],
+  sky: ['#a7c7f2', '#ffb38a'],
+  rose: ['#f7a6c0', '#5fc7b3'],
+  sage: ['#c4f2d5', '#9b87ff'],
+  peach: ['#ffb38a', '#7fa6e8'],
+} as const satisfies Record<string, readonly [string, string]>
+export type CommunityColor = keyof typeof COMMUNITY_COLORS
+const NAMES = Object.keys(COMMUNITY_COLORS) as CommunityColor[]
 
-export function markColors(id: string) {
+/** The colour a community shows: its chosen one, else the one its id picks. */
+export function communityColor(id: string, chosen?: string | null): CommunityColor {
+  if (chosen && chosen in COMMUNITY_COLORS) return chosen as CommunityColor
   let hash = 0
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) | 0
-  return PAIRS[Math.abs(hash) % PAIRS.length]
+  return NAMES[Math.abs(hash) % NAMES.length]
 }
+
+export const markColors = (id: string, chosen?: string | null): readonly [string, string] =>
+  COMMUNITY_COLORS[communityColor(id, chosen)]

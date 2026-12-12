@@ -7,6 +7,7 @@ import {
   leaveCommunity,
   setSoundEffects,
 } from '../api/communities'
+import { ColorSetting } from './ColorSetting'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
@@ -167,6 +168,7 @@ function Overview() {
     <>
       <h2>Overview</h2>
       {isOwner && <RenameCommunity id={community.id} name={community.name} />}
+      {isOwner && <ColorSetting id={community.id} color={community.color} />}
       {isOwner && <SoundEffectsSetting id={community.id} on={community.sound_effects !== false} />}
       <dl className="overview">
         {!isOwner && (

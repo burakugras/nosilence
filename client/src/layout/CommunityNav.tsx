@@ -92,7 +92,7 @@ export function CommunityNav({ path }: { path: string }) {
               title={c.name}
               aria-current={path.startsWith(`/c/${c.id}`) ? 'page' : undefined}
             >
-              <CommunityMark id={c.id} />
+              <CommunityMark id={c.id} color={c.color} />
               <span className="name">{c.name}</span>
               {mentions > 0 ? (
                 <span className="unread-count">{count(mentions)}</span>

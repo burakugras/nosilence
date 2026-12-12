@@ -2,7 +2,7 @@
 import { SwitcherButton } from '../switcher/SwitcherButton'
 import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { deleteCommunity, disconnectVoice, leaveCommunity, type Channel } from '../api/communities'
 import { ApiError } from '../api/http'
 import { requestChannelJoin } from '../api/voice'
@@ -11,6 +11,7 @@ import { Link } from '../components/Link'
 import { navigate } from '../router'
 import { openCommunitySettings } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
+import { markColors } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
@@ -251,7 +252,7 @@ export function CommunitySidebar({
 
   return (
     <>
-      <div className="side-header community-header">
+      <div className="side-header community-header" style={stripe(community.id, community.color)}>
         <button
           type="button"
           className="community-name"
@@ -465,4 +466,10 @@ function VoicePerson({
       {content}
     </button>
   )
+}
+
+/** A stripe in the community's two colours under its name (ADR 0072). */
+function stripe(id: string, color?: string | null) {
+  const [a, b] = markColors(id, color)
+  return { '--community-a': a, '--community-b': b } as CSSProperties
 }

@@ -141,6 +141,52 @@ defmodule NosilenceWeb.CommunityControllerTest do
              )
   end
 
+  test "the owner picks the community's colour from the palette; members see it", %{
+    owner: owner,
+    id: id
+  } do
+    member = confirmed_user_fixture()
+    {:ok, token, _} = Nosilence.Communities.create_invite(owner, id)
+    {:ok, _} = Nosilence.Communities.accept_invite(member, token)
+
+    assert %{"community" => %{"color" => nil}} =
+             json_response(authed(member) |> get(~p"/api/communities/#{id}"), 200)
+
+    assert json_response(
+             authed(member) |> patch(~p"/api/communities/#{id}", %{color: "mint"}),
+             403
+           )
+
+    assert %{"errors" => %{"color" => _}} =
+             json_response(
+               authed(owner) |> patch(~p"/api/communities/#{id}", %{color: "#ff0000"}),
+               422
+             )
+
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(member.id))
+
+    assert %{"community" => %{"color" => "mint", "name" => "Ekip"}} =
+             json_response(
+               authed(owner) |> patch(~p"/api/communities/#{id}", %{color: "mint"}),
+               200
+             )
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      event: "community_restyled",
+      payload: %{color: "mint"}
+    }
+
+    assert %{"communities" => [%{"color" => "mint"}]} =
+             json_response(authed(member) |> get(~p"/api/communities"), 200)
+
+    # Back to the colour picked by its id.
+    assert %{"community" => %{"color" => nil}} =
+             json_response(
+               authed(owner) |> patch(~p"/api/communities/#{id}", %{color: nil}),
+               200
+             )
+  end
+
   test "voice token answers 404 for strangers and 409 when the channel is full",
        %{owner: owner, id: id, channel_id: channel_id} do
     stranger = confirmed_user_fixture()

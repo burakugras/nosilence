@@ -6,6 +6,8 @@ export type CommunitySummary = {
   id: string
   name: string
   role: Role
+  /** Its colour's name from the palette (ADR 0072); null: picked by its id. */
+  color?: string | null
   /** Unread messages from others in its text channels (the rail; up to 100). */
   unread?: number
   /** Unread messages that mention the user (up to 100). */
@@ -71,6 +73,13 @@ export const setSoundEffects = (id: string, on: boolean) =>
   request<{ community: { id: string; sound_effects: boolean } }>(`/api/communities/${id}`, {
     method: 'PATCH',
     body: { sound_effects: on },
+  })
+
+/** Sets the community's colour, or null for the one its id picks (owner only, ADR 0072). */
+export const setCommunityColor = (id: string, color: string | null) =>
+  request<{ community: { id: string; color: string | null } }>(`/api/communities/${id}`, {
+    method: 'PATCH',
+    body: { color },
   })
 
 /** Sets a channel's slow mode in seconds, 0 for off (moderators, ADR 0053). */

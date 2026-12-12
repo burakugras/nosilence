@@ -39,7 +39,8 @@ const FILLS: Record<string, string> = {
   p2: 'var(--pattern-2)',
   p3: 'var(--pattern-3)',
   p4: 'var(--pattern-4)',
-  live: 'var(--accent)',
+  // A community's lobby sets its own colour (ADR 0072).
+  live: 'var(--pattern-live, var(--accent))',
 }
 
 /** Rows of circles of one size, from the left edge to well past any window. */
