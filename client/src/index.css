@@ -8772,3 +8772,251 @@ button.lobby-tag.action {
     transform: translateY(8px);
   }
 }
+
+/* ---- A voice room's scene (ADR 0071) --------------------------------------
+   The people around a table in the community's colours, above the room's
+   chat. Seats are placed by VoiceCards (left/top on an ellipse); the
+   individual translate property centres them, so the join pop (a transform)
+   adds to it instead of replacing it. */
+.room-scene {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 50% 55%, var(--accent-soft), transparent 70%), var(--bg-main);
+}
+
+.room-scene.folded {
+  padding-bottom: var(--space-3);
+}
+
+.room-scene-head {
+  min-height: 34px;
+}
+
+.room-scene-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-s);
+}
+
+.room-scene-you {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+  font-weight: 700;
+}
+
+.room-scene-fold {
+  margin-left: auto;
+}
+
+.room-scene.folded .room-scene-fold svg {
+  transform: rotate(180deg);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.room-stage {
+  height: 340px;
+}
+
+/* The table and its seats, at a fixed width, so people stay close to the
+   table however wide the page is. */
+.room-ring {
+  position: relative;
+  width: min(100%, 640px);
+  height: 100%;
+  margin: 0 auto;
+}
+
+.room-rug,
+.room-table,
+.room-join {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+
+.room-rug {
+  width: 92%;
+  height: 74%;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* The community's two colours: the top, a rim, and a scatter of dots. */
+.room-table {
+  width: 54%;
+  height: 24%;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--rim) 45%, transparent) 2.5px, transparent 3px)
+      0 0 / 18px 18px,
+    var(--table);
+  box-shadow:
+    0 0 0 8px var(--rim),
+    0 14px 0 8px color-mix(in srgb, var(--rim) 55%, #000);
+}
+
+.voice-cards.table {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.voice-cards.table .voice-card {
+  position: absolute;
+  width: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% -50%;
+}
+
+.voice-cards.table .voice-card.speaking {
+  box-shadow: none;
+}
+
+.voice-cards.table .voice-card-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.voice-cards.table .voice-card .avatar.large {
+  width: 72px;
+  height: 72px;
+  box-shadow: 0 0 0 4px var(--bg-main);
+}
+
+.voice-cards.table .voice-card-name {
+  font-size: var(--text-s);
+}
+
+/* Who speaks: a green ring, and two waves going out from it. */
+.voice-cards.table .voice-card.speaking .voice-card-avatar::before,
+.voice-cards.table .voice-card.speaking .voice-card-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid var(--success);
+  pointer-events: none;
+}
+
+.voice-cards.table .voice-card-video {
+  width: 112px;
+  height: 84px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.voice-cards.table .voice-card-viewers .text {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voice-cards.table .voice-card.speaking .voice-card-avatar::after {
+    animation: speaking-wave 1.4s ease-out infinite;
+  }
+
+  .voice-people li.speaking .avatar {
+    animation: speaking-glow 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes speaking-wave {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes speaking-glow {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 35%, transparent);
+  }
+}
+
+.room-join {
+  z-index: 1;
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  background: var(--success);
+  color: var(--on-color);
+}
+
+.room-join svg {
+  width: 18px;
+  height: 18px;
+}
+
+.room-control-row {
+  display: flex;
+  gap: var(--space-1-5);
+  margin-left: auto;
+}
+
+.room-control-row + .room-scene-fold {
+  margin-left: 0;
+}
+
+.room-control {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.room-control svg {
+  width: 16px;
+  height: 16px;
+}
+
+.room-control.off,
+.room-control.leave {
+  background: var(--danger);
+  color: var(--on-color);
+}
+
+.room-control.on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+@container (max-width: 560px) {
+  .room-stage {
+    height: 260px;
+  }
+
+  .voice-cards.table .voice-card {
+    width: 88px;
+  }
+
+  .voice-cards.table .voice-card .avatar.large {
+    width: 52px;
+    height: 52px;
+  }
+}

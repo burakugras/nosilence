@@ -160,7 +160,7 @@ export function CommunitySidebar({
           >
             <Icon name={levelIcon(level)} />
           </button>
-          {/* Its chat (ADR 0037): opens in the middle, joined or not. */}
+          {/* Its page (ADR 0037, 0071): the room and its chat, joined or not. */}
           <Link
             to={`/c/${community.id}/${c.id}`}
             className={['icon-button', 'voice-chat', count > 0 && !muted && 'unread']
@@ -173,7 +173,7 @@ export function CommunitySidebar({
               (count > 0 ? `, ${count} unread` : '') +
               (muted ? ', muted' : '')
             }
-            title="Chat"
+            title="Room and chat"
           >
             <Icon name="chat" />
             {shownCount > 0 && (
