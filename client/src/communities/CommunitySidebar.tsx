@@ -19,12 +19,14 @@ import { useCallState } from '../voice/callState'
 import { usePeopleAudio } from '../voice/peopleAudio'
 import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
+import { toast } from '../ui/toasts'
 import type { OnlineMember } from '../gateway/types'
 import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
 import { EventsEntry } from './events/EventsEntry'
+import { outranks } from './roles'
 import { useJoinVoice } from './useJoinVoice'
 
 /**
@@ -46,6 +48,8 @@ export function CommunitySidebar({
     live,
     currentUserId,
     canModerate,
+    myRole,
+    members,
     unread,
     mentions,
     openChannelId,
@@ -54,7 +58,7 @@ export function CommunitySidebar({
   // Reports waiting for the moderators (ADR 0053), next to the name.
   const waitingReports = useOpenReports(community.id, canModerate)
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
-  const { call, joining, message, setMessage, joinChannel } = useJoinVoice(community, join)
+  const { call, joining, message, joinChannel } = useJoinVoice(community, join)
   const { speaking } = useCallState()
   // Someone's volume card (ADR 0024), opened from their line in a voice channel.
   const [audioFor, setAudioFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
@@ -64,6 +68,14 @@ export function CommunitySidebar({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
 
   const collapsed = useCollapsedCategories()
+  // Only someone below the user's role can be disconnected (ADR 0012), so a
+  // moderator sees no button on the owner's or another moderator's line
+  // (ADR 0079). While the roles load, no one has one.
+  const mayDisconnect = (userId: string) => {
+    if (!canModerate || userId === currentUserId) return false
+    const role = members.find((x) => x.user_id === userId)?.role
+    return role !== undefined && outranks(myRole, role)
+  }
 
   const textRow = (c: Extract<Channel, { kind: 'text' }>) => {
     const count = unread[c.id] ?? 0
@@ -227,7 +239,7 @@ export function CommunitySidebar({
                       LIVE
                     </button>
                   ))}
-                {canModerate && m.id !== currentUserId && (
+                {mayDisconnect(m.id) && (
                   <button
                     type="button"
                     className="icon-button"
@@ -235,7 +247,13 @@ export function CommunitySidebar({
                     title="Disconnect from voice"
                     onClick={() =>
                       void disconnectVoice(community.id, m.id).catch((e) =>
-                        setMessage(e instanceof ApiError ? e.message : 'Could not disconnect.'),
+                        // A note over the page, not a line under the channels (ADR 0079).
+                        toast(
+                          e instanceof ApiError && e.status === 403
+                            ? `You can't disconnect ${m.display_name}.`
+                            : `Could not disconnect ${m.display_name}.`,
+                          'error',
+                        ),
                       )
                     }
                   >

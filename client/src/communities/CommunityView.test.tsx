@@ -18,8 +18,12 @@ const T2 = '07200000-0000-4000-8000-000000000002'
 const T3 = '07300000-0000-4000-8000-000000000003'
 
 // Plain functions instead of vi.fn for anything that may reject (see RegisterPage.test.tsx).
-let role: 'owner' | 'member' = 'owner'
-const extraMembers: { user_id: string; display_name: string; role: 'member' }[] = []
+let role: 'owner' | 'moderator' | 'member' = 'owner'
+const extraMembers: {
+  user_id: string
+  display_name: string
+  role: 'owner' | 'moderator' | 'member'
+}[] = []
 vi.mock('../api/communities', () => ({
   getCommunity: () =>
     Promise.resolve({
@@ -33,11 +37,13 @@ vi.mock('../api/communities', () => ({
     }),
   listMembers: () =>
     Promise.resolve([
-      { user_id: 'u1', display_name: 'Burak', role: 'owner' },
+      { user_id: 'u1', display_name: 'Burak', role },
       { user_id: 'u2', display_name: 'Ayşe', role: 'member' },
       ...extraMembers,
     ]),
   listInvites: () => Promise.resolve([]),
+  disconnectVoice: () =>
+    disconnectError ? Promise.reject(disconnectError) : Promise.resolve(undefined),
   getTransfer: () => Promise.resolve({ transfer: null, handover_available_at: null }),
   listOffers: () => Promise.resolve([]),
   listCommunities: () => Promise.resolve([]),
@@ -47,6 +53,7 @@ vi.mock('../api/communities', () => ({
   },
 }))
 const renamed: string[] = []
+let disconnectError: ApiError | undefined
 
 let joinError: ApiError | undefined
 vi.mock('../api/voice', () => ({
@@ -171,6 +178,7 @@ describe('a community', () => {
   beforeEach(() => {
     role = 'owner'
     joinError = undefined
+    disconnectError = undefined
     sent.length = 0
     extraMembers.length = 0
     stored.length = 0
@@ -347,6 +355,43 @@ describe('a community', () => {
     expect(within(list).getByRole('img', { name: 'Muted for you' })).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Reset to 100%' }))
     expect(personAudio('u2')).toEqual({ volume: 1, muted: true })
+  })
+
+  it('a moderator can disconnect only people below them; a refusal is a toast (ADR 0079)', async () => {
+    role = 'moderator'
+    extraMembers.push(
+      { user_id: 'u3', display_name: 'Cem', role: 'owner' },
+      { user_id: 'u4', display_name: 'Deniz', role: 'moderator' },
+    )
+    disconnectError = new ApiError('not allowed', 403)
+    const { state } = renderCommunity()
+    await screen.findByRole('list', { name: 'Members offline' })
+    const inVoice = (id: string, display_name: string) => ({
+      id,
+      display_name,
+      voice_channel_id: VOICE,
+      avatar: null,
+      status: 'online' as const,
+      status_text: null,
+      status_expires_at: null,
+    })
+    act(() =>
+      state.listener!.presence([
+        inVoice('u1', 'Burak'),
+        inVoice('u2', 'Ayşe'),
+        inVoice('u3', 'Cem'),
+        inVoice('u4', 'Deniz'),
+      ]),
+    )
+    const list = screen.getByRole('list', { name: 'In General' })
+    // Not on the owner's line, another moderator's or the user's own.
+    expect(within(list).queryByRole('button', { name: 'Disconnect Cem' })).toBeNull()
+    expect(within(list).queryByRole('button', { name: 'Disconnect Deniz' })).toBeNull()
+    expect(within(list).queryByRole('button', { name: 'Disconnect Burak' })).toBeNull()
+    // A member's line has one; if the server still says no, a toast tells it.
+    fireEvent.click(within(list).getByRole('button', { name: 'Disconnect Ayşe' }))
+    expect(await screen.findByText("You can't disconnect Ayşe.")).toBeInTheDocument()
+    expect(screen.queryByText('not allowed')).toBeNull()
   })
 
   it('searches the community; the results take the members column’s place (ADR 0025)', async () => {
