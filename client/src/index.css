@@ -1696,9 +1696,10 @@ button.voice-person:focus-visible {
   color: var(--text-faint);
 }
 
-/* On hover, or reached by keyboard (ADR 0073). */
+/* On hover, or reached by keyboard (ADR 0073); a click leaves no second
+   toolbar behind (ADR 0076). */
 .messages li:hover .gutter time,
-.messages li:focus-within .gutter time {
+.messages li:has(:focus-visible) .gutter time {
   visibility: visible;
   opacity: 1;
 }
@@ -1850,7 +1851,7 @@ button.voice-person:focus-visible {
 }
 
 .messages li:hover .message-actions,
-.messages li:focus-within .message-actions {
+.messages li:has(:focus-visible) .message-actions {
   display: flex;
 }
 
@@ -3784,6 +3785,18 @@ button.mention:hover {
   color: var(--text);
 }
 
+/* What is answered, in one line after the name (ADR 0076). */
+.reply-bar-what {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reply-bar-quote {
+  margin-left: var(--space-1);
+}
+
 .reply-bar + .composer {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
@@ -4120,7 +4133,7 @@ button.mention:hover {
 }
 
 .messages li:hover .gutter .pinned-mark,
-.messages li:focus-within .gutter .pinned-mark {
+.messages li:has(:focus-visible) .gutter .pinned-mark {
   display: none;
 }
 

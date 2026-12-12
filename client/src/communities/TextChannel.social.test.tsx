@@ -229,6 +229,8 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     const rows = screen.getAllByRole('button', { name: 'Reply' })
     fireEvent.click(rows[0])
     expect(screen.getByText('Replying to')).toHaveTextContent('Replying to Cem')
+    // What is answered shows too, in one line (ADR 0076).
+    expect(screen.getByText('Replying to')).toHaveTextContent('Akşam oyuna geliyor musun?')
     const box = screen.getByRole('textbox', { name: 'Message #general' })
     fireEvent.keyDown(box, { key: 'Escape' })
     expect(screen.queryByText('Replying to')).toBeNull()

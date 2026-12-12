@@ -70,6 +70,7 @@ import {
   fileProblem,
   formatSize,
   MAX_FILES,
+  isVoice,
   upload,
   uploadPrepared,
   type AttachmentMeta,
@@ -566,8 +567,13 @@ export function TextChannel({
     {
       const readSeq = opening.current.read?.seq
       opening.current = null
+      // A thread's first message is its subject, already read in the channel
+      // (ADR 0076): only its replies can be new.
       const unread = messages.filter(
-        (m) => (readSeq === undefined || m.seq > readSeq) && m.author?.id !== currentUserId,
+        (m) =>
+          (readSeq === undefined || m.seq > readSeq) &&
+          m.author?.id !== currentUserId &&
+          m.id !== thread,
       )
       if (unread.length === 0) {
         el.scrollTop = el.scrollHeight
@@ -585,7 +591,15 @@ export function TextChannel({
       quietUntil.current = performance.now() + OPENING_TINT_MS
       window.setTimeout(markSeen, OPENING_TINT_MS)
     }
-  }, [messages, hasMore, currentUserId, markSeen])
+  }, [messages, hasMore, currentUserId, markSeen, thread])
+
+  // A thread opened next to its channel takes the cursor, to answer at once
+  // (ADR 0076); not when it opened to show one of its messages.
+  useEffect(() => {
+    if (thread && !focusId) requestAnimationFrame(() => composer.current?.focus())
+    // Once, as the panel opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const scrollToUnseen = useRef(false)
   useLayoutEffect(() => {
@@ -1673,8 +1687,11 @@ export function TextChannel({
         )}
         {replyTo && !closed && (
           <div className="reply-bar">
-            <span>
-              Replying to <strong>{replyTo.author?.display_name ?? 'Deleted user'}</strong>
+            <span className="reply-bar-what">
+              Replying to <strong>{replyTo.author?.display_name ?? 'Deleted user'}</strong>{' '}
+              <span className="reply-bar-quote">
+                {previewOf({ ...replyTo, voice: replyTo.attachments?.some(isVoice) })}
+              </span>
             </span>
             <button
               type="button"
@@ -1969,14 +1986,18 @@ function MessageSticker({ id }: { id: string }) {
   )
 }
 
+/** A message in one line: its text, or what it holds. */
+function previewOf(m: { text?: string | null; sticker?: unknown; voice?: unknown }) {
+  return (
+    plainText(m.text ?? '') || (m.sticker ? 'Sticker' : m.voice ? 'Voice message' : 'Attachment')
+  ).replace(/\s+/g, ' ')
+}
+
 /** The original a reply answers: its author and first line; a click jumps to it. */
 function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: string) => void }) {
   if (reply.deleted) return <p className="reply-quote deleted">Original message was deleted</p>
   const name = reply.author?.display_name ?? 'Deleted user'
-  const shown = (
-    plainText(reply.text ?? '') ||
-    (reply.sticker ? 'Sticker' : reply.voice ? 'Voice message' : 'Attachment')
-  ).replace(/\s+/g, ' ')
+  const shown = previewOf(reply)
   return (
     <button
       type="button"
