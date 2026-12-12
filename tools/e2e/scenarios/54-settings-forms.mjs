@@ -75,6 +75,20 @@ export default {
       (await dialog.locator(".toggle-row").count()) === 3,
       "privacy settings are rows with a line under each",
     );
+
+    // The account deletion form reads in one column, its button under the
+    // text (it was squeezed into two since ADR 0055).
+    await dialog.getByRole("button", { name: "Account" }).click();
+    const deletion = dialog.getByRole("form", { name: "Delete account" });
+    await deletion.waitFor({ timeout: 5000 });
+    const [text, button] = await Promise.all([
+      deletion.locator("p").first().boundingBox(),
+      deletion.getByRole("button", { name: "Delete my account" }).boundingBox(),
+    ]);
+    t.expect(
+      text.width > 250 && button.y > text.y + text.height,
+      `the deletion form is one column (text ${Math.round(text.width)} px wide)`,
+    );
     await A.keyboard.press("Escape");
   },
 };

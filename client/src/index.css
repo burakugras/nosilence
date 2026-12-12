@@ -5039,6 +5039,19 @@ button.live-pill:hover {
   margin: 0;
 }
 
+/* The account deletion form is one column: the text-and-button row (ADR 0055)
+   would squeeze its paragraphs, choices and button side by side. */
+.stack-form.danger-zone {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.stack-form.danger-zone > button {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: start;
+}
+
 /* Sliders in the app's accent, like its checkboxes and radio buttons. */
 input[type='range'] {
   accent-color: var(--accent);

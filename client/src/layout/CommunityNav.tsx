@@ -47,7 +47,8 @@ export function CommunityNav({ path }: { path: string }) {
     if (!box) return
     const reveal = () => {
       const el = box.querySelector<HTMLElement>('[aria-current="page"]')
-      if (!el || box.clientHeight === 0) return
+      // No community open (Home): the edges still fade where rows continue.
+      if (!el || box.clientHeight === 0) return edges()
       if (
         el.offsetTop < box.scrollTop ||
         el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight
