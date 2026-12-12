@@ -1936,6 +1936,8 @@ button.voice-person:focus-visible {
 
 .composer textarea:focus-visible {
   outline: none;
+  /* The composer's own frame shows focus: no second ring inside it. */
+  box-shadow: none;
 }
 
 .composer:focus-within {
@@ -6284,6 +6286,53 @@ span.gif-still {
   container-type: inline-size;
 }
 
+/*
+ * A narrow channel (a thread open beside it, a small window): the header's
+ * search folds to its icon (it opens on focus) and the composer puts the
+ * text on its own row, the tools and Send under it.
+ */
+@container (max-width: 560px) {
+  .main-header {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+
+  .main-header h1 {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .main-header .search-box input {
+    width: 32px;
+    padding-right: 0;
+    cursor: pointer;
+    transition: width 0.15s ease;
+  }
+
+  .main-header .search-box input::placeholder {
+    color: transparent;
+  }
+
+  .main-header .search-box input:focus,
+  .main-header .search-box input:not(:placeholder-shown) {
+    width: 160px;
+    cursor: text;
+  }
+
+  .composer {
+    flex-wrap: wrap;
+  }
+
+  .composer textarea {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .composer button[type='submit'] {
+    margin-left: auto;
+  }
+}
+
 /* ---- Inbox (ADR 0049) ----------------------------------------------------- */
 .inbox-button {
   position: relative;
@@ -6591,7 +6640,8 @@ span.gif-still {
   color: var(--text-muted);
 }
 
-.switcher-field input {
+.switcher-field input,
+.switcher-field input:focus-visible {
   flex: 1;
   border: none;
   background: none;
@@ -6599,6 +6649,8 @@ span.gif-still {
   font-size: var(--text-l);
   color: var(--text);
   outline: none;
+  /* The field is the whole panel: no ring hugging the text. */
+  box-shadow: none;
 }
 
 .switcher-section {
