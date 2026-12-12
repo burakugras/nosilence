@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ReactNode } from 'react'
 import type { Status } from '../presence/status'
 import { useAvatarSrc } from './avatars'
 import { figureFor } from './colors'
 
 /**
- * The person's profile picture (ADR 0017), or a figure in two tones of their
- * colour (ADR 0055); with a status dot if `status` is given. Decorative: the
+ * The person's profile picture (ADR 0017), or a flat pattern of shapes made
+ * from their id (ADR 0068); with a status dot if `status` is given. Decorative: the
  * name next to it says who it is.
  */
 export function Avatar({
@@ -23,22 +24,109 @@ export function Avatar({
   status?: Status
 }) {
   const src = useAvatarSrc(id, avatar)
-  const figure = figureFor(id)
   return (
     <span
       className={size ? `avatar ${size}` : 'avatar'}
-      style={src ? undefined : { background: figure.bg }}
+      style={src ? undefined : { background: figureFor(id).bg }}
       aria-hidden="true"
     >
       {src ? (
         <img src={src} alt="" draggable={false} />
       ) : (
-        <svg viewBox="0 0 36 36" className="avatar-figure">
-          <circle cx="18" cy="15" r="6" fill={figure.fg} />
-          <path d="M7 33c2-7 6-10 11-10s9 3 11 10" fill={figure.fg} />
-        </svg>
+        <FigureArt id={id} className="avatar-figure" />
       )}
       {status && <span className={`presence ${status}`} />}
     </span>
   )
 }
+
+/** The shapes of a person's generated picture (ADR 0068), in an avatar. */
+export function FigureArt({ id, className }: { id: string; className?: string }) {
+  const figure = figureFor(id)
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <g transform={`rotate(${figure.turn} 18 18)`}>{LAYOUTS[figure.layout](figure)}</g>
+    </svg>
+  )
+}
+
+/**
+ * A person's colours as a band (ADR 0068): their picture's shapes in round
+ * tiles, turning a quarter more on each, across a profile card's top.
+ */
+export function FigureBand({ id, className }: { id: string; className?: string }) {
+  const figure = figureFor(id)
+  // Two rows, the lower one shifted half a tile, like stacked coins.
+  const tiles = Array.from({ length: 28 }, (_, i) => ({ row: i % 2, col: Math.floor(i / 2) }))
+  const clip = `band-${id}`
+  return (
+    <svg className={className} style={{ background: figure.bg }} aria-hidden="true">
+      <defs>
+        <clipPath id={clip}>
+          <circle cx="18" cy="18" r="16" />
+        </clipPath>
+      </defs>
+      {tiles.map(({ row, col }, i) => (
+        <g
+          key={i}
+          transform={`translate(${col * 36 - row * 18} ${row * 36})`}
+          clipPath={`url(#${clip})`}
+        >
+          <circle cx="18" cy="18" r="16" fill="#fff" fillOpacity="0.35" />
+          <g transform={`rotate(${figure.turn + i * 90} 18 18)`}>
+            {LAYOUTS[figure.layout](figure)}
+          </g>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+type Figure = { fg: string; accent: string }
+
+// Six flat compositions in a 36-unit square, cut round by the avatar.
+const LAYOUTS: ((f: Figure) => ReactNode)[] = [
+  // A sun over a hill.
+  ({ fg, accent }) => (
+    <>
+      <circle cx="12" cy="12" r="6" fill={accent} />
+      <ellipse cx="22" cy="36" rx="22" ry="14" fill={fg} />
+    </>
+  ),
+  // Split corner to corner, with a dot on the seam.
+  ({ fg, accent }) => (
+    <>
+      <path d="M0 36 36 0v36z" fill={fg} />
+      <circle cx="18" cy="18" r="6.5" fill={accent} />
+    </>
+  ),
+  // Two quarter circles from opposite corners.
+  ({ fg, accent }) => (
+    <>
+      <path d="M0 0h22A22 22 0 0 1 0 22z" fill={fg} />
+      <path d="M36 36H20a16 16 0 0 1 16-16z" fill={accent} />
+    </>
+  ),
+  // Bands across.
+  ({ fg, accent }) => (
+    <>
+      <path d="M-4 14 14-4h9L-4 23z" fill={accent} />
+      <path d="M-4 32 32-4h9L-4 41z" fill={fg} />
+      <path d="M14 40 40 14v9L23 40z" fill={accent} />
+    </>
+  ),
+  // A big ring and a small dot.
+  ({ fg, accent }) => (
+    <>
+      <circle cx="21" cy="21" r="11" fill="none" stroke={fg} strokeWidth="7" />
+      <circle cx="9" cy="9" r="3.5" fill={accent} />
+    </>
+  ),
+  // A half moon over a bar.
+  ({ fg, accent }) => (
+    <>
+      <path d="M6 20a12 12 0 0 1 24 0z" fill={fg} />
+      <rect x="6" y="24" width="24" height="5" rx="2.5" fill={accent} />
+    </>
+  ),
+]

@@ -62,8 +62,10 @@ function setup(messages: Message[] = [message()]) {
 describe('reactions and mentions in the chat (ADR 0017)', () => {
   it('a message that mentions the reader stands out, with the @name highlighted', async () => {
     setup()
-    const text = await screen.findByText('@ayse')
+    // Shown by display name, written as @username (ADR 0068).
+    const text = await screen.findByText('@Ayşe')
     expect(text).toHaveClass('mention')
+    expect(text).toHaveAttribute('title', '@ayse')
     expect(text.closest('li')).toHaveClass('mentions-me')
   })
 
@@ -132,7 +134,7 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     setBlockedForTests(['c'])
     try {
       setup()
-      const text = await screen.findByText('@ayse')
+      const text = await screen.findByText('@Ayşe')
       expect(text.closest('li')).not.toHaveClass('mentions-me')
       const box = screen.getByRole('textbox', { name: 'Message #general' })
       fireEvent.change(box, { target: { value: '@ce', selectionStart: 3 } })

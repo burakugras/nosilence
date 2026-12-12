@@ -11,6 +11,7 @@ import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { listPlaces, type Places } from '../api/places'
 import { listFriends, type Person } from '../api/social'
 import { refreshCommunities } from '../communities/communityList'
+import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { useUserEvents } from '../gateway/userLive'
@@ -24,6 +25,9 @@ import {
 } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { EmptyState } from '../ui/EmptyState'
+import { Icon, type IconName } from '../ui/Icon'
+import { navigate } from '../router'
+import { setSwitcherOpen, SHORTCUT } from '../switcher/switcherStore'
 import { PatternBand } from '../ui/PatternBand'
 import {
   catchUpGroups,
@@ -218,9 +222,12 @@ export function CatchUp({
         </div>
         <FormMessage reserve={false} text={error} />
         {places && shown.length === 0 ? (
-          <EmptyState>
-            <p>{filter === 'all' ? 'You are all caught up.' : 'Nothing here right now.'}</p>
-          </EmptyState>
+          <>
+            <EmptyState>
+              <p>{filter === 'all' ? 'You are all caught up.' : 'Nothing here right now.'}</p>
+            </EmptyState>
+            {filter === 'all' && <Ideas />}
+          </>
         ) : (
           <ul className="catch-up-list" aria-label="What is new">
             {shown.map((g) => {
@@ -313,5 +320,44 @@ export function CatchUp({
         </section>
       </aside>
     </div>
+  )
+}
+
+/** Where to go when there is nothing new (ADR 0068): three ways on. */
+function Ideas() {
+  const ideas: { icon: IconName; title: string; text: string; go: () => void }[] = [
+    {
+      icon: 'search',
+      title: 'Find a channel or person',
+      text: `Jump anywhere with ${SHORTCUT}.`,
+      go: () => setSwitcherOpen(true),
+    },
+    {
+      icon: 'people',
+      title: 'Add a friend',
+      text: 'Share your @username, or add theirs.',
+      go: () => navigate('/friends'),
+    },
+    {
+      icon: 'plus',
+      title: 'Create or join',
+      text: 'Start a community, or open an invite.',
+      go: () => setCreateJoinOpen(true),
+    },
+  ]
+  return (
+    <ul className="catch-up-ideas" aria-label="Ideas">
+      {ideas.map((idea) => (
+        <li key={idea.title}>
+          <button type="button" onClick={idea.go}>
+            <span className="catch-up-idea-icon">
+              <Icon name={idea.icon} />
+            </span>
+            <strong>{idea.title}</strong>
+            <span>{idea.text}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }

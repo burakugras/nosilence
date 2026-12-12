@@ -31,6 +31,22 @@ describe('drawing a formatted message (ADR 0035)', () => {
     expect(opened).toEqual(['https://example.com/a'])
   })
 
+  it('a mentioned person shows by display name, with the @username on hover (ADR 0068)', () => {
+    render(
+      <MessageText
+        text="@AYSE ve @cem bak, @nobody"
+        mentioned={[
+          { username: 'ayse', display_name: 'Ayşe Kaya' },
+          { username: 'cem', display_name: 'cem' },
+        ]}
+        everyone={null}
+      />,
+    )
+    expect(screen.getByText('@Ayşe Kaya')).toHaveAttribute('title', '@AYSE')
+    expect(screen.getByText('@cem')).not.toHaveAttribute('title')
+    expect(screen.queryByText('@nobody')).toBeNull()
+  })
+
   it('a spoiler is hidden until selected; a code block keeps its marks', () => {
     const { container } = render(
       <MessageText text={'||sır||\n```\n**not bold**\n```'} names={[]} everyone={null}>

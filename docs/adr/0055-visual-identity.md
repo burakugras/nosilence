@@ -38,7 +38,8 @@ themes.
   search results are rounded cards (24 px) with a 12 px gutter. Buttons are
   pills; fields and cards rounder.
 - **People without a picture** get a figure (head and shoulders) in two
-  tones of their colour instead of an initial.
+  tones of their colour instead of an initial. (Replaced by a generated
+  pattern in ADR 0068.)
 - Pages lay out by the width of the main card (a container query), not the
   window's, so a panel opening beside them (the inbox) stacks the home page
   instead of crushing it.

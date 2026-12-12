@@ -29,11 +29,24 @@ const FIGURES: [bg: string, fg: string][] = [
   ['#f3c9f0', '#9b3f94'],
 ]
 
+// Hash bits are mixed (FNV-1a), so colour, shape and turn vary on their own.
+function mixed(id: string) {
+  let hash = 0x811c9dc5
+  for (const ch of id) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x01000193)
+  return hash >>> 0
+}
+
+/**
+ * A person's generated picture (ADR 0068): a background, a shape in a deeper
+ * tone and an accent from another colour, one of six layouts turned one of
+ * four ways, all picked by the id.
+ */
 export function figureFor(id: string) {
-  let hash = 0
-  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) | 0
-  const [bg, fg] = FIGURES[Math.abs(hash) % FIGURES.length]
-  return { bg, fg }
+  const h = mixed(id)
+  const i = h % FIGURES.length
+  const [bg, fg] = FIGURES[i]
+  const accent = FIGURES[(i + 1 + ((h >>> 3) % (FIGURES.length - 1))) % FIGURES.length][1]
+  return { bg, fg, accent, layout: (h >>> 7) % 6, turn: ((h >>> 11) % 4) * 90 }
 }
 
 // A community's mark (ADR 0055): two colours for its four shapes.
