@@ -38,6 +38,9 @@ export function Popover({
       const h = el.offsetHeight
       let left = side === 'left' ? r.left - w - 8 : r.left
       let top = side === 'left' ? r.top : side === 'above' ? box.top - h - 6 : box.bottom + 6
+      // No room below but room above: open upwards rather than cover the anchor.
+      if (side === 'below' && top + h > window.innerHeight - 8 && box.top - h - 6 >= 8)
+        top = box.top - h - 6
       left = Math.max(8, Math.min(left, window.innerWidth - w - 8))
       top = Math.max(8, Math.min(top, window.innerHeight - h - 8))
       el.style.left = `${left}px`

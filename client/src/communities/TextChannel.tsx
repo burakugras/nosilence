@@ -76,6 +76,7 @@ import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { when } from './when'
 import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
 import { MessageText } from './MessageText'
+import type { CardPerson } from '../social/PersonCard'
 import { formatShortcut, plainText } from './format'
 import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
 import { customReactionId, toTyped, toWire } from './customEmojiText'
@@ -192,6 +193,8 @@ type Props = {
   onUnreadChange?: (count: number) => void
   /** Who can be mentioned with @username here (ADR 0017). */
   people?: Mentionable[]
+  /** Opens a person's card (ADR 0069), from an author's name or picture or a mention. */
+  onOpenPerson?: (person: CardPerson, anchor: HTMLElement) => void
   /** Moderators and owners may mention @everyone and @here. */
   canMentionEveryone?: boolean
   /** Writing is not possible here: why, shown instead of the composer. */
@@ -258,6 +261,7 @@ export function TextChannel({
   followChange,
   source,
   onReport,
+  onOpenPerson,
   slowMode = 0,
   wordFilter,
 }: Props) {
@@ -1353,6 +1357,11 @@ export function TextChannel({
     forward: setForwarding,
     startEdit: setEditingId,
     report: (m) => onReport?.(m),
+    openPerson: (person, anchor) => onOpenPerson?.(person, anchor),
+    openMention: (username, anchor) => {
+      const p = people.find((x) => x.username?.toLowerCase() === username.toLowerCase())
+      if (p) onOpenPerson?.(p, anchor)
+    },
     remove: (m) => void remove(m),
     showAnyway: (id) => setShownAnyway((s) => new Set(s).add(id)),
     saveEdit: (id, value) =>
@@ -1503,6 +1512,7 @@ export function TextChannel({
                   canSave={!!savedKind}
                   canForward={!!source}
                   canReport={!!onReport}
+                  canOpenPerson={!!onOpenPerson}
                   hasThreads={!!threads}
                   closed={!!closed}
                   actions={rowActions}
@@ -2082,6 +2092,8 @@ type RowActions = {
   forward: (m: Message) => void
   startEdit: (id: string) => void
   report: (m: Message) => void
+  openPerson: (person: CardPerson, anchor: HTMLElement) => void
+  openMention: (username: string, anchor: HTMLElement) => void
   remove: (m: Message) => void
   showAnyway: (id: string) => void
   saveEdit: (id: string, text: string) => Promise<Message>
@@ -2127,6 +2139,7 @@ type RowProps = {
   canSave: boolean
   canForward: boolean
   canReport: boolean
+  canOpenPerson: boolean
   hasThreads: boolean
   closed?: boolean
   actions: RowActions
@@ -2153,6 +2166,7 @@ const MessageRow = memo(function MessageRow({
   canSave,
   canForward,
   canReport,
+  canOpenPerson,
   hasThreads,
   closed,
   actions,
@@ -2183,19 +2197,23 @@ const MessageRow = memo(function MessageRow({
         {grouped ? (
           <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
         ) : (
-          <Avatar
-            id={m.author?.id ?? 'deleted'}
-            name={name}
-            size="large"
-            avatar={m.author?.avatar}
-          />
+          <AuthorButton m={m} enabled={canOpenPerson} open={actions.openPerson} picture>
+            <Avatar
+              id={m.author?.id ?? 'deleted'}
+              name={name}
+              size="large"
+              avatar={m.author?.avatar}
+            />
+          </AuthorButton>
         )}
       </div>
       <div className="body">
         {m.reply_to && <ReplyQuote reply={m.reply_to} onJump={actions.jumpTo} />}
         {!grouped && (
           <div className="message-head">
-            <strong>{name}</strong>
+            <AuthorButton m={m} enabled={canOpenPerson} open={actions.openPerson}>
+              <strong>{name}</strong>
+            </AuthorButton>
             <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
             {m.pinned && <PinnedMark />}
             {saved && <SavedMark />}
@@ -2348,6 +2366,7 @@ const MessageRow = memo(function MessageRow({
                   <MessageText
                     text={m.text}
                     mentioned={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                    onMention={canOpenPerson ? actions.openMention : undefined}
                     everyone={m.mention}
                   />
                 }
@@ -2364,6 +2383,7 @@ const MessageRow = memo(function MessageRow({
               <MessageText
                 text={m.text}
                 mentioned={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                onMention={canOpenPerson ? actions.openMention : undefined}
                 everyone={m.mention}
               >
                 {m.edited_at && <span className="edited"> (edited)</span>}
@@ -2405,3 +2425,37 @@ const MessageRow = memo(function MessageRow({
     </li>
   )
 })
+
+/**
+ * An author's name or picture as a button that opens their card (ADR 0069).
+ * The picture is a second way for the pointer only: the name is the one in
+ * the tab order.
+ */
+function AuthorButton({
+  m,
+  enabled,
+  open,
+  picture,
+  children,
+}: {
+  m: Message
+  enabled: boolean
+  open: RowActions['openPerson']
+  picture?: boolean
+  children: ReactNode
+}) {
+  const author = m.author
+  if (!enabled || !author || m.deleted) return <>{children}</>
+  return (
+    <button
+      type="button"
+      className={picture ? 'author-button picture' : 'author-button'}
+      aria-haspopup="dialog"
+      tabIndex={picture ? -1 : undefined}
+      aria-hidden={picture || undefined}
+      onClick={(e) => open(author, e.currentTarget)}
+    >
+      {children}
+    </button>
+  )
+}

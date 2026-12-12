@@ -7,14 +7,17 @@
  *   the user; whoever blocked the user is never known here.
  * - How many friend requests wait for the user: counted on Home with unread
  *   direct messages, and on the Friends row.
+ * - Who is a friend, or has a request open either way: what a person's card
+ *   offers (ADR 0069).
  */
 import { useSyncExternalStore } from 'react'
 import { listFriends } from '../api/social'
 import { onUserEvent } from '../gateway/userLive'
 
-type State = { blocked: Set<string>; requests: number }
+type Friendship = 'friend' | 'sent' | 'asked'
+type State = { blocked: Set<string>; requests: number; friendships: Map<string, Friendship> }
 
-const empty: State = { blocked: new Set(), requests: 0 }
+const empty: State = { blocked: new Set(), requests: 0, friendships: new Map() }
 let state = empty
 const listeners = new Set<() => void>()
 
@@ -26,7 +29,15 @@ function set(next: State) {
 export async function reloadFriends(load = listFriends) {
   try {
     const list = await load()
-    set({ blocked: new Set(list.blocked.map((p) => p.id)), requests: list.incoming.length })
+    set({
+      blocked: new Set(list.blocked.map((p) => p.id)),
+      requests: list.incoming.length,
+      friendships: new Map([
+        ...list.outgoing.map((p) => [p.id, 'sent'] as const),
+        ...list.incoming.map((p) => [p.id, 'asked'] as const),
+        ...list.friends.map((p) => [p.id, 'friend'] as const),
+      ]),
+    })
   } catch {
     // Offline for a moment: keep what we have.
   }
@@ -58,6 +69,12 @@ export const useBlocked = () => useSyncExternalStore(subscribe, () => state.bloc
 /** Friend requests waiting for the user's answer. */
 export const useFriendRequests = () => useSyncExternalStore(subscribe, () => state.requests)
 
+/** The user and `id`: friends, a request the user sent, one they got, or none. */
+export const useFriendship = (id: string): Friendship | undefined =>
+  useSyncExternalStore(subscribe, () => state.friendships.get(id))
+
 /** Tests only. */
 export const setBlockedForTests = (ids: string[]) => set({ ...state, blocked: new Set(ids) })
 export const setFriendRequestsForTests = (requests: number) => set({ ...state, requests })
+export const setFriendshipsForTests = (entries: [string, Friendship][]) =>
+  set({ ...state, friendships: new Map(entries) })

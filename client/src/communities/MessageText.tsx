@@ -13,11 +13,14 @@ type Mentions = {
   /** People to highlight, shown by their display name (ADR 0068). */
   mentioned?: Person[]
   everyone: 'everyone' | 'here' | null | undefined
+  /** Opens a mentioned person's card (ADR 0069), given their username. */
+  onMention?: (username: string, anchor: HTMLElement) => void
 }
 type Context = {
   names: string[]
   labels: ReadonlyMap<string, string>
   everyone: Mentions['everyone']
+  onMention?: Mentions['onMention']
   emoji: CustomEmojiView
 }
 
@@ -30,6 +33,7 @@ export function MessageText({
   names = [],
   mentioned = [],
   everyone,
+  onMention,
   children,
 }: Mentions & {
   text: string
@@ -41,6 +45,7 @@ export function MessageText({
     names: [...names, ...mentioned.map((p) => p.username)],
     labels: new Map(mentioned.map((p) => [p.username.toLowerCase(), p.display_name])),
     everyone,
+    onMention,
     emoji,
   }
   const blocks = parseMessage(text)
@@ -77,7 +82,12 @@ function inline(nodes: Node[], mentions: Context): ReactNode[] {
       case 'text':
         return splitMentions(n.text, mentions.names, mentions.everyone).map((part, k) =>
           part.mention ? (
-            <Mention key={`${i}-${k}`} written={part.text} labels={mentions.labels} />
+            <Mention
+              key={`${i}-${k}`}
+              written={part.text}
+              labels={mentions.labels}
+              onOpen={mentions.onMention}
+            />
           ) : (
             part.text
           ),
@@ -145,9 +155,31 @@ function Spoiler({ children }: { children: ReactNode }) {
  * A highlighted mention: the person's display name, with the @username they
  * were written as shown on hover (ADR 0068).
  */
-function Mention({ written, labels }: { written: string; labels: ReadonlyMap<string, string> }) {
-  const label = labels.get(written.slice(1).toLowerCase())
-  if (!label || label === written.slice(1)) return <span className="mention">{written}</span>
+function Mention({
+  written,
+  labels,
+  onOpen,
+}: {
+  written: string
+  labels: ReadonlyMap<string, string>
+  onOpen?: (username: string, anchor: HTMLElement) => void
+}) {
+  const username = written.slice(1)
+  const label = labels.get(username.toLowerCase())
+  // A known person opens their card (ADR 0069); @everyone and @here do not.
+  if (label && onOpen)
+    return (
+      <button
+        type="button"
+        className="mention"
+        title={label === username ? undefined : written}
+        aria-haspopup="dialog"
+        onClick={(e) => onOpen(username, e.currentTarget)}
+      >
+        @{label}
+      </button>
+    )
+  if (!label || label === username) return <span className="mention">{written}</span>
   return (
     <span className="mention" title={written}>
       @{label}
