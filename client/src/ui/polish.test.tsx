@@ -52,13 +52,20 @@ describe('the friends page (ADR 0068)', () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.assign(navigator, { clipboard: { writeText } })
     const { FriendsPage } = await import('../social/FriendsPage')
-    render(<FriendsPage username="burak" />)
+    const { Toaster } = await import('./Toaster')
+    render(
+      <>
+        <FriendsPage username="burak" />
+        <Toaster />
+      </>,
+    )
     const card = await screen.findByRole('complementary', { name: 'Your username' })
     expect(card).toHaveTextContent('@burak')
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy' })))
     expect(writeText).toHaveBeenCalledWith('@burak')
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Username copied.')
+    // Said in a toast (ADR 0070).
+    expect(screen.getByText('Username copied')).toBeInTheDocument()
   })
 })
 

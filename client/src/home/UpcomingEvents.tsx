@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useCallback, useEffect, useState } from 'react'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
@@ -48,9 +49,7 @@ export function UpcomingEvents({
         failed ? (
           <p className="home-empty">Could not load the events.</p>
         ) : (
-          <p className="home-empty" role="status">
-            Loading…
-          </p>
+          <Skeleton kind="lines" rows={2} />
         )
       ) : events.length === 0 ? (
         <EmptyState className="small">

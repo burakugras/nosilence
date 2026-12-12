@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toast } from '../ui/toasts'
+import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { liveStatusText, STATUS_LABEL } from '../presence/status'
@@ -86,7 +88,7 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
       <FormMessage text={notice?.text} kind={notice?.kind} />
 
       {list === undefined ? (
-        <p role="status">Loading…</p>
+        <Skeleton kind="people" rows={4} className="friends-loading" />
       ) : (
         <FriendTabs list={list} act={act} message={message} />
       )}
@@ -121,16 +123,16 @@ function ShareUsername({ username, friends }: { username: string; friends: Perso
         className="secondary"
         title="Friends add you with this name"
         onClick={() =>
-          void navigator.clipboard?.writeText(`@${username}`).then(() => setCopied(true))
+          void navigator.clipboard?.writeText(`@${username}`).then(() => {
+            setCopied(true)
+            toast('Username copied')
+          })
         }
       >
         {copied ? 'Copied' : 'Copy'}
       </button>
       <h2 id="friends-share-title">Your username</h2>
       <p className="friends-share-name">@{username}</p>
-      <span className="visually-hidden" role="status">
-        {copied ? 'Username copied.' : ''}
-      </span>
     </aside>
   )
 }

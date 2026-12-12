@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import type { Message } from '../api/messages'
@@ -27,9 +28,7 @@ export function PinsPanel({
     <div className="pins-panel">
       <h2>Pinned messages</h2>
       {pins === undefined ? (
-        <p className="muted" role="status">
-          Loading…
-        </p>
+        <Skeleton kind="messages" rows={3} />
       ) : pins === 'error' ? (
         <p className="muted">Could not load the pinned messages.</p>
       ) : pins.length === 0 ? (

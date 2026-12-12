@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { conversationLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import {
@@ -138,12 +139,7 @@ export function ConversationPage({
     }
   }, [id])
 
-  if (conversations === undefined)
-    return (
-      <p className="empty" role="status">
-        Loading…
-      </p>
-    )
+  if (conversations === undefined) return <Skeleton kind="messages" />
   if (!conversation) {
     return (
       <div className="empty">

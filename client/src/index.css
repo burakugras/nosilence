@@ -118,6 +118,7 @@
   --z-bubble: 25;
   --z-modal: 30;
   --z-viewer: 40;
+  --z-toast: 50;
 }
 
 :root[data-theme='light'] {
@@ -8584,5 +8585,190 @@ button.lobby-tag.action {
   from {
     opacity: 0;
     transform: scale(0.85);
+  }
+}
+
+/* ---- Loading shapes and toasts (ADR 0070) ------------------------------ */
+
+.skeleton-items {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.skeleton.messages {
+  padding: var(--space-4);
+}
+
+.skeleton.people .skeleton-items {
+  gap: var(--space-3);
+}
+
+.skeleton.lines .skeleton-items {
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.skeleton-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.skeleton.people .skeleton-item {
+  align-items: center;
+}
+
+.skeleton.cards .skeleton-item {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+}
+
+.skeleton-dot,
+.skeleton-bar {
+  background: var(--bg-hover);
+}
+
+.skeleton-dot {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.skeleton.people .skeleton-dot {
+  width: 32px;
+  height: 32px;
+}
+
+.skeleton-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.skeleton.people .skeleton-text {
+  padding-top: 0;
+}
+
+.skeleton-bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-bar:first-child {
+  height: 12px;
+}
+
+.side-skeleton {
+  padding: var(--space-1) var(--space-3);
+}
+
+.side-skeleton .skeleton-dot {
+  width: 24px;
+  height: 24px;
+}
+
+.messages-loading {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-dot,
+  .skeleton-bar {
+    background: linear-gradient(
+      90deg,
+      var(--bg-hover) 0%,
+      color-mix(in srgb, var(--bg-hover) 40%, var(--bg-raised)) 50%,
+      var(--bg-hover) 100%
+    );
+    background-size: 300% 100%;
+    animation: skeleton-sheen 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-sheen {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Bottom centre, above the composer (its own height plus a gap), so a toast
+   covers neither the composer nor a header's buttons. */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: 136px;
+  z-index: var(--z-toast);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toaster-region {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(420px, calc(100vw - var(--space-6)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--text);
+  color: var(--bg-main);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+.toast.error {
+  background: var(--danger);
+  color: var(--on-color);
+}
+
+.toast-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+}
+
+.toast-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.toast-close:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }

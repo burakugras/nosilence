@@ -12,6 +12,7 @@ import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { Skeleton } from '../ui/Skeleton'
 import { useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { VoiceCards } from '../voice/VoiceCards'
@@ -77,7 +78,12 @@ export function MembersColumn() {
   }
 
   // Nothing until the list and who is online are known: no "Online — 0" flash.
-  if (!membersReady) return <aside className="members" aria-label="Members" aria-busy="true" />
+  if (!membersReady)
+    return (
+      <aside className="members" aria-label="Members" aria-busy="true">
+        <Skeleton kind="people" rows={6} label="Loading members…" />
+      </aside>
+    )
 
   const showVoice = !!callHere && tab === 'voice'
   return (

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toast } from '../ui/toasts'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import type { Forwarded, Message } from '../api/messages'
@@ -82,6 +83,8 @@ export function ForwardDialog({
       }
     }
     setBusy(false)
+    const sent = picked.length - failed.length
+    if (sent > 0) toast(sent === 1 ? 'Forwarded' : `Forwarded to ${sent} places`)
     if (failed.length === 0) return onClose()
     // What went stays sent; the rest stays picked to try again.
     setPicked(failed.map((f) => f.target.key))

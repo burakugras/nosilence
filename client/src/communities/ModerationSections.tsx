@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '../ui/Skeleton'
 import { Icon, type IconName } from '../ui/Icon'
 import { paceLabel } from '../automod/slowMode'
 import { useCallback, useEffect, useState } from 'react'
@@ -47,7 +48,7 @@ export function BansSection({ communityId }: { communityId: string }) {
       </p>
       <FormMessage text={notice?.text} kind={notice?.kind} />
       {bans === undefined ? (
-        <p role="status">Loading…</p>
+        <Skeleton kind="people" rows={3} />
       ) : bans.length === 0 ? (
         <p className="muted">Nobody is banned.</p>
       ) : (
@@ -145,7 +146,7 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
       </p>
       <FormMessage reserve={false} text={error} />
       {log === undefined ? (
-        !error && <p role="status">Loading…</p>
+        !error && <Skeleton kind="lines" rows={4} />
       ) : log.entries.length === 0 ? (
         <p className="muted">Nothing yet.</p>
       ) : (
