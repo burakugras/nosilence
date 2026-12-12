@@ -8,6 +8,7 @@ import {
   setSoundEffects,
 } from '../api/communities'
 import { ColorSetting } from './ColorSetting'
+import { ToggleRow } from '../ui/ToggleRow'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
@@ -227,14 +228,12 @@ function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
 
   return (
     <div className="sound-effects-setting">
-      <label className="checkbox">
-        <input type="checkbox" checked={value} onChange={(e) => void change(e.target.checked)} />
-        Sound effects in calls
-      </label>
-      <p className="muted">
-        Members can play short sounds for everyone in a call. Each person can still turn them off
-        for themselves.
-      </p>
+      <ToggleRow
+        label="Sound effects in calls"
+        hint="Members can play short sounds for everyone in a call. Each person can still turn them off for themselves."
+        checked={value}
+        onChange={(on) => void change(on)}
+      />
       <FormMessage text={error} />
     </div>
   )

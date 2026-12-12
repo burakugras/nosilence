@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ToggleRow } from '../ui/ToggleRow'
 import { useState, type FormEvent } from 'react'
 import type { User } from '../api/accounts'
 import { ApiError } from '../api/http'
@@ -72,32 +73,26 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
           <option value="communities">Only people in my communities</option>
         </select>
       </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+      <div className="toggle-rows">
+        <ToggleRow
+          label="People in my communities can message me"
+          hint="Friends always can."
           checked={user.community_members_can_message ?? true}
-          onChange={(e) =>
-            void save(() => updatePrivacy({ community_members_can_message: e.target.checked }))
-          }
+          onChange={(on) => void save(() => updatePrivacy({ community_members_can_message: on }))}
         />
-        People in my communities can message me (friends always can)
-      </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+        <ToggleRow
+          label="Show others when I'm typing"
+          hint="Never while you are invisible. On this device."
           checked={showTyping}
-          onChange={(e) => setShowTyping(e.target.checked)}
+          onChange={setShowTyping}
         />
-        Show others when I'm typing (never while invisible; this device)
-      </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+        <ToggleRow
+          label="Make previews for links I send"
+          hint="Fetched by this app, never by the people who read them. On this device."
           checked={linkPreviews}
-          onChange={(e) => setPreviewsOn(e.target.checked)}
+          onChange={setPreviewsOn}
         />
-        Make previews for links I send (fetched by this app, never by readers; this device)
-      </label>
+      </div>
       <FormMessage text={message} />
     </section>
   )

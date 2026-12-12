@@ -9277,3 +9277,161 @@ button.lobby-tag.action {
   width: 80px;
   height: 80px;
 }
+
+/* ---- Settings and forms (ADR 0075) --------------------------------------- */
+/* A choice from a few: cards with a name and a line, under a section title. */
+fieldset.choice-cards,
+.voice-settings fieldset.choice-cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset.choice-cards > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+fieldset.choice-cards > p {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.level-card.disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.level-card.disabled:hover {
+  background: none;
+}
+
+/* On or off: the box, then the name and under it what it means. */
+.toggle-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.toggle-row,
+.stack-form .toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-m);
+  cursor: pointer;
+}
+
+.toggle-row input {
+  flex: none;
+  margin: 2px 0 0;
+}
+
+/* A friend's name, then their @username, quieter. */
+.person-handle {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+/* A new group: chosen friends as chips, the friends as cards. */
+.new-group {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 720px;
+}
+
+.new-group > p {
+  margin: 0;
+}
+
+.group-chosen {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 3px 3px 3px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-weight: 600;
+  font-size: var(--text-s);
+}
+
+.group-chips .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+.group-chips .icon-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.group-filter {
+  max-width: 320px;
+}
+
+.group-friends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.group-friend .level-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-friend .level-label,
+.group-friend .level-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A round tick at the end of the card, filled when chosen. */
+.group-tick {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-strong, var(--border));
+  border-radius: 50%;
+}
+
+.group-friend.on .group-tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.group-tick svg {
+  width: 13px;
+  height: 13px;
+}
+
+.group-create {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.group-create .stack-label {
+  flex: 1;
+  max-width: 360px;
+}

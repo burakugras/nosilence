@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Settings and forms (ADR 0075): a friend's remove and block wait in a menu;
+// a new group's friends are cards and the chosen show as chips; voice
+// choices are cards with a line each; privacy settings are rows with a line.
+// Nothing is removed, blocked or created: other scenarios need the friends.
+import { APP } from "../lib/api.mjs";
+
+export default {
+  name: "settings and forms",
+  async run(t) {
+    const { A } = t;
+    const bName = t.b.user.display_name;
+
+    // Friends: Message in the row; remove and block in its menu.
+    await A.goto(APP + "/friends");
+    await A.getByRole("tab", { name: /^All/ }).click();
+    const row = A.getByRole("list", { name: /^Friends/ }).locator("li", {
+      hasText: bName,
+    });
+    await row.waitFor({ timeout: 10_000 });
+    t.expect(
+      (await row.getByRole("button", { name: "Message" }).count()) === 1 &&
+        (await row.getByRole("button", { name: "Block" }).count()) === 0 &&
+        (await row.textContent()).includes(`@${t.b.user.username}`),
+      "a friend's row shows Message and their @username, not Block",
+    );
+    await row.getByRole("button", { name: `More for ${bName}` }).click();
+    const menu = A.getByRole("dialog", { name: `${bName} menu` });
+    t.expect(
+      (await menu.getByRole("button", { name: "Remove friend" }).count()) ===
+        1 && (await menu.getByRole("button", { name: "Block" }).count()) === 1,
+      "its menu holds Remove friend and Block",
+    );
+    await A.keyboard.press("Escape");
+
+    // A new group: cards, chips, Create only with two.
+    await A.goto(APP + "/messages");
+    const cards = A.locator(".group-friend");
+    await cards.first().waitFor({ timeout: 10_000 });
+    const create = A.getByRole("button", { name: "Create group" });
+    t.expect(await create.isDisabled(), "Create group waits for two friends");
+    await cards.nth(0).click();
+    await cards.nth(1).click();
+    const chips = A.getByRole("list", { name: "Chosen" }).getByRole("listitem");
+    t.expect(
+      (await chips.count()) === 2 && (await create.isEnabled()),
+      "two chosen: two chips, and Create group",
+    );
+    await chips.first().getByRole("button").click();
+    t.expect(
+      (await chips.count()) === 1 && (await create.isDisabled()),
+      "a chip takes its friend out again",
+    );
+
+    // Settings: voice choices as cards, privacy as rows with a line.
+    await A.goto(APP + t.channelUrl());
+    await A.locator(".user-panel").getByRole("button", { name: "Settings" }).click();
+    const dialog = A.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Voice and video" }).click();
+    const noise = dialog.getByRole("group", { name: "Noise suppression" });
+    await noise.waitFor({ timeout: 5000 });
+    t.expect(
+      (await noise.locator(".level-card").count()) === 3 &&
+        (await noise
+          .getByRole("radio", { name: /^Standard The browser/ })
+          .isChecked()),
+      "noise suppression is three cards, each with a line",
+    );
+    await dialog.getByRole("button", { name: "Username and privacy" }).click();
+    const typing = dialog.getByRole("checkbox", {
+      name: /^Show others when I'm typing Never while/,
+    });
+    await typing.waitFor({ timeout: 5000 });
+    t.expect(
+      (await dialog.locator(".toggle-row").count()) === 3,
+      "privacy settings are rows with a line under each",
+    );
+    await A.keyboard.press("Escape");
+  },
+};
