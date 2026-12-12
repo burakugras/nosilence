@@ -5,7 +5,7 @@ import { ApiError } from '../api/http'
 import { removeAvatar, uploadAvatar } from '../api/profile'
 import { FormMessage } from '../components/Field'
 import { setMyProfile, useMyProfile } from '../presence/myProfile'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, FigureBand } from '../ui/Avatar'
 import { drawCrop, placement, renderAvatar, type Crop } from '../ui/avatarImage'
 
 const FRAME = 200
@@ -75,10 +75,18 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
       {photo ? (
         <CropBox photo={photo} onCrop={(crop) => setPhoto({ ...photo, crop })} />
       ) : (
-        <div className="profile-preview">
+        /* How others see the user (ADR 0068): their colours, picture and names. */
+        <figure className="profile-card" aria-label="How others see you">
+          <FigureBand id={user.id} className="profile-card-banner" />
           <Avatar id={user.id} name={user.display_name} avatar={profile.avatar} size="large" />
-          <strong>{user.display_name}</strong>
-        </div>
+          <figcaption>
+            <strong>{user.display_name}</strong>
+            {user.username && <span className="muted">@{user.username}</span>}
+            {profile.status_text && (
+              <span className="profile-card-status">{profile.status_text}</span>
+            )}
+          </figcaption>
+        </figure>
       )}
       <input
         ref={file}

@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Icon } from '../ui/Icon'
-import { setSwitcherOpen } from './switcherStore'
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-// The same text as in the button's name, so the two match (WCAG 2.5.3).
-const SHORTCUT = isMac ? '⌘K' : 'Ctrl+K'
+import { isMac, setSwitcherOpen, SHORTCUT } from './switcherStore'
 
 /**
  * Opens the quick switcher (ADR 0051), for those who do not know Ctrl+K:

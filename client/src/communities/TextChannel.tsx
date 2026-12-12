@@ -486,6 +486,8 @@ export function TextChannel({
   // yet (tinted until they are), and the first of them (marked with a "New"
   // line; the strip takes the reader there).
   const [unseenIds, setUnseenIds] = useState<string[]>([])
+  // Messages that came while the channel was open: they slide in (ADR 0068).
+  const liveIds = useRef(new Set<string>())
   const [firstUnseenId, setFirstUnseenId] = useState<string>()
   // Sending too fast: a live countdown; sending stays off until it ends.
   const wait = useCountdown()
@@ -719,6 +721,7 @@ export function TextChannel({
           // gap. "Jump to present" says something new arrived.
           if (historyNow.current?.hasNewer) return setNewerArrived(true)
           arrivedDuringLoad.current?.set(event.message.id, event.message)
+          liveIds.current.add(event.message.id)
           update((ms) => merge(ms, [event.message]))
           if (event.message.author?.id !== currentUserId) incoming.current.push(event.message.id)
         }
@@ -1059,6 +1062,7 @@ export function TextChannel({
       if (historyNow.current?.hasNewer) await jumpToPresent()
       else {
         scrollToEnd.current = true
+        liveIds.current.add(sentMessage.id)
         update((ms) => merge(ms, [sentMessage]))
         setSent((n) => n + 1)
       }
@@ -1315,9 +1319,16 @@ export function TextChannel({
       ? `${waitReason} You can send again in ${formatWait(wait.secondsLeft)}.`
       : message
 
-  // Usernames of the people each message mentions, for highlighting.
+  // The people each message can mention, for highlighting them by name.
   const usernames = useMemo(
-    () => new Map(people.flatMap((p) => (p.username ? [[p.id, p.username] as const] : []))),
+    () =>
+      new Map(
+        people.flatMap((p) =>
+          p.username
+            ? [[p.id, { username: p.username, display_name: p.display_name }] as const]
+            : [],
+        ),
+      ),
     [people],
   )
   const unseenSet = new Set(unseenIds)
@@ -1476,6 +1487,7 @@ export function TextChannel({
                   grouped={grouped}
                   mentionsMe={mentionsMe}
                   firstUnseen={m.id === firstUnseenId}
+                  arrived={liveIds.current.has(m.id)}
                   unseen={unseenSet.has(m.id)}
                   threadRoot={m.id === thread}
                   threadOpen={m.id === openThreadId}
@@ -1897,7 +1909,10 @@ function ReactionButton({
         <span aria-hidden="true">
           {custom ? <CustomEmojiImage emoji={custom} label={false} /> : r.emoji}
         </span>{' '}
-        {r.count}
+        {/* Drawn anew when the count changes, so it ticks (ADR 0068). */}
+        <span key={r.count} className="reaction-count">
+          {r.count}
+        </span>
       </button>
       {open && who && (
         <span id={tip} role="tooltip" className="reaction-tooltip">
@@ -2094,6 +2109,8 @@ type RowProps = {
   grouped: boolean
   mentionsMe: boolean
   firstUnseen: boolean
+  /** Came while the channel was open (ADR 0068). */
+  arrived: boolean
   unseen: boolean
   threadRoot: boolean
   threadOpen: boolean
@@ -2103,7 +2120,7 @@ type RowProps = {
   /** Only to draw again when the day changes ("Today", "Yesterday"). */
   today: string
   currentUserId: string
-  usernames: ReadonlyMap<string, string>
+  usernames: ReadonlyMap<string, { username: string; display_name: string }>
   wordFilter?: (text: string) => string | null
   canPin: boolean
   canDeleteAny: boolean
@@ -2121,6 +2138,7 @@ const MessageRow = memo(function MessageRow({
   grouped,
   mentionsMe,
   firstUnseen,
+  arrived,
   unseen,
   threadRoot,
   threadOpen,
@@ -2147,6 +2165,7 @@ const MessageRow = memo(function MessageRow({
         [
           !grouped && 'grouped-start',
           firstUnseen && 'first-unseen',
+          arrived && 'arrived',
           unseen && 'unseen',
           mentionsMe && 'mentions-me',
           m.reply_to && 'has-reply',
@@ -2328,7 +2347,7 @@ const MessageRow = memo(function MessageRow({
                 question={
                   <MessageText
                     text={m.text}
-                    names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                    mentioned={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
                     everyone={m.mention}
                   />
                 }
@@ -2344,7 +2363,7 @@ const MessageRow = memo(function MessageRow({
               /* Formatted (ADR 0035), drawn as elements, never as HTML. */
               <MessageText
                 text={m.text}
-                names={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
+                mentioned={(m.mentions ?? []).flatMap((id) => usernames.get(id) ?? [])}
                 everyone={m.mention}
               >
                 {m.edited_at && <span className="edited"> (edited)</span>}

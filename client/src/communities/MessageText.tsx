@@ -6,8 +6,20 @@ import { useCustomEmojiView, type CustomEmojiView } from './customEmojiContext'
 import { onlyEmoji, parseMessage, type Node } from './format'
 import { splitMentions } from './mentions'
 
-type Mentions = { names: string[]; everyone: 'everyone' | 'here' | null | undefined }
-type Context = Mentions & { emoji: CustomEmojiView }
+type Person = { username: string; display_name: string }
+type Mentions = {
+  /** Usernames to highlight, shown as written. */
+  names?: string[]
+  /** People to highlight, shown by their display name (ADR 0068). */
+  mentioned?: Person[]
+  everyone: 'everyone' | 'here' | null | undefined
+}
+type Context = {
+  names: string[]
+  labels: ReadonlyMap<string, string>
+  everyone: Mentions['everyone']
+  emoji: CustomEmojiView
+}
 
 /**
  * A message's text with its formatting (ADR 0035) and mentions, drawn as
@@ -15,7 +27,8 @@ type Context = Mentions & { emoji: CustomEmojiView }
  */
 export function MessageText({
   text,
-  names,
+  names = [],
+  mentioned = [],
   everyone,
   children,
 }: Mentions & {
@@ -24,7 +37,12 @@ export function MessageText({
   children?: ReactNode
 }) {
   const emoji = useCustomEmojiView()
-  const context = { names, everyone, emoji }
+  const context: Context = {
+    names: [...names, ...mentioned.map((p) => p.username)],
+    labels: new Map(mentioned.map((p) => [p.username.toLowerCase(), p.display_name])),
+    everyone,
+    emoji,
+  }
   const blocks = parseMessage(text)
   return (
     <div className={onlyEmoji(text.trim()) ? 'message-text only-emoji' : 'message-text'}>
@@ -59,9 +77,7 @@ function inline(nodes: Node[], mentions: Context): ReactNode[] {
       case 'text':
         return splitMentions(n.text, mentions.names, mentions.everyone).map((part, k) =>
           part.mention ? (
-            <span key={`${i}-${k}`} className="mention">
-              {part.text}
-            </span>
+            <Mention key={`${i}-${k}`} written={part.text} labels={mentions.labels} />
           ) : (
             part.text
           ),
@@ -121,6 +137,20 @@ function Spoiler({ children }: { children: ReactNode }) {
       }}
     >
       <span aria-hidden="true">{children}</span>
+    </span>
+  )
+}
+
+/**
+ * A highlighted mention: the person's display name, with the @username they
+ * were written as shown on hover (ADR 0068).
+ */
+function Mention({ written, labels }: { written: string; labels: ReadonlyMap<string, string> }) {
+  const label = labels.get(written.slice(1).toLowerCase())
+  if (!label || label === written.slice(1)) return <span className="mention">{written}</span>
+  return (
+    <span className="mention" title={written}>
+      @{label}
     </span>
   )
 }

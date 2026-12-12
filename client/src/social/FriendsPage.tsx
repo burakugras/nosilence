@@ -29,7 +29,7 @@ type Tab = 'online' | 'all' | 'pending' | 'blocked'
  * tabs (ADR 0047): online, all, pending (with how many ask the user) and
  * blocked.
  */
-export function FriendsPage() {
+export function FriendsPage({ username: own }: { username?: string | null }) {
   const [list, setList] = useState<FriendsList>()
   const [username, setUsername] = useState('')
   // One line for the last result, kept until the next one replaces it.
@@ -72,7 +72,7 @@ export function FriendsPage() {
     void act(async () => navigate(`/messages/${await openDirect(p.id)}`))
 
   return (
-    <section>
+    <section className="friends-page">
       <form className="stack-form" onSubmit={add} noValidate aria-label="Add a friend">
         <Field
           label="Add a friend by username"
@@ -82,6 +82,7 @@ export function FriendsPage() {
         />
         <button type="submit">Send request</button>
       </form>
+      {own && <ShareUsername username={own} friends={list?.friends ?? []} />}
       <FormMessage text={notice?.text} kind={notice?.kind} />
 
       {list === undefined ? (
@@ -90,6 +91,47 @@ export function FriendsPage() {
         <FriendTabs list={list} act={act} message={message} />
       )}
     </section>
+  )
+}
+
+/**
+ * The user's own @username to pass on (ADR 0068), under a few of their
+ * friends' pictures: what fills the room beside a short list.
+ */
+function ShareUsername({ username, friends }: { username: string; friends: Person[] }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  // Friends' pictures, or made-up ones while there are none yet.
+  const faces = friends.length
+    ? friends.slice(0, 5).map((p) => ({ id: p.id, avatar: p.avatar }))
+    : ['ada', 'nil', 'eren', 'mia', 'deniz'].map((id) => ({ id, avatar: null }))
+  return (
+    <aside className="friends-share" aria-labelledby="friends-share-title">
+      <div className="friends-share-faces" aria-hidden="true">
+        {faces.map((f) => (
+          <Avatar key={f.id} id={f.id} name="" avatar={f.avatar} size="large" />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="secondary"
+        title="Friends add you with this name"
+        onClick={() =>
+          void navigator.clipboard?.writeText(`@${username}`).then(() => setCopied(true))
+        }
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+      <h2 id="friends-share-title">Your username</h2>
+      <p className="friends-share-name">@{username}</p>
+      <span className="visually-hidden" role="status">
+        {copied ? 'Username copied.' : ''}
+      </span>
+    </aside>
   )
 }
 

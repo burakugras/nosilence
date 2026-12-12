@@ -309,7 +309,7 @@ export function AppLayout({
           </>
         }
       >
-        <FriendsPage />
+        <FriendsPage username={user.username} />
       </Page>
     ) : (
       <Page

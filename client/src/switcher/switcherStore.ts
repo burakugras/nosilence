@@ -25,4 +25,8 @@ export function isSwitcherKey(e: KeyboardEvent) {
   return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'
 }
 
+export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+// The same text as in the button's name, so the two match (WCAG 2.5.3).
+export const SHORTCUT = isMac ? '⌘K' : 'Ctrl+K'
+
 export const toggleSwitcher = () => setSwitcherOpen(!open)
