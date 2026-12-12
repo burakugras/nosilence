@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { CardPerson } from '../social/PersonCard'
 import { useEffect, useState } from 'react'
 import { followThread, type Message } from '../api/messages'
 import { ApiError } from '../api/http'
@@ -31,6 +32,7 @@ export function ThreadPanel({
   onClose,
   onFollowChange,
   onReport,
+  onOpenPerson,
   slowMode,
   wordFilter,
 }: {
@@ -51,6 +53,7 @@ export function ThreadPanel({
   onClose: () => void
   onFollowChange: (following: boolean) => void
   onReport?: (m: Message) => void
+  onOpenPerson?: (person: CardPerson, anchor: HTMLElement) => void
   slowMode?: number
   wordFilter?: (text: string) => string | null
 }) {
@@ -91,6 +94,7 @@ export function ThreadPanel({
         thread={rootId}
         source={source}
         onReport={onReport}
+        onOpenPerson={onOpenPerson}
         slowMode={slowMode}
         wordFilter={wordFilter}
         onRoot={setRoot}

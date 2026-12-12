@@ -12,6 +12,8 @@ import { OwnershipSection } from './OwnershipSection'
 import { channelApi, openChannelMessages } from '../keys/sealedMessages'
 import { TextChannel, type ThreadsControl } from './TextChannel'
 import { ThreadPanel } from './ThreadPanel'
+import { MemberCard } from './MembersColumn'
+import { PersonCard, type CardPerson } from '../social/PersonCard'
 import { useTimeoutNote } from './timeouts'
 import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
@@ -52,6 +54,13 @@ export function CommunityMain({
     first?: Message
     focusId?: string
   } | null>(null)
+  // A person's card (ADR 0069), opened from a message.
+  const [card, setCard] = useState<{ person: CardPerson; anchor: HTMLElement } | null>(null)
+  const openPerson = useCallback(
+    (person: CardPerson, anchor: HTMLElement) =>
+      setCard((open) => (open?.anchor === anchor ? null : { person, anchor })),
+    [],
+  )
   const [followChange, setFollowChange] = useState<{ id: string; following: boolean }>()
   const thread = open && open.channelId === channelId ? open : null
   // A search result or a notification in a thread opens the thread.
@@ -126,6 +135,7 @@ export function CommunityMain({
           onClose={() => setReporting(null)}
         />
       )}
+      {card && <CardFor {...card} onClose={() => setCard(null)} />}
       {channel ? (
         <div className="channel-split">
           <TextChannel
@@ -153,6 +163,7 @@ export function CommunityMain({
             canMentionEveryone={view.canModerate}
             closed={timedOut}
             onReport={report}
+            onOpenPerson={openPerson}
             slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
             wordFilter={wordFilter}
           />
@@ -174,6 +185,7 @@ export function CommunityMain({
               onClose={close}
               onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
               onReport={report}
+              onOpenPerson={openPerson}
               slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
               wordFilter={wordFilter}
             />
@@ -201,3 +213,27 @@ export function CommunityMain({
 /** A channel's threads, opened (ADR 0040). */
 const threadsOf = async (communityId: string, channelId: string) =>
   openChannelMessages(communityId, await listThreads(channelId))
+
+/** A member's card, or a person's if they are no longer a member (ADR 0069). */
+function CardFor({
+  person,
+  anchor,
+  onClose,
+}: {
+  person: CardPerson
+  anchor: HTMLElement
+  onClose: () => void
+}) {
+  const view = useCommunity()
+  const member = view.members.find((m) => m.user_id === person.id)
+  return member ? (
+    <MemberCard member={member} anchor={anchor} side="below" onClose={onClose} />
+  ) : (
+    <PersonCard
+      person={person}
+      anchor={anchor}
+      currentUserId={view.currentUserId}
+      onClose={onClose}
+    />
+  )
+}

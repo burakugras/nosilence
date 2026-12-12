@@ -41,6 +41,7 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import type { PollEvent } from '../communities/polls'
 import { conversationTitle, refreshSoon, useConversations } from './conversationsStore'
+import { PersonCard, type CardPerson } from './PersonCard'
 
 const MAX_GROUP = 10
 
@@ -61,6 +62,8 @@ export function ConversationPage({
   const conversations = useConversations()
   const conversation = conversations?.find((c) => c.id === id)
   const [generation, setGeneration] = useState(0)
+  // A person's card (ADR 0069), opened from a message.
+  const [card, setCard] = useState<{ person: CardPerson; anchor: HTMLElement } | null>(null)
   const handlers = useRef(new Set<(event: LiveEvent) => void>())
 
   // Opening a sealed message may wait for its key: events keep their order.
@@ -153,53 +156,67 @@ export function ConversationPage({
   const title = conversationTitle(conversation, currentUserId)
   const other = conversation.members.find((m) => m.id !== currentUserId)
   return (
-    <TextChannel
-      key={id}
-      channel={{ id, name: title }}
-      api={api}
-      source={conversation.kind === 'group' ? GROUP : DIRECT}
-      title={title}
-      icon={
-        conversation.kind === 'direct' && other ? (
-          <Avatar id={other.id} name={other.display_name} size="small" avatar={other.avatar} />
-        ) : (
-          <Icon name="people" />
-        )
-      }
-      subtitle={
-        conversation.kind === 'direct'
-          ? other?.username
-            ? `@${other.username}`
+    <>
+      <TextChannel
+        key={id}
+        channel={{ id, name: title }}
+        api={api}
+        source={conversation.kind === 'group' ? GROUP : DIRECT}
+        title={title}
+        icon={
+          conversation.kind === 'direct' && other ? (
+            <Avatar id={other.id} name={other.display_name} size="small" avatar={other.avatar} />
+          ) : (
+            <Icon name="people" />
+          )
+        }
+        subtitle={
+          conversation.kind === 'direct'
+            ? other?.username
+              ? `@${other.username}`
+              : undefined
+            : conversation.members.map((m) => m.display_name).join(', ')
+        }
+        headerStart={menuButton}
+        headerEnd={
+          <>
+            <ConversationBell id={id} name={title} />
+            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <InboxButton />
+            <SavedButton />
+          </>
+        }
+        focusId={focusId}
+        notice={
+          conversation.kind === 'group' && (
+            <GroupDetails conversation={conversation} currentUserId={currentUserId} />
+          )
+        }
+        currentUserId={currentUserId}
+        canDeleteAny={false}
+        people={conversation.members}
+        canPin={conversation.can_write !== false}
+        closed={
+          conversation.can_write === false
+            ? 'You cannot send messages in this conversation.'
             : undefined
-          : conversation.members.map((m) => m.display_name).join(', ')
-      }
-      headerStart={menuButton}
-      headerEnd={
-        <>
-          <ConversationBell id={id} name={title} />
-          <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
-          <InboxButton />
-          <SavedButton />
-        </>
-      }
-      focusId={focusId}
-      notice={
-        conversation.kind === 'group' && (
-          <GroupDetails conversation={conversation} currentUserId={currentUserId} />
-        )
-      }
-      currentUserId={currentUserId}
-      canDeleteAny={false}
-      people={conversation.members}
-      canPin={conversation.can_write !== false}
-      closed={
-        conversation.can_write === false
-          ? 'You cannot send messages in this conversation.'
-          : undefined
-      }
-      live={live}
-      onTyping={() => sendConversationTyping(id)}
-    />
+        }
+        live={live}
+        onTyping={() => sendConversationTyping(id)}
+        onOpenPerson={(person, anchor) =>
+          setCard((open) =>
+            open?.anchor === anchor
+              ? null
+              : {
+                  // The member's own entry has their username.
+                  person: conversation.members.find((m) => m.id === person.id) ?? person,
+                  anchor,
+                },
+          )
+        }
+      />
+      {card && <PersonCard {...card} currentUserId={currentUserId} onClose={() => setCard(null)} />}
+    </>
   )
 }
 

@@ -3,12 +3,12 @@ import { CallIdentityWarnings } from '../keys/VerifyViews'
 import { useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
 import { openDirect } from '../api/conversations'
-import { ApiError } from '../api/http'
-import { blockUser, requestFriend } from '../api/social'
-import { FormMessage } from '../components/Field'
+import { blockUser } from '../api/social'
 import { navigate } from '../router'
 import { openUserSettings } from '../settings/settingsDialog'
 import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
+import { useCardActions } from '../social/cardActions'
+import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -141,36 +141,31 @@ function MembersList({
   )
 }
 
-function MemberCard({
+/**
+ * A member's card (ADR 0016, ADR 0069): the person's card with their role, and
+ * what the user may do with them here.
+ */
+export function MemberCard({
   member,
   anchor,
+  side = 'left',
   onClose,
 }: {
   member: Member
   anchor: HTMLElement
+  /** Left of the members column; below a name in a channel. */
+  side?: 'left' | 'below'
   onClose: () => void
 }) {
   const { community, myRole, currentUserId, live, online, presence, canModerate } = useCommunity()
-  const [error, setError] = useState<string>()
-  const [done, setDone] = useState<string>()
   // Timing out or banning opens its own panel in place of the card.
   const [moderate, setModerate] = useState<'timeout' | 'ban'>()
   // Reporting them to the moderators (ADR 0053) opens its own window.
   const [reporting, setReporting] = useState(false)
+  const { act, messages } = useCardActions(onClose)
   const self = member.user_id === currentUserId
   const inVoice = live.online.some((m) => m.id === member.user_id && m.voice_channel_id)
-
-  /** Runs an action; the card closes afterwards unless it shows `keepOpenWith`. */
-  async function act(action: () => Promise<unknown>, keepOpenWith?: string) {
-    setError(undefined)
-    try {
-      await action()
-      if (keepOpenWith === undefined) onClose()
-      else if (keepOpenWith) setDone(keepOpenWith)
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong.')
-    }
-  }
+  const person = { ...member, id: member.user_id }
 
   const p = presence.get(member.user_id)
   const status: Status = online.has(member.user_id) ? (p?.status ?? 'online') : 'offline'
@@ -199,22 +194,19 @@ function MemberCard({
     )
 
   return (
-    <Popover anchor={anchor} side="left" label={member.display_name} onClose={onClose}>
-      <div className="card-head">
-        <Avatar
-          id={member.user_id}
-          name={member.display_name}
-          avatar={member.avatar}
-          status={status}
-        />
-        <div>
-          <strong>{member.display_name}</strong>
-          {member.username && <div className="muted">@{member.username}</div>}
-          <div className="muted">{STATUS_LABEL[status]}</div>
-          {member.role !== 'member' && <span className="badge">{member.role}</span>}
-        </div>
-      </div>
-      {statusText && <p className="card-status">{statusText}</p>}
+    <Popover
+      anchor={anchor}
+      side={side}
+      label={member.display_name}
+      onClose={onClose}
+      className="person-card"
+    >
+      <PersonCardHead
+        person={person}
+        status={status}
+        statusText={statusText}
+        badge={member.role !== 'member' && <span className="badge">{member.role}</span>}
+      />
       {canModerate && isTimedOut(member) && member.timed_out_until && (
         <p className="card-status timed-out-note">
           <Icon name="clock" /> Timed out until {formatDateTime(member.timed_out_until)}
@@ -241,21 +233,7 @@ function MemberCard({
             >
               <Icon name="chat" /> Message
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                void act(async () => {
-                  const result = await requestFriend({ user_id: member.user_id })
-                  setDone(
-                    result === 'accepted'
-                      ? `You and ${member.display_name} are now friends.`
-                      : 'Friend request sent.',
-                  )
-                }, '')
-              }
-            >
-              <Icon name="plus" /> Add friend
-            </button>
+            <FriendAction person={person} act={act} />
             {myRole === 'owner' && member.role !== 'owner' && <hr />}
             {myRole === 'owner' && member.role === 'member' && (
               <button
@@ -334,12 +312,7 @@ function MemberCard({
           </>
         )}
       </div>
-      {done && (
-        <p className="form-info" role="status">
-          {done}
-        </p>
-      )}
-      <FormMessage reserve={false} text={error} />
+      {messages}
     </Popover>
   )
 }

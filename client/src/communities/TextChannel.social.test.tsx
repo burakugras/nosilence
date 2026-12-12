@@ -24,7 +24,10 @@ const people = [
   { id: 'c', username: 'cem', display_name: 'Cem' },
 ]
 
-function setup(messages: Message[] = [message()]) {
+function setup(
+  messages: Message[] = [message()],
+  onOpenPerson?: (person: { id: string }, anchor: HTMLElement) => void,
+) {
   const handlers = new Set<(e: LiveEvent) => void>()
   const api = {
     list: vi.fn(() => Promise.resolve({ messages, has_more: false, read: null })),
@@ -53,6 +56,7 @@ function setup(messages: Message[] = [message()]) {
         },
       }}
       people={people}
+      onOpenPerson={onOpenPerson}
     />,
   )
   const emit = (e: LiveEvent) => act(() => handlers.forEach((h) => h(e)))
@@ -67,6 +71,28 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     expect(text).toHaveClass('mention')
     expect(text).toHaveAttribute('title', '@ayse')
     expect(text.closest('li')).toHaveClass('mentions-me')
+  })
+
+  it('an author’s name or a mention opens the person’s card (ADR 0069)', async () => {
+    const open = vi.fn()
+    setup([message()], open)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cem' }))
+    expect(open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'c', display_name: 'Cem' }),
+      expect.any(HTMLElement),
+    )
+    fireEvent.click(screen.getByRole('button', { name: '@Ayşe' }))
+    expect(open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'a', username: 'ayse' }),
+      expect.any(HTMLElement),
+    )
+  })
+
+  it('without a card to open, names and mentions stay text', async () => {
+    setup()
+    await screen.findByText('@Ayşe')
+    expect(screen.queryByRole('button', { name: 'Cem' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '@Ayşe' })).toBeNull()
   })
 
   it('a reaction toggles at once; others’ reactions arrive live', async () => {

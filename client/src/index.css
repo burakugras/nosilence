@@ -2053,21 +2053,114 @@ button.voice-person:focus-visible {
   margin: var(--space-1) 0;
 }
 
-.card-head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-2);
+/* A person's card (ADR 0069): their band across the top, the picture over its
+   edge, names and status, then what can be done with them. */
+.popover.person-card {
+  width: 300px;
+  padding: 0 0 var(--space-2);
+  overflow: hidden;
 }
 
-.card-head .avatar {
-  width: 48px;
-  height: 48px;
+.person-card-band {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.person-card-head > .avatar {
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 var(--space-3);
+  box-shadow: 0 0 0 4px var(--bg-raised);
+}
+
+.person-card-head > .avatar .presence {
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-color: var(--bg-raised);
+  border-width: 4px;
+}
+
+.person-card-names {
+  display: grid;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-4) var(--space-2);
+  min-width: 0;
+}
+
+.person-card-names strong {
   font-size: var(--text-l);
+  overflow-wrap: anywhere;
 }
 
-.card-head .badge {
+.person-card-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.person-card-line .badge {
   margin-left: 0;
+}
+
+.person-card-head .card-status {
+  margin: 0 var(--space-3) var(--space-2);
+}
+
+.person-card .menu {
+  padding: 0 var(--space-2);
+}
+
+.person-card-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+/* An author's name or picture, and a known mention, open the card: they look
+   as before and show they can be clicked. */
+.author-button,
+button.mention {
+  appearance: none;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.author-button {
+  display: inline-flex;
+  padding: 0;
+  border-radius: var(--radius-xs);
+}
+
+.author-button.picture {
+  border-radius: 50%;
+}
+
+.author-button:hover strong {
+  text-decoration: underline;
+}
+
+button.mention {
+  padding: 0 var(--space-0-5);
+  border-radius: var(--radius-2xs);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  font-weight: 600;
+}
+
+button.mention:hover {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .popover .form-message,
