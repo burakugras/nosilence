@@ -138,7 +138,9 @@ describe('social pages', () => {
     expect(screen.getByText('None of your friends is online right now.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: /^All/ }))
     const list = screen.getByRole('list', { name: 'Friends — 1' })
-    fireEvent.click(within(list).getByRole('button', { name: 'Block' }))
+    // Removing and blocking are in the row's menu (ADR 0075).
+    fireEvent.click(within(list).getByRole('button', { name: 'More for Ayşe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Block' }))
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
 
     fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }))

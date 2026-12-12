@@ -5,6 +5,8 @@ import { EmptyState } from '../ui/EmptyState'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { liveStatusText, STATUS_LABEL } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
+import { Icon } from '../ui/Icon'
+import { Popover } from '../ui/Popover'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { openDirect } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -21,8 +23,6 @@ import {
 import { Field, FormMessage } from '../components/Field'
 import { useUserEvents } from '../gateway/userLive'
 import { navigate } from '../router'
-
-const label = (p: Person) => (p.username ? `${p.display_name} (@${p.username})` : p.display_name)
 
 type Tab = 'online' | 'all' | 'pending' | 'blocked'
 
@@ -158,22 +158,14 @@ function FriendTabs({
     { id: 'blocked', label: 'Blocked', count: list.blocked.length },
   ]
 
+  // Message in front; removing and blocking, rarer and harder to undo, in a
+  // menu (ADR 0075).
   const friendActions = (p: Person) => (
     <>
       <button type="button" onClick={() => message(p)}>
         Message
-      </button>{' '}
-      <button
-        type="button"
-        className="secondary"
-        onClick={() =>
-          window.confirm(`Remove ${p.display_name} from your friends?`) &&
-          void act(() => removeFriend(p.id))
-        }
-      >
-        Remove
-      </button>{' '}
-      <BlockButton person={p} act={act} />
+      </button>
+      <FriendMenu person={p} act={act} />
     </>
   )
 
@@ -324,7 +316,10 @@ function People({
               <span className="person">
                 <Avatar id={p.id} name={p.display_name} avatar={p.avatar} status={status} />
                 <span className="person-name">
-                  <span>{label(p)}</span>
+                  <span>
+                    {p.display_name}
+                    {p.username && <span className="person-handle"> @{p.username}</span>}
+                  </span>
                   {status && (
                     <span className="status-text">
                       {STATUS_LABEL[status]}
@@ -342,25 +337,63 @@ function People({
   )
 }
 
-/** Blocking: no messages or requests either way; they are not told. */
-export function BlockButton({
+/** A friend's rarer actions: remove from friends, block. */
+function FriendMenu({
   person,
   act,
 }: {
   person: Person
   act: (action: () => Promise<unknown>) => Promise<void>
 }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const close = () => setAnchor(null)
   return (
-    <button
-      type="button"
-      className="secondary"
-      onClick={() =>
-        window.confirm(
-          `Block ${person.display_name}? You will not get messages or friend requests from them, and they are not told.`,
-        ) && void act(() => blockUser(person.id))
-      }
-    >
-      Block
-    </button>
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`More for ${person.display_name}`}
+        title="More"
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+      >
+        <Icon name="more" />
+      </button>
+      {anchor && (
+        <Popover
+          anchor={anchor}
+          label={`${person.display_name} menu`}
+          onClose={close}
+          className="menu"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              close()
+              if (window.confirm(`Remove ${person.display_name} from your friends?`))
+                void act(() => removeFriend(person.id))
+            }}
+          >
+            Remove friend
+          </button>
+          <button
+            type="button"
+            className="danger-item"
+            onClick={() => {
+              close()
+              if (
+                window.confirm(
+                  `Block ${person.display_name}? You will not get messages or friend requests from them, and they are not told.`,
+                )
+              )
+                void act(() => blockUser(person.id))
+            }}
+          >
+            Block
+          </button>
+        </Popover>
+      )}
+    </>
   )
 }

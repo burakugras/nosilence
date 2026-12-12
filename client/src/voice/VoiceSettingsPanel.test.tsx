@@ -45,7 +45,9 @@ describe('VoiceSettingsPanel', () => {
   it('switches to push-to-talk and records new keys', async () => {
     render(<VoiceSettingsPanel />)
     await screen.findByRole('option', { name: 'USB headset' })
-    fireEvent.click(screen.getByRole('radio', { name: 'Push to talk: hold Ctrl + Shift' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Push to talk Sent while you hold Ctrl + Shift' }),
+    )
     expect(getVoiceSettings().mode).toBe('push')
 
     fireEvent.click(screen.getByRole('button', { name: 'Change keys' }))
@@ -55,7 +57,9 @@ describe('VoiceSettingsPanel', () => {
     keyboard('keyup', 'v', 'KeyV')
     keyboard('keyup', 'Alt', 'AltLeft')
     expect(getVoiceSettings().pushKeys).toEqual(['Alt', 'KeyV'])
-    expect(screen.getByRole('radio', { name: 'Push to talk: hold Alt + V' })).toBeChecked()
+    expect(
+      screen.getByRole('radio', { name: 'Push to talk Sent while you hold Alt + V' }),
+    ).toBeChecked()
   })
 
   it('Escape cancels recording keys', async () => {

@@ -27,6 +27,9 @@ const PATHS = {
   shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
   chevron: 'M6 9l6 6 6-6',
   menu: 'M3 6h18M3 12h18M3 18h18',
+  // Three dots: more actions in a menu (ADR 0075).
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  check: 'M5 12l5 5 9-10',
   close: 'M6 6l12 12M18 6L6 18',
   chat: 'M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z',
   invite: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 3a4 4 0 100 8 4 4 0 000-8zM19 8v6M22 11h-6',

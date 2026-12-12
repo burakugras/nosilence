@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ChoiceCards, type Choice } from '../ui/ChoiceCards'
 import { useCallback, useEffect, useState } from 'react'
 import { isDesktop } from '../platform'
 import { CameraSettings } from './CameraSettings'
@@ -18,16 +19,24 @@ import {
   type TalkMode,
 } from './settings'
 
-const SHARE_QUALITIES: [ShareQuality, string][] = [
-  ['smooth720', 'Smooth 720p (30 frames a second)'],
-  ['smooth1080', 'Smooth 1080p (30 frames a second, needs a fast connection)'],
-  ['text1080', 'Sharp 1080p for text and code (5 frames a second)'],
+const SHARE_QUALITIES: Choice<ShareQuality>[] = [
+  { value: 'smooth720', label: 'Smooth 720p', hint: '30 frames a second' },
+  {
+    value: 'smooth1080',
+    label: 'Smooth 1080p',
+    hint: '30 frames a second, needs a fast connection',
+  },
+  { value: 'text1080', label: 'Sharp 1080p', hint: 'For text and code, 5 frames a second' },
 ]
 
-const NOISE_LEVELS: [NoiseLevel, string][] = [
-  ['off', 'Off: your microphone as it is'],
-  ['standard', "Standard: the browser's noise suppression"],
-  ['strong', 'Strong: also removes keyboard clicks, fans and street noise'],
+const NOISE_LEVELS: Choice<NoiseLevel>[] = [
+  { value: 'off', label: 'Off', hint: 'Your microphone as it is' },
+  { value: 'standard', label: 'Standard', hint: "The browser's noise suppression" },
+  {
+    value: 'strong',
+    label: 'Strong',
+    hint: 'Also removes keyboard clicks, fans and street noise',
+  },
 ]
 
 /** The microphone test: the microphone, and RNNoise's output under Strong. */
@@ -153,21 +162,15 @@ export function VoiceSettingsPanel({
           ))}
       </div>
 
-      <fieldset>
-        <legend>Noise suppression</legend>
-        {NOISE_LEVELS.map(([level, text]) => (
-          <label key={level} className="radio-label">
-            <input
-              type="radio"
-              name="noise"
-              value={level}
-              checked={settings.noise === level}
-              disabled={level === 'strong' && !canFilterNoise()}
-              onChange={() => chooseNoise(level)}
-            />
-            {text}
-          </label>
-        ))}
+      <ChoiceCards
+        legend="Noise suppression"
+        name="noise"
+        choices={NOISE_LEVELS.map((c) =>
+          c.value === 'strong' ? { ...c, disabled: !canFilterNoise() } : c,
+        )}
+        value={settings.noise}
+        onChange={chooseNoise}
+      >
         <p className="muted">
           Strong runs RNNoise on this device: your voice is cleaned before it is encrypted.
         </p>
@@ -176,7 +179,7 @@ export function VoiceSettingsPanel({
             Strong could not start on this device; Standard is used in this call.
           </p>
         )}
-      </fieldset>
+      </ChoiceCards>
 
       {canChooseSpeaker() ? (
         <label className="stack-label">
@@ -201,42 +204,30 @@ export function VoiceSettingsPanel({
 
       <CameraSettings devices={devices} onAllowed={loadDevices} />
 
-      <fieldset>
-        <legend>Screen sharing</legend>
-        {SHARE_QUALITIES.map(([quality, text]) => (
-          <label key={quality} className="radio-label">
-            <input
-              type="radio"
-              name="share-quality"
-              value={quality}
-              checked={settings.shareQuality === quality}
-              onChange={() => updateVoiceSettings({ shareQuality: quality })}
-            />
-            {text}
-          </label>
-        ))}
+      <ChoiceCards
+        legend="Screen sharing"
+        name="share-quality"
+        choices={SHARE_QUALITIES}
+        value={settings.shareQuality}
+        onChange={(shareQuality) => updateVoiceSettings({ shareQuality })}
+      >
         <p className="muted">Used the next time you share your screen.</p>
-      </fieldset>
+      </ChoiceCards>
 
-      <fieldset>
-        <legend>How you talk</legend>
-        {(
-          [
-            ['voice', 'When I speak (voice activity)'],
-            ['push', `Push to talk: hold ${formatKeys(settings.pushKeys)}`],
-          ] as [TalkMode, string][]
-        ).map(([mode, text]) => (
-          <label key={mode} className="radio-label">
-            <input
-              type="radio"
-              name="talk-mode"
-              value={mode}
-              checked={settings.mode === mode}
-              onChange={() => updateVoiceSettings({ mode })}
-            />
-            {text}
-          </label>
-        ))}
+      <ChoiceCards<TalkMode>
+        legend="How you talk"
+        name="talk-mode"
+        choices={[
+          { value: 'voice', label: 'Voice activity', hint: 'Sent whenever you speak' },
+          {
+            value: 'push',
+            label: 'Push to talk',
+            hint: `Sent while you hold ${formatKeys(settings.pushKeys)}`,
+          },
+        ]}
+        value={settings.mode}
+        onChange={(mode) => updateVoiceSettings({ mode })}
+      >
         {settings.mode === 'push' && (
           <>
             <KeyCapture keys={settings.pushKeys} />
@@ -247,7 +238,7 @@ export function VoiceSettingsPanel({
             </p>
           </>
         )}
-      </fieldset>
+      </ChoiceCards>
       {message && (
         <p className="form-message" role="alert">
           {message}
