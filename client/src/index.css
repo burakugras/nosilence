@@ -4476,7 +4476,8 @@ button.live-pill:hover {
 /* The right column's tabs while in a call here (ADR 0026). */
 .column-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Members as wide as its word, the call's room the rest (ADR 0078). */
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-0-5);
   margin-bottom: var(--space-2);
   padding: var(--space-0-5);
@@ -4512,6 +4513,17 @@ button.live-pill:hover {
   flex: none;
   width: 14px;
   height: 14px;
+}
+
+/* A long room name ends in "…"; its count always shows. */
+.column-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-tab-count {
+  flex: none;
 }
 
 /* The people in the call as cards, two to a row. */
@@ -8295,6 +8307,29 @@ button.lobby-tag.action {
   border-radius: var(--radius-m);
   background: var(--bg-page);
   overflow-wrap: anywhere;
+}
+
+/* Waiting for the newest message to open: a bar one line high (ADR 0078). */
+.catch-up-preview.pending {
+  display: flex;
+  align-items: center;
+  min-height: calc(1lh + 2 * var(--space-2));
+}
+
+.catch-up-preview.pending .skeleton-bar {
+  width: 55%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .catch-up-preview.arrived {
+    animation: preview-in 220ms ease-out;
+  }
+}
+
+@keyframes preview-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .catch-up-actions {

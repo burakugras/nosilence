@@ -116,10 +116,16 @@ export function MembersColumn() {
             type="button"
             role="tab"
             aria-selected={showVoice}
-            onClick={() => setTab('voice')}
+            title={onRoomPage ? callHere.name : `Open ${callHere.name}`}
+            onClick={() => {
+              setTab('voice')
+              // Away from the room, its name takes the user there (ADR 0078).
+              if (!onRoomPage) navigate(`/c/${community.id}/${callHere.id}`)
+            }}
           >
             <Icon name="speaker" />
-            {callHere.name} · {inCall.length}
+            <span className="column-tab-name">{callHere.name}</span>{' '}
+            <span className="column-tab-count">· {inCall.length}</span>
           </button>
         </div>
       )}
