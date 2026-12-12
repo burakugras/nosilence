@@ -3,6 +3,7 @@ import { clearSessionToken, desktopGoogleSignIn, isDesktop, saveSessionToken } f
 import { newSalt, passwordKeys } from '../keys/passwordKeys'
 import { ApiError, request } from './http'
 import { loginSalt } from './keys'
+import { rememberNames } from '../communities/names'
 
 export type User = {
   id: string
@@ -211,7 +212,9 @@ export async function desktopGoogle(): Promise<DesktopGoogleOutcome> {
 /** The signed-in user, or null when there is no valid session. */
 export async function currentUser(fetchFn?: typeof fetch): Promise<User | null> {
   try {
-    return (await request<{ user: User }>('/api/me', { fetchFn })).user
+    const { user } = await request<{ user: User }>('/api/me', { fetchFn })
+    rememberNames([user])
+    return user
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null
     throw error

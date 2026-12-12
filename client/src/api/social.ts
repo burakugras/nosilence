@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { User } from './accounts'
 import { request } from './http'
+import { rememberNames } from '../communities/names'
 
 /** Someone on the friends page or in a conversation. */
 export type Person = {
@@ -27,7 +28,11 @@ export const updatePrivacy = async (
   body: Partial<Pick<User, 'friend_requests_from' | 'community_members_can_message'>>,
 ) => (await request<{ user: User }>('/api/me/privacy', { method: 'PATCH', body })).user
 
-export const listFriends = () => request<FriendsList>('/api/friends')
+export const listFriends = async () => {
+  const list = await request<FriendsList>('/api/friends')
+  rememberNames(list.friends)
+  return list
+}
 
 /** By username, or by id from a community's member list. */
 export const requestFriend = async (target: { username: string } | { user_id: string }) =>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { withNames } from './names'
 /**
  * Message formatting (ADR 0035): a small Discord-like set, parsed into a tree
  * that is drawn as elements, never as HTML.
@@ -165,21 +166,24 @@ function textBlocks(text: string): Block[] {
 
 /**
  * The text without its marks, for one-line previews (a reply's quote, pins,
- * search results, notifications). A spoiler stays hidden.
+ * search results, notifications). A spoiler stays hidden; a mention shows the
+ * person's name where the app knows it (ADR 0076).
  */
 export function plainText(text: string): string {
   const inline = (nodes: Node[]): string =>
     nodes
       .map((n) =>
-        n.type === 'text' || n.type === 'code'
-          ? n.text
-          : n.type === 'link'
-            ? n.url
-            : n.type === 'emoji'
-              ? `:${n.name}:`
-              : n.type === 'spoiler'
-                ? '(spoiler)'
-                : inline(n.children),
+        n.type === 'text'
+          ? withNames(n.text)
+          : n.type === 'code'
+            ? n.text
+            : n.type === 'link'
+              ? n.url
+              : n.type === 'emoji'
+                ? `:${n.name}:`
+                : n.type === 'spoiler'
+                  ? '(spoiler)'
+                  : inline(n.children),
       )
       .join('')
   return parseMessage(text)

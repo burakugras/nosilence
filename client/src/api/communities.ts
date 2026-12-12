@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from './http'
+import { rememberNames } from '../communities/names'
 
 export type Role = 'owner' | 'moderator' | 'member'
 export type CommunitySummary = {
@@ -111,8 +112,11 @@ export const deleteCommunity = (id: string) =>
 export const leaveCommunity = (id: string) =>
   request<void>(`/api/communities/${id}/membership`, { method: 'DELETE' })
 
-export const listMembers = async (id: string) =>
-  (await request<{ members: Member[] }>(`/api/communities/${id}/members`)).members
+export const listMembers = async (id: string) => {
+  const { members } = await request<{ members: Member[] }>(`/api/communities/${id}/members`)
+  rememberNames(members)
+  return members
+}
 
 export const removeMember = (id: string, userId: string) =>
   request<void>(`/api/communities/${id}/members/${userId}`, { method: 'DELETE' })

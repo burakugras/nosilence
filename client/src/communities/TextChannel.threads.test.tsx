@@ -133,4 +133,15 @@ describe('threads in a channel (ADR 0040)', () => {
     expect(screen.queryByText('Elsewhere')).toBeNull()
     expect(await screen.findByText('Me too')).toBeVisible()
   })
+
+  it('a new thread takes the cursor, and its first message is not new (ADR 0076)', async () => {
+    setup([message({ author: { id: 'b', display_name: 'Bora', avatar: null } })], {
+      thread: 'm1',
+    })
+    await screen.findByText('Plans for Saturday?')
+    await act(() => new Promise((r) => requestAnimationFrame(r)))
+    expect(screen.getByRole('textbox', { name: /^Message / })).toHaveFocus()
+    expect(screen.queryByText('New')).toBeNull()
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull()
+  })
 })

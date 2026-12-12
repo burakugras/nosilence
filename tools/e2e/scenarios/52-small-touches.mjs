@@ -58,7 +58,10 @@ export default {
     const shown = () => time.evaluate((e) => getComputedStyle(e).visibility);
     await A.mouse.move(0, 0);
     t.expect((await shown()) === "hidden", "a grouped message's time hides");
+    // Reached with the keys, as a person does: a click's focus does not
+    // count (ADR 0076). A key pressed on it tells the browser so.
     await second.locator("button.mention").focus();
+    await A.keyboard.press("Shift");
     await t.until(
       async () => (await shown()) === "visible",
       "and shows when the message is reached by keyboard",
