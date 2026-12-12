@@ -5,4 +5,6 @@ import { afterEach } from 'vitest'
 
 afterEach(() => {
   cleanup()
+  // A kept invite (ADR 0077) must not open in the next test.
+  sessionStorage.clear()
 })

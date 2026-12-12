@@ -87,7 +87,23 @@ describe('App', () => {
   it('asks to sign in first when an invite link is opened signed out', async () => {
     window.history.replaceState(null, '', '/invite?token=abc')
     render(<App loadUser={() => Promise.resolve(null)} />)
-    expect(await screen.findByText('Sign in to accept your invite.')).toBeInTheDocument()
+    // Who invites them, before signing in (ADR 0077); kept for this tab.
+    expect(
+      await screen.findByRole('heading', { name: 'You are invited to Ekip' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Sign in or create an account to join.')).toBeInTheDocument()
+    expect(sessionStorage.getItem('nosilence.pendingInvite')).toBe('abc')
+  })
+
+  it('a kept invite opens once the account is ready (ADR 0077)', async () => {
+    sessionStorage.setItem('nosilence.pendingInvite', 'abc')
+    window.history.replaceState(null, '', '/')
+    render(<App loadUser={() => Promise.resolve(user)} />)
+    expect(
+      await screen.findByRole('heading', { name: 'You are invited to Ekip' }),
+    ).toBeInTheDocument()
+    expect(window.location.search).toBe('?token=abc')
+    expect(sessionStorage.getItem('nosilence.pendingInvite')).toBeNull()
   })
 
   it('a pasted invite link opens the invite (the desktop app has no address bar)', async () => {
@@ -103,15 +119,27 @@ describe('App', () => {
     fireEvent.change(field, { target: { value: `http://127.0.0.1:5173/invite?token=${code}` } })
     expect(within(dialog).getByText('Open this invite')).toBeInTheDocument()
     fireEvent.keyDown(field, { key: 'Enter' })
-    expect(await screen.findByRole('heading', { name: 'Join Ekip?' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'You are invited to Ekip' }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Create or join a community' })).toBeNull()
     expect(window.location.search).toBe(`?token=${code}`)
+  })
+
+  it('an unknown address says so, with a way home (ADR 0077)', async () => {
+    window.history.replaceState(null, '', '/nowhere/at/all')
+    render(<App loadUser={() => Promise.resolve(user)} />)
+    expect(await screen.findByText('Nothing lives at this address.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Go to Catch up' }))
+    expect(window.location.pathname).toBe('/')
   })
 
   it('shows the invite when signed in', async () => {
     window.history.replaceState(null, '', '/invite?token=abc')
     render(<App loadUser={() => Promise.resolve(user)} />)
-    expect(await screen.findByRole('heading', { name: 'Join Ekip?' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'You are invited to Ekip' }),
+    ).toBeInTheDocument()
   })
 
   it('shows the confirmation page for email links even when signed out', async () => {

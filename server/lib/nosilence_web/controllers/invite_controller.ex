@@ -7,6 +7,7 @@ defmodule NosilenceWeb.InviteController do
   use NosilenceWeb, :controller
 
   alias Nosilence.Communities
+  alias NosilenceWeb.RateLimited
 
   action_fallback NosilenceWeb.FallbackController
 
@@ -31,9 +32,18 @@ defmodule NosilenceWeb.InviteController do
          do: send_resp(conn, :no_content, "")
   end
 
+  @doc """
+  The community behind an invite, also for someone not signed in (ADR 0077):
+  its id, name and colour, nothing about its people or channels. Limited per
+  IP address, so tokens cannot be tried in bulk.
+  """
   def preview(conn, params) do
-    with {:ok, %{community: c}} <- Communities.preview_invite(params["token"]) do
-      json(conn, %{community: %{id: c.id, name: c.name}})
+    with :ok <- RateLimited.check(conn, invite_preview: RateLimited.ip(conn)),
+         {:ok, %{community: c}} <- Communities.preview_invite(params["token"]) do
+      json(conn, %{community: %{id: c.id, name: c.name, color: c.color}})
+    else
+      {:halted, conn} -> conn
+      error -> error
     end
   end
 
