@@ -15,7 +15,7 @@ import {
 } from '../e2ee/mls-pkg/nosilence_mls.js'
 import { checkKeys, resetAccountKeysForTests } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
-import { openMessage, openText, sealMessage, searchTokens } from './sealedMessages'
+import { openMessage, openNoticeText, openText, sealMessage, searchTokens } from './sealedMessages'
 import { forgetKeyrings, refreshKeyring } from './groupKeys'
 import { memoryStore, type KeyStore } from './keyStore'
 
@@ -253,6 +253,21 @@ describe('channel messages (ADR 0030)', () => {
       from: '#plans · Board Games',
       at: '2026-12-01T10:00:00Z',
     })
+  })
+
+  it('a sticker message carries only its id, sealed (ADR 0065)', async () => {
+    await as('ayse')
+    const id = '0b6f6c3e-1d2a-4f5b-9c8d-7e6f5a4b3c2d'
+    const sealed = await sealMessage(C, CH, '', [], undefined, undefined, undefined, id)
+    expect(sealed.ciphertext).not.toContain(id)
+    await as('burak')
+    expect((await openMessage(C, wire('m1', sealed))).sticker).toBe(id)
+    expect(await openNoticeText(C, CH, sealed)).toBe('Sent a sticker')
+    // Anything but an id is not taken for one.
+    await as('ayse')
+    const odd = await sealMessage(C, CH, 'x', [], undefined, undefined, undefined, '../x')
+    await as('burak')
+    expect((await openMessage(C, wire('m2', odd))).sticker).toBeUndefined()
   })
 
   it('an envelope the server made up (not signed by a member) is not used', async () => {

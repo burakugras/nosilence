@@ -154,4 +154,5 @@ export function PinnedMark() {
 }
 
 /** What a message without text shows: a voice message (ADR 0046) or a file. */
-const filesLabel = (m: Message) => (m.attachments?.some(isVoice) ? 'Voice message' : 'Attachment')
+const filesLabel = (m: Message) =>
+  m.sticker ? 'Sticker' : m.attachments?.some(isVoice) ? 'Voice message' : 'Attachment'

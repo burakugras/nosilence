@@ -219,13 +219,15 @@ export function InboxPanel({
                   </span>{' '}
                   {quote && (
                     <span className="inbox-quote">
-                      {quote.voice ? 'Voice message' : plainText(quote.text ?? '') || 'A file'}
+                      {quote.voice
+                        ? 'Voice message'
+                        : plainText(quote.text ?? '') || (quote.sticker ? 'Sticker' : 'A file')}
                     </span>
                   )}{' '}
                   <span className="search-hit-text">
                     {m.locked
                       ? 'This message cannot be opened on this device yet.'
-                      : plainText(m.text)}
+                      : plainText(m.text) || (m.sticker ? 'Sticker' : '')}
                     {files > 0 && (
                       <span className="muted">
                         {m.text ? ' · ' : ''}

@@ -18,6 +18,8 @@ import { CommunityContext, type CommunityView } from './communityContext'
 import { setCommunityUnread, setOpenChannel } from './communityList'
 import { latestOnly, STALE } from './latestOnly'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
+import { StickerContext } from './stickerContext'
+import { reloadStickers, useStickers } from './stickers'
 import { CustomEmojiContext } from './customEmojiContext'
 
 type Loaded = { community: CommunitySummary; categories?: Category[]; channels: Channel[] }
@@ -151,6 +153,7 @@ export function CommunityProvider({
         if (event.type === 'account_deleted') setMembersKey((k) => k + 1)
         if (event.type === 'channels_changed' || event.type === 'community_updated') reload()
         if (event.type === 'emoji_changed') void reloadCustomEmoji(communityId)
+        if (event.type === 'stickers_changed') void reloadStickers(communityId)
         if (event.type === 'word_filter_changed') noteWordFilter(communityId, event.word_filter)
         // A message with a listed word got through (an old or changed app):
         // it is hidden here, and reported; the first app's report is kept
@@ -210,11 +213,24 @@ export function CommunityProvider({
   // pickers; loaded again after reconnecting (keys may have arrived since).
   const emoji = useCustomEmoji(communityId)
   useEffect(() => {
-    if (live.generation > 1) void reloadCustomEmoji(communityId)
+    if (live.generation > 1) {
+      void reloadCustomEmoji(communityId)
+      void reloadStickers(communityId)
+    }
   }, [communityId, live.generation])
   const customEmoji = useMemo(
     () => ({ list: emoji.list, byId: new Map(emoji.list.map((e) => [e.id, e])) }),
     [emoji.list],
+  )
+  // Its stickers (ADR 0065), sent from the GIF picker and drawn in messages.
+  const stickerEntry = useStickers(communityId)
+  const stickers = useMemo(
+    () => ({
+      list: stickerEntry.list,
+      byId: new Map(stickerEntry.list.map((s) => [s.id, s])),
+      loaded: stickerEntry.loaded,
+    }),
+    [stickerEntry.list, stickerEntry.loaded],
   )
 
   const view = useMemo<CommunityView | null>(() => {
@@ -263,7 +279,9 @@ export function CommunityProvider({
   if (!view) return <>{notFound}</>
   return (
     <CommunityContext.Provider value={view}>
-      <CustomEmojiContext.Provider value={customEmoji}>{children}</CustomEmojiContext.Provider>
+      <CustomEmojiContext.Provider value={customEmoji}>
+        <StickerContext.Provider value={stickers}>{children}</StickerContext.Provider>
+      </CustomEmojiContext.Provider>
     </CommunityContext.Provider>
   )
 }

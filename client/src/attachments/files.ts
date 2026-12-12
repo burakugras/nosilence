@@ -25,6 +25,8 @@ export type AttachmentMeta = {
   duration?: number
   /** 48 levels (0-255), base64: drawn on the player, sealed with the message. */
   peaks?: string
+  /** A moving picture that is not a GIF: an animated PNG or WebP sticker (ADR 0065). */
+  animated?: boolean
   url?: string
 }
 

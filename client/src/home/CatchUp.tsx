@@ -55,7 +55,7 @@ async function newest(source: Source): Promise<Preview | null> {
   if (!m) return null
   const text = m.locked
     ? 'An encrypted message: its key has not reached this device yet.'
-    : m.text.trim() || (m.attachments?.length ? 'Sent a file' : '…')
+    : m.text.trim() || (m.sticker ? 'Sent a sticker' : m.attachments?.length ? 'Sent a file' : '…')
   return { id: m.id, who: m.author?.display_name ?? 'Deleted user', text: text.slice(0, 160) }
 }
 

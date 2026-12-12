@@ -34,6 +34,7 @@ export type LiveEvent =
   | { type: 'channels_changed' }
   /** The community's own emoji changed (ADR 0038). */
   | { type: 'emoji_changed' }
+  | { type: 'stickers_changed' }
   | { type: 'sounds_changed' }
   /** The word filter changed (ADR 0053): the new sealed list, or null. */
   | { type: 'word_filter_changed'; community_id: string; word_filter: SealedFilter | null }

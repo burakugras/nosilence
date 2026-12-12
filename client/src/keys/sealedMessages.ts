@@ -70,12 +70,16 @@ type Inside = {
   }
   /** Forwarded (ADR 0043): where from, when, and its page there. */
   f?: { n: string; at: string; h?: string; c?: string; k?: string }
+  /** A community sticker's id (ADR 0065). */
+  s?: string
 }
 
 /**
  * Bound into every message: its channel or conversation (`where`), so it
  * cannot be moved to another.
  */
+const STICKER_ID = /^[0-9a-f-]{36}$/
+
 const messageContext = (where: string) => encoder.encode(`nosilence message v1|${where}`)
 
 const NONCE = 12
@@ -120,6 +124,7 @@ export async function sealMessage(
   pollOptions?: string[],
   link?: LinkPreview,
   forwarded?: Forwarded,
+  sticker?: string,
 ) {
   const { version, key } = await sendingKey(place)
   const inside: Inside = {
@@ -129,6 +134,7 @@ export async function sealMessage(
     ...(pollOptions ? { p: pollOptions } : {}),
     ...(link ? { l: sealedLink(link) } : {}),
     ...(forwarded ? { f: sealedForward(forwarded) } : {}),
+    ...(sticker ? { s: sticker } : {}),
   }
   const nonce = crypto.getRandomValues(new Uint8Array(NONCE))
   const sealed = new Uint8Array(
@@ -226,6 +232,14 @@ export async function openText(place: Place, where: string, sealed: Sealed) {
   return (await openInside(place, where, sealed))?.t ?? null
 }
 
+/** A notification's words: the text, or what a sticker message (ADR 0065) is. */
+export async function openNoticeText(place: Place, where: string, sealed: Sealed) {
+  if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text
+  const inside = await openInside(place, where, sealed)
+  if (!inside) return null
+  return inside.t || (typeof inside.s === 'string' ? 'Sent a sticker' : inside.t)
+}
+
 type WireMessage = Omit<Message, 'text' | 'reply_to'> &
   Sealed & { reply_to?: (Omit<ReplyPreview, 'text'> & Sealed) | null }
 
@@ -247,6 +261,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
       text: inside?.t ?? '',
       // A voice message's reply says so (ADR 0046).
       ...(inside?.a?.some(isVoice) ? { voice: true } : {}),
+      ...(typeof inside?.s === 'string' ? { sticker: true } : {}),
     }
   }
   return {
@@ -256,6 +271,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     ...(wire.poll ? { poll: { ...wire.poll, choices: inside?.p ?? [] } } : {}),
     ...(inside?.l ? { link: openedLink(inside.l, links) } : {}),
     ...(inside?.f ? { forwarded: openedForward(inside.f) } : {}),
+    ...(typeof inside?.s === 'string' && STICKER_ID.test(inside.s) ? { sticker: inside.s } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
     ...(inside ? {} : { locked: true }),
   }
@@ -399,6 +415,7 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
               mentions.poll?.options,
               mentions.link,
               mentions.forwarded,
+              mentions.sticker,
             )),
             ...sealedBody(mentions),
           }),

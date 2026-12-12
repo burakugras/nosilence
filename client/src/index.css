@@ -5281,6 +5281,13 @@ input[type='range'] {
   height: 360px;
 }
 
+/* Inside the tabbed picker (a community, ADR 0065): the rest of its height. */
+.gif-picker .gif-favorites {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
 .gif-picker-head {
   display: flex;
   align-items: center;
@@ -5366,6 +5373,68 @@ input[type='range'] {
 .gif-grid li:hover .gif-unstar,
 .gif-unstar:focus-visible {
   opacity: 1;
+}
+
+/* A community's stickers (ADR 0065): three to a row, drawn whole. */
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 104px;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sticker-pick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+}
+
+.sticker-pick:hover,
+.sticker-pick:focus-visible {
+  border-color: var(--border);
+  background: var(--bg-hover);
+}
+
+/* A sticker: its picture whole inside its square, no frame. */
+.sticker {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.sticker img,
+.sticker .gif-still {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sticker-loading {
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.message-sticker {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.sticker-gone {
+  margin: 0;
+  color: var(--text-muted);
+  font-style: italic;
 }
 
 .gif-picker-foot {

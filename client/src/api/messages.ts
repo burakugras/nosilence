@@ -24,6 +24,8 @@ export type Mentions = {
   link?: LinkPreview
   /** A forwarded message's origin (ADR 0043), sealed with it. */
   forwarded?: Forwarded
+  /** A community sticker's id (ADR 0065): the message is the sticker. */
+  sticker?: string
 }
 
 /**
@@ -68,6 +70,8 @@ export type ReplyPreview = {
   deleted?: boolean
   /** The answered message is a voice message (ADR 0046). */
   voice?: boolean
+  /** A sticker's reply says so (ADR 0065). */
+  sticker?: boolean
 }
 
 export type Message = {
@@ -95,6 +99,8 @@ export type Message = {
   attachments?: AttachmentMeta[]
   /** End-to-end encrypted with a key this device does not hold yet (ADR 0030). */
   locked?: boolean
+  /** A community sticker's id (ADR 0065): the message is the sticker. */
+  sticker?: string
   /** A poll (ADR 0039); its votes are missing in live events, like reactions. */
   poll?: Poll | null
   poll_votes?: PollVotes | null
