@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Dark or light (ADR 0016): follows the system by default; and a colour
- * (ADR 0055): violet by default, or ocean, matcha or peach, each with a light
+ * (ADR 0055): violet by default, or ocean, matcha, peach or graphite (ADR 0085), each with a light
  * and a dark version. Both choices are kept on this device and applied as
  * data-theme and data-tone on <html>, which the tokens in index.css read.
  */
@@ -12,7 +12,7 @@ export type ThemeChoice = 'system' | 'dark' | 'light'
 const KEY = 'nosilence.theme'
 const TONE_KEY = 'nosilence.tone'
 
-export const TONES = ['violet', 'ocean', 'matcha', 'peach'] as const
+export const TONES = ['violet', 'ocean', 'matcha', 'peach', 'graphite'] as const
 export type Tone = (typeof TONES)[number]
 const listeners = new Set<() => void>()
 

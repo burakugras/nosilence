@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { initials } from '../communities/communityList'
-import { setThemeChoice, setTone } from '../theme'
+import { setThemeChoice, setTone, TONES } from '../theme'
 import {
   connectionQuality,
   getControls,
@@ -27,6 +28,14 @@ describe('colour', () => {
     expect(localStorage.getItem('nosilence.tone')).toBe('ocean')
     setTone('violet')
     expect(document.documentElement.dataset.tone).toBeUndefined()
+  })
+
+  it('every colour other than violet has its dark and light tokens (ADR 0085)', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    for (const tone of TONES.filter((t) => t !== 'violet')) {
+      expect(css).toContain(`:root[data-tone='${tone}'] {`)
+      expect(css).toContain(`:root[data-theme='light'][data-tone='${tone}'] {`)
+    }
   })
 })
 

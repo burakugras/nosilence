@@ -10,7 +10,7 @@ import { axeViolations, setLook } from "../lib/a11y.mjs";
 import { say } from "../lib/ui.mjs";
 
 const LOOKS = ["dark", "light"].flatMap((theme) =>
-  ["violet", "ocean", "matcha", "peach"].map((tone) => ({ theme, tone })),
+  ["violet", "ocean", "matcha", "peach", "graphite"].map((tone) => ({ theme, tone })),
 );
 
 export default {

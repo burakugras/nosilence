@@ -36,6 +36,7 @@ const TONE_SWATCHES: Record<Tone, string[]> = {
   ocean: ['#0e7490', '#7fd3e6', '#ffb4a2', '#ffe08a'],
   matcha: ['#3e7b3a', '#b5d99c', '#f7d27a', '#e9a7b8'],
   peach: ['#c23b5e', '#ffb38a', '#f7a6c0', '#b8d8f0'],
+  graphite: ['#005fb8', '#569cd6', '#4ec9b0', '#c586c0'],
 }
 export function UserSettingsDialog({
   section,
