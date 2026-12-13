@@ -4,4 +4,5 @@ export default {
   idle: 'Неактивен',
   dnd: 'Не беспокоить',
   offline: 'Не в сети',
+  namesAnd: '{{names}} и {{last}}',
 }

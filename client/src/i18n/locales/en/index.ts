@@ -3,12 +3,28 @@
 import auth from './auth'
 import common from './common'
 import home from './home'
+import inbox from './inbox'
 import layout from './layout'
+import notifications from './notifications'
 import presence from './presence'
 import settings from './settings'
+import social from './social'
+import switcher from './switcher'
 import validation from './validation'
 
-const en = { auth, common, home, layout, presence, settings, validation }
+const en = {
+  auth,
+  common,
+  home,
+  inbox,
+  layout,
+  notifications,
+  presence,
+  settings,
+  social,
+  switcher,
+  validation,
+}
 export default en
 
 /** Another language's words: every English key, each a string (plural forms may add keys). */

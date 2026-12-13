@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * A person's card (ADR 0069): their band of shapes, picture, names, status and
  * what can be done with them. A community's member card adds its role and
@@ -73,17 +74,18 @@ export function FriendAction({
   person: CardPerson
   act: (action: () => Promise<unknown>, keepOpenWith?: string) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const friendship = useFriendship(person.id)
   if (friendship === 'friend')
     return (
       <p className="person-card-note">
-        <Icon name="people" /> Friends
+        <Icon name="people" /> {t('social.friends')}
       </p>
     )
   if (friendship === 'sent')
     return (
       <p className="person-card-note">
-        <Icon name="clock" /> Friend request sent
+        <Icon name="clock" /> {t('social.friendRequestSent')}
       </p>
     )
   return (
@@ -93,12 +95,13 @@ export function FriendAction({
         void act(async () => {
           const result = await requestFriend({ user_id: person.id })
           return result === 'accepted'
-            ? `You and ${person.display_name} are now friends.`
-            : 'Friend request sent.'
+            ? t('social.youAndAreNowFriends2', { displayName: person.display_name })
+            : t('social.friendRequestSent2')
         }, '')
       }
     >
-      <Icon name="plus" /> {friendship === 'asked' ? 'Accept friend request' : 'Add friend'}
+      <Icon name="plus" />{' '}
+      {friendship === 'asked' ? t('social.acceptFriendRequest') : t('social.addFriend')}
     </button>
   )
 }
@@ -115,6 +118,7 @@ export function PersonCard({
   currentUserId: string
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const { act, messages } = useCardActions(onClose)
   const presence = useFriendsPresence().get(person.id)
   const self = person.id === currentUserId
@@ -135,7 +139,7 @@ export function PersonCard({
               openUserSettings('profile')
             }}
           >
-            <Icon name="gear" /> Edit profile
+            <Icon name="gear" /> {t('social.editProfile')}
           </button>
         ) : (
           <>
@@ -145,7 +149,7 @@ export function PersonCard({
                 void act(async () => navigate(`/messages/${await openDirect(person.id)}`))
               }
             >
-              <Icon name="chat" /> Message
+              <Icon name="chat" /> {t('social.message')}
             </button>
             <FriendAction person={person} act={act} />
             <hr />
@@ -154,11 +158,15 @@ export function PersonCard({
               className="danger-item"
               onClick={() =>
                 window.confirm(
-                  `Block ${person.display_name}? You will not get messages or friend requests from them, and they are not told.`,
-                ) && void act(() => blockUser(person.id), `${person.display_name} is blocked.`)
+                  t('social.blockYouWillNotGet', { displayName: person.display_name }),
+                ) &&
+                void act(
+                  () => blockUser(person.id),
+                  t('social.isBlocked', { displayName: person.display_name }),
+                )
               }
             >
-              <Icon name="ban" /> Block
+              <Icon name="ban" /> {t('social.block')}
             </button>
           </>
         )}

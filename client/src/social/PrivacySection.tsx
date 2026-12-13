@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { ToggleRow } from '../ui/ToggleRow'
 import { useState, type FormEvent } from 'react'
 import type { User } from '../api/accounts'
@@ -12,6 +13,7 @@ import { formatDate } from '../ui/dates'
 
 /** Settings: the username, and who may send requests or start a conversation (ADR 0015). */
 export function PrivacySection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
+  const { t } = useTranslation()
   const [name, setName] = useState(user.username ?? '')
   const [message, setMessage] = useState<string>()
   const showTyping = useShowTyping()
@@ -22,7 +24,9 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
     try {
       onChange(await action())
     } catch (e) {
-      setMessage(e instanceof ApiError ? (e.field('username') ?? e.message) : 'Could not save.')
+      setMessage(
+        e instanceof ApiError ? (e.field('username') ?? e.message) : t('social.couldNotSave'),
+      )
     }
   }
 
@@ -39,26 +43,26 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
   }
 
   return (
-    <section aria-label="Privacy" className="stack-form">
-      <h2>Username and privacy</h2>
-      <form className="inline-form" onSubmit={rename} aria-label="Username">
+    <section aria-label={t('social.privacy')} className="stack-form">
+      <h2>{t('social.usernameAndPrivacy')}</h2>
+      <form className="inline-form" onSubmit={rename} aria-label={t('social.username')}>
         <input
-          aria-label="Username"
+          aria-label={t('social.username')}
           maxLength={32}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <button type="submit" disabled={locked || name.trim() === (user.username ?? '')}>
-          Change username
+          {t('social.changeUsername')}
         </button>
       </form>
       <p className="muted">
         {locked && nextChange
-          ? `You can change your username again on ${formatDate(nextChange)}. A username changes at most once a week.`
-          : `${usernameRules()} You can change it once a week.`}
+          ? t('social.youCanChangeYourUsername', { value: formatDate(nextChange) })
+          : t('social.youCanChangeItOnce', { value: usernameRules() })}
       </p>
       <label className="stack-label">
-        Who can send you friend requests
+        {t('social.whoCanSendYouFriend')}
         <select
           value={user.friend_requests_from ?? 'everyone'}
           onChange={(e) =>
@@ -69,26 +73,26 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
             )
           }
         >
-          <option value="everyone">Everyone</option>
-          <option value="communities">Only people in my communities</option>
+          <option value="everyone">{t('social.everyone')}</option>
+          <option value="communities">{t('social.onlyPeopleInMyCommunities')}</option>
         </select>
       </label>
       <div className="toggle-rows">
         <ToggleRow
-          label="People in my communities can message me"
-          hint="Friends always can."
+          label={t('social.peopleInMyCommunitiesCan')}
+          hint={t('social.friendsAlwaysCan')}
           checked={user.community_members_can_message ?? true}
           onChange={(on) => void save(() => updatePrivacy({ community_members_can_message: on }))}
         />
         <ToggleRow
-          label="Show others when I'm typing"
-          hint="Never while you are invisible. On this device."
+          label={t('social.showOthersWhenIM')}
+          hint={t('social.neverWhileYouAreInvisible')}
           checked={showTyping}
           onChange={setShowTyping}
         />
         <ToggleRow
-          label="Make previews for links I send"
-          hint="Fetched by this app, never by the people who read them. On this device."
+          label={t('social.makePreviewsForLinksI')}
+          hint={t('social.fetchedByThisAppNever')}
           checked={linkPreviews}
           onChange={setPreviewsOn}
         />

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { toast } from '../ui/toasts'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
@@ -32,6 +33,7 @@ type Tab = 'online' | 'all' | 'pending' | 'blocked'
  * blocked.
  */
 export function FriendsPage({ username: own }: { username?: string | null }) {
+  const { t } = useTranslation()
   const [list, setList] = useState<FriendsList>()
   const [username, setUsername] = useState('')
   // One line for the last result, kept until the next one replaces it.
@@ -41,8 +43,8 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
   const load = useCallback(() => {
     listFriends()
       .then(setList)
-      .catch(() => setError('Could not load your friends.'))
-  }, [])
+      .catch(() => setError(t('social.couldNotLoadYourFriends')))
+  }, [t])
   useEffect(load, [load])
   useUserEvents((event) => {
     if (event === 'friends_changed' || event === 'joined') load()
@@ -55,18 +57,20 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
       setNotice(typeof done === 'string' ? { text: done, kind: 'info' } : undefined)
       load()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+      setError(e instanceof ApiError ? e.message : t('social.somethingWentWrongPleaseTry'))
     }
   }
 
   function add(event: FormEvent) {
     event.preventDefault()
     const name = username.trim().replace(/^@/, '')
-    if (!name) return setError('Type a username.')
+    if (!name) return setError(t('social.typeAUsername'))
     void act(async () => {
       const result = await requestFriend({ username: name })
       setUsername('')
-      return result === 'accepted' ? `You and @${name} are now friends.` : 'Request sent.'
+      return result === 'accepted'
+        ? t('social.youAndAreNowFriends', { name })
+        : t('social.requestSent')
     })
   }
 
@@ -75,14 +79,14 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
 
   return (
     <section className="friends-page">
-      <form className="stack-form" onSubmit={add} noValidate aria-label="Add a friend">
+      <form className="stack-form" onSubmit={add} noValidate aria-label={t('social.addAFriend2')}>
         <Field
-          label="Add a friend by username"
-          placeholder="@username"
+          label={t('social.addAFriendByUsername')}
+          placeholder={t('social.username2')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
-        <button type="submit">Send request</button>
+        <button type="submit">{t('social.sendRequest')}</button>
       </form>
       {own && <ShareUsername username={own} friends={list?.friends ?? []} />}
       <FormMessage text={notice?.text} kind={notice?.kind} />
@@ -101,6 +105,7 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
  * friends' pictures: what fills the room beside a short list.
  */
 function ShareUsername({ username, friends }: { username: string; friends: Person[] }) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -121,17 +126,17 @@ function ShareUsername({ username, friends }: { username: string; friends: Perso
       <button
         type="button"
         className="secondary"
-        title="Friends add you with this name"
+        title={t('social.friendsAddYouWithThis')}
         onClick={() =>
           void navigator.clipboard?.writeText(`@${username}`).then(() => {
             setCopied(true)
-            toast('Username copied')
+            toast(t('social.usernameCopied'))
           })
         }
       >
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('social.copied') : t('social.copy')}
       </button>
-      <h2 id="friends-share-title">Your username</h2>
+      <h2 id="friends-share-title">{t('social.yourUsername')}</h2>
       <p className="friends-share-name">@{username}</p>
     </aside>
   )
@@ -146,16 +151,17 @@ function FriendTabs({
   act: (action: () => Promise<unknown>) => Promise<void>
   message: (p: Person) => void
 }) {
+  const { t } = useTranslation()
   const presence = useFriendsPresence()
   // Requests waiting: the page opens on them.
   const [tab, setTab] = useState<Tab>(() => (list.incoming.length > 0 ? 'pending' : 'online'))
   const online = list.friends.filter((p) => presence.has(p.id))
   const pending = list.incoming.length + list.outgoing.length
   const tabs: { id: Tab; label: string; count?: number; badge?: number }[] = [
-    { id: 'online', label: 'Online', count: online.length },
-    { id: 'all', label: 'All', count: list.friends.length },
-    { id: 'pending', label: 'Pending', count: pending, badge: list.incoming.length },
-    { id: 'blocked', label: 'Blocked', count: list.blocked.length },
+    { id: 'online', label: t('social.online'), count: online.length },
+    { id: 'all', label: t('social.all'), count: list.friends.length },
+    { id: 'pending', label: t('social.pending'), count: pending, badge: list.incoming.length },
+    { id: 'blocked', label: t('social.blocked'), count: list.blocked.length },
   ]
 
   // Message in front; removing and blocking, rarer and harder to undo, in a
@@ -163,7 +169,7 @@ function FriendTabs({
   const friendActions = (p: Person) => (
     <>
       <button type="button" onClick={() => message(p)}>
-        Message
+        {t('social.message')}
       </button>
       <FriendMenu person={p} act={act} />
     </>
@@ -171,29 +177,30 @@ function FriendTabs({
 
   return (
     <>
-      <div className="friend-tabs" role="tablist" aria-label="Friends">
-        {tabs.map((t) => (
+      <div className="friend-tabs" role="tablist" aria-label={t('social.friends')}>
+        {tabs.map((item) => (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
             role="tab"
-            id={`friends-tab-${t.id}`}
-            aria-selected={tab === t.id}
+            id={`friends-tab-${item.id}`}
+            aria-selected={tab === item.id}
             aria-controls="friends-panel"
             aria-label={
-              t.badge
-                ? `${t.label}, ${t.badge} ${t.badge === 1 ? 'request' : 'requests'}`
+              item.badge
+                ? t('social.tabRequests', { label: item.label, count: item.badge })
                 : undefined
             }
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(item.id)}
           >
-            {t.label}
-            {t.badge ? (
+            {item.label}
+            {item.badge ? (
               <span className="unread-count" aria-hidden="true">
-                {t.badge > 99 ? '99+' : t.badge}
+                {item.badge > 99 ? '99+' : item.badge}
               </span>
             ) : (
-              t.count !== undefined && t.count > 0 && <span className="tab-count">{t.count}</span>
+              item.count !== undefined &&
+              item.count > 0 && <span className="tab-count">{item.count}</span>
             )}
           </button>
         ))}
@@ -201,22 +208,26 @@ function FriendTabs({
       <div id="friends-panel" role="tabpanel" aria-labelledby={`friends-tab-${tab}`}>
         {tab === 'online' &&
           (online.length > 0 ? (
-            <People title={`Online — ${online.length}`} people={online} withStatus>
+            <People
+              title={t('social.online2', { length: online.length })}
+              people={online}
+              withStatus
+            >
               {friendActions}
             </People>
           ) : (
             <EmptyState>
               <p className="muted">
                 {list.friends.length === 0
-                  ? 'No friends yet. Add someone by their username.'
-                  : 'None of your friends is online right now.'}
+                  ? t('social.noFriendsYetAddSomeone')
+                  : t('social.noneOfYourFriendsIs')}
               </p>
             </EmptyState>
           ))}
         {tab === 'all' &&
           (list.friends.length > 0 ? (
             <People
-              title={`Friends — ${list.friends.length}`}
+              title={t('social.friends2', { length: list.friends.length })}
               people={[...list.friends].sort(
                 (a, b) => Number(presence.has(b.id)) - Number(presence.has(a.id)),
               )}
@@ -226,64 +237,64 @@ function FriendTabs({
             </People>
           ) : (
             <EmptyState>
-              <p className="muted">No friends yet. Add someone by their username.</p>
+              <p className="muted">{t('social.noFriendsYetAddSomeone')}</p>
             </EmptyState>
           ))}
         {tab === 'pending' && (
           <>
             {list.incoming.length > 0 && (
-              <People title="Requests to you" people={list.incoming}>
+              <People title={t('social.requestsToYou')} people={list.incoming}>
                 {(p) => (
                   <>
                     <button type="button" onClick={() => void act(() => acceptFriend(p.id))}>
-                      Accept
+                      {t('social.accept')}
                     </button>{' '}
                     <button
                       type="button"
                       className="secondary"
                       onClick={() => void act(() => removeFriend(p.id))}
                     >
-                      Decline
+                      {t('social.decline')}
                     </button>
                   </>
                 )}
               </People>
             )}
             {list.outgoing.length > 0 && (
-              <People title="Your requests" people={list.outgoing}>
+              <People title={t('social.yourRequests')} people={list.outgoing}>
                 {(p) => (
                   <button
                     type="button"
                     className="secondary"
                     onClick={() => void act(() => removeFriend(p.id))}
                   >
-                    Cancel
+                    {t('social.cancel')}
                   </button>
                 )}
               </People>
             )}
             {pending === 0 && (
               <EmptyState>
-                <p className="muted">No requests waiting.</p>
+                <p className="muted">{t('social.noRequestsWaiting')}</p>
               </EmptyState>
             )}
           </>
         )}
         {tab === 'blocked' &&
           (list.blocked.length > 0 ? (
-            <People title="Blocked" people={list.blocked}>
+            <People title={t('social.blocked')} people={list.blocked}>
               {(p) => (
                 <button
                   type="button"
                   className="secondary"
                   onClick={() => void act(() => unblockUser(p.id))}
                 >
-                  Unblock
+                  {t('social.unblock')}
                 </button>
               )}
             </People>
           ) : (
-            <p className="muted">Nobody is blocked.</p>
+            <p className="muted">{t('social.nobodyIsBlocked')}</p>
           ))}
       </div>
     </>
@@ -345,6 +356,7 @@ function FriendMenu({
   person: Person
   act: (action: () => Promise<unknown>) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const close = () => setAnchor(null)
   return (
@@ -352,8 +364,8 @@ function FriendMenu({
       <button
         type="button"
         className="icon-button"
-        aria-label={`More for ${person.display_name}`}
-        title="More"
+        aria-label={t('social.moreFor', { displayName: person.display_name })}
+        title={t('social.more')}
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
@@ -363,7 +375,7 @@ function FriendMenu({
       {anchor && (
         <Popover
           anchor={anchor}
-          label={`${person.display_name} menu`}
+          label={t('social.menu', { displayName: person.display_name })}
           onClose={close}
           className="menu"
         >
@@ -371,11 +383,15 @@ function FriendMenu({
             type="button"
             onClick={() => {
               close()
-              if (window.confirm(`Remove ${person.display_name} from your friends?`))
+              if (
+                window.confirm(
+                  t('social.removeFromYourFriends', { displayName: person.display_name }),
+                )
+              )
                 void act(() => removeFriend(person.id))
             }}
           >
-            Remove friend
+            {t('social.removeFriend')}
           </button>
           <button
             type="button"
@@ -383,14 +399,12 @@ function FriendMenu({
             onClick={() => {
               close()
               if (
-                window.confirm(
-                  `Block ${person.display_name}? You will not get messages or friend requests from them, and they are not told.`,
-                )
+                window.confirm(t('social.blockYouWillNotGet', { displayName: person.display_name }))
               )
                 void act(() => blockUser(person.id))
             }}
           >
-            Block
+            {t('social.block')}
           </button>
         </Popover>
       )}

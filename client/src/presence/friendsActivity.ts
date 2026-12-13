@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Friends' activity (ADR 0047): the voice channels friends are in, live from
  * the user's own topic. The server reads it from the communities the user
@@ -94,7 +95,10 @@ export function activeChannels(all: Map<string, FriendVoice[]>): ActiveChannel[]
 /** "Deniz", "Deniz and Ali", "Deniz, Ali and Ece". */
 export function namesText(names: string[]) {
   if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return t('presence.namesAnd', {
+    names: names.slice(0, -1).join(', '),
+    last: names[names.length - 1],
+  })
 }
 
 /** Tests only. */

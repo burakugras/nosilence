@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Notifications for new messages: on the desktop (ADR 0014) and in the browser
  * (ADR 0018). Shown only while the app is in the background, never for the
@@ -80,13 +81,16 @@ export function noticeToNotification(
   appFocused: boolean,
 ): { title: string; body: string } | null {
   if (!settings.enabled || appFocused) return null
-  const title = `${notice.author_name} in ${channelPlace(notice.channel_name, notice.channel_kind)}`
+  const title = t('notifications.in', {
+    authorName: notice.author_name,
+    value: channelPlace(notice.channel_name, notice.channel_kind),
+  })
   if (!settings.preview) return { title, body: notice.community_name }
   // A message that is only files (ADR 0027) still says something.
   const text =
     plainText(notice.text ?? '')
       .replace(/\s+/g, ' ')
-      .trim() || 'Sent a file'
+      .trim() || t('notifications.sentAFile')
   return {
     title,
     body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text,
@@ -111,9 +115,9 @@ export function directMessageNotification(
   appFocused: boolean,
 ): { title: string; body: string } | null {
   if (!settings.enabled || appFocused || !message.author) return null
-  const title = `${message.author.display_name} sent you a message`
-  if (!settings.preview) return { title, body: 'Direct message' }
-  const text = plainText(message.text).replace(/\s+/g, ' ').trim() || 'Sent a file'
+  const title = t('notifications.sentYouAMessage', { displayName: message.author.display_name })
+  if (!settings.preview) return { title, body: t('notifications.directMessage') }
+  const text = plainText(message.text).replace(/\s+/g, ' ').trim() || t('notifications.sentAFile')
   return { title, body: text.length > MAX_PREVIEW ? `${text.slice(0, MAX_PREVIEW - 1)}…` : text }
 }
 
@@ -131,8 +135,8 @@ export function friendRequestNotification(
   if (!settings.enabled || appFocused) return null
   const { display_name, username } = notice.from
   return {
-    title: `${display_name} sent you a friend request`,
-    body: username ? `@${username}` : 'Friend request',
+    title: t('notifications.sentYouAFriendRequest', { displayName: display_name }),
+    body: username ? `@${username}` : t('notifications.friendRequest'),
   }
 }
 
@@ -166,7 +170,7 @@ export function startMessageNotifications(
         .then((text) => {
           const filtered = !!text && !!filteredWord(notice.community_id, text)
           const shown = noticeToNotification(
-            { ...notice, text: filtered ? 'Hidden by the word filter' : (text ?? '') },
+            { ...notice, text: filtered ? t('notifications.hiddenByTheWordFilter') : (text ?? '') },
             settings,
             focused,
           )
@@ -240,7 +244,10 @@ export function eventNotification(
   appFocused: boolean,
 ): { title: string; body: string } | null {
   if (!settings.enabled || appFocused) return null
-  return { title: `${notice.title} is starting`, body: `Event in ${notice.community_name}` }
+  return {
+    title: t('notifications.isStarting', { title: notice.title }),
+    body: t('notifications.eventIn', { communityName: notice.community_name }),
+  }
 }
 
 export type ReportNotice = {
@@ -264,16 +271,16 @@ export function reportNotification(
   if (!settings.enabled) return null
   if (event === 'report_reviewed')
     return {
-      title: 'Your report was reviewed',
-      body: `The moderators of ${notice.community_name} looked at it. Thank you.`,
+      title: t('notifications.yourReportWasReviewed'),
+      body: t('notifications.theModeratorsOfLookedAt', { communityName: notice.community_name }),
     }
   if (!notice.new || appFocused) return null
   return {
-    title: `New report in ${notice.community_name}`,
+    title: t('notifications.newReportIn', { communityName: notice.community_name }),
     body:
       notice.open && notice.open > 1
-        ? `${notice.open} reports are waiting for the moderators.`
-        : 'A member reported something to the moderators.',
+        ? t('notifications.reportsWaiting', { count: notice.open })
+        : t('notifications.aMemberReportedSomethingTo'),
   }
 }
 

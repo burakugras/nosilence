@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * The user's conversations (ADR 0015), for the messages page and the unread
  * badge in the header. Reloaded when the user's topic says something changed.
@@ -61,6 +62,6 @@ export const totalUnread = (conversations: ConversationSummary[] | undefined) =>
 export function conversationTitle(c: ConversationSummary, currentUserId: string) {
   if (c.name) return c.name
   const others = c.members.filter((m) => m.id !== currentUserId)
-  if (others.length === 0) return 'Deleted user'
+  if (others.length === 0) return t('social.deletedUser')
   return others.map((m) => m.display_name).join(', ')
 }

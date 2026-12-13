@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * The top of a conversation's history (ADR 0074): the other person large,
  * or a group's people, and that only they can read it.
@@ -16,6 +17,7 @@ export function ConversationStart({
   title: string
   currentUserId: string
 }) {
+  const { t } = useTranslation()
   const others = conversation.members.filter((m) => m.id !== currentUserId)
   const direct = conversation.kind === 'direct'
   const other = others[0]
@@ -30,11 +32,11 @@ export function ConversationStart({
       {direct && other?.username && <p className="start-handle">@{other.username}</p>}
       <p>
         {direct
-          ? `This is the start of your conversation with ${other?.display_name ?? title}.`
-          : `This is the start of the group, with ${others.map((m) => m.display_name).join(', ')}.`}
+          ? t('social.thisIsTheStartOf', { value: other?.display_name ?? title })
+          : t('social.groupStart', { names: others.map((m) => m.display_name).join(', ') })}
       </p>
       <p className="start-note">
-        <Icon name="lock" /> Only the people here can read it: messages are end-to-end encrypted.
+        <Icon name="lock" /> {t('social.onlyThePeopleHereCan')}
       </p>
     </div>
   )

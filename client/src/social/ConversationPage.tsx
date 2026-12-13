@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { conversationLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
@@ -61,6 +62,7 @@ export function ConversationPage({
   /** A message to open (a search result, ADR 0025). */
   focusId?: string | null
 }) {
+  const { t } = useTranslation()
   const conversations = useConversations()
   const conversation = conversations?.find((c) => c.id === id)
   const [generation, setGeneration] = useState(0)
@@ -144,8 +146,8 @@ export function ConversationPage({
   if (!conversation) {
     return (
       <div className="empty">
-        <h2>Conversation not found</h2>
-        <Link to="/">Back home</Link>
+        <h2>{t('social.conversationNotFound')}</h2>
+        <Link to="/">{t('social.backHome')}</Link>
       </div>
     )
   }
@@ -178,7 +180,10 @@ export function ConversationPage({
         headerEnd={
           <>
             <ConversationBell id={id} name={title} />
-            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <SearchBox
+              scope={{ kind: 'conversations' }}
+              label={t('social.searchYourConversations')}
+            />
             <InboxButton />
             <SavedButton />
           </>
@@ -200,11 +205,7 @@ export function ConversationPage({
         canDeleteAny={false}
         people={conversation.members}
         canPin={conversation.can_write !== false}
-        closed={
-          conversation.can_write === false
-            ? 'You cannot send messages in this conversation.'
-            : undefined
-        }
+        closed={conversation.can_write === false ? t('social.youCannotSendMessagesIn') : undefined}
         live={live}
         onTyping={() => sendConversationTyping(id)}
         onOpenPerson={(person, anchor) =>
@@ -226,6 +227,7 @@ export function ConversationPage({
 
 /** How this conversation notifies (ADR 0018). */
 function ConversationBell({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation()
   useLevels()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const level = conversationLevel(id)
@@ -234,9 +236,9 @@ function ConversationBell({ id, name }: { id: string; name: string }) {
       <button
         type="button"
         className="icon-button"
-        aria-label={`Notifications for ${name}`}
+        aria-label={t('social.notificationsFor', { name })}
         aria-haspopup="dialog"
-        title="Notifications"
+        title={t('social.notifications')}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <Icon name={levelIcon(level)} />
@@ -262,6 +264,7 @@ function GroupDetails({
   conversation: ConversationSummary
   currentUserId: string
 }) {
+  const { t } = useTranslation()
   const [friends, setFriends] = useState<Person[]>([])
   const [pick, setPick] = useState('')
   const [name, setName] = useState(conversation.name ?? '')
@@ -282,7 +285,7 @@ function GroupDetails({
       await action()
       refreshSoon()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+      setError(e instanceof ApiError ? e.message : t('social.somethingWentWrongPleaseTry'))
     }
   }
 
@@ -293,13 +296,15 @@ function GroupDetails({
 
   return (
     <details className="group-details">
-      <summary>Group: {conversation.members.length} people</summary>
-      <ul className="plain-list" aria-label="Group members">
+      <summary>{t('social.groupPeople', { count: conversation.members.length })}</summary>
+      <ul className="plain-list" aria-label={t('social.groupMembers')}>
         {conversation.members.map((m) => (
           <li key={m.id}>
             <span>
               {m.display_name}
-              {m.id === conversation.owner_id && <span className="badge">creator</span>}
+              {m.id === conversation.owner_id && (
+                <span className="badge">{t('social.creator')}</span>
+              )}
             </span>
             {isOwner && m.id !== currentUserId && (
               <button
@@ -307,26 +312,30 @@ function GroupDetails({
                 className="link-button"
                 onClick={() => void act(() => removeMember(conversation.id, m.id))}
               >
-                Remove
+                {t('social.remove')}
               </button>
             )}
           </li>
         ))}
       </ul>
-      <form className="inline-form" onSubmit={rename} aria-label="Rename group">
+      <form className="inline-form" onSubmit={rename} aria-label={t('social.renameGroup')}>
         <input
-          aria-label="Group name"
+          aria-label={t('social.groupName')}
           maxLength={50}
           value={name}
-          placeholder="Group name (optional)"
+          placeholder={t('social.groupNameOptional')}
           onChange={(e) => setName(e.target.value)}
         />
-        <button type="submit">Rename</button>
+        <button type="submit">{t('social.rename')}</button>
       </form>
       {conversation.members.length < MAX_GROUP && addable.length > 0 && (
         <p>
-          <select aria-label="Friend to add" value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="">Add a friend…</option>
+          <select
+            aria-label={t('social.friendToAdd')}
+            value={pick}
+            onChange={(e) => setPick(e.target.value)}
+          >
+            <option value="">{t('social.addAFriend')}</option>
             {addable.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.display_name}
@@ -340,7 +349,7 @@ function GroupDetails({
               void act(() => addMembers(conversation.id, [pick])).then(() => setPick(''))
             }
           >
-            Add
+            {t('social.add')}
           </button>
         </p>
       )}
@@ -348,14 +357,14 @@ function GroupDetails({
         type="button"
         className="link-button"
         onClick={() =>
-          window.confirm('Leave this group?') &&
+          window.confirm(t('social.leaveThisGroup')) &&
           void act(async () => {
             await removeMember(conversation.id, currentUserId)
             navigate('/messages')
           })
         }
       >
-        Leave group
+        {t('social.leaveGroup')}
       </button>
       <FormMessage reserve={false} text={error} />
     </details>

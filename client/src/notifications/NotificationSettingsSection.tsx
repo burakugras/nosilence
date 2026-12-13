@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { play, updateSoundSettings, useSoundSettings } from '../sounds/sounds'
 import { playEffect } from '../soundboard/effects'
 import { useState } from 'react'
@@ -11,20 +12,18 @@ import { updateNotificationSettings, useNotificationSettings } from './notificat
  * own menus.
  */
 export function NotificationSettingsSection() {
+  const { t } = useTranslation()
   const settings = useNotificationSettings()
   const [permission, setPermission] = useState(webNotificationPermission)
 
   return (
-    <section aria-label="Notifications" className="stack-form">
-      <h2>Notifications</h2>
+    <section aria-label={t('notifications.notifications')} className="stack-form">
+      <h2>{t('notifications.notifications')}</h2>
       {!isDesktop && permission === 'unsupported' && (
-        <p className="muted">This browser cannot show notifications.</p>
+        <p className="muted">{t('notifications.thisBrowserCannotShowNotifications')}</p>
       )}
       {!isDesktop && permission === 'denied' && (
-        <p className="form-info">
-          Notifications are blocked for this site. Allow them in the browser&apos;s site settings
-          (the icon next to the address).
-        </p>
+        <p className="form-info">{t('notifications.notificationsAreBlockedForThis')}</p>
       )}
       {!isDesktop && permission === 'default' && (
         <p>
@@ -36,7 +35,7 @@ export function NotificationSettingsSection() {
               )
             }
           >
-            Allow notifications in this browser
+            {t('notifications.allowNotificationsInThisBrowser')}
           </button>
         </p>
       )}
@@ -46,7 +45,7 @@ export function NotificationSettingsSection() {
           checked={settings.enabled}
           onChange={(e) => updateNotificationSettings({ enabled: e.target.checked })}
         />
-        Notify me of new messages while Nosilence is in the background
+        {t('notifications.notifyMeOfNewMessages')}
       </label>
       <label className="checkbox">
         <input
@@ -56,13 +55,10 @@ export function NotificationSettingsSection() {
           onChange={(e) => updateNotificationSettings({ preview: e.target.checked })}
         />
         {isDesktop
-          ? 'Show the message text (Windows keeps notifications, so others at this computer may read them)'
-          : 'Show the message text (the system may keep notifications, so others at this computer may read them)'}
+          ? t('notifications.showTheMessageTextWindows')
+          : t('notifications.showTheMessageTextThe')}
       </label>
-      <p className="muted">
-        To change how a community, a channel or a conversation notifies you, use the bell in its
-        menu. Do not disturb (your status, bottom left) silences everything.
-      </p>
+      <p className="muted">{t('notifications.toChangeHowACommunity')}</p>
       <SoundSettings />
     </section>
   )
@@ -70,14 +66,15 @@ export function NotificationSettingsSection() {
 
 /** Interaction sounds (ADR 0020): how loud, and which groups. */
 function SoundSettings() {
+  const { t } = useTranslation()
   const s = useSoundSettings()
   return (
     <fieldset className="sound-settings">
-      <legend>Sounds</legend>
+      <legend>{t('notifications.sounds')}</legend>
       {/* One row: the label, the slider and a sample (not a <label>: the form's
           label rule would stack them). */}
       <div className="volume-row">
-        <label htmlFor="sound-volume">Volume</label>
+        <label htmlFor="sound-volume">{t('notifications.volume')}</label>
         <input
           id="sound-volume"
           type="range"
@@ -89,7 +86,7 @@ function SoundSettings() {
           onChange={(e) => updateSoundSettings({ volume: Number(e.target.value) })}
         />
         <button type="button" className="secondary" onClick={() => play('join')}>
-          Play a sample
+          {t('notifications.playASample')}
         </button>
       </div>
       <label className="checkbox">
@@ -98,7 +95,7 @@ function SoundSettings() {
           checked={s.voice}
           onChange={(e) => updateSoundSettings({ voice: e.target.checked })}
         />
-        Voice channel sounds (joining and leaving, microphone, deafen, connection)
+        {t('notifications.voiceChannelSoundsJoiningAnd')}
       </label>
       <label className="checkbox">
         <input
@@ -106,7 +103,7 @@ function SoundSettings() {
           checked={s.messages}
           onChange={(e) => updateSoundSettings({ messages: e.target.checked })}
         />
-        Message sounds (direct messages and mentions, while Nosilence is in front)
+        {t('notifications.messageSoundsDirectMessagesAnd')}
       </label>
       <label className="checkbox">
         <input
@@ -114,11 +111,11 @@ function SoundSettings() {
           checked={s.effects}
           onChange={(e) => updateSoundSettings({ effects: e.target.checked })}
         />
-        Sound effects others play in calls
+        {t('notifications.soundEffectsOthersPlayIn')}
       </label>
       {s.effects && (
         <div className="volume-row">
-          <label htmlFor="effects-volume">Effects volume</label>
+          <label htmlFor="effects-volume">{t('notifications.effectsVolume')}</label>
           <input
             id="effects-volume"
             type="range"
@@ -134,7 +131,7 @@ function SoundSettings() {
             className="secondary"
             onClick={() => playEffect('tada', s.effectsVolume)}
           >
-            Play a sample
+            {t('notifications.playASample')}
           </button>
         </div>
       )}

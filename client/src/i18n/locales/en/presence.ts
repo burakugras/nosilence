@@ -4,4 +4,5 @@ export default {
   idle: 'Idle',
   dnd: 'Do not disturb',
   offline: 'Offline',
+  namesAnd: '{{names}} and {{last}}',
 }

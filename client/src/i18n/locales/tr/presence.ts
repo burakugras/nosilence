@@ -4,4 +4,5 @@ export default {
   idle: 'Boşta',
   dnd: 'Rahatsız etmeyin',
   offline: 'Çevrimdışı',
+  namesAnd: '{{names}} ve {{last}}',
 }

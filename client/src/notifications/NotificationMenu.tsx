@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import type { Level, LevelTarget } from '../api/notificationSettings'
 import { ApiError } from '../api/http'
@@ -10,23 +12,29 @@ import { formatDateTime } from '../ui/dates'
 
 type Duration = 'forever' | '1h' | '8h' | '24h'
 
-const LEVELS: { value: Level; label: string; hint: string; icon: IconName }[] = [
-  { value: 'all', label: 'All messages', hint: 'Every new message', icon: 'megaphone' },
+/** The levels, in the user's language (ADR 0084). */
+const levels = (): { value: Level; label: string; hint: string; icon: IconName }[] => [
+  {
+    value: 'all',
+    label: t('notifications.allMessages'),
+    hint: t('notifications.everyNewMessage'),
+    icon: 'megaphone',
+  },
   {
     value: 'mentions',
-    label: 'Only mentions',
-    hint: '@you, @everyone and @here',
+    label: t('notifications.onlyMentions'),
+    hint: t('notifications.mentionsHint'),
     icon: 'at',
   },
-  { value: 'none', label: 'Nothing', hint: 'No notifications at all', icon: 'megaphoneOff' },
+  {
+    value: 'none',
+    label: t('notifications.nothing'),
+    hint: t('notifications.noNotificationsAtAll'),
+    icon: 'megaphoneOff',
+  },
 ]
 
-const DURATIONS: { value: Duration; label: string }[] = [
-  { value: '1h', label: '1 hour' },
-  { value: '8h', label: '8 hours' },
-  { value: '24h', label: '24 hours' },
-  { value: 'forever', label: 'Until I change it' },
-]
+const DURATIONS: Duration[] = ['1h', '8h', '24h', 'forever']
 
 const untilOf = (d: Duration) =>
   d === 'forever'
@@ -56,6 +64,7 @@ export function NotificationMenu({
   side?: 'below' | 'left'
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   useLevels()
   const current = settingOf(type, id)
   const [level, setLevel] = useState<Level | 'default'>(
@@ -80,7 +89,7 @@ export function NotificationMenu({
       )
       onClose()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not save.')
+      setError(e instanceof ApiError ? e.message : t('notifications.couldNotSave'))
     } finally {
       setBusy(false)
     }
@@ -91,28 +100,32 @@ export function NotificationMenu({
       ? [
           {
             value: 'default',
-            label: 'Default',
-            hint: `As the community: ${defaultLabel}`,
+            label: t('notifications.default'),
+            hint: t('notifications.asTheCommunity', { defaultLabel }),
             icon: 'people',
           },
-          ...LEVELS,
+          ...levels(),
         ]
-      : LEVELS
+      : levels()
 
   return (
     <Popover
       anchor={anchor}
       side={side}
-      label={`Notifications for ${name}`}
+      label={t('notifications.notificationsFor', { name })}
       className="notification-menu"
       onClose={onClose}
     >
       <form onSubmit={(e) => void onSubmit(e)}>
         <header className="popover-header">
-          <span className="popover-title">Notifications</span>
+          <span className="popover-title">{t('notifications.notifications')}</span>
           <span className="popover-subtitle">{name}</span>
         </header>
-        <div className="level-cards" role="radiogroup" aria-label="Notify me about">
+        <div
+          className="level-cards"
+          role="radiogroup"
+          aria-label={t('notifications.notifyMeAbout')}
+        >
           {options.map((o) => (
             <label key={o.value} className={level === o.value ? 'level-card on' : 'level-card'}>
               <input
@@ -131,34 +144,36 @@ export function NotificationMenu({
           ))}
         </div>
         {level !== 'default' && (
-          <div className="duration" role="radiogroup" aria-label="For how long">
-            <span className="duration-title">For how long</span>
+          <div className="duration" role="radiogroup" aria-label={t('notifications.forHowLong')}>
+            <span className="duration-title">{t('notifications.forHowLong')}</span>
             <div className="segmented">
               {DURATIONS.map((d) => (
-                <label key={d.value} className={duration === d.value ? 'on' : undefined}>
+                <label key={d} className={duration === d ? 'on' : undefined}>
                   <input
                     type="radio"
                     name="duration"
-                    value={d.value}
-                    checked={duration === d.value}
-                    onChange={() => setDuration(d.value)}
+                    value={d}
+                    checked={duration === d}
+                    onChange={() => setDuration(d)}
                   />
-                  {d.label}
+                  {t(`notifications.duration_${d}`)}
                 </label>
               ))}
             </div>
           </div>
         )}
         {current?.until && (
-          <p className="muted until-note">Now set until {formatDateTime(current.until)}.</p>
+          <p className="muted until-note">
+            {t('notifications.nowSetUntil', { value: formatDateTime(current.until) })}
+          </p>
         )}
         <FormMessage reserve={false} text={error} />
         <div className="popover-actions">
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {t('notifications.cancel')}
           </button>
           <button type="submit" disabled={busy}>
-            Save
+            {t('notifications.save')}
           </button>
         </div>
       </form>

@@ -181,7 +181,7 @@ export function AppLayout({
         },
         () => (conversationsNow() ?? []).map((c) => c.id),
       ),
-    [user.id],
+    [user.id, t],
   )
   const searchSource =
     search?.scope.kind === 'community'
