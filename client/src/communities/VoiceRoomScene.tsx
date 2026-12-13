@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A voice room as a scene (ADR 0071): the people in the room seated around a
- * table in the community's colours, who speaks pulsing, and the call's own
- * controls in its header line. Above the room's chat, on the voice channel's page; it
- * folds to its header line.
+ * A voice room as a scene (ADR 0071): the people in the room seated round a
+ * table in the community's colours, in a lounge at night (ADR 0083); who
+ * speaks pulsing, and the call's own controls in its header line. Above the
+ * room's chat, on the voice channel's page; it folds to its header line.
  */
 import { useState, type CSSProperties } from 'react'
 import type { Channel } from '../api/communities'
@@ -17,7 +17,11 @@ import { toggleScreenShare, useScreenShare } from '../voice/screenShare'
 import { seat } from '../voice/seats'
 import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
+import { RoomWalls, TableThings } from './RoomDecor'
 import { useJoinVoice } from './useJoinVoice'
+
+/** The empty seats' poufs, one colour after another. */
+const POUFS = ['#38bdf8', '#34d399', '#e879f9', '#fbbf24', '#f472b6', '#a78bfa']
 
 export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const { community, live, currentUserId } = useCommunity()
@@ -56,6 +60,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
       {!folded && (
         <>
           <div className="room-stage">
+            <RoomWalls />
             <div className="room-ring">
               <div
                 className="room-floor"
@@ -65,10 +70,18 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
                 <div className="room-rug" />
                 {Array.from({ length: seats }, (_, i) =>
                   i < here.length ? null : (
-                    <span key={i} className="room-chair" style={seat(i, seats)} />
+                    <span
+                      key={i}
+                      className="room-chair"
+                      style={
+                        { ...seat(i, seats), '--pouf': POUFS[i % POUFS.length] } as CSSProperties
+                      }
+                    />
                   ),
                 )}
-                <div className="room-table" />
+                <div className="room-table">
+                  <TableThings />
+                </div>
               </div>
               {here.length > 0 && (
                 <VoiceCards
