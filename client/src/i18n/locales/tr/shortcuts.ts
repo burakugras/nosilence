@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  keyboardShortcuts: 'Klavye kısayolları',
+  group_moving: 'Gezinme',
+  group_messages: 'Mesajlar',
+  group_voice: 'Ses',
+  group_list: 'Bu liste',
+  quickSwitcher: 'Hızlı geçiş',
+  channel: 'Önceki ya da sonraki kanal',
+  unreadChannel: 'Önceki ya da sonraki okunmamış kanal',
+  community: 'Önceki ya da sonraki topluluk',
+  startWriting: 'Her yerden yazmaya başla',
+  send: 'Gönder',
+  newLine: 'Yeni satır',
+  editLast: 'Son mesajını düzenle',
+  markRead: 'Kanalı okundu say',
+  formatting: 'Kalın, italik, altı çizili',
+  mute: 'Sesi kapat ya da aç',
+  deafen: 'Hoparlörü kapat ya da aç',
+  showShortcuts: 'Klavye kısayollarını göster',
+}

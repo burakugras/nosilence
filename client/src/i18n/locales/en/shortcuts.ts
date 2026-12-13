@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  keyboardShortcuts: 'Keyboard shortcuts',
+  group_moving: 'Moving around',
+  group_messages: 'Messages',
+  group_voice: 'Voice',
+  group_list: 'This list',
+  quickSwitcher: 'Quick switcher',
+  channel: 'Previous or next channel',
+  unreadChannel: 'Previous or next unread channel',
+  community: 'Previous or next community',
+  startWriting: 'Start writing, from anywhere',
+  send: 'Send',
+  newLine: 'New line',
+  editLast: 'Edit your last message',
+  markRead: 'Mark the channel read',
+  formatting: 'Bold, italic, underline',
+  mute: 'Mute or unmute',
+  deafen: 'Deafen or undeafen',
+  showShortcuts: 'Show keyboard shortcuts',
+}

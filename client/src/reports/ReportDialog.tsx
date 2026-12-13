@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { reportMember, reportMessage, type ReportCategory } from '../api/reports'
@@ -30,17 +31,21 @@ export function ReportDialog({
   onClose: () => void
   send?: { message: typeof reportMessage; member: typeof reportMember }
 }) {
+  const { t } = useTranslation()
   const [category, setCategory] = useState<ReportCategory>()
   const [note, setNote] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
-  const about = subject.kind === 'message' ? `a message by ${subject.author}` : `${subject.name}`
+  const about =
+    subject.kind === 'message'
+      ? t('reports.aMessageBy', { author: subject.author })
+      : `${subject.name}`
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!category) {
-      setError('Choose what is wrong.')
+      setError(t('reports.chooseWhatIsWrong'))
       return
     }
     setBusy(true)
@@ -52,7 +57,7 @@ export function ReportDialog({
       else await send.member(communityId, subject.userId, category, why)
       setSent(true)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not send the report. Please try again.')
+      setError(e instanceof ApiError ? e.message : t('reports.couldNotSendTheReport'))
     } finally {
       setBusy(false)
     }
@@ -60,34 +65,32 @@ export function ReportDialog({
 
   return (
     <Dialog
-      title={subject.kind === 'message' ? 'Report message' : 'Report member'}
+      title={subject.kind === 'message' ? t('reports.reportMessage') : t('reports.reportMember')}
       onClose={onClose}
     >
       {sent ? (
         <div className="report-sent" role="status">
           <p>
-            <strong>Thanks for telling us.</strong>
+            <strong>{t('reports.thanksForTellingUs')}</strong>
           </p>
-          <p className="muted">
-            The moderators of {communityName} will look at it. You get a notification when they
-            have.
-          </p>
+          <p className="muted">{t('reports.theModeratorsOfWillLook', { communityName })}</p>
           <div className="dialog-actions">
             <button type="button" onClick={onClose}>
-              Done
+              {t('reports.done')}
             </button>
           </div>
         </div>
       ) : (
         <form className="stack-form report-form" onSubmit={(e) => void submit(e)}>
           <p className="muted">
-            Report {about} to the moderators of {communityName}. They see who reported it;{' '}
-            {subject.kind === 'message' ? 'its author' : 'they'} will not be told.
+            {subject.kind === 'message'
+              ? t('reports.reportIntroMessage', { about, communityName })
+              : t('reports.reportIntroMember', { about, communityName })}
           </p>
           <div
             className="level-cards report-categories"
             role="radiogroup"
-            aria-label="What is wrong"
+            aria-label={t('reports.whatIsWrong')}
           >
             {CATEGORIES.map((c) => (
               <label
@@ -109,7 +112,7 @@ export function ReportDialog({
             ))}
           </div>
           <label>
-            Note for the moderators (optional)
+            {t('reports.noteForTheModeratorsOptional')}
             <textarea
               rows={3}
               maxLength={MAX_NOTE}
@@ -120,10 +123,10 @@ export function ReportDialog({
           <FormMessage reserve={false} text={error} />
           <div className="dialog-actions">
             <button type="button" className="secondary" onClick={onClose}>
-              Cancel
+              {t('reports.cancel')}
             </button>
             <button type="submit" disabled={busy}>
-              {busy ? 'Sending…' : 'Send report'}
+              {busy ? t('reports.sending') : t('reports.sendReport')}
             </button>
           </div>
         </form>

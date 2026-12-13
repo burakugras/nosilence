@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /** The keyboard shortcuts, listed (Ctrl+/, and in the settings; ADR 0054). */
 import { Fragment } from 'react'
 import { Dialog } from '../ui/Modal'
 import { setShortcutsOpen, useShortcutsOpen } from './helpStore'
-import { HELP, keyLabels } from './keys'
+import { helpGroups, keyLabels } from './keys'
 
 export function ShortcutsList() {
+  // Read the language so the list follows it.
+  useTranslation()
   return (
     <div className="shortcuts">
-      {HELP.map((group) => (
+      {helpGroups().map((group) => (
         <section key={group.title} aria-label={group.title}>
           <h3>{group.title}</h3>
           <dl>
@@ -34,9 +37,10 @@ export function ShortcutsList() {
 }
 
 export function ShortcutsDialog() {
+  const { t } = useTranslation()
   if (!useShortcutsOpen()) return null
   return (
-    <Dialog title="Keyboard shortcuts" onClose={() => setShortcutsOpen(false)}>
+    <Dialog title={t('shortcuts.keyboardShortcuts')} onClose={() => setShortcutsOpen(false)}>
       <ShortcutsList />
     </Dialog>
   )

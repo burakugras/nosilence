@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Keyboard shortcuts (ADR 0054): fixed, the same for everyone, and listed in
  * one place so the help (Ctrl+/) and the handlers agree. "Mod" is Ctrl, or
@@ -67,27 +68,27 @@ export const ariaKeys = (k: Keys) =>
 /** For a button's tooltip: "Mute (Ctrl+Shift+M)". */
 export const withKeys = (label: string, k: Keys) => `${label} (${keyLabels(k).join('+')})`
 
-/** What the help lists, in groups. */
-export const HELP: { title: string; items: { label: string; keys: Keys[] }[] }[] = [
+/** What the help lists, in groups, in the language now shown. */
+export const helpGroups = (): { title: string; items: { label: string; keys: Keys[] }[] }[] => [
   {
-    title: 'Moving around',
+    title: t('shortcuts.group_moving'),
     items: [
-      { label: 'Quick switcher', keys: [{ key: 'k', mod: true }] },
-      { label: 'Previous or next channel', keys: [KEYS.previousChannel, KEYS.nextChannel] },
-      { label: 'Previous or next unread channel', keys: [KEYS.previousUnread, KEYS.nextUnread] },
-      { label: 'Previous or next community', keys: [KEYS.previousCommunity, KEYS.nextCommunity] },
+      { label: t('shortcuts.quickSwitcher'), keys: [{ key: 'k', mod: true }] },
+      { label: t('shortcuts.channel'), keys: [KEYS.previousChannel, KEYS.nextChannel] },
+      { label: t('shortcuts.unreadChannel'), keys: [KEYS.previousUnread, KEYS.nextUnread] },
+      { label: t('shortcuts.community'), keys: [KEYS.previousCommunity, KEYS.nextCommunity] },
     ],
   },
   {
-    title: 'Messages',
+    title: t('shortcuts.group_messages'),
     items: [
-      { label: 'Start writing, from anywhere', keys: [{ key: 'A–Z' }] },
-      { label: 'Send', keys: [{ key: 'Enter' }] },
-      { label: 'New line', keys: [{ key: 'Enter', shift: true }] },
-      { label: 'Edit your last message', keys: [{ key: 'ArrowUp' }] },
-      { label: 'Mark the channel read', keys: [{ key: 'Escape' }] },
+      { label: t('shortcuts.startWriting'), keys: [{ key: 'A–Z' }] },
+      { label: t('shortcuts.send'), keys: [{ key: 'Enter' }] },
+      { label: t('shortcuts.newLine'), keys: [{ key: 'Enter', shift: true }] },
+      { label: t('shortcuts.editLast'), keys: [{ key: 'ArrowUp' }] },
+      { label: t('shortcuts.markRead'), keys: [{ key: 'Escape' }] },
       {
-        label: 'Bold, italic, underline',
+        label: t('shortcuts.formatting'),
         keys: [
           { key: 'b', mod: true },
           { key: 'i', mod: true },
@@ -97,14 +98,14 @@ export const HELP: { title: string; items: { label: string; keys: Keys[] }[] }[]
     ],
   },
   {
-    title: 'Voice',
+    title: t('shortcuts.group_voice'),
     items: [
-      { label: 'Mute or unmute', keys: [KEYS.mute] },
-      { label: 'Deafen or undeafen', keys: [KEYS.deafen] },
+      { label: t('shortcuts.mute'), keys: [KEYS.mute] },
+      { label: t('shortcuts.deafen'), keys: [KEYS.deafen] },
     ],
   },
   {
-    title: 'This list',
-    items: [{ label: 'Show keyboard shortcuts', keys: [KEYS.help] }],
+    title: t('shortcuts.group_list'),
+    items: [{ label: t('shortcuts.showShortcuts'), keys: [KEYS.help] }],
   },
 ]

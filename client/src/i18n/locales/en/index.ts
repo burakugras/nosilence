@@ -6,10 +6,13 @@ import common from './common'
 import communities from './communities'
 import home from './home'
 import inbox from './inbox'
+import keys from './keys'
 import layout from './layout'
 import notifications from './notifications'
 import presence from './presence'
+import reports from './reports'
 import settings from './settings'
+import shortcuts from './shortcuts'
 import social from './social'
 import soundboard from './soundboard'
 import switcher from './switcher'
@@ -24,10 +27,13 @@ const en = {
   communities,
   home,
   inbox,
+  keys,
   layout,
   notifications,
   presence,
+  reports,
   settings,
+  shortcuts,
   social,
   soundboard,
   switcher,
