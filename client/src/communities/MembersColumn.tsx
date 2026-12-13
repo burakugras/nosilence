@@ -6,7 +6,7 @@ import { openDirect } from '../api/conversations'
 import { blockUser } from '../api/social'
 import { navigate } from '../router'
 import { openUserSettings } from '../settings/settingsDialog'
-import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
+import { liveStatusText, statusLabel, type Status } from '../presence/status'
 import { useCardActions } from '../social/cardActions'
 import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
@@ -85,7 +85,7 @@ export function MembersColumn() {
             </span>
           )}
           {/* Last, so the name starts with the visible text (WCAG 2.5.3, ADR 0059). */}
-          <span className="visually-hidden">, {STATUS_LABEL[status]}</span>
+          <span className="visually-hidden">, {statusLabel(status)}</span>
         </button>
       </li>
     )

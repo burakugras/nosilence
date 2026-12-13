@@ -27,9 +27,11 @@ describe('the four languages (ADR 0084)', () => {
     it(`${name}: every English key, no stray ones, the same placeholders`, () => {
       for (const key of source.keys()) expect(other.has(key), `${name} misses ${key}`).toBe(true)
       for (const [key, value] of other) {
+        // A plural form the English does not have (Russian few, many) follows its other form.
         const base = key.replace(PLURAL, '')
-        expect(source.has(base), `${name} has a stray ${key}`).toBe(true)
-        expect(placeholders(value), `${name} ${key}`).toEqual(placeholders(source.get(base)!))
+        const english = source.get(key) ?? source.get(`${base}_other`) ?? source.get(base)
+        expect(english, `${name} has a stray ${key}`).toBeDefined()
+        expect(placeholders(value), `${name} ${key}`).toEqual(placeholders(english!))
         expect(value.trim(), `${name} ${key} is empty`).not.toBe('')
       }
     })

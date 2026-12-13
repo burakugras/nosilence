@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { Brand } from '../ui/Brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -24,6 +25,7 @@ const count = (n: number) => (n > 99 ? '99+' : String(n))
 const ROW_GAP = 2
 
 export function CommunityNav({ path }: { path: string }) {
+  const { t } = useTranslation()
   const communities = useCommunityList()
   useLevels()
   const homeUnread = totalUnread(useConversations()) + useFriendRequests()
@@ -66,21 +68,21 @@ export function CommunityNav({ path }: { path: string }) {
   }, [open, known, listed, edges])
 
   return (
-    <nav className="community-nav" aria-label="Communities">
+    <nav className="community-nav" aria-label={t('layout.communities')}>
       <div aria-hidden="true">
         <Brand />
       </div>
       <Link
         to="/"
         className="community-nav-item"
-        aria-label={homeUnread ? `Home, ${homeUnread} unread` : 'Home'}
-        title="Home: friends and messages"
+        aria-label={homeUnread ? t('layout.homeUnread', { homeUnread }) : t('layout.home')}
+        title={t('layout.homeFriendsAndMessages')}
         aria-current={onHome ? 'page' : undefined}
       >
         <span className="community-mark home" aria-hidden="true">
           <Icon name="home" />
         </span>
-        <span className="name">Home</span>
+        <span className="name">{t('layout.home')}</span>
         {homeUnread > 0 && <span className="unread-count">{count(homeUnread)}</span>}
       </Link>
       <div
@@ -95,9 +97,9 @@ export function CommunityNav({ path }: { path: string }) {
           const muted = communityLevel(c.id) === 'none'
           const unread = !muted && (c.unread ?? 0) > 0
           const label = mentions
-            ? `${c.name}, ${mentions} ${mentions === 1 ? 'mention' : 'mentions'}`
+            ? t('layout.nameMentions', { name: c.name, count: mentions })
             : unread
-              ? `${c.name}, unread messages`
+              ? t('layout.unreadMessages', { name: c.name })
               : c.name
           return (
             <Link
@@ -128,15 +130,15 @@ export function CommunityNav({ path }: { path: string }) {
       <button
         type="button"
         className="community-nav-item add"
-        aria-label="Create or join a community"
+        aria-label={t('layout.createOrJoinACommunity')}
         aria-haspopup="dialog"
-        title="Create or join a community"
+        title={t('layout.createOrJoinACommunity')}
         onClick={() => setCreateJoinOpen(true)}
       >
         <span className="community-mark add" aria-hidden="true">
           <Icon name="plus" />
         </span>
-        <span className="name">Create or join</span>
+        <span className="name">{t('layout.createOrJoin')}</span>
       </button>
     </nav>
   )

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { CatchUp } from '../home/CatchUp'
 import { EventsButton } from '../home/EventsButton'
 import { startLastSeen } from '../home/lastSeen'
@@ -92,6 +93,7 @@ export function AppLayout({
   path: string
   params: URLSearchParams
 }) {
+  const { t } = useTranslation()
   const [membersHidden, setMembersHidden] = useState(readMembersHidden)
   // This account's favorite GIFs on this device (ADR 0042).
   useEffect(() => void openFavoriteGifs(user.id), [user.id])
@@ -148,7 +150,7 @@ export function AppLayout({
     <button
       type="button"
       className="icon-button only-narrow"
-      aria-label="Channels"
+      aria-label={t('layout.channels')}
       aria-expanded={sideOpen}
       onClick={() => toggleDrawer('side')}
     >
@@ -171,10 +173,10 @@ export function AppLayout({
       conversationsSource(
         (id) => {
           const c = conversationsNow()?.find((x) => x.id === id)
-          if (!c) return 'Conversation'
+          if (!c) return t('layout.conversation')
           // Direct: "With Ayşe", so it does not read like the author's name.
           return c.kind === 'direct'
-            ? `With ${conversationTitle(c, user.id)}`
+            ? t('layout.with', { value: conversationTitle(c, user.id) })
             : conversationTitle(c, user.id)
         },
         () => (conversationsNow() ?? []).map((c) => c.id),
@@ -193,8 +195,8 @@ export function AppLayout({
         run={search.run}
         tip={
           search.scope.kind === 'community'
-            ? 'Words match the start of words. Try from:@username or in:#channel.'
-            : 'Words match the start of words. Try from:@username.'
+            ? t('layout.wordsMatchTheStartOf')
+            : t('layout.wordsMatchTheStartOf2')
         }
       />
     )) ||
@@ -221,7 +223,7 @@ export function AppLayout({
       <CreateOrJoin />
       <ShortcutsDialog />
       <Toaster />
-      <aside className="sidebar" aria-label="Channels">
+      <aside className="sidebar" aria-label={t('layout.channels')}>
         <CommunityNav path={path} />
         {side}
         <VoicePanel />
@@ -238,7 +240,7 @@ export function AppLayout({
         (members &&
           (!membersHidden || membersOpen) &&
           (members === 'placeholder' ? (
-            <aside className="members" aria-label="Members" aria-busy="true" />
+            <aside className="members" aria-label={t('layout.members')} aria-busy="true" />
           ) : (
             <MembersColumn />
           )))}
@@ -266,9 +268,9 @@ export function AppLayout({
         )}
         notFound={layout(
           home,
-          <Page title="Community not found" icon="hash" menuButton={menuButton}>
-            <p>It does not exist, or you are not a member any more.</p>
-            <Link to="/">Back home</Link>
+          <Page title={t('layout.communityNotFound')} icon="hash" menuButton={menuButton}>
+            <p>{t('layout.itDoesNotExistOr')}</p>
+            <Link to="/">{t('layout.backHome')}</Link>
           </Page>,
           false,
         )}
@@ -305,29 +307,32 @@ export function AppLayout({
 
   const page =
     path === '/messages' ? (
-      <Page title="New group" icon="people" menuButton={menuButton}>
+      <Page title={t('layout.newGroup')} icon="people" menuButton={menuButton}>
         <MessagesPage />
       </Page>
     ) : path === '/invite' ? (
-      <Page title="Invite" icon="invite" menuButton={menuButton}>
+      <Page title={t('layout.invite')} icon="invite" menuButton={menuButton}>
         <InvitePage token={params.get('token')} />
       </Page>
     ) : !HOME_PATHS.has(path) ? (
       // An address the app does not know (ADR 0077): said, not hidden.
-      <Page title="Not found" icon="home" menuButton={menuButton}>
+      <Page title={t('layout.notFound')} icon="home" menuButton={menuButton}>
         <EmptyState>
-          <p>Nothing lives at this address.</p>
-          <Link to="/">Go to Catch up</Link>
+          <p>{t('layout.nothingLivesAtThisAddress')}</p>
+          <Link to="/">{t('layout.goToCatchUp')}</Link>
         </EmptyState>
       </Page>
     ) : path === '/friends' ? (
       <Page
-        title="Friends"
+        title={t('layout.friends')}
         icon="people"
         menuButton={menuButton}
         headerEnd={
           <>
-            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <SearchBox
+              scope={{ kind: 'conversations' }}
+              label={t('layout.searchYourConversations')}
+            />
             <InboxButton />
             <SavedButton />
           </>
@@ -337,13 +342,16 @@ export function AppLayout({
       </Page>
     ) : (
       <Page
-        title="Catch up"
+        title={t('layout.catchUp')}
         icon="home"
         wide
         menuButton={menuButton}
         headerEnd={
           <>
-            <SearchBox scope={{ kind: 'conversations' }} label="Search your conversations" />
+            <SearchBox
+              scope={{ kind: 'conversations' }}
+              label={t('layout.searchYourConversations')}
+            />
             <EventsButton />
             <InboxButton />
             <SavedButton />

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 /**
  * Home (ADR 0056): Catch up. A welcome over the pattern band, filters, and a
  * card per place with something new: its newest message (opened on this
@@ -69,9 +71,14 @@ async function newest(source: Source): Promise<Preview | null> {
   const m = page.messages[page.messages.length - 1]
   if (!m) return null
   const text = m.locked
-    ? 'An encrypted message: its key has not reached this device yet.'
-    : m.text.trim() || (m.sticker ? 'Sent a sticker' : m.attachments?.length ? 'Sent a file' : '…')
-  return { id: m.id, who: m.author?.display_name ?? 'Deleted user', text: text.slice(0, 160) }
+    ? t('home.anEncryptedMessageItsKey')
+    : m.text.trim() ||
+      (m.sticker ? t('home.sentASticker') : m.attachments?.length ? t('home.sentAFile') : '…')
+  return {
+    id: m.id,
+    who: m.author?.display_name ?? t('home.deletedUser'),
+    text: text.slice(0, 160),
+  }
 }
 
 export function CatchUp({
@@ -83,6 +90,7 @@ export function CatchUp({
   name: string
   join?: typeof joinVoiceChannel
 }) {
+  const { t } = useTranslation()
   // What was here last time shows at once while it loads again (ADR 0080).
   const [last] = useState(() => recall<KeptCatchUp>(KEY))
   const [places, setPlaces] = useState<Places | undefined>(last?.places)
@@ -104,7 +112,7 @@ export function CatchUp({
   const reload = () => {
     listPlaces()
       .then(setPlaces)
-      .catch(() => setError('Could not load what is new.'))
+      .catch(() => setError(t('home.couldNotLoadWhatIs')))
     listUpcomingEvents()
       .then(setEvents)
       .catch(() => setEvents([]))
@@ -182,7 +190,7 @@ export function CatchUp({
       else void refreshCommunities()
       return true
     } catch {
-      setError('Could not mark it read.')
+      setError(t('home.couldNotMarkItRead'))
       return false
     } finally {
       setBusy(undefined)
@@ -192,7 +200,7 @@ export function CatchUp({
   async function markAllRead() {
     let ok = true
     for (const g of groups.filter((x) => x.source)) ok = (await markRead(g)) && ok
-    if (ok) toast('Marked all read')
+    if (ok) toast(t('home.markedAllRead'))
   }
 
   async function joinRoom(g: Group) {
@@ -202,7 +210,7 @@ export function CatchUp({
     try {
       await join(g.voice.communityId, g.voice.channelId)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not join the channel.')
+      setError(e instanceof Error ? e.message : t('home.couldNotJoinTheChannel'))
     } finally {
       setBusy(undefined)
     }
@@ -215,21 +223,21 @@ export function CatchUp({
       <div className="catch-up-band">
         <PatternBand tiled />
         <div className="catch-up-welcome">
-          <h2>Welcome back, {name}</h2>
-          <p>{places ? summary(groups, awayFor()) : 'Looking at what is new…'}</p>
+          <h2>{t('home.welcomeBack', { name })}</h2>
+          <p>{places ? summary(groups, awayFor()) : t('home.lookingAtWhatIsNew')}</p>
         </div>
       </div>
       <div className="catch-up-main">
         <div className="catch-up-tools">
-          <div className="catch-up-filters" role="group" aria-label="Show">
+          <div className="catch-up-filters" role="group" aria-label={t('home.show')}>
             {FILTERS.map((f) => (
               <button
-                key={f.id}
+                key={f}
                 type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
               >
-                {f.label}
+                {t(`home.filter_${f}`)}
               </button>
             ))}
           </div>
@@ -240,22 +248,24 @@ export function CatchUp({
               disabled={busy !== undefined}
               onClick={() => void markAllRead()}
             >
-              Mark all read
+              {t('home.markAllRead')}
             </button>
           )}
         </div>
         <FormMessage reserve={false} text={error} />
         {!places ? (
-          !error && <Skeleton kind="cards" label="Loading what is new…" />
+          !error && <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
         ) : shown.length === 0 ? (
           <>
             <EmptyState>
-              <p>{filter === 'all' ? 'You are all caught up.' : 'Nothing here right now.'}</p>
+              <p>
+                {filter === 'all' ? t('home.youAreAllCaughtUp') : t('home.nothingHereRightNow')}
+              </p>
             </EmptyState>
             {filter === 'all' && <Ideas />}
           </>
         ) : (
-          <ul className="catch-up-list" aria-label="What is new">
+          <ul className="catch-up-list" aria-label={t('home.whatIsNew')}>
             {shown.map((g) => {
               const preview = previews[previewKey(g)]
               return (
@@ -282,8 +292,12 @@ export function CatchUp({
                   )}
                   {g.voice && (
                     <p className="catch-up-preview">
-                      <strong>{g.voice.who}</strong> {g.voice.who.includes(' and ') ? 'are' : 'is'}{' '}
-                      talking.
+                      <Trans
+                        i18nKey="home.whoTalking"
+                        count={g.voice.friends}
+                        values={{ who: g.voice.who }}
+                        components={{ strong: <strong /> }}
+                      />
                     </p>
                   )}
                   {g.note && <p className="catch-up-preview">{g.note}</p>}
@@ -294,22 +308,22 @@ export function CatchUp({
                         disabled={busy !== undefined}
                         onClick={() => void joinRoom(g)}
                       >
-                        {busy === g.key ? 'Joining…' : 'Join'}
+                        {busy === g.key ? t('home.joining') : t('home.join')}
                       </button>
                     ) : (
                       <Link to={g.href} className="catch-up-open">
-                        {g.source?.kind === 'conversation' ? 'Reply' : 'Open'}
+                        {g.source?.kind === 'conversation' ? t('home.reply') : t('home.open')}
                       </Link>
                     )}
                     {g.source && (
                       <button
                         type="button"
                         className="secondary"
-                        aria-label={`Mark ${g.title} read`}
+                        aria-label={t('home.markRead', { title: g.title })}
                         disabled={busy !== undefined}
                         onClick={() => void markRead(g)}
                       >
-                        Mark read
+                        {t('home.markRead2')}
                       </button>
                     )}
                   </div>
@@ -319,11 +333,11 @@ export function CatchUp({
           </ul>
         )}
       </div>
-      <aside className="catch-up-side" aria-label="What friends are doing">
+      <aside className="catch-up-side" aria-label={t('home.whatFriendsAreDoing')}>
         <section className="catch-up-panel">
-          <h2>Activity</h2>
+          <h2>{t('home.activity')}</h2>
           {doing.length === 0 ? (
-            <p className="muted">None of your friends is around right now.</p>
+            <p className="muted">{t('home.noneOfYourFriendsIs')}</p>
           ) : (
             <ul className="catch-up-friends">
               {doing.map((d) => (
@@ -358,28 +372,29 @@ export function CatchUp({
 
 /** Where to go when there is nothing new (ADR 0068): three ways on. */
 function Ideas() {
+  const { t } = useTranslation()
   const ideas: { icon: IconName; title: string; text: string; go: () => void }[] = [
     {
       icon: 'search',
-      title: 'Find a channel or person',
-      text: `Jump anywhere with ${SHORTCUT}.`,
+      title: t('home.findAChannelOrPerson'),
+      text: t('home.jumpAnywhereWith', { SHORTCUT }),
       go: () => setSwitcherOpen(true),
     },
     {
       icon: 'people',
-      title: 'Add a friend',
-      text: 'Share your @username, or add theirs.',
+      title: t('home.addAFriend'),
+      text: t('home.shareYourUsernameOrAdd'),
       go: () => navigate('/friends'),
     },
     {
       icon: 'plus',
-      title: 'Create or join',
-      text: 'Start a community, or open an invite.',
+      title: t('home.createOrJoin'),
+      text: t('home.startACommunityOrOpen'),
       go: () => setCreateJoinOpen(true),
     },
   ]
   return (
-    <ul className="catch-up-ideas" aria-label="Ideas">
+    <ul className="catch-up-ideas" aria-label={t('home.ideas')}>
       {ideas.map((idea) => (
         <li key={idea.title}>
           <button type="button" onClick={idea.go}>

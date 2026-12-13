@@ -3,7 +3,7 @@ import { toast } from '../ui/toasts'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useFriendsPresence } from '../presence/friendsPresence'
-import { liveStatusText, STATUS_LABEL } from '../presence/status'
+import { liveStatusText, statusLabel } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -322,7 +322,7 @@ function People({
                   </span>
                   {status && (
                     <span className="status-text">
-                      {STATUS_LABEL[status]}
+                      {statusLabel(status)}
                       {text && ` · ${text}`}
                     </span>
                   )}

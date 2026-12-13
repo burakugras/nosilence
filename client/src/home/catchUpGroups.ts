@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentLanguage, t } from '../i18n'
+import { DATE_LOCALES } from '../i18n/languages'
 /**
  * Catch up (ADR 0056): what happened while the user was away, as groups, one
  * per place: mentions first, then direct messages, friends talking in voice,
@@ -10,17 +12,12 @@ import type { Places } from '../api/places'
 import type { Person } from '../api/social'
 import type { ActiveChannel, FriendVoice } from '../presence/friendsActivity'
 import type { FriendPresence } from '../presence/friendsPresence'
-import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
+import { liveStatusText, statusLabel, type Status } from '../presence/status'
 
 export type Filter = 'all' | 'mentions' | 'messages' | 'voice' | 'events'
 
-export const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'mentions', label: 'Mentions' },
-  { id: 'messages', label: 'Messages' },
-  { id: 'voice', label: 'Voice' },
-  { id: 'events', label: 'Events' },
-]
+/** The filters; each is named by `home.filter_<id>`. */
+export const FILTERS: Filter[] = ['all', 'mentions', 'messages', 'voice', 'events']
 
 /** Where a group's messages are, to open their newest and mark them read. */
 export type Source =
@@ -38,7 +35,7 @@ export type Group = {
   /** Messages behind it (mentions and messages only). */
   source?: Source
   /** A voice channel to join (voice only). */
-  voice?: { communityId: string; channelId: string; who: string }
+  voice?: { communityId: string; channelId: string; who: string; friends: number }
   /** The event's own text (events only). */
   note?: string
   /** For the summary: how many new messages. */
@@ -49,8 +46,6 @@ export type Group = {
 
 /** How soon an event counts as "starting soon". */
 const SOON_MS = 3 * 60 * 60 * 1000
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function catchUpGroups(input: {
   places?: Places
@@ -70,14 +65,14 @@ export function catchUpGroups(input: {
   const channels: Group[] = []
   for (const ch of input.places?.channels ?? []) {
     if (ch.unread <= 0 && ch.mentions <= 0) continue
-    const name = ch.kind === 'text' ? `# ${ch.name}` : `${ch.name} chat`
+    const name = ch.kind === 'text' ? `# ${ch.name}` : t('home.channelChat', { name: ch.name })
     const community = communityName.get(ch.community_id) ?? ''
     const group: Group = {
       key: `channel:${ch.id}`,
       filter: ch.mentions > 0 ? 'mentions' : 'messages',
-      tag: ch.mentions > 0 ? 'Mention' : 'New',
+      tag: ch.mentions > 0 ? t('home.mention') : t('home.new'),
       title: name,
-      meta: `${community} · ${plural(Math.max(ch.unread, ch.mentions), 'new message', 'new messages')}`,
+      meta: `${community} · ${t('home.newMessages', { count: Math.max(ch.unread, ch.mentions) })}`,
       href: `/c/${ch.community_id}/${ch.id}`,
       source: { kind: 'channel', communityId: ch.community_id, channelId: ch.id },
       count: Math.max(ch.unread, ch.mentions),
@@ -90,9 +85,9 @@ export function catchUpGroups(input: {
     .map((c) => ({
       key: `conversation:${c.id}`,
       filter: 'messages',
-      tag: c.kind === 'group' ? 'Group' : 'DM',
+      tag: c.kind === 'group' ? t('home.group') : t('home.dm'),
       title: input.title(c),
-      meta: `${c.kind === 'group' ? 'Group chat' : 'Direct message'} · ${plural(c.unread, 'new message', 'new messages')}`,
+      meta: `${c.kind === 'group' ? t('home.groupChat') : t('home.directMessage')} · ${t('home.newMessages', { count: c.unread })}`,
       href: `/messages/${c.id}`,
       source: { kind: 'conversation', conversationId: c.id },
       count: c.unread,
@@ -100,15 +95,16 @@ export function catchUpGroups(input: {
   const voice: Group[] = input.voice.map((v) => ({
     key: `voice:${v.channel_id}`,
     filter: 'voice',
-    tag: 'Live',
+    tag: t('home.live'),
     title: v.channel_name,
-    meta: `${v.community_name} · ${plural(v.people.length, 'person', 'people')} talking`,
+    meta: `${v.community_name} · ${t('home.peopleTalking', { count: v.people.length })}`,
     href: `/c/${v.community_id}/${v.channel_id}`,
     voice: {
       communityId: v.community_id,
       channelId: v.channel_id,
       // The friends' names (`friends` holds their ids, in name order).
       who: names(v.friends.map((id) => v.people.find((p) => p.id === id)?.display_name ?? '')),
+      friends: v.friends.length,
     },
     count: 0,
   }))
@@ -118,11 +114,14 @@ export function catchUpGroups(input: {
     return {
       key: `event:${e.id}`,
       filter: 'events',
-      tag: 'Event',
+      tag: t('home.event'),
       title: e.title,
       meta: `${e.community_name}${e.channel_name ? ` · ${e.channel_name}` : ''}`,
       href: `/c/${e.community_id}`,
-      note: e.status === 'live' ? 'Happening now.' : `Starts ${startsAt(e.starts_at, now)}.`,
+      note:
+        e.status === 'live'
+          ? t('home.happeningNow')
+          : t('home.starts', { value: startsAt(e.starts_at, now) }),
       count: 0,
       later,
     } satisfies Group
@@ -134,42 +133,52 @@ export function catchUpGroups(input: {
 }
 
 const clock = (at: string) =>
-  new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(at).toLocaleTimeString(DATE_LOCALES[currentLanguage()], {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
 /** "at 21:00" today, else "Fri 12 Dec at 21:00". */
 function startsAt(at: string, now: number) {
   const day = (t: Date) => t.toDateString()
-  if (day(new Date(at)) === day(new Date(now))) return `at ${clock(at)}`
-  const date = new Date(at).toLocaleDateString(undefined, {
+  if (day(new Date(at)) === day(new Date(now))) return t('home.atTime', { time: clock(at) })
+  const date = new Date(at).toLocaleDateString(DATE_LOCALES[currentLanguage()], {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   })
-  return `${date} at ${clock(at)}`
+  return t('home.dateAtTime', { date, time: clock(at) })
 }
 
 /** "Mert", "Mert and Can", "Mert, Can and 2 more". */
 export function names(list: string[]) {
   if (list.length <= 1) return list[0] ?? ''
-  if (list.length === 2) return `${list[0]} and ${list[1]}`
-  return `${list[0]}, ${list[1]} and ${list.length - 2} more`
+  if (list.length === 2) return t('home.twoNames', { first: list[0], second: list[1] })
+  return t('home.namesAndMore', { first: list[0], second: list[1], count: list.length - 2 })
 }
 
 /** The line under the greeting: how much is new, and where. */
 export function summary(groups: Group[], awayMs?: number) {
   const messages = groups.reduce((n, g) => n + g.count, 0)
   const places = groups.filter((g) => g.count > 0).length
-  const away = awayMs && awayMs >= 10 * 60 * 1000 ? `Away for ${duration(awayMs)} · ` : ''
-  if (messages === 0) return `${away}You are all caught up.`
-  return `${away}${plural(messages, 'new message', 'new messages')} in ${plural(places, 'place', 'places')}`
+  const away =
+    awayMs && awayMs >= 10 * 60 * 1000 ? t('home.awayFor', { value: duration(awayMs) }) : ''
+  if (messages === 0) return t('home.youAreAllCaughtUp2', { away })
+  return (
+    away +
+    t('home.messagesInPlaces', {
+      messages: t('home.newMessages', { count: messages }),
+      places: t('home.places', { count: places }),
+    })
+  )
 }
 
 export function duration(ms: number) {
   const minutes = Math.round(ms / 60000)
-  if (minutes < 60) return plural(minutes, 'minute', 'minutes')
+  if (minutes < 60) return t('home.minutes', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 48) return plural(hours, 'hour', 'hours')
-  return plural(Math.round(hours / 24), 'day', 'days')
+  if (hours < 48) return t('home.hours', { count: hours })
+  return t('home.days', { count: Math.round(hours / 24) })
 }
 
 /** What one friend is doing, for Home's Activity panel. */
@@ -208,13 +217,15 @@ export function friendsDoing(
     if (voice) {
       rows.push({
         ...base,
-        what: `${voice.live ? 'Sharing their screen in' : 'Talking in'} ${voice.channel_name}`,
+        what: voice.live
+          ? t('home.sharingIn', { channel: voice.channel_name })
+          : t('home.talkingIn', { channel: voice.channel_name }),
         where: voice.community_name,
         href: `/c/${voice.community_id}/${voice.channel_id}`,
       })
     } else {
       const text = p ? liveStatusText(p.status_text, p.status_expires_at, now) : null
-      rows.push({ ...base, what: text ?? STATUS_LABEL[status] })
+      rows.push({ ...base, what: text ?? statusLabel(status) })
     }
   }
   return rows.sort(

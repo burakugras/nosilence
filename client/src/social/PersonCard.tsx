@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { openDirect } from '../api/conversations'
 import { blockUser, requestFriend } from '../api/social'
 import { useFriendsPresence } from '../presence/friendsPresence'
-import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
+import { liveStatusText, statusLabel, type Status } from '../presence/status'
 import { navigate } from '../router'
 import { openUserSettings } from '../settings/settingsDialog'
 import { Avatar, FigureBand } from '../ui/Avatar'
@@ -52,7 +52,7 @@ export function PersonCardHead({
         {person.username && <span className="muted">@{person.username}</span>}
         {(status || badge) && (
           <span className="person-card-line">
-            {status && <span className="muted">{STATUS_LABEL[status]}</span>}
+            {status && <span className="muted">{statusLabel(status)}</span>}
             {badge}
           </span>
         )}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { SoundboardButton } from '../soundboard/SoundboardViews'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
@@ -26,6 +27,7 @@ const KEEP_OPEN_MS = 4000
  * bubble about the connection and the verification code.
  */
 export function VoicePanel() {
+  const { t } = useTranslation()
   const call = useCall()
   const state = useCallState()
   const settings = useVoiceSettings()
@@ -46,18 +48,26 @@ export function VoicePanel() {
   const status = state.status
   const secured = status?.state === 'secured'
   const ended = status?.state === 'ended'
-  const label = ended ? 'Call ended' : secured ? 'Voice connected' : 'Connecting…'
+  const label = ended
+    ? t('layout.callEnded')
+    : secured
+      ? t('layout.voiceConnected')
+      : t('layout.connecting')
 
   const pushKeys = !ended && settings.mode === 'push' ? formatKeys(settings.pushKeys) : null
 
   return (
-    <div className="voice-panel" role="region" aria-label="Voice call">
+    <div className="voice-panel" role="region" aria-label={t('layout.voiceCall')}>
       <div className="voice-panel-text">
         <button
           ref={setInfo}
           type="button"
           className="info"
-          aria-label={`${label}: ${call.channel.name} / ${call.communityName}. Open the room`}
+          aria-label={t('layout.openTheRoom', {
+            label,
+            name: call.channel.name,
+            communityName: call.communityName,
+          })}
           aria-describedby={bubble ? 'call-bubble' : undefined}
           onMouseEnter={() => setBubble((b) => b ?? 'hover')}
           onMouseLeave={() => setBubble((b) => (b === 'hover' ? null : b))}
@@ -83,7 +93,7 @@ export function VoicePanel() {
             {pushKeys && (
               <kbd
                 className={state.talking ? 'ptt-key talking' : 'ptt-key'}
-                title={state.talking ? 'Talking' : `Hold ${pushKeys} to talk`}
+                title={state.talking ? t('layout.talking') : t('layout.holdToTalk', { pushKeys })}
               >
                 {pushKeys}
               </kbd>
@@ -93,22 +103,21 @@ export function VoicePanel() {
         {/* Screen readers hear the state change. */}
         <span className="visually-hidden" role="status">
           {label}
-          {pushKeys && (state.talking ? ', talking' : `, hold ${pushKeys} to talk`)}
-          {share.sharing && ', sharing your screen'}
-          {camera.on && ', camera on'}
+          {pushKeys &&
+            (state.talking ? t('layout.talking2') : t('layout.holdToTalk2', { pushKeys }))}
+          {share.sharing && t('layout.sharingYourScreen')}
+          {camera.on && t('layout.cameraOn')}
         </span>
         {ended && status && <p className="problem">{CALL_ENDED[status.reason]}</p>}
-        {state.micFailed && (
-          <p className="problem">The microphone could not be opened. Check the permission.</p>
-        )}
+        {state.micFailed && <p className="problem">{t('layout.theMicrophoneCouldNotBe')}</p>}
         {share.problem && <p className="problem">{share.problem}</p>}
         {camera.problem && <p className="problem">{camera.problem}</p>}
       </div>
       <button
         type="button"
         className="icon-button"
-        aria-label="Leave call"
-        title="Leave call"
+        aria-label={t('layout.leaveCall')}
+        title={t('layout.leaveCall')}
         onClick={endCall}
       >
         <Icon name="leave" />
@@ -119,14 +128,14 @@ export function VoicePanel() {
           <button
             type="button"
             className={camera.on ? 'media-button active' : 'media-button'}
-            aria-label={camera.on ? 'Turn off camera' : 'Turn on camera'}
+            aria-label={camera.on ? t('layout.turnOffCamera') : t('layout.turnOnCamera')}
             aria-pressed={camera.on}
-            title={camera.on ? 'Turn off camera' : 'Turn on camera'}
+            title={camera.on ? t('layout.turnOffCamera') : t('layout.turnOnCamera')}
             disabled={camera.busy}
             onClick={() => void toggleCamera()}
           >
             <Icon name={camera.on ? 'camera' : 'cameraOff'} />
-            Camera
+            {t('layout.camera')}
           </button>
           {share.sharing ? (
             // Live: opens the stream's own small panel.
@@ -135,24 +144,28 @@ export function VoicePanel() {
               className="media-button live"
               aria-haspopup="dialog"
               aria-expanded={!!liveAnchor}
-              aria-label={`Your stream, ${SHARE_LABEL[settings.shareQuality].title}`}
-              title={`Your stream (${SHARE_LABEL[settings.shareQuality].title}): quality, viewers, stop`}
+              aria-label={t('layout.yourStream', {
+                title: SHARE_LABEL[settings.shareQuality].title,
+              })}
+              title={t('layout.yourStreamQualityViewersStop', {
+                title: SHARE_LABEL[settings.shareQuality].title,
+              })}
               onClick={(e) => setLiveAnchor(liveAnchor ? null : e.currentTarget)}
             >
-              <span className="live-pill">LIVE</span>
-              Screen
+              <span className="live-pill">{t('layout.live')}</span>
+              {t('layout.screen')}
             </button>
           ) : (
             // Straight to the system's picker: what to share, at the last quality.
             <button
               type="button"
               className="media-button"
-              aria-label="Share your screen"
-              title="Share your screen"
+              aria-label={t('layout.shareYourScreen')}
+              title={t('layout.shareYourScreen')}
               onClick={() => void toggleScreenShare()}
             >
               <Icon name="screen" />
-              Screen
+              {t('layout.screen')}
             </button>
           )}
           <SoundboardButton />
@@ -163,7 +176,7 @@ export function VoicePanel() {
         <Popover
           anchor={liveAnchor}
           side="above"
-          label="Your stream"
+          label={t('layout.yourStream2')}
           className="menu live-menu"
           onClose={() => setLiveAnchor(null)}
         >
@@ -194,10 +207,11 @@ function LiveMenu({
   quality: ShareQuality
   onStop: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
-      <p className="share-menu-title">Your stream</p>
-      <div role="radiogroup" aria-label="Quality" className="quality-choices">
+      <p className="share-menu-title">{t('layout.yourStream2')}</p>
+      <div role="radiogroup" aria-label={t('layout.quality')} className="quality-choices">
         {(Object.keys(SHARE_LABEL) as ShareQuality[]).map((q) => (
           <button
             key={q}
@@ -214,17 +228,18 @@ function LiveMenu({
       <p className="live-menu-viewers">
         <Icon name="eye" />
         {viewers.length === 0
-          ? 'No one is watching yet'
-          : `Watching: ${viewers.map((v) => v.display_name).join(', ')}`}
+          ? t('layout.noOneIsWatchingYet')
+          : t('layout.watching', { names: viewers.map((v) => v.display_name).join(', ') })}
       </p>
       <button type="button" className="danger-item" onClick={onStop}>
-        Stop sharing
+        {t('layout.stopSharing')}
       </button>
     </>
   )
 }
 
 function CallBubble({ anchor }: { anchor: HTMLElement }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const { status, rttMs, lossRate } = useCallState()
   const quality = connectionQuality(rttMs, lossRate)
@@ -251,30 +266,30 @@ function CallBubble({ anchor }: { anchor: HTMLElement }) {
           ))}
         </span>
         {quality === undefined
-          ? 'Measuring the connection…'
+          ? t('layout.measuringTheConnection')
           : quality === 'good'
-            ? 'Good connection'
+            ? t('layout.goodConnection')
             : quality === 'fair'
-              ? 'Fair connection'
-              : 'Poor connection'}
+              ? t('layout.fairConnection')
+              : t('layout.poorConnection')}
       </div>
       <dl>
-        <dt>Encryption</dt>
-        <dd>{status?.state === 'secured' ? 'End to end' : 'Setting up…'}</dd>
-        <dt>Round trip</dt>
-        <dd>{rttMs === undefined ? '–' : `${Math.round(rttMs)} ms`}</dd>
-        <dt>Packets lost</dt>
+        <dt>{t('layout.encryption')}</dt>
+        <dd>{status?.state === 'secured' ? t('layout.endToEnd') : t('layout.settingUp')}</dd>
+        <dt>{t('layout.roundTrip')}</dt>
+        <dd>{rttMs === undefined ? '–' : t('layout.ms', { value: Math.round(rttMs) })}</dd>
+        <dt>{t('layout.packetsLost')}</dt>
         <dd>{lossRate === undefined ? '–' : `${(lossRate * 100).toFixed(1)} %`}</dd>
         {status?.state === 'secured' && (
           <>
-            <dt>Holding the key</dt>
+            <dt>{t('layout.holdingTheKey')}</dt>
             <dd>{status.members.length}</dd>
           </>
         )}
       </dl>
       {status?.state === 'secured' && (
         <div className="verify">
-          Verification code: the same for everyone in the call, or someone else is listening.
+          {t('layout.verificationCodeTheSameFor')}
           <code className="verification-code">{status.code}</code>
         </div>
       )}
