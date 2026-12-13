@@ -6,6 +6,7 @@
  * its start or end matches the rest of a word: `spam*` also catches
  * "spammer".
  */
+import { t } from '../i18n'
 import { fold } from '../search/terms'
 
 export const MAX_WORDS = 300
@@ -33,7 +34,7 @@ const LETTER = '[\\p{L}\\p{N}]'
 
 /** What the sender sees when the word filter keeps a message back. */
 export const notAllowed = (word: string) =>
-  `"${word.replace(/\*/g, '')}" is not allowed in this community. Change it to send.`
+  t('automod.notAllowed', { word: word.replace(/\*/g, '') })
 
 /** The listed entry a text has, or null. */
 export type Match = (text: string) => string | null

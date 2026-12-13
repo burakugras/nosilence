@@ -1,0 +1,212 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "can't be blank"
+msgstr "darf nicht leer sein"
+
+msgid "has already been taken"
+msgstr "ist bereits vergeben"
+
+msgid "is invalid"
+msgstr "ist ungültig"
+
+msgid "must be accepted"
+msgstr "muss akzeptiert werden"
+
+msgid "has invalid format"
+msgstr "hat ein ungültiges Format"
+
+msgid "has an invalid entry"
+msgstr "enthält einen ungültigen Eintrag"
+
+msgid "is reserved"
+msgstr "ist reserviert"
+
+msgid "does not match confirmation"
+msgstr "stimmt nicht mit der Bestätigung überein"
+
+msgid "is still associated with this entry"
+msgstr "ist noch mit diesem Eintrag verknüpft"
+
+msgid "are still associated with this entry"
+msgstr "sind noch mit diesem Eintrag verknüpft"
+
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
+msgstr[0] "muss %{count} Element enthalten"
+msgstr[1] "muss %{count} Elemente enthalten"
+
+msgid "should be %{count} character(s)"
+msgid_plural "should be %{count} character(s)"
+msgstr[0] "muss %{count} Zeichen lang sein"
+msgstr[1] "muss %{count} Zeichen lang sein"
+
+msgid "should be %{count} byte(s)"
+msgid_plural "should be %{count} byte(s)"
+msgstr[0] "muss %{count} Byte groß sein"
+msgstr[1] "muss %{count} Byte groß sein"
+
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] "muss mindestens %{count} Element enthalten"
+msgstr[1] "muss mindestens %{count} Elemente enthalten"
+
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "muss mindestens %{count} Zeichen lang sein"
+msgstr[1] "muss mindestens %{count} Zeichen lang sein"
+
+msgid "should be at least %{count} byte(s)"
+msgid_plural "should be at least %{count} byte(s)"
+msgstr[0] "muss mindestens %{count} Byte groß sein"
+msgstr[1] "muss mindestens %{count} Byte groß sein"
+
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] "darf höchstens %{count} Element enthalten"
+msgstr[1] "darf höchstens %{count} Elemente enthalten"
+
+msgid "should be at most %{count} character(s)"
+msgid_plural "should be at most %{count} character(s)"
+msgstr[0] "darf höchstens %{count} Zeichen lang sein"
+msgstr[1] "darf höchstens %{count} Zeichen lang sein"
+
+msgid "should be at most %{count} byte(s)"
+msgid_plural "should be at most %{count} byte(s)"
+msgstr[0] "darf höchstens %{count} Byte groß sein"
+msgstr[1] "darf höchstens %{count} Byte groß sein"
+
+msgid "must be less than %{number}"
+msgstr "muss kleiner als %{number} sein"
+
+msgid "must be greater than %{number}"
+msgstr "muss größer als %{number} sein"
+
+msgid "must be less than or equal to %{number}"
+msgstr "muss kleiner oder gleich %{number} sein"
+
+msgid "must be greater than or equal to %{number}"
+msgstr "muss größer oder gleich %{number} sein"
+
+msgid "must be equal to %{number}"
+msgstr "muss gleich %{number} sein"
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
+#, elixir-autogen, elixir-format
+msgid "can change again on %{date}"
+msgstr "kann am %{date} wieder geändert werden"
+
+#: lib/nosilence_web/error_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "can only contain letters, digits, _ and ."
+msgstr "darf nur Buchstaben, Ziffern, _ und . enthalten"
+
+#: lib/nosilence_web/error_messages.ex:14
+#, elixir-autogen, elixir-format
+msgid "cannot start or end with a dot or have two dots in a row"
+msgstr "darf nicht mit einem Punkt beginnen oder enden und keine zwei Punkte hintereinander haben"
+
+#: lib/nosilence_web/error_messages.ex:15
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or a place, not both"
+msgstr "wähle einen Sprachkanal oder einen Ort, nicht beides"
+
+#: lib/nosilence_web/error_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or write a place"
+msgstr "wähle einen Sprachkanal oder gib einen Ort ein"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#, elixir-autogen, elixir-format
+msgid "choose up to three members of each community"
+msgstr "wähle bis zu drei Mitglieder jeder Community"
+
+#: lib/nosilence_web/error_messages.ex:17
+#, elixir-autogen, elixir-format
+msgid "contains characters that are not allowed"
+msgstr "enthält nicht erlaubte Zeichen"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#, elixir-autogen, elixir-format
+msgid "does not match your email"
+msgstr "stimmt nicht mit deiner E-Mail-Adresse überein"
+
+#: lib/nosilence_web/error_messages.ex:18
+#, elixir-autogen, elixir-format
+msgid "has invalid characters"
+msgstr "enthält ungültige Zeichen"
+
+#: lib/nosilence_web/error_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "has the wrong size"
+msgstr "hat die falsche Größe"
+
+#: lib/nosilence_web/error_messages.ex:20
+#, elixir-autogen, elixir-format
+msgid "is not a known time zone"
+msgstr "ist keine bekannte Zeitzone"
+
+#: lib/nosilence_web/error_messages.ex:21
+#, elixir-autogen, elixir-format
+msgid "is not a language we speak"
+msgstr "ist keine Sprache, die wir sprechen"
+
+#: lib/nosilence_web/error_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "is not a voice channel here"
+msgstr "ist hier kein Sprachkanal"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#, elixir-autogen, elixir-format
+msgid "is not correct"
+msgstr "ist nicht richtig"
+
+#: lib/nosilence_web/error_messages.ex:23
+#, elixir-autogen, elixir-format
+msgid "is taken"
+msgstr "ist vergeben"
+
+#: lib/nosilence_web/error_messages.ex:24
+#, elixir-autogen, elixir-format
+msgid "is too far away"
+msgstr "liegt zu weit in der Zukunft"
+
+#: lib/nosilence_web/error_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "must be a valid email"
+msgstr "muss eine gültige E-Mail-Adresse sein"
+
+#: lib/nosilence_web/error_messages.ex:26
+#, elixir-autogen, elixir-format
+msgid "must be after the start, within a day"
+msgstr "muss nach dem Beginn und innerhalb eines Tages liegen"
+
+#: lib/nosilence_web/error_messages.ex:27
+#, elixir-autogen, elixir-format
+msgid "must be in the future"
+msgstr "muss in der Zukunft liegen"
+
+#: lib/nosilence_web/error_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "must be in the next year"
+msgstr "muss innerhalb des nächsten Jahres liegen"
+
+#: lib/nosilence_web/error_messages.ex:29
+#, elixir-autogen, elixir-format
+msgid "must be on or after the first day"
+msgstr "muss am ersten Tag oder danach liegen"
+
+#: lib/nosilence_web/error_messages.ex:30
+#, elixir-autogen, elixir-format
+msgid "you must be 18 or older"
+msgstr "du musst mindestens 18 Jahre alt sein"

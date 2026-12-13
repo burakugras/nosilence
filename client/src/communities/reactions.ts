@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import type { Reaction, Reactors } from '../api/messages'
 
 /** Common reactions, one click away (ADR 0017). */
@@ -29,8 +30,8 @@ export function applyReaction(
 export function reactorsText({ names, total }: Reactors) {
   const shown = names.slice(0, 3)
   const rest = total - shown.length
-  if (rest > 0) return `${shown.join(', ')} and ${rest} ${rest === 1 ? 'other' : 'others'}`
+  if (rest > 0) return t('communities.andOthers', { names: shown.join(', '), count: rest })
   return shown.length > 1
-    ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`
+    ? t('presence.namesAnd', { names: shown.slice(0, -1).join(', '), last: shown.at(-1) })
     : (shown[0] ?? '')
 }

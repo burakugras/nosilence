@@ -20,7 +20,9 @@ defmodule NosilenceWeb.IdentityController do
       send_resp(conn, :no_content, "")
     else
       {:error, :exists} ->
-        conn |> put_status(:conflict) |> json(%{error: "this account already has an identity"})
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: gettext("this account already has an identity")})
 
       error ->
         error

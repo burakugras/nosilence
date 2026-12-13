@@ -1,26 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
 import { setCommunityColor } from '../api/communities'
 import { FormMessage } from '../components/Field'
 import { CommunityMark } from '../ui/CommunityMark'
 import { COMMUNITY_COLORS, communityColor, type CommunityColor } from '../ui/colors'
 
-const COLOR_NAMES: Record<CommunityColor, string> = {
-  blossom: 'Blossom',
-  lilac: 'Lilac',
-  mint: 'Mint',
-  sun: 'Sun',
-  sky: 'Sky',
-  rose: 'Rose',
-  sage: 'Sage',
-  peach: 'Peach',
-}
-
 /**
  * The owner picks the community's colour (ADR 0072): its mark, lobby and
  * room table, for every member. Until then the one its id picked is chosen.
  */
 export function ColorSetting({ id, color }: { id: string; color?: string | null }) {
+  const { t } = useTranslation()
   const shown = communityColor(id, color)
   const [pending, setPending] = useState<CommunityColor>()
   const [error, setError] = useState<string>()
@@ -51,7 +42,7 @@ export function ColorSetting({ id, color }: { id: string; color?: string | null 
       } while (latest.current !== sent)
     } catch {
       setPending(undefined)
-      setError('Could not change it. Try again.')
+      setError(t('communities.couldNotChangeItTry'))
     } finally {
       saving.current = false
     }
@@ -59,7 +50,7 @@ export function ColorSetting({ id, color }: { id: string; color?: string | null 
 
   return (
     <fieldset className="stack-form look-form community-color-setting">
-      <legend className="section-title">Colour</legend>
+      <legend className="section-title">{t('communities.colour')}</legend>
       <div className="tone-cards community-colors">
         {(Object.keys(COMMUNITY_COLORS) as CommunityColor[]).map((name) => (
           <label
@@ -74,13 +65,11 @@ export function ColorSetting({ id, color }: { id: string; color?: string | null 
               onChange={() => void change(name)}
             />
             <CommunityMark id={id} color={name} />
-            {COLOR_NAMES[name]}
+            {t(`communities.color_${name}`)}
           </label>
         ))}
       </div>
-      <p className="muted">
-        Its mark, lobby, channel list and voice room tables, for every member.
-      </p>
+      <p className="muted">{t('communities.itsMarkLobbyChannelList')}</p>
       <FormMessage text={error} reserve={false} />
     </fieldset>
   )

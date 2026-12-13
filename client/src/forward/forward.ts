@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Forwarding (ADR 0043): a copy of a message, sealed again for each place it
  * goes, with where it was first written. Its files (and its link card's
@@ -38,7 +39,7 @@ export async function loadTargets(currentUserId: string): Promise<ForwardTarget[
       kind: 'conversation',
       conversationId: c.id,
       name: conversationTitle(c, currentUserId),
-      group: c.kind === 'direct' ? 'Direct messages' : 'Groups',
+      group: c.kind === 'direct' ? t('forward.directMessages') : t('forward.groups'),
     }))
   return [...talks, ...channels]
 }

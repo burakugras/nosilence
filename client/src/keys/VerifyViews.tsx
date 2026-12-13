@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { Dialog } from '../ui/Modal'
@@ -19,12 +20,13 @@ import {
 
 /** A green shield beside someone the user verified, in a call (ADR 0050). */
 export function VerifiedShield({ name }: { name: string }) {
+  const { t } = useTranslation()
   return (
     <span
       className="verified-shield"
       role="img"
-      aria-label={`${name} is verified`}
-      title="Verified: this is really them"
+      aria-label={t('keys.isVerified', { name })}
+      title={t('keys.verifiedThisIsReallyThem')}
     >
       <Icon name="shield" />
     </span>
@@ -41,6 +43,7 @@ export function CallIdentityWarnings({
 }: {
   people: { id: string; display_name: string }[]
 }) {
+  const { t } = useTranslation()
   const verdicts = useCallVerdicts()
   const warned = people.filter((p) => {
     const v = verdicts.get(p.id)
@@ -48,21 +51,21 @@ export function CallIdentityWarnings({
   })
   if (warned.length === 0) return null
   return (
-    <ul className="identity-warnings" aria-label="Identity warnings">
+    <ul className="identity-warnings" aria-label={t('keys.identityWarnings')}>
       {warned.map((p) => (
         <li key={p.id} className="identity-warning" role="alert">
           <Icon name="shield" />
           <span>
             {verdicts.get(p.id) === 'changed'
-              ? `${p.display_name}'s security code changed. It may be a new device; if you are not sure, verify again.`
-              : `${p.display_name} joined from a device that cannot prove it is them.`}
+              ? t('keys.sSecurityCodeChangedIt', { displayName: p.display_name })
+              : t('keys.joinedFromADeviceThat', { displayName: p.display_name })}
           </span>
           <button
             type="button"
             className="link-button"
             onClick={() => void startVerify({ id: p.id, name: p.display_name })}
           >
-            Verify again
+            {t('keys.verifyAgain')}
           </button>
         </li>
       ))}
@@ -72,21 +75,18 @@ export function CallIdentityWarnings({
 
 /** In someone's call card: verified, or a way to verify them. */
 export function VerifyRow({ person }: { person: Peer }) {
+  const { t } = useTranslation()
   const identity = useIdentity()
   const verified = useVerified()
   const verdict = useCallVerdicts().get(person.id)
   const [busy, setBusy] = useState(false)
   if (identity !== 'confirmed')
-    return (
-      <p className="muted verify-row">
-        Confirm this device in Settings → Call identity to verify people.
-      </p>
-    )
+    return <p className="muted verify-row">{t('keys.confirmThisDeviceInSettings')}</p>
   if (verified.has(person.id) && verdict !== 'changed')
     return (
       <div className="verify-row">
         <span className="verify-state">
-          <Icon name="shield" /> Verified
+          <Icon name="shield" /> {t('keys.verified')}
         </span>
         <button
           type="button"
@@ -97,73 +97,68 @@ export function VerifyRow({ person }: { person: Peer }) {
             void forgetVerified(person.id).finally(() => setBusy(false))
           }}
         >
-          Remove
+          {t('keys.remove')}
         </button>
       </div>
     )
   return (
     <div className="verify-row">
       <button type="button" className="secondary" onClick={() => void startVerify(person)}>
-        <Icon name="shield" /> Verify {person.name}
+        <Icon name="shield" /> {t('keys.verify', { name: person.name })}
       </button>
     </div>
   )
 }
 
-const FAILED: Record<string, string> = {
-  'no identity': 'has no call identity yet: none of their devices is confirmed.',
-  unconfirmed: 'cannot be verified from this device: confirm it first in Settings → Call identity.',
-  cancelled: 'stopped verifying.',
-  timeout: 'did not answer.',
-}
+const FAILED = {
+  'no identity': 'keys.failed_noIdentity',
+  unconfirmed: 'keys.failed_unconfirmed',
+  cancelled: 'keys.failed_cancelled',
+  timeout: 'keys.failed_timeout',
+} as const
 
 /** Both sides of verifying someone. */
 export function VerifyDialog() {
+  const { t } = useTranslation()
   const v = useVerify()
   if (!v) return null
   const name = v.peer.name
   return (
-    <Dialog title={`Verify ${name}`} onClose={() => void cancelVerify()}>
+    <Dialog title={t('keys.verify', { name })} onClose={() => void cancelVerify()}>
       <div className="stack-form verify-dialog">
         {v.phase === 'asked' && (
           <>
-            <p>
-              {name} wants to verify you, to be sure nobody else joins calls as either of you. Go on
-              if you are talking to them now.
-            </p>
+            <p>{t('keys.wantsToVerifyYouTo', { name })}</p>
             <div className="row-buttons">
               <button type="button" onClick={() => void answerVerify()}>
-                Go on
+                {t('keys.goOn')}
               </button>
               <button type="button" className="secondary" onClick={() => void cancelVerify()}>
-                Not now
+                {t('keys.notNow')}
               </button>
             </div>
           </>
         )}
         {v.phase === 'waiting' && (
           <>
-            <p>Waiting for {name} to accept on one of their devices…</p>
+            <p>{t('keys.waitingForToAcceptOn', { name })}</p>
             <div className="row-buttons">
               <button type="button" className="secondary" onClick={() => void cancelVerify()}>
-                Cancel
+                {t('keys.cancel')}
               </button>
             </div>
           </>
         )}
         {v.phase === 'compare' && v.emoji && (
           <>
-            <p>
-              Read these to {name}, out loud or in a message. Do they see the same emoji, in the
-              same order?
-            </p>
+            <p>{t('keys.readTheseToOutLoud', { name })}</p>
             <PairingEmoji emoji={v.emoji} />
             <div className="row-buttons">
               <button type="button" onClick={() => void confirmVerify()}>
-                They match
+                {t('keys.theyMatch')}
               </button>
               <button type="button" className="secondary" onClick={() => void rejectVerify()}>
-                They do not match
+                {t('keys.theyDoNotMatch')}
               </button>
             </div>
           </>
@@ -171,37 +166,32 @@ export function VerifyDialog() {
         {v.phase === 'verified' && (
           <>
             <p className="identity-status confirmed">
-              {name} is verified. A shield shows beside them in calls.
+              {t('keys.isVerifiedAShieldShows', { name })}
             </p>
-            {v.theyConfirmed && <p className="muted">{name} verified you too.</p>}
+            {v.theyConfirmed && <p className="muted">{t('keys.verifiedYouToo', { name })}</p>}
             <div className="row-buttons">
               <button type="button" onClick={closeVerify}>
-                Done
+                {t('keys.done')}
               </button>
             </div>
           </>
         )}
         {v.phase === 'mismatch' && (
           <>
-            <p className="form-message">
-              The emoji did not match. Someone may be between you and {name}: do not share anything
-              private in this call, and try again later.
-            </p>
+            <p className="form-message">{t('keys.theEmojiDidNotMatch', { name })}</p>
             <div className="row-buttons">
               <button type="button" onClick={closeVerify}>
-                Close
+                {t('keys.close')}
               </button>
             </div>
           </>
         )}
         {v.phase === 'failed' && (
           <>
-            <p>
-              {name} {FAILED[v.reason ?? 'cancelled']}
-            </p>
+            <p>{t(FAILED[v.reason ?? 'cancelled'], { name })}</p>
             <div className="row-buttons">
               <button type="button" onClick={closeVerify}>
-                Close
+                {t('keys.close')}
               </button>
             </div>
           </>

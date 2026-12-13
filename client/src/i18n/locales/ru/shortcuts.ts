@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  keyboardShortcuts: 'Сочетания клавиш',
+  group_moving: 'Навигация',
+  group_messages: 'Сообщения',
+  group_voice: 'Голос',
+  group_list: 'Этот список',
+  quickSwitcher: 'Быстрый переход',
+  channel: 'Предыдущий или следующий канал',
+  unreadChannel: 'Предыдущий или следующий непрочитанный канал',
+  community: 'Предыдущее или следующее сообщество',
+  startWriting: 'Начать писать откуда угодно',
+  send: 'Отправить',
+  newLine: 'Новая строка',
+  editLast: 'Изменить последнее сообщение',
+  markRead: 'Отметить канал прочитанным',
+  formatting: 'Жирный, курсив, подчёркнутый',
+  mute: 'Выключить или включить микрофон',
+  deafen: 'Выключить или включить звук',
+  showShortcuts: 'Показать сочетания клавиш',
+}

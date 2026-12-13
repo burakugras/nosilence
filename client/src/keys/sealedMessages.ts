@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * End-to-end encrypted messages, in community channels (ADR 0030) and in
  * conversations (ADR 0031). The app seals the text and the files'
@@ -237,7 +238,7 @@ export async function openNoticeText(place: Place, where: string, sealed: Sealed
   if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text
   const inside = await openInside(place, where, sealed)
   if (!inside) return null
-  return inside.t || (typeof inside.s === 'string' ? 'Sent a sticker' : inside.t)
+  return inside.t || (typeof inside.s === 'string' ? t('keys.sentASticker') : inside.t)
 }
 
 type WireMessage = Omit<Message, 'text' | 'reply_to'> &

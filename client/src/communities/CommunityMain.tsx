@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { CommunityLobby } from './CommunityLobby'
 import { useChannelShortcuts } from '../shortcuts/useChannelShortcuts'
 import { useWordFilter } from '../automod/wordFilter'
@@ -41,6 +42,7 @@ export function CommunityMain({
   /** The thread `focusId` is in (ADR 0040). */
   focusThread?: string | null
 }) {
+  const { t } = useTranslation()
   const view = useCommunity()
   useChannelShortcuts(view)
   // Automatic moderation (ADR 0053): moderators are not held to slow mode;
@@ -103,15 +105,15 @@ export function CommunityMain({
       <button
         type="button"
         className="icon-button"
-        aria-label="Show or hide members"
-        title="Members"
+        aria-label={t('communities.showOrHideMembers')}
+        title={t('communities.members')}
         onClick={onToggleMembers}
       >
         <Icon name="people" />
       </button>
       <SearchBox
         scope={{ kind: 'community', id: view.community.id }}
-        label={`Search ${view.community.name}`}
+        label={t('communities.search', { name: view.community.name })}
       />
       <InboxButton />
       <SavedButton />
@@ -203,7 +205,7 @@ export function CommunityMain({
               {menuButton}
               <h1>
                 <Icon name="home" />
-                Lobby
+                {t('communities.lobby')}
               </h1>
               <span className="topic" />
               {tools}

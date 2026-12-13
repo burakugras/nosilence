@@ -32,8 +32,11 @@ defmodule NosilenceWeb.MetricsController do
 
       send_resp(conn, :no_content, "")
     else
-      {:halted, conn} -> conn
-      :error -> conn |> put_status(:unprocessable_entity) |> json(%{error: "invalid report"})
+      {:halted, conn} ->
+        conn
+
+      :error ->
+        conn |> put_status(:unprocessable_entity) |> json(%{error: gettext("invalid report")})
     end
   end
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * A community's own sound effects (ADR 0052, part 2), like its emoji (ADR
  * 0038): the sound, made again on the device as a short WAV, is encrypted
@@ -35,9 +36,10 @@ export function isOneEmoji(text: string) {
 
 /** Why a name and emoji cannot be used, if they cannot. */
 export function soundProblem(name: string, emoji: string) {
-  if (!name.trim()) return 'Give the sound a name.'
-  if (name.trim().length > MAX_NAME) return `Use at most ${MAX_NAME} characters.`
-  if (!isOneEmoji(emoji)) return 'Pick one emoji for it.'
+  if (!name.trim()) return t('soundboard.giveTheSoundAName')
+  if (name.trim().length > MAX_NAME)
+    return t('soundboard.useAtMostCharacters', { MAXNAME: MAX_NAME })
+  if (!isOneEmoji(emoji)) return t('soundboard.pickOneEmojiForIt')
   return undefined
 }
 

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { roleLabel } from './roles'
 import { CallIdentityWarnings } from '../keys/VerifyViews'
 import { useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
@@ -6,7 +8,7 @@ import { openDirect } from '../api/conversations'
 import { blockUser } from '../api/social'
 import { navigate } from '../router'
 import { openUserSettings } from '../settings/settingsDialog'
-import { liveStatusText, STATUS_LABEL, type Status } from '../presence/status'
+import { liveStatusText, statusLabel, type Status } from '../presence/status'
 import { useCardActions } from '../social/cardActions'
 import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
@@ -29,6 +31,7 @@ import { outranks } from './roles'
  * Clicking someone opens a card with what can be done with them.
  */
 export function MembersColumn() {
+  const { t } = useTranslation()
   const {
     community,
     members,
@@ -77,15 +80,15 @@ export function MembersColumn() {
             <span className="name">{m.display_name}</span>
             {text && <span className="status-text">{text}</span>}
           </span>
-          {m.role !== 'member' && <span className="badge">{m.role}</span>}
+          {m.role !== 'member' && <span className="badge">{roleLabel(m.role)}</span>}
           {canModerate && isTimedOut(m) && (
-            <span className="timed-out" title="Timed out">
+            <span className="timed-out" title={t('communities.timedOut')}>
               <Icon name="clock" />
-              <span className="visually-hidden">Timed out</span>
+              <span className="visually-hidden">{t('communities.timedOut')}</span>
             </span>
           )}
           {/* Last, so the name starts with the visible text (WCAG 2.5.3, ADR 0059). */}
-          <span className="visually-hidden">, {STATUS_LABEL[status]}</span>
+          <span className="visually-hidden">, {statusLabel(status)}</span>
         </button>
       </li>
     )
@@ -94,29 +97,29 @@ export function MembersColumn() {
   // Nothing until the list and who is online are known: no "Online — 0" flash.
   if (!membersReady)
     return (
-      <aside className="members" aria-label="Members" aria-busy="true">
-        <Skeleton kind="people" rows={6} label="Loading members…" />
+      <aside className="members" aria-label={t('communities.members')} aria-busy="true">
+        <Skeleton kind="people" rows={6} label={t('communities.loadingMembers')} />
       </aside>
     )
 
   const showVoice = !!callHere && tab === 'voice'
   return (
-    <aside className="members" aria-label="Members">
+    <aside className="members" aria-label={t('communities.members')}>
       {callHere && (
-        <div className="column-tabs" role="tablist" aria-label="Right column">
+        <div className="column-tabs" role="tablist" aria-label={t('communities.rightColumn')}>
           <button
             type="button"
             role="tab"
             aria-selected={!showVoice}
             onClick={() => setTab('members')}
           >
-            Members
+            {t('communities.members')}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={showVoice}
-            title={onRoomPage ? callHere.name : `Open ${callHere.name}`}
+            title={onRoomPage ? callHere.name : t('communities.open', { name: callHere.name })}
             onClick={() => {
               setTab('voice')
               // Away from the room, its name takes the user there (ADR 0078).
@@ -153,14 +156,15 @@ function MembersList({
   off: Member[]
   row: (m: Member, isOnline: boolean) => React.ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <>
-      <p className="section-title">Online — {on.length}</p>
-      <ul className="plain-list side-members" aria-label="Members online">
+      <p className="section-title">{t('communities.online', { length: on.length })}</p>
+      <ul className="plain-list side-members" aria-label={t('communities.membersOnline')}>
         {on.map((m) => row(m, true))}
       </ul>
-      <p className="section-title">Offline — {off.length}</p>
-      <ul className="plain-list side-members" aria-label="Members offline">
+      <p className="section-title">{t('communities.offline', { length: off.length })}</p>
+      <ul className="plain-list side-members" aria-label={t('communities.membersOffline')}>
         {off.map((m) => row(m, false))}
       </ul>
     </>
@@ -183,6 +187,7 @@ export function MemberCard({
   side?: 'left' | 'below'
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const { community, myRole, currentUserId, live, online, presence, canModerate } = useCommunity()
   // Timing out or banning opens its own panel in place of the card.
   const [moderate, setModerate] = useState<'timeout' | 'ban'>()
@@ -231,11 +236,12 @@ export function MemberCard({
         person={person}
         status={status}
         statusText={statusText}
-        badge={member.role !== 'member' && <span className="badge">{member.role}</span>}
+        badge={member.role !== 'member' && <span className="badge">{roleLabel(member.role)}</span>}
       />
       {canModerate && isTimedOut(member) && member.timed_out_until && (
         <p className="card-status timed-out-note">
-          <Icon name="clock" /> Timed out until {formatDateTime(member.timed_out_until)}
+          <Icon name="clock" />{' '}
+          {t('communities.timedOutUntil', { value: formatDateTime(member.timed_out_until) })}
         </p>
       )}
       <div className="menu">
@@ -247,7 +253,7 @@ export function MemberCard({
               openUserSettings('privacy')
             }}
           >
-            <Icon name="gear" /> Edit username and privacy
+            <Icon name="gear" /> {t('communities.editUsernameAndPrivacy')}
           </button>
         ) : (
           <>
@@ -257,7 +263,7 @@ export function MemberCard({
                 void act(async () => navigate(`/messages/${await openDirect(member.user_id)}`))
               }
             >
-              <Icon name="chat" /> Message
+              <Icon name="chat" /> {t('communities.message')}
             </button>
             <FriendAction person={person} act={act} />
             {myRole === 'owner' && member.role !== 'owner' && <hr />}
@@ -266,7 +272,7 @@ export function MemberCard({
                 type="button"
                 onClick={() => void act(() => setRole(community.id, member.user_id, 'moderator'))}
               >
-                Make moderator
+                {t('communities.makeModerator')}
               </button>
             )}
             {myRole === 'owner' && member.role === 'moderator' && (
@@ -274,7 +280,7 @@ export function MemberCard({
                 type="button"
                 onClick={() => void act(() => setRole(community.id, member.user_id, 'member'))}
               >
-                Remove moderator
+                {t('communities.removeModerator')}
               </button>
             )}
             {outranks(myRole, member.role) && inVoice && (
@@ -283,7 +289,7 @@ export function MemberCard({
                 className="danger-item"
                 onClick={() => void act(() => disconnectVoice(community.id, member.user_id))}
               >
-                Disconnect from voice
+                {t('communities.disconnectFromVoice')}
               </button>
             )}
             {outranks(myRole, member.role) &&
@@ -292,7 +298,7 @@ export function MemberCard({
                   type="button"
                   onClick={() => void act(() => timeOut(community.id, member.user_id, 0))}
                 >
-                  Remove timeout
+                  {t('communities.removeTimeout')}
                 </button>
               ) : (
                 <button
@@ -300,7 +306,7 @@ export function MemberCard({
                   className="danger-item"
                   onClick={() => setModerate('timeout')}
                 >
-                  Time out…
+                  {t('communities.timeOut')}
                 </button>
               ))}
             {outranks(myRole, member.role) && (
@@ -308,32 +314,37 @@ export function MemberCard({
                 type="button"
                 className="danger-item"
                 onClick={() =>
-                  window.confirm(`Remove ${member.display_name} from this community?`) &&
-                  void act(() => removeMember(community.id, member.user_id))
+                  window.confirm(
+                    t('communities.removeFromThisCommunity', { displayName: member.display_name }),
+                  ) && void act(() => removeMember(community.id, member.user_id))
                 }
               >
-                Remove from community
+                {t('communities.removeFromCommunity')}
               </button>
             )}
             {outranks(myRole, member.role) && (
               <button type="button" className="danger-item" onClick={() => setModerate('ban')}>
-                Ban…
+                {t('communities.ban')}
               </button>
             )}
             <hr />
             <button type="button" className="danger-item" onClick={() => setReporting(true)}>
-              Report…
+              {t('communities.report')}
             </button>
             <button
               type="button"
               className="danger-item"
               onClick={() =>
                 window.confirm(
-                  `Block ${member.display_name}? You will not get messages or friend requests from them, and they are not told.`,
-                ) && void act(() => blockUser(member.user_id), `${member.display_name} is blocked.`)
+                  t('communities.blockYouWillNotGet', { displayName: member.display_name }),
+                ) &&
+                void act(
+                  () => blockUser(member.user_id),
+                  t('communities.isBlocked', { displayName: member.display_name }),
+                )
               }
             >
-              Block
+              {t('communities.block')}
             </button>
           </>
         )}

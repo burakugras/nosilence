@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../i18n'
 import { toast } from '../ui/toasts'
 import { Skeleton } from '../ui/Skeleton'
 import { SavedMark } from '../saved/SavedMark'
@@ -274,6 +276,7 @@ export function TextChannel({
   slowMode = 0,
   wordFilter,
 }: Props) {
+  const { t } = useTranslation()
   // Saved messages (ADR 0043): marks follow the user's other devices.
   useSavedVersion()
   const savedKind = source?.kind
@@ -366,7 +369,7 @@ export function TextChannel({
     const problem = added.map(fileProblem).find(Boolean)
     if (problem) return setMessage(problem)
     if (files.length + added.length > MAX_FILES)
-      return setMessage(`A message can carry at most ${MAX_FILES} files.`)
+      return setMessage(t('communities.aMessageCanCarryAt', { MAXFILES: MAX_FILES }))
     setMessage(undefined)
     setFiles((f) => [...f, ...added])
   }
@@ -718,7 +721,8 @@ export function TextChannel({
           return missing.length > 0 ? { ...next, messages: merge(missing, next.messages) } : next
         })
       })
-      .catch(() => active && setMessage('Could not load messages.'))
+      // The module's t: a language change must not load the channel again.
+      .catch(() => active && setMessage(translate('communities.couldNotLoadMessages')))
     return () => {
       active = false
     }
@@ -937,9 +941,9 @@ export function TextChannel({
       await api.pin(m.id, pin)
       update((ms) => ms.map((x) => (x.id === m.id ? { ...x, pinned: pin } : x)))
       setPinsVersion((v) => v + 1)
-      toast(pin ? 'Pinned' : 'Unpinned')
+      toast(pin ? t('communities.pinned') : t('communities.unpinned'))
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not change the pin.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotChangeThePin'))
     }
   }
 
@@ -978,9 +982,9 @@ export function TextChannel({
     try {
       showPage(await api.list(channel.id, { around: id }))
       await nextFrame()
-      if (!flash(id)) setMessage('That message could not be found.')
+      if (!flash(id)) setMessage(t('communities.thatMessageCouldNotBe'))
     } catch {
-      setMessage('That message could not be found.')
+      setMessage(t('communities.thatMessageCouldNotBe'))
     }
   }
 
@@ -1022,7 +1026,7 @@ export function TextChannel({
       const el = list.current
       if (el) el.scrollTop = el.scrollHeight
     } catch {
-      setMessage('Could not load messages.')
+      setMessage(t('communities.couldNotLoadMessages'))
     }
   }
 
@@ -1034,7 +1038,7 @@ export function TextChannel({
       setHistory((h) => withNewer(h, page))
       if (!page.has_newer) setNewerArrived(false)
     } catch {
-      setMessage('Could not load newer messages.')
+      setMessage(t('communities.couldNotLoadNewerMessages'))
     }
   }
 
@@ -1045,7 +1049,7 @@ export function TextChannel({
       holdPlace(messages[0].id)
       setHistory((h) => withOlder(h, page))
     } catch {
-      setMessage('Could not load older messages.')
+      setMessage(t('communities.couldNotLoadOlderMessages'))
     }
   }
 
@@ -1091,7 +1095,7 @@ export function TextChannel({
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
       if (what.voice) {
-        setUploading('Uploading…')
+        setUploading(t('communities.uploading'))
         const { blob, type, duration, peaks } = what.voice
         const ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm'
         attachments.push(
@@ -1100,7 +1104,7 @@ export function TextChannel({
       }
       if (what.gif) {
         const { blob, name, width, height, id } = what.gif
-        setUploading('Uploading…')
+        setUploading(t('communities.uploading'))
         const sentGif = await uploadPrepared({
           blob,
           name,
@@ -1112,7 +1116,9 @@ export function TextChannel({
       }
       for (const [i, f] of what.files.entries()) {
         setUploading(
-          what.files.length > 1 ? `Uploading ${i + 1}/${what.files.length}…` : 'Uploading…',
+          what.files.length > 1
+            ? t('communities.uploading2', { value: i + 1, length: what.files.length })
+            : t('communities.uploading'),
         )
         attachments.push(await upload(f))
       }
@@ -1153,11 +1159,13 @@ export function TextChannel({
       if (e instanceof ApiError && e.retryAfter) {
         // Keep the text; show a countdown instead of an error that goes stale.
         wait.start(e.retryAfter)
-        setWaitReason(withoutWait(e.message))
+        setWaitReason(e.reason ?? withoutWait(e.message))
         return
       }
       setMessage(
-        e instanceof ApiError ? (e.field('text') ?? e.message) : 'Could not send the message.',
+        e instanceof ApiError
+          ? (e.field('text') ?? e.message)
+          : t('communities.couldNotSendTheMessage'),
       )
     } finally {
       setSending(false)
@@ -1329,16 +1337,16 @@ export function TextChannel({
       await api.vote(m.id, choices)
     } catch (e) {
       set(before)
-      setMessage(e instanceof ApiError ? e.message : 'Could not vote.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotVote'))
     }
   }
 
   async function finishPoll(m: Message) {
-    if (!window.confirm('End this poll now? No one can vote after that.')) return
+    if (!window.confirm(t('communities.endThisPollNowNo'))) return
     try {
       await api.endPoll(m.id)
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not end the poll.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotEndThePoll'))
     }
   }
 
@@ -1377,13 +1385,13 @@ export function TextChannel({
       await api.react(m.id, emoji, !mine)
     } catch (e) {
       change(mine)
-      setMessage(e instanceof ApiError ? e.message : 'Could not save the reaction.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotSaveTheReaction'))
     }
   }
 
   const problem =
     wait.secondsLeft > 0
-      ? `${waitReason} You can send again in ${formatWait(wait.secondsLeft)}.`
+      ? t('communities.youCanSendAgainIn', { waitReason, value: formatWait(wait.secondsLeft) })
       : message
 
   // The people each message can mention, for highlighting them by name.
@@ -1414,8 +1422,8 @@ export function TextChannel({
     toggleSaved: (m, save) => {
       if (!savedKind) return
       void toggleSaved(savedKind, m.id, save).then(
-        () => toast(save ? 'Saved' : 'Removed from saved'),
-        (e) => setMessage(e instanceof ApiError ? e.message : 'Could not save it.'),
+        () => toast(save ? t('communities.saved') : t('communities.removedFromSaved')),
+        (e) => setMessage(e instanceof ApiError ? e.message : t('communities.couldNotSaveIt')),
       )
     },
     forward: setForwarding,
@@ -1444,12 +1452,12 @@ export function TextChannel({
   const [rowActions] = useState(() => forwardTo(latest))
 
   async function remove(m: Message) {
-    if (!window.confirm('Delete this message?')) return
+    if (!window.confirm(t('communities.deleteThisMessage'))) return
     try {
       await api.remove(m.id)
       update((ms) => ms.filter((c) => c.id !== m.id))
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not delete the message.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotDeleteTheMessage'))
     }
   }
 
@@ -1478,11 +1486,13 @@ export function TextChannel({
             type="button"
             className="icon-button with-badge"
             aria-label={
-              threadsUnread > 0 ? `Threads, ${threadsUnread} with new replies` : 'Threads'
+              threadsUnread > 0
+                ? t('communities.threadsWithNewReplies', { threadsUnread })
+                : t('communities.threads')
             }
             aria-haspopup="dialog"
             aria-expanded={!!threadsAnchor}
-            title="Threads"
+            title={t('communities.threads')}
             onClick={(e) => {
               if (threadsAnchor) return setThreadsAnchor(null)
               setThreadsAnchor(e.currentTarget)
@@ -1504,10 +1514,10 @@ export function TextChannel({
           <button
             type="button"
             className="icon-button"
-            aria-label="Pinned messages"
+            aria-label={t('communities.pinnedMessages')}
             aria-haspopup="dialog"
             aria-expanded={!!pinsAnchor}
-            title="Pinned messages"
+            title={t('communities.pinnedMessages')}
             onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
           >
             <Icon name="pin" />
@@ -1520,25 +1530,34 @@ export function TextChannel({
         <PinnedBar pins={pins} onJump={(id) => void jumpTo(id)} />
       )}
       {messages === undefined ? (
-        <Skeleton kind="messages" label="Loading messages…" className="messages-loading" />
+        <Skeleton
+          kind="messages"
+          label={t('communities.loadingMessages')}
+          className="messages-loading"
+        />
       ) : messages.length === 0 ? (
         intro ? (
           <div className="messages-start-only">
             {intro}
-            <p className="muted">No messages yet. Say hello!</p>
+            <p className="muted">{t('communities.noMessagesYetSayHello')}</p>
           </div>
         ) : (
           <EmptyState className="empty">
-            <p>No messages yet. Say hello!</p>
+            <p>{t('communities.noMessagesYetSayHello')}</p>
           </EmptyState>
         )
       ) : (
         <div className="messages-wrap">
-          <ol className="messages" aria-label="Messages" ref={list} onScroll={onScroll}>
+          <ol
+            className="messages"
+            aria-label={t('communities.messages')}
+            ref={list}
+            onScroll={onScroll}
+          >
             {history?.hasMore ? (
               <li className="load-older">
                 <button type="button" className="secondary" onClick={() => void loadOlder()}>
-                  Load older messages
+                  {t('communities.loadOlderMessages')}
                 </button>
               </li>
             ) : (
@@ -1593,7 +1612,7 @@ export function TextChannel({
             {history?.hasNewer && (
               <li className="load-older">
                 <button type="button" className="secondary" onClick={() => void loadNewer()}>
-                  Load newer messages
+                  {t('communities.loadNewerMessages')}
                 </button>
               </li>
             )}
@@ -1604,14 +1623,17 @@ export function TextChannel({
               className={newerArrived ? 'new-messages' : 'new-messages secondary'}
               onClick={() => void jumpToPresent()}
             >
-              {newerArrived ? 'New messages · Jump to present' : 'Jump to present'} ↓
+              {newerArrived
+                ? t('communities.newMessagesJumpToPresent')
+                : t('communities.jumpToPresent')}{' '}
+              ↓
             </button>
           )}
           {!history?.hasNewer && unseenIds.length > 0 && (
             <button type="button" className="new-messages" onClick={jumpToFirstUnseen}>
-              {unseenIds.length === 1 && !moreAbove
-                ? '1 new message'
-                : `${unseenIds.length}${moreAbove ? '+' : ''} new messages`}{' '}
+              {moreAbove
+                ? t('communities.newMessagesMore', { count: unseenIds.length })
+                : t('communities.newMessages', { count: unseenIds.length })}{' '}
               ↓
             </button>
           )}
@@ -1620,7 +1642,7 @@ export function TextChannel({
       {threadsAnchor && threads && (
         <Popover
           anchor={threadsAnchor}
-          label="Threads"
+          label={t('communities.threads')}
           className="pins-popover"
           onClose={() => setThreadsAnchor(null)}
         >
@@ -1636,7 +1658,7 @@ export function TextChannel({
       {pinsAnchor && (
         <Popover
           anchor={pinsAnchor}
-          label="Pinned messages"
+          label={t('communities.pinnedMessages')}
           className="pins-popover"
           onClose={() => setPinsAnchor(null)}
         >
@@ -1654,7 +1676,7 @@ export function TextChannel({
       {picking && (
         <Popover
           anchor={picking.anchor}
-          label="Add reaction"
+          label={t('communities.addReaction')}
           className="reaction-popover"
           onClose={() => setPicking(null)}
         >
@@ -1692,7 +1714,7 @@ export function TextChannel({
           </p>
         )}
         {files.length > 0 && !closed && (
-          <ul className="pending-files" aria-label="Files to send">
+          <ul className="pending-files" aria-label={t('communities.filesToSend')}>
             {files.map((f, i) => (
               <li key={`${f.name}-${i}`}>
                 <Icon name="file" />
@@ -1701,7 +1723,7 @@ export function TextChannel({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={`Remove ${f.name}`}
+                  aria-label={t('communities.remove', { name: f.name })}
                   disabled={sending}
                   onClick={() => setFiles((all) => all.filter((_, k) => k !== i))}
                 >
@@ -1715,7 +1737,7 @@ export function TextChannel({
           <div className="link-draft">
             {linkDraft.card === 'loading' ? (
               <p className="muted link-draft-loading" role="status">
-                Making a preview of the link…
+                {t('communities.makingAPreviewOfThe')}
               </p>
             ) : (
               <LinkCard
@@ -1731,7 +1753,8 @@ export function TextChannel({
         {replyTo && !closed && (
           <div className="reply-bar">
             <span className="reply-bar-what">
-              Replying to <strong>{replyTo.author?.display_name ?? 'Deleted user'}</strong>{' '}
+              {t('communities.replyingTo')}{' '}
+              <strong>{replyTo.author?.display_name ?? t('communities.deletedUser')}</strong>{' '}
               <span className="reply-bar-quote">
                 {previewOf({ ...replyTo, voice: replyTo.attachments?.some(isVoice) })}
               </span>
@@ -1739,8 +1762,8 @@ export function TextChannel({
             <button
               type="button"
               className="icon-button"
-              aria-label="Cancel the reply"
-              title="Cancel (Escape)"
+              aria-label={t('communities.cancelTheReply')}
+              title={t('communities.cancelEscape')}
               onClick={() => setReplyTo(null)}
             >
               <Icon name="close" />
@@ -1767,13 +1790,17 @@ export function TextChannel({
               <form
                 className={problem ? 'composer has-error' : 'composer'}
                 onSubmit={(e) => send(e)}
-                aria-label="Send a message"
+                aria-label={t('communities.sendAMessage')}
               >
                 {typing && suggested.length > 0 && (
                   <ul
                     className="mention-suggestions"
                     role="listbox"
-                    aria-label={typing.kind === 'mention' ? 'Mention someone' : 'Emoji'}
+                    aria-label={
+                      typing.kind === 'mention'
+                        ? t('communities.mentionSomeone')
+                        : t('communities.emoji')
+                    }
                   >
                     {suggested.map((s, i) => (
                       <li
@@ -1804,8 +1831,8 @@ export function TextChannel({
                 <button
                   type="button"
                   className="icon-button attach-button"
-                  aria-label="Add files"
-                  title="Add files (up to 5, 25 MB each)"
+                  aria-label={t('communities.addFiles')}
+                  title={t('communities.addFilesUpTo5')}
                   disabled={sending}
                   onClick={() => fileInput.current?.click()}
                 >
@@ -1824,9 +1851,9 @@ export function TextChannel({
                 <button
                   type="button"
                   className="icon-button poll-button"
-                  aria-label="Create a poll"
+                  aria-label={t('communities.createAPoll')}
                   aria-haspopup="dialog"
-                  title="Poll"
+                  title={t('communities.poll')}
                   onClick={() => setMakingPoll(true)}
                 >
                   <Icon name="poll" />
@@ -1834,21 +1861,21 @@ export function TextChannel({
                 <button
                   type="button"
                   className="icon-button gif-button"
-                  aria-label="Send a GIF"
+                  aria-label={t('communities.sendAGif')}
                   aria-haspopup="dialog"
                   aria-expanded={!!gifsAt}
-                  title="GIF"
+                  title={t('communities.gif')}
                   onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
                 >
-                  <span className="gif-button-label">GIF</span>
+                  <span className="gif-button-label">{t('communities.gif')}</span>
                 </button>
                 <button
                   type="button"
                   className="icon-button emoji-button"
-                  aria-label="Add emoji"
+                  aria-label={t('communities.addEmoji')}
                   aria-haspopup="dialog"
                   aria-expanded={!!emojiFor}
-                  title="Emoji"
+                  title={t('communities.emoji')}
                   onClick={(e) => {
                     const box = composer.current
                     setEmojiFor(
@@ -1867,8 +1894,8 @@ export function TextChannel({
                 <button
                   type="button"
                   className="icon-button mic-button"
-                  aria-label="Record a voice message"
-                  title="Voice message (up to 3 minutes)"
+                  aria-label={t('communities.recordAVoiceMessage')}
+                  title={t('communities.voiceMessageUpTo3')}
                   disabled={sending || wait.secondsLeft > 0}
                   onClick={() => setRecording(true)}
                 >
@@ -1881,8 +1908,8 @@ export function TextChannel({
                     addFiles(e.clipboardData.files)
                   }}
                   ref={composer}
-                  aria-label={`Message ${composerName}`}
-                  placeholder={`Message ${composerName}`}
+                  aria-label={t('communities.message2', { composerName })}
+                  placeholder={t('communities.message2', { composerName })}
                   value={text}
                   maxLength={MAX_MESSAGE}
                   rows={1}
@@ -1894,20 +1921,20 @@ export function TextChannel({
                   onBlur={() => setTyping(null)}
                 />
                 <button type="submit" disabled={sending || waiting}>
-                  {uploading ?? 'Send'}
+                  {uploading ?? t('communities.send')}
                 </button>
               </form>
             )}
             <p className="composer-hint">
               {recording
-                ? 'Escape cancels. A recording stops by itself at 3 minutes.'
-                : 'Enter to send, Shift+Enter for a new line'}
+                ? t('communities.escapeCancelsARecordingStops')
+                : t('communities.enterToSendShiftEnter')}
               {slowMode > 0 && !recording && (
                 <span className="slow-mode-hint" aria-live="polite">
                   <Icon name="clock" />
                   {pace.secondsLeft > 0
-                    ? `Slow mode: you can send again in ${formatWait(pace.secondsLeft)}`
-                    : `Slow mode: one message every ${paceLabel(slowMode)}`}
+                    ? t('communities.slowModeYouCanSend', { value: formatWait(pace.secondsLeft) })
+                    : t('communities.slowModeOneMessageEvery', { value: paceLabel(slowMode) })}
                 </span>
               )}
             </p>
@@ -1917,7 +1944,7 @@ export function TextChannel({
                 anchor={gifsAt}
                 around={gifsAt.closest<HTMLElement>('.composer')}
                 side="above"
-                label="GIFs"
+                label={t('communities.gifs')}
                 className="gif-popover"
                 onClose={() => setGifsAt(null)}
               >
@@ -1932,7 +1959,7 @@ export function TextChannel({
                 anchor={emojiFor.anchor}
                 around={emojiFor.anchor.closest<HTMLElement>('.composer')}
                 side="above"
-                label="Emoji"
+                label={t('communities.emoji')}
                 className="reaction-popover composer-emoji"
                 onClose={() => setEmojiFor(null)}
               >
@@ -1959,6 +1986,7 @@ function ReactionButton({
   load: () => Promise<Reactors>
   onToggle: () => void
 }) {
+  const { t } = useTranslation()
   const [who, setWho] = useState<{ count: number; text: string } | null>(null)
   const [open, setOpen] = useState(false)
   const tip = useId()
@@ -1982,7 +2010,7 @@ function ReactionButton({
         type="button"
         className={r.me ? 'reaction mine' : 'reaction'}
         aria-pressed={r.me}
-        aria-label={`${name} ${r.count}${r.me ? ', including you' : ''}`}
+        aria-label={`${name} ${r.count}${r.me ? t('communities.includingYou') : ''}`}
         aria-describedby={open && who ? tip : undefined}
         onClick={onToggle}
         onMouseEnter={show}
@@ -2000,7 +2028,7 @@ function ReactionButton({
       </button>
       {open && who && (
         <span id={tip} role="tooltip" className="reaction-tooltip">
-          {who.text} reacted with {name}
+          {t('communities.reactedWith', { text: who.text, name })}
         </span>
       )}
     </span>
@@ -2009,12 +2037,13 @@ function ReactionButton({
 
 /** A sticker message (ADR 0065): the community's picture, large; or a note once deleted. */
 function MessageSticker({ id }: { id: string }) {
+  const { t } = useTranslation()
   const { byId, loaded } = useStickerView()
   const [pointed, setPointed] = useState(false)
   const sticker = byId.get(id)
   if (!sticker)
     return loaded ? (
-      <p className="message-text sticker-gone">Sticker removed</p>
+      <p className="message-text sticker-gone">{t('communities.stickerRemoved')}</p>
     ) : (
       <span className="message-sticker sticker-loading" style={{ width: 160, height: 160 }} />
     )
@@ -2038,15 +2067,17 @@ function previewOf(m: { text?: string | null; sticker?: unknown; voice?: unknown
 
 /** The original a reply answers: its author and first line; a click jumps to it. */
 function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: string) => void }) {
-  if (reply.deleted) return <p className="reply-quote deleted">Original message was deleted</p>
-  const name = reply.author?.display_name ?? 'Deleted user'
+  const { t } = useTranslation()
+  if (reply.deleted)
+    return <p className="reply-quote deleted">{t('communities.originalMessageWasDeleted')}</p>
+  const name = reply.author?.display_name ?? t('communities.deletedUser')
   const shown = previewOf(reply)
   return (
     <button
       type="button"
       className="reply-quote"
       // The name holds the visible text (WCAG 2.5.3, ADR 0059).
-      aria-label={`Reply to ${name}: ${shown}. Show the original`}
+      aria-label={t('communities.replyToShowTheOriginal', { name, shown })}
       onClick={() => onJump(reply.id)}
     >
       <Avatar
@@ -2062,6 +2093,7 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
 
 /** The quick reactions, and every emoji behind "More". */
 function ReactionChoices({ onPick }: { onPick: (emoji: string) => void }) {
+  const { t } = useTranslation()
   const [all, setAll] = useState(false)
   return (
     <div className="reaction-choices">
@@ -2070,7 +2102,7 @@ function ReactionChoices({ onPick }: { onPick: (emoji: string) => void }) {
           <button
             key={emoji}
             type="button"
-            aria-label={`React with ${emoji}`}
+            aria-label={t('communities.reactWith', { emoji })}
             onClick={() => onPick(emoji)}
           >
             {emoji}
@@ -2079,7 +2111,7 @@ function ReactionChoices({ onPick }: { onPick: (emoji: string) => void }) {
         <button
           type="button"
           className="icon-button"
-          aria-label="More emoji"
+          aria-label={t('communities.moreEmoji')}
           aria-expanded={all}
           onClick={() => setAll((a) => !a)}
         >
@@ -2103,6 +2135,7 @@ function EditBox({
   onDone: (edited?: Message) => void
   wordFilter?: (text: string) => string | null
 }) {
+  const { t } = useTranslation()
   const [text, setText] = useState(() => toTyped(message.text))
   const [error, setError] = useState<string>()
 
@@ -2115,14 +2148,18 @@ function EditBox({
     try {
       onDone(await edit(message.id, text.trim()))
     } catch (e) {
-      setError(e instanceof ApiError ? (e.field('text') ?? e.message) : 'Could not save the edit.')
+      setError(
+        e instanceof ApiError
+          ? (e.field('text') ?? e.message)
+          : t('communities.couldNotSaveTheEdit'),
+      )
     }
   }
 
   return (
     <div className="edit-box">
       <textarea
-        aria-label="Edit message"
+        aria-label={t('communities.editMessage')}
         value={text}
         maxLength={MAX_MESSAGE}
         rows={2}
@@ -2138,10 +2175,10 @@ function EditBox({
         }}
       />
       <span className="muted">
-        Enter to save, Escape to cancel.{' '}
+        {t('communities.enterToSaveEscapeTo')}{' '}
         {message.edits_left === 1
-          ? 'This is the last edit.'
-          : `${message.edits_left ?? 3} edits left.`}
+          ? t('communities.lastEdit')
+          : t('communities.editsLeft', { count: message.edits_left ?? 3 })}
       </span>
       <FormMessage reserve={false} text={error} />
     </div>
@@ -2249,7 +2286,10 @@ const MessageRow = memo(function MessageRow({
   closed,
   actions,
 }: RowProps) {
-  const name = m.deleted ? 'Deleted message' : (m.author?.display_name ?? 'Deleted user')
+  const { t } = useTranslation()
+  const name = m.deleted
+    ? t('communities.deletedMessage')
+    : (m.author?.display_name ?? t('communities.deletedUser'))
   return (
     <li
       data-message-id={m.id}
@@ -2302,8 +2342,8 @@ const MessageRow = memo(function MessageRow({
             <button
               type="button"
               className="message-action"
-              aria-label="Reply"
-              title="Reply"
+              aria-label={t('communities.reply')}
+              title={t('communities.reply')}
               onClick={() => actions.reply(m)}
             >
               <Icon name="reply" />
@@ -2312,8 +2352,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action"
-                aria-label={m.thread ? 'Open thread' : 'Start a thread'}
-                title={m.thread ? 'Open thread' : 'Start a thread'}
+                aria-label={m.thread ? t('communities.openThread') : t('communities.startAThread')}
+                title={m.thread ? t('communities.openThread') : t('communities.startAThread')}
                 onClick={() => actions.openThread(m)}
               >
                 <Icon name="thread" />
@@ -2323,8 +2363,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action"
-                aria-label={m.pinned ? 'Unpin message' : 'Pin message'}
-                title={m.pinned ? 'Unpin message' : 'Pin message'}
+                aria-label={m.pinned ? t('communities.unpinMessage') : t('communities.pinMessage')}
+                title={m.pinned ? t('communities.unpinMessage') : t('communities.pinMessage')}
                 onClick={() => actions.togglePin(m)}
               >
                 <Icon name="pin" />
@@ -2333,8 +2373,8 @@ const MessageRow = memo(function MessageRow({
             <button
               type="button"
               className="message-action"
-              aria-label="Add reaction"
-              title="Add reaction"
+              aria-label={t('communities.addReaction')}
+              title={t('communities.addReaction')}
               aria-haspopup="dialog"
               onClick={(e) => actions.pickReaction(m.id, e.currentTarget)}
             >
@@ -2344,8 +2384,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action"
-                aria-label={saved ? 'Remove from saved' : 'Save message'}
-                title={saved ? 'Remove from saved' : 'Save message'}
+                aria-label={saved ? t('communities.removeFromSaved') : t('communities.saveMessage')}
+                title={saved ? t('communities.removeFromSaved') : t('communities.saveMessage')}
                 aria-pressed={saved}
                 onClick={() => actions.toggleSaved(m, !saved)}
               >
@@ -2356,8 +2396,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action"
-                aria-label="Forward message"
-                title="Forward message"
+                aria-label={t('communities.forwardMessage')}
+                title={t('communities.forwardMessage')}
                 aria-haspopup="dialog"
                 onClick={() => actions.forward(m)}
               >
@@ -2372,8 +2412,8 @@ const MessageRow = memo(function MessageRow({
                 <button
                   type="button"
                   className="message-action"
-                  aria-label="Edit message"
-                  title="Edit message"
+                  aria-label={t('communities.editMessage')}
+                  title={t('communities.editMessage')}
                   onClick={() => actions.startEdit(m.id)}
                 >
                   <Icon name="edit" />
@@ -2383,8 +2423,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action danger"
-                aria-label="Report message"
-                title="Report message"
+                aria-label={t('communities.reportMessage')}
+                title={t('communities.reportMessage')}
                 aria-haspopup="dialog"
                 onClick={() => actions.report(m)}
               >
@@ -2395,8 +2435,8 @@ const MessageRow = memo(function MessageRow({
               <button
                 type="button"
                 className="message-action danger"
-                aria-label="Delete message"
-                title="Delete message"
+                aria-label={t('communities.deleteMessage')}
+                title={t('communities.deleteMessage')}
                 onClick={() => actions.remove(m)}
               >
                 <Icon name="trash" />
@@ -2409,19 +2449,19 @@ const MessageRow = memo(function MessageRow({
           <>
             {m.deleted ? (
               <p className="message-text deleted-text">
-                This message was deleted. Its thread stays.
+                {t('communities.thisMessageWasDeletedIts')}
               </p>
             ) : isHidden ? (
               /* The word filter (ADR 0053): hidden, and reported by
                  the app; the reader may still look. */
               <p className="message-text filtered">
-                <Icon name="shield" /> Hidden by this community's word filter.{' '}
+                <Icon name="shield" /> {t('communities.hiddenByThisCommunityS')}{' '}
                 <button
                   type="button"
                   className="link-button"
                   onClick={() => actions.showAnyway(m.id)}
                 >
-                  Show
+                  {t('communities.show')}
                 </button>
               </p>
             ) : editing ? (
@@ -2435,7 +2475,7 @@ const MessageRow = memo(function MessageRow({
               /* End-to-end encrypted with a key that has not reached this
              user yet (ADR 0030): a member's app shares it when online. */
               <p className="message-text locked">
-                <Icon name="lock" /> Waiting for this community's key to open this message.
+                <Icon name="lock" /> {t('communities.waitingForThisCommunityS')}
               </p>
             ) : m.poll ? (
               <PollView
@@ -2464,7 +2504,7 @@ const MessageRow = memo(function MessageRow({
                 onMention={canOpenPerson ? actions.openMention : undefined}
                 everyone={m.mention}
               >
-                {m.edited_at && <span className="edited"> (edited)</span>}
+                {m.edited_at && <span className="edited"> {t('communities.edited')}</span>}
               </MessageText>
             ) : null}
             {m.link && !m.deleted && !isHidden && <LinkCard link={m.link} />}
@@ -2474,7 +2514,7 @@ const MessageRow = memo(function MessageRow({
           </>,
         )}
         {(m.reactions?.length ?? 0) > 0 && (
-          <div className="reactions" aria-label="Reactions">
+          <div className="reactions" aria-label={t('communities.reactions')}>
             {m.reactions!.map((r) => (
               <ReactionButton
                 key={r.emoji}
@@ -2493,9 +2533,13 @@ const MessageRow = memo(function MessageRow({
           >
             <Icon name="thread" />
             <strong>{repliesText(m.thread.replies)}</strong>
-            <span className="muted">Last reply {agoText(m.thread.last_at)}</span>
+            <span className="muted">
+              {t('communities.lastReply', { value: agoText(m.thread.last_at) })}
+            </span>
             {m.thread.following && m.thread.unread > 0 && (
-              <span className="thread-new">{m.thread.unread} new</span>
+              <span className="thread-new">
+                {t('communities.new', { unread: m.thread.unread })}
+              </span>
             )}
           </button>
         )}

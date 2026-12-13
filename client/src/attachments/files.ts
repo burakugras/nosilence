@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Files in messages (ADR 0027). Before leaving the device a file is prepared
  * (pictures made at most 2048 px and saved again, which drops their location
@@ -47,13 +48,13 @@ export const isVoice = (meta: Pick<AttachmentMeta, 'type' | 'peaks' | 'duration'
 
 /** "2.4 MB", "830 KB". */
 export function formatSize(bytes: number) {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  if (bytes >= 1024 * 1024) return t('attachments.mb', { value: (bytes / 1024 / 1024).toFixed(1) })
+  return t('attachments.kb', { value: Math.max(1, Math.round(bytes / 1024)) })
 }
 
 /** Why a file cannot be sent, if it cannot. */
 export const fileProblem = (file: File) =>
-  file.size > MAX_FILE_BYTES ? `"${file.name}" is over 25 MB.` : undefined
+  file.size > MAX_FILE_BYTES ? t('attachments.isOver25Mb', { name: file.name }) : undefined
 
 export type Prepared = {
   blob: Blob

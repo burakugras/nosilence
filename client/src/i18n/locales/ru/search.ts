@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  search: 'Поиск',
+  wordsFromUsernameInChannel: 'Слова, from:@имя, in:#канал',
+  searchResults: 'Результаты поиска',
+  searching: 'Поиск…',
+  searchFailed: 'Ошибка поиска',
+  closeSearch: 'Закрыть поиск',
+  closeEscapeInTheSearch: 'Закрыть (Escape в поле поиска)',
+  noMessagesFoundFor: 'По запросу «{{query}}» сообщений не найдено.',
+  deletedUser: 'Удалённый пользователь',
+  loading: 'Загрузка…',
+  loadMore: 'Загрузить ещё',
+  couldNotSearch: 'Не удалось выполнить поиск.',
+  results_one: '{{count}} результат',
+  results_few: '{{count}} результата',
+  results_many: '{{count}} результатов',
+  results_other: '{{count}} результата',
+  resultsMore: '{{count}}+ результатов',
+}

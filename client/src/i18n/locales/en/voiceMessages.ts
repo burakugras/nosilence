@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  voiceMessage: 'Voice message',
+  pause: 'Pause',
+  play: 'Play',
+  position: 'Position',
+  of: '{{value}} of {{value2}}',
+  couldNotPlay: 'Could not play',
+  speed: 'Speed {{speed}}×',
+  speed2: 'Speed',
+  nothingWasRecordedTryAgain: 'Nothing was recorded. Try again.',
+  theMicrophoneCouldNotBe: 'The microphone could not be opened. Check that the app may use it.',
+  deleteTheRecording: 'Delete the recording',
+  cancelRecording: 'Cancel recording',
+  delete: 'Delete',
+  cancel: 'Cancel',
+  openingTheMicrophone: 'Opening the microphone…',
+  recordingTime: 'Recording time',
+  stopRecording: 'Stop recording',
+  stop: 'Stop',
+  yourRecording: 'Your recording',
+  send: 'Send',
+}

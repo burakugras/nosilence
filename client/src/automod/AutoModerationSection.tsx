@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 /**
  * Automatic moderation in the community's settings (ADR 0053): slow mode for
  * each channel, and the word filter. Moderators and the owner.
@@ -24,15 +25,13 @@ export function AutoModerationSection() {
 }
 
 function SlowModeSetting() {
+  const { t } = useTranslation()
   const { channels } = useCommunity()
   return (
     <section className="automod-part" aria-labelledby="slow-mode-title">
-      <h3 id="slow-mode-title">Slow mode</h3>
-      <p className="muted">
-        Members wait between their messages in a channel, and in each of its threads. Moderators and
-        the owner do not.
-      </p>
-      <ul className="plain-list slow-mode-list" aria-label="Slow mode">
+      <h3 id="slow-mode-title">{t('automod.slowMode')}</h3>
+      <p className="muted">{t('automod.membersWaitBetweenTheirMessages')}</p>
+      <ul className="plain-list slow-mode-list" aria-label={t('automod.slowMode')}>
         {channels.map((c) => (
           <SlowModeRow key={c.id} channel={c} />
         ))}
@@ -42,6 +41,7 @@ function SlowModeSetting() {
 }
 
 function SlowModeRow({ channel }: { channel: Channel }) {
+  const { t } = useTranslation()
   // The choice shows at once; the channel list catches up.
   const [pending, setPending] = useState<number>()
   const [error, setError] = useState<string>()
@@ -60,7 +60,7 @@ function SlowModeRow({ channel }: { channel: Channel }) {
       await setSlowMode(channel.id, seconds)
     } catch (e) {
       setPending(undefined)
-      setError(e instanceof ApiError ? e.message : 'Could not change it.')
+      setError(e instanceof ApiError ? e.message : t('automod.couldNotChangeIt'))
     }
   }
 
@@ -74,7 +74,7 @@ function SlowModeRow({ channel }: { channel: Channel }) {
       <select id={id} value={value} onChange={(e) => void change(Number(e.target.value))}>
         {PACES.map((p) => (
           <option key={p} value={p}>
-            {p === 0 ? 'Off' : paceLabel(p)}
+            {p === 0 ? t('automod.off') : paceLabel(p)}
           </option>
         ))}
       </select>
@@ -88,6 +88,7 @@ function SlowModeRow({ channel }: { channel: Channel }) {
 }
 
 function WordFilterSetting() {
+  const { t } = useTranslation()
   const { community } = useCommunity()
   const filter = useWordFilter(community.id)
   const saved = filter.words ?? []
@@ -122,13 +123,13 @@ function WordFilterSetting() {
       setDraft(undefined)
       setNotice({
         text: words.length
-          ? `Saved. ${words.length === 1 ? '1 entry' : `${words.length} entries`} in the filter.`
-          : 'The word filter is off.',
+          ? t('automod.savedEntries', { count: words.length })
+          : t('automod.theWordFilterIsOff'),
         kind: 'info',
       })
     } catch (e) {
       setNotice({
-        text: e instanceof ApiError ? e.message : 'Could not save the word filter.',
+        text: e instanceof ApiError ? e.message : t('automod.couldNotSaveTheWord'),
         kind: 'error',
       })
     } finally {
@@ -138,20 +139,15 @@ function WordFilterSetting() {
 
   return (
     <section className="automod-part" aria-labelledby="word-filter-title">
-      <h3 id="word-filter-title">Word filter</h3>
-      <p className="muted">
-        A message with one of these is not sent; the writer is told which word to change. If one
-        gets through anyway, members&rsquo; apps hide it and report it to you. The list is sealed
-        with the community&rsquo;s key: the server cannot read it, but every member&rsquo;s app can.
-      </p>
+      <h3 id="word-filter-title">{t('automod.wordFilter')}</h3>
+      <p className="muted">{t('automod.aMessageWithOneOf')}</p>
       {unreadable ? (
         <p className="muted">
-          <Icon name="lock" /> This device cannot open the list yet: it waits for the
-          community&rsquo;s key.
+          <Icon name="lock" /> {t('automod.thisDeviceCannotOpenThe')}
         </p>
       ) : (
         <form onSubmit={(e) => void save(e)}>
-          <label htmlFor="word-filter-words">Words and phrases</label>
+          <label htmlFor="word-filter-words">{t('automod.wordsAndPhrases')}</label>
           <textarea
             id="word-filter-words"
             className="word-filter-words"
@@ -162,12 +158,17 @@ function WordFilterSetting() {
             onChange={(e) => setDraft(e.target.value)}
           />
           <p id="word-filter-hint" className="muted">
-            One per line, up to {MAX_WORDS}. Case and accents do not matter. A * at the start or end
-            also matches part of a word: <code>spam*</code> catches &ldquo;spammer&rdquo;.
+            <Trans
+              i18nKey="automod.wordFilterHint"
+              values={{ max: MAX_WORDS }}
+              components={{ code: <code /> }}
+            />
           </p>
           <div className="form-actions">
             <button type="submit" disabled={saving || unchanged}>
-              {words.length === 0 && saved.length > 0 ? 'Turn the filter off' : 'Save'}
+              {words.length === 0 && saved.length > 0
+                ? t('automod.turnTheFilterOff')
+                : t('automod.save')}
             </button>
           </div>
         </form>

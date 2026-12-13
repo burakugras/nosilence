@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import { clearSessionToken, desktopGoogleSignIn, isDesktop, saveSessionToken } from '../platform'
 import { newSalt, passwordKeys } from '../keys/passwordKeys'
 import { ApiError, request } from './http'
 import { loginSalt } from './keys'
 import { rememberNames } from '../communities/names'
+import { currentLanguage } from '../i18n'
 
 export type User = {
   id: string
@@ -19,6 +21,8 @@ export type User = {
   friend_requests_from?: 'everyone' | 'communities'
   /** Whether people in shared communities may start a conversation. */
   community_members_can_message?: boolean
+  /** The account's language (ADR 0084); null until chosen, when the device's is used. */
+  locale?: string | null
 } & Partial<Profile>
 
 /** Status the user chose (ADR 0017); "idle" is never chosen, the app reports it. */
@@ -49,7 +53,8 @@ export async function register({ password, ...data }: Registration) {
   const { login } = await passwordKeys(password, key_salt)
   return request<{ status: string }>('/api/accounts', {
     method: 'POST',
-    body: { ...data, password: login, key_salt },
+    // The language the sign-up was made in, for the account's emails (ADR 0084).
+    body: { ...data, password: login, key_salt, locale: currentLanguage() },
   })
 }
 
@@ -162,9 +167,15 @@ export async function signOut() {
 const GOOGLE_ERRORS: Record<string, string> = {
   // The user pressed Cancel: nothing to report.
   cancelled: '',
-  google_denied: 'Google sign-in was cancelled.',
-  google_email: 'Your Google account has no verified email address.',
-  timeout: 'Google sign-in took too long. Please try again.',
+  get google_denied() {
+    return t('api.googleCancelled')
+  },
+  get google_email() {
+    return t('api.googleNoEmail')
+  },
+  get timeout() {
+    return t('api.googleTimeout')
+  },
 }
 
 export type DesktopGoogleOutcome =
@@ -184,7 +195,7 @@ export type DesktopGoogleOutcome =
 export async function desktopGoogle(): Promise<DesktopGoogleOutcome> {
   const result = await desktopGoogleSignIn()
   if ('error' in result)
-    throw new ApiError(GOOGLE_ERRORS[result.error] ?? 'Google sign-in failed. Please try again.', 0)
+    throw new ApiError(GOOGLE_ERRORS[result.error] ?? t('api.googleSignInFailedPlease'), 0)
   const reply = await request<
     | { user: User; token: string }
     | { signup: PendingGoogleSignup }

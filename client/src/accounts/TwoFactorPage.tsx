@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import {
   finishTwoFactorRecovery,
@@ -43,6 +44,7 @@ export function TwoFactorPage({
   requestRecovery = requestTwoFactorRecovery,
   finishRecovery = finishTwoFactorRecovery,
 }: Props) {
+  const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [recovery, setRecovery] = useState(false)
   const [lost, setLost] = useState<Lost | null>(
@@ -60,7 +62,11 @@ export function TwoFactorPage({
     event.preventDefault()
     void run(
       collect({
-        code: code.trim() ? undefined : recovery ? 'Enter a recovery code.' : 'Enter the code.',
+        code: code.trim()
+          ? undefined
+          : recovery
+            ? t('accounts.enterARecoveryCode')
+            : t('accounts.enterTheCode'),
       }),
       async () => signedIn(await verify(code.trim(), pending)),
     )
@@ -83,10 +89,10 @@ export function TwoFactorPage({
   if (status === 410)
     return (
       <section>
-        <h2>Two-step verification</h2>
+        <h2>{t('accounts.twoStepVerification')}</h2>
         <FormMessage text={message} />
         <button type="button" onClick={startOver}>
-          Sign in again
+          {t('accounts.signInAgain')}
         </button>
       </section>
     )
@@ -94,27 +100,21 @@ export function TwoFactorPage({
   if (lost?.kind === 'ask' || lost?.kind === 'sent')
     return (
       <section>
-        <h2>Lost your authenticator?</h2>
+        <h2>{t('accounts.lostYourAuthenticator')}</h2>
         {lost.kind === 'sent' ? (
-          <p role="status">
-            Check your email. Open the link within an hour to start the waiting time.
-          </p>
+          <p role="status">{t('accounts.checkYourEmailOpenThe')}</p>
         ) : (
           <>
-            <p>
-              If you lost both your authenticator app and your recovery codes, two-step verification
-              can be turned off. We email you a link; once you open it there is a 3-day wait, so
-              that you can stop it if it was not you. At the end every other device is signed out.
-            </p>
+            <p>{t('accounts.ifYouLostBothYour')}</p>
             <button type="button" disabled={busy} onClick={askForLink}>
-              {busy ? 'Sending…' : 'Email me a link'}
+              {busy ? t('accounts.sending') : t('accounts.emailMeALink')}
             </button>
             <FormMessage text={message} />
           </>
         )}
         <p>
           <button type="button" className="link-button" onClick={() => setLost(null)}>
-            Back to the code
+            {t('accounts.backToTheCode')}
           </button>
         </p>
       </section>
@@ -124,32 +124,33 @@ export function TwoFactorPage({
 
   return (
     <section>
-      <h2>Two-step verification</h2>
+      <h2>{t('accounts.twoStepVerification')}</h2>
       {lost?.kind === 'waiting' && (
         <div className="banner inline" role="status">
           {ready ? (
             <>
-              <p>The waiting time to turn off two-step verification is over.</p>
+              <p>{t('accounts.theWaitingTimeToTurn')}</p>
               <button type="button" disabled={busy} onClick={finish}>
-                {busy ? 'Turning off…' : 'Turn it off and sign in'}
+                {busy ? t('accounts.turningOff') : t('accounts.turnItOffAndSign')}
               </button>
             </>
           ) : (
             <p>
-              A request to turn off two-step verification is waiting. Sign in after{' '}
-              <strong>{formatDateTime(lost.at)}</strong> to finish it. Using a code here cancels it.
+              <Trans
+                i18nKey="accounts.requestWaiting"
+                values={{ at: formatDateTime(lost.at) }}
+                components={{ strong: <strong /> }}
+              />
             </p>
           )}
         </div>
       )}
       <p className="muted">
-        {recovery
-          ? 'Type one of the recovery codes you saved when you turned this on. Each works once.'
-          : 'Open your authenticator app and type the 6-digit code for Nosilence.'}
+        {recovery ? t('accounts.typeOneOfTheRecovery') : t('accounts.openYourAuthenticatorAppAnd')}
       </p>
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
-          label={recovery ? 'Recovery code' : 'Code'}
+          label={recovery ? t('accounts.recoveryCode') : t('accounts.code')}
           autoComplete="one-time-code"
           inputMode={recovery ? 'text' : 'numeric'}
           autoFocus
@@ -160,7 +161,7 @@ export function TwoFactorPage({
           error={errors.code}
         />
         <button type="submit" disabled={busy}>
-          {busy ? 'Checking…' : 'Verify'}
+          {busy ? t('accounts.checking') : t('accounts.verify')}
         </button>
         <FormMessage text={message} />
       </form>
@@ -173,19 +174,19 @@ export function TwoFactorPage({
             setCode('')
           }}
         >
-          {recovery ? 'Use the authenticator app' : 'Use a recovery code'}
+          {recovery ? t('accounts.useTheAuthenticatorApp') : t('accounts.useARecoveryCode')}
         </button>{' '}
         ·{' '}
         {!lost && (
           <>
             <button type="button" className="link-button" onClick={() => setLost({ kind: 'ask' })}>
-              Lost both?
+              {t('accounts.lostBoth')}
             </button>{' '}
             ·{' '}
           </>
         )}
         <button type="button" className="link-button" onClick={startOver}>
-          Start over
+          {t('accounts.startOver')}
         </button>
       </p>
     </section>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { ariaKeys, KEYS, withKeys } from '../shortcuts/keys'
 import { useState, type FormEvent } from 'react'
 import type { StatusChoice, User } from '../api/accounts'
@@ -13,10 +14,11 @@ import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { toggleDeafen, toggleMute, useControls } from '../voice/callState'
 
-const CHOICES: { value: StatusChoice; label: string; hint: string; dot: Status }[] = [
-  { value: 'online', label: 'Online', hint: 'Idle by itself after 10 minutes away', dot: 'online' },
-  { value: 'dnd', label: 'Do not disturb', hint: 'No notifications', dot: 'dnd' },
-  { value: 'invisible', label: 'Invisible', hint: 'You appear offline', dot: 'offline' },
+/** The choices; each is named by `layout.status_<value>` and hinted by `layout.statusHint_<value>`. */
+const CHOICES: { value: StatusChoice; dot: Status }[] = [
+  { value: 'online', dot: 'online' },
+  { value: 'dnd', dot: 'dnd' },
+  { value: 'invisible', dot: 'offline' },
 ]
 
 const dotOf = (choice: StatusChoice): Status =>
@@ -24,12 +26,13 @@ const dotOf = (choice: StatusChoice): Status =>
 
 /** Bottom left: who is signed in, status, mute, deafen and settings (ADR 0016, 0017). */
 export function UserPanel({ user }: { user: User }) {
+  const { t } = useTranslation()
   const { muted, deafened } = useControls()
   const profile = useMyProfile()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const text = liveStatusText(profile.status_text, profile.status_expires_at)
   return (
-    <div className="user-panel" aria-label="You">
+    <div className="user-panel" aria-label={t('layout.you')}>
       <button
         type="button"
         className="who-button"
@@ -48,15 +51,17 @@ export function UserPanel({ user }: { user: User }) {
         </span>
         {/* After the visible text, so the name starts with what is seen (WCAG 2.5.3). */}
         <span className="visually-hidden">
-          , Set your status ({CHOICES.find((c) => c.value === profile.status)?.label})
+          {t('layout.setYourStatus', {
+            value: t(`layout.status_${profile.status}`),
+          })}
         </span>
       </button>
       <button
         type="button"
         className={muted ? 'icon-button off' : 'icon-button'}
         aria-pressed={muted}
-        aria-label="Mute"
-        title={withKeys(muted ? 'Unmute' : 'Mute', KEYS.mute)}
+        aria-label={t('layout.mute')}
+        title={withKeys(muted ? t('layout.unmute') : t('layout.mute'), KEYS.mute)}
         aria-keyshortcuts={ariaKeys(KEYS.mute)}
         onClick={toggleMute}
       >
@@ -66,8 +71,11 @@ export function UserPanel({ user }: { user: User }) {
         type="button"
         className={deafened ? 'icon-button off' : 'icon-button'}
         aria-pressed={deafened}
-        aria-label="Deafen"
-        title={withKeys(deafened ? 'Undeafen' : 'Deafen: hear nothing', KEYS.deafen)}
+        aria-label={t('layout.deafen')}
+        title={withKeys(
+          deafened ? t('layout.undeafen') : t('layout.deafenHearNothing'),
+          KEYS.deafen,
+        )}
         aria-keyshortcuts={ariaKeys(KEYS.deafen)}
         onClick={toggleDeafen}
       >
@@ -76,8 +84,8 @@ export function UserPanel({ user }: { user: User }) {
       <button
         type="button"
         className="icon-button"
-        aria-label="Settings"
-        title="Settings"
+        aria-label={t('layout.settings')}
+        title={t('layout.settings')}
         onClick={() => openUserSettings()}
       >
         <Icon name="gear" />
@@ -96,6 +104,7 @@ function StatusMenu({
   anchor: HTMLElement
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const profile = useMyProfile()
   const current = liveStatusText(profile.status_text, profile.status_expires_at) ?? ''
   const [text, setText] = useState(current)
@@ -119,7 +128,9 @@ function StatusMenu({
       setMyProfile({ ...user, id: userId })
       return true
     } catch (e) {
-      setError(e instanceof ApiError ? (e.field('status_text') ?? e.message) : 'Could not save.')
+      setError(
+        e instanceof ApiError ? (e.field('status_text') ?? e.message) : t('layout.couldNotSave'),
+      )
       return false
     } finally {
       setBusy(false)
@@ -135,11 +146,11 @@ function StatusMenu({
     <Popover
       anchor={anchor}
       side="above"
-      label="Your status"
+      label={t('layout.yourStatus')}
       className="status-menu"
       onClose={onClose}
     >
-      <div className="menu" role="radiogroup" aria-label="Status">
+      <div className="menu" role="radiogroup" aria-label={t('layout.status')}>
         {CHOICES.map((c) => (
           <button
             key={c.value}
@@ -151,34 +162,34 @@ function StatusMenu({
           >
             <span className={`presence-dot ${c.dot}`} aria-hidden="true" />
             <span className="status-option">
-              <span>{c.label}</span>
-              <span className="hint">{c.hint}</span>
+              <span>{t(`layout.status_${c.value}`)}</span>
+              <span className="hint">{t(`layout.statusHint_${c.value}`)}</span>
             </span>
           </button>
         ))}
       </div>
       <form className="status-text-form" onSubmit={(e) => void onSubmit(e)}>
         <label>
-          <span>Status text</span>
+          <span>{t('layout.statusText')}</span>
           <input
             value={text}
             maxLength={60}
-            placeholder="What are you up to?"
+            placeholder={t('layout.whatAreYouUpTo')}
             onChange={(e) => setText(e.target.value)}
           />
         </label>
         <label>
-          <span>Clear after</span>
+          <span>{t('layout.clearAfter')}</span>
           <select value={ending} onChange={(e) => setEnding(e.target.value as Ending)}>
-            <option value="never">Never</option>
-            <option value="1h">1 hour</option>
-            <option value="4h">4 hours</option>
-            <option value="today">Today</option>
+            <option value="never">{t('layout.never')}</option>
+            <option value="1h">{t('layout.n1Hour')}</option>
+            <option value="4h">{t('layout.n4Hours')}</option>
+            <option value="today">{t('layout.today')}</option>
           </select>
         </label>
         <div className="row-buttons">
           <button type="submit" disabled={busy}>
-            Save
+            {t('layout.save')}
           </button>
           {current && (
             <button
@@ -189,7 +200,7 @@ function StatusMenu({
                 void save({ text: '', expires_at: null }).then((ok) => ok && onClose())
               }
             >
-              Clear
+              {t('layout.clear')}
             </button>
           )}
         </div>

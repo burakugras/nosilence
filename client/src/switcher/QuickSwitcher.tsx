@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openDirect } from '../api/conversations'
 import { listPlaces, type Places } from '../api/places'
@@ -55,16 +56,8 @@ function PlaceIcon({ place }: { place: Ranked }) {
   )
 }
 
-const KIND: Record<Ranked['kind'], string> = {
-  community: 'Community',
-  text: 'Text channel',
-  voice: 'Voice channel',
-  direct: 'Direct message',
-  group: 'Group',
-  friend: 'Friend',
-}
-
 function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
+  const { t } = useTranslation()
   const [typed, setTyped] = useState('')
   const [active, setActive] = useState(0)
   const [places, setPlaces] = useState<Places>()
@@ -137,18 +130,23 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="switcher" role="dialog" aria-modal="true" aria-label="Quick switcher">
+      <div
+        className="switcher"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('switcher.quickSwitcher')}
+      >
         <div className="switcher-field">
           <Icon name="search" />
           <input
             ref={input}
             role="combobox"
-            aria-label="Where to?"
+            aria-label={t('switcher.whereTo')}
             aria-expanded="true"
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={rows.length > 0 ? optionId(current) : undefined}
-            placeholder="Where to? A channel, a community or a person"
+            placeholder={t('switcher.whereToAChannelA')}
             value={typed}
             maxLength={100}
             spellCheck={false}
@@ -162,10 +160,10 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
         </div>
         {empty && rows.length > 0 && (
           <p className="switcher-section" aria-hidden="true">
-            {rows.some((r) => r.unread > 0) ? 'Unread and recent' : 'Recent'}
+            {rows.some((r) => r.unread > 0) ? t('switcher.unreadAndRecent') : t('switcher.recent')}
           </p>
         )}
-        <ul id={listId} role="listbox" aria-label="Places" className="switcher-list">
+        <ul id={listId} role="listbox" aria-label={t('switcher.places')} className="switcher-list">
           {rows.map((place, i) => (
             <li
               key={place.key}
@@ -182,13 +180,18 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
                 <Highlighted name={place.name} hits={place.hits} />
               </span>
               {place.detail && <span className="switcher-detail">{place.detail}</span>}
-              <span className="visually-hidden">, {KIND[place.kind]}</span>
+              <span className="visually-hidden">, {t(`switcher.kind_${place.kind}`)}</span>
               {place.mentions > 0 && place.kind !== 'community' ? (
-                <span className="unread-count" aria-label={`${place.mentions} unread`}>
+                <span
+                  className="unread-count"
+                  aria-label={t('switcher.unread', { mentions: place.mentions })}
+                >
                   {place.mentions > 99 ? '99+' : place.mentions}
                 </span>
               ) : (
-                place.unread > 0 && <span className="switcher-dot" aria-label="Unread" />
+                place.unread > 0 && (
+                  <span className="switcher-dot" aria-label={t('switcher.unread2')} />
+                )
               )}
             </li>
           ))}
@@ -196,26 +199,26 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
         {rows.length === 0 && (
           <p className="switcher-empty" role="status">
             {empty
-              ? 'Type a channel, a community or a person.'
-              : `Nothing called “${typed.trim()}”.`}
+              ? t('switcher.typeAChannelACommunity')
+              : t('switcher.nothingCalled', { value: typed.trim() })}
           </p>
         )}
         <p className="switcher-hints" aria-hidden="true">
           <span>
             <kbd>↑</kbd>
-            <kbd>↓</kbd> move
+            <kbd>↓</kbd> {t('switcher.move')}
           </span>
           <span>
-            <kbd>Enter</kbd> open
+            <kbd>Enter</kbd> {t('switcher.open')}
           </span>
           <span>
-            <kbd>Esc</kbd> close
+            <kbd>Esc</kbd> {t('switcher.close')}
           </span>
           <span>
-            <kbd>#</kbd> channels
+            <kbd>#</kbd> {t('switcher.channels')}
           </span>
           <span>
-            <kbd>@</kbd> people
+            <kbd>@</kbd> {t('switcher.people')}
           </span>
         </p>
       </div>

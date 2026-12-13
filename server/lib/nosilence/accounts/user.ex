@@ -32,6 +32,8 @@ defmodule Nosilence.Accounts.User do
     field :avatar_version, :integer
     field :status, :string, default: "online"
     field :status_text, :string
+    # The account's language (ADR 0084); nil follows the device.
+    field :locale, :string
     field :status_expires_at, :utc_datetime
     # When the user last looked at their inbox (ADR 0049), for its badge.
     field :inbox_seen_at, :utc_datetime_usec
@@ -53,7 +55,8 @@ defmodule Nosilence.Accounts.User do
   @doc "Changeset for sign-up with email and password."
   def registration_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:email, :display_name, :password, :age_confirmed])
+    |> cast(attrs, [:email, :display_name, :password, :age_confirmed, :locale])
+    |> validate_locale()
     |> validate_email(opts)
     |> validate_display_name()
     |> put_key_salt(attrs)
@@ -128,6 +131,22 @@ defmodule Nosilence.Accounts.User do
     |> cast(attrs, [:friend_requests_from, :community_members_can_message])
     |> validate_inclusion(:friend_requests_from, ~w(everyone communities))
   end
+
+  @locales ~w(en de tr ru)
+
+  @doc "The languages the app speaks (ADR 0084)."
+  def locales, do: @locales
+
+  @doc "The account's language (ADR 0084)."
+  def locale_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:locale])
+    |> validate_required([:locale])
+    |> validate_locale()
+  end
+
+  defp validate_locale(changeset),
+    do: validate_inclusion(changeset, :locale, @locales, message: "is not a language we speak")
 
   @doc "Changeset for setting a new password (password reset)."
   def password_changeset(user, attrs, opts \\ []) do

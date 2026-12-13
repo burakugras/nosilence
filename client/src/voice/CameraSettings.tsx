@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import { updateVoiceSettings, useVoiceSettings } from './settings'
 
@@ -15,6 +16,7 @@ export function CameraSettings({
   /** Device names show only after a permission: reload them. */
   onAllowed: () => void
 }) {
+  const { t } = useTranslation()
   const { cameraId } = useVoiceSettings()
   const [preview, setPreview] = useState<MediaStream>()
   const [problem, setProblem] = useState<string>()
@@ -38,7 +40,7 @@ export function CameraSettings({
       setPreview(stream)
       onAllowed()
     } catch {
-      setProblem('The camera could not be opened. Check that the browser may use it.')
+      setProblem(t('voice.theCameraCouldNotBe2'))
     }
   }
 
@@ -53,12 +55,12 @@ export function CameraSettings({
   return (
     <>
       <label className="stack-label">
-        Camera
+        {t('voice.camera')}
         <select value={cameraId} onChange={(e) => choose(e.target.value)}>
-          <option value="">System default</option>
+          <option value="">{t('voice.systemDefault')}</option>
           {cameras.map((d, i) => (
             <option key={d.deviceId} value={d.deviceId}>
-              {d.label || `Camera ${i + 1}`}
+              {d.label || t('voice.camera2', { value: i + 1 })}
             </option>
           ))}
         </select>
@@ -67,7 +69,7 @@ export function CameraSettings({
         <video
           ref={video}
           className="camera-preview camera-video mirrored"
-          aria-label="Camera preview"
+          aria-label={t('voice.cameraPreview')}
           autoPlay
           playsInline
           muted
@@ -76,19 +78,16 @@ export function CameraSettings({
       <div className="meter-row">
         {preview ? (
           <button type="button" className="link-button" onClick={() => setPreview(undefined)}>
-            Stop preview
+            {t('voice.stopPreview')}
           </button>
         ) : (
           <button type="button" className="link-button" onClick={() => void startPreview()}>
-            Preview camera
+            {t('voice.previewCamera')}
           </button>
         )}
       </div>
       {problem && <p className="problem">{problem}</p>}
-      <p className="muted">
-        Your camera is always off when you join a call. You see yourself mirrored; others see you as
-        you are.
-      </p>
+      <p className="muted">{t('voice.yourCameraIsAlwaysOff')}</p>
     </>
   )
 }

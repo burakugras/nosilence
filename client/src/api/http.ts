@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentLanguage, t } from '../i18n'
 import { apiOrigin, isDesktop, sessionToken } from '../platform'
 
 /** Field name → messages, as returned by the server for invalid input. */
@@ -11,6 +12,8 @@ export class ApiError extends Error {
   readonly retryAfter?: number
   /** What kind of refusal, when the server says (`"slow_mode"`, ADR 0053). */
   readonly code?: string
+  /** A 429's reason without its "try again in …" (the app shows a live countdown). */
+  readonly reason?: string
 
   constructor(
     message: string,
@@ -18,6 +21,7 @@ export class ApiError extends Error {
     fieldErrors: FieldErrors = {},
     retryAfter?: number,
     code?: string,
+    reason?: string,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -25,6 +29,7 @@ export class ApiError extends Error {
     this.fieldErrors = fieldErrors
     this.retryAfter = retryAfter
     this.code = code
+    this.reason = reason
   }
 
   /** First message for a field, or undefined. */
@@ -73,6 +78,8 @@ export async function postForBlob(path: string, body: unknown): Promise<Blob | n
       credentials: isDesktop ? 'omit' : 'same-origin',
       headers: {
         'content-type': 'application/json',
+        // The server answers in the app's language (ADR 0084).
+        'accept-language': currentLanguage(),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
@@ -94,6 +101,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       credentials: isDesktop ? 'omit' : 'same-origin',
       headers: {
         accept: 'application/json',
+        'accept-language': currentLanguage(),
         // The server refuses state-changing requests that are not JSON (CSRF protection).
         ...(method === 'GET' ? {} : { 'content-type': 'application/json' }),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -101,7 +109,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       body: body === undefined ? (method === 'GET' ? undefined : '{}') : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError('Cannot reach the server. Is it running?', 0)
+    throw new ApiError(t('api.cannotReachTheServerIs'), 0)
   }
 
   if (response.status === 204) return undefined as T
@@ -110,13 +118,24 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     error?: string
     errors?: FieldErrors
     code?: string
+    reason?: string
   } & T
 
   if (!response.ok) {
     const message =
-      data.error ?? (data.errors ? 'Please check the form.' : `Server error ${response.status}.`)
+      data.error ??
+      (data.errors
+        ? t('api.pleaseCheckTheForm')
+        : t('api.serverError', { status: response.status }))
     const retryAfter = Number(response.headers.get('retry-after')) || undefined
-    throw new ApiError(message, response.status, data.errors ?? {}, retryAfter, data.code)
+    throw new ApiError(
+      message,
+      response.status,
+      data.errors ?? {},
+      retryAfter,
+      data.code,
+      data.reason,
+    )
   }
   return data
 }

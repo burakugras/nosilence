@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { ApiError } from '../api/http'
 import { formatWait, useCountdown, withoutWait } from '../components/useCountdown'
@@ -9,6 +10,7 @@ import type { Errors } from '../validation'
  * `run` validates locally first; server field errors are merged into `errors`.
  */
 export function useSubmit() {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [message, setMessage] = useState<string>()
@@ -28,15 +30,18 @@ export function useSubmit() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.retryAfter) wait.start(error.retryAfter)
-        setMessage(error.retryAfter ? withoutWait(error.message) : error.message)
+        setMessage(error.retryAfter ? (error.reason ?? withoutWait(error.message)) : error.message)
         setStatus(error.status)
         setErrors(
           Object.fromEntries(
-            Object.keys(error.fieldErrors).map((k) => [k, error.field(k) ?? 'Invalid value.']),
+            Object.keys(error.fieldErrors).map((k) => [
+              k,
+              error.field(k) ?? t('accounts.invalidValue'),
+            ]),
           ),
         )
       } else {
-        setMessage('Something went wrong.')
+        setMessage(t('accounts.somethingWentWrong'))
       }
     } finally {
       setBusy(false)
@@ -46,7 +51,7 @@ export function useSubmit() {
   const waiting = wait.secondsLeft > 0
   // While rate limited the message counts down; when the wait is over it goes away.
   const shown = waiting
-    ? message && `${message} Try again in ${formatWait(wait.secondsLeft)}.`
+    ? message && t('accounts.tryAgainIn', { message, value: formatWait(wait.secondsLeft) })
     : status === 429
       ? undefined
       : message

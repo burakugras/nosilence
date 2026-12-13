@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Who is typing where (ADR 0022): per text channel or conversation id, the
  * people whose last "typing" signal is under three seconds old. Nothing is
@@ -72,10 +73,11 @@ export const useTyping = (key: string | undefined) =>
 /** "Ayşe is typing…", "Ayşe and Cem are typing…", "Several people are typing…". */
 export function typingText(names: string[]): string | null {
   if (names.length === 0) return null
-  if (names.length === 1) return `${names[0]} is typing…`
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`
-  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]} are typing…`
-  return 'Several people are typing…'
+  if (names.length === 1) return t('typing.isTyping', { value: names[0] })
+  if (names.length === 2) return t('typing.andAreTyping', { value: names[0], value2: names[1] })
+  if (names.length === 3)
+    return t('typing.andAreTyping2', { value: names[0], value2: names[1], value3: names[2] })
+  return t('typing.severalPeopleAreTyping')
 }
 
 /** While signed in: conversation typing signals from the user's own topic. */

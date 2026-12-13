@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentLanguage, t } from '../../i18n'
+import { DATE_LOCALES } from '../../i18n/languages'
 /**
  * An event's times (ADR 0045): the form's date and clock fields in the
  * device's time zone, and how a card says when it is.
@@ -36,15 +38,16 @@ export function nextHour(now = new Date()) {
   return d
 }
 
-const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'short' })
+const dayName = (d: Date) =>
+  d.toLocaleDateString(DATE_LOCALES[currentLanguage()], { weekday: 'short' })
 
 function dayWord(d: Date, now: Date) {
   const days = Math.round(
     (new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000,
   )
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Tomorrow'
-  if (days > 1 && days < 7) return dayName.format(d)
+  if (days === 0) return t('communities.today')
+  if (days === 1) return t('communities.tomorrow')
+  if (days > 1 && days < 7) return dayName(d)
   return formatDate(d)
 }
 
@@ -65,25 +68,28 @@ export function whenText(startsAt: string, endsAt: string | null, now = new Date
 /** The device's time zone, which a new repeating event follows. */
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
-const ORDINAL = ['first', 'second', 'third', 'fourth', 'last']
+const ORDINAL = ['first', 'second', 'third', 'fourth', 'last'] as const
 
 /** The weekday and which one of the month ("second", or "last" for a fifth), in `zone`. */
 function weekdayOf(at: Date, zone?: string) {
-  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: zone }).format(at)
+  const weekday = new Intl.DateTimeFormat(DATE_LOCALES[currentLanguage()], {
+    weekday: 'long',
+    timeZone: zone,
+  }).format(at)
   const day = Number(
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: zone }).format(at),
   )
-  return { weekday, nth: ORDINAL[Math.floor((day - 1) / 7)] }
+  return { weekday, nth: t(`communities.nth_${ORDINAL[Math.floor((day - 1) / 7)]}`) }
 }
 
 /** The repeat choices for a first time: "Every week on Tuesday", and so on. */
 export function repeatChoices(start: Date, zone?: string): { value: Repeat; label: string }[] {
   const { weekday, nth } = weekdayOf(start, zone)
   return [
-    { value: 'daily', label: 'Every day' },
-    { value: 'weekly', label: `Every week on ${weekday}` },
-    { value: 'biweekly', label: `Every 2 weeks on ${weekday}` },
-    { value: 'monthly', label: `Every month on the ${nth} ${weekday}` },
+    { value: 'daily', label: t('communities.everyDay') },
+    { value: 'weekly', label: t('communities.everyWeekOn', { weekday }) },
+    { value: 'biweekly', label: t('communities.every2WeeksOn', { weekday }) },
+    { value: 'monthly', label: t('communities.everyMonthOnThe', { nth, weekday }) },
   ]
 }
 
@@ -102,5 +108,5 @@ export function repeatText(
   if (!label) return undefined
   if (!event.repeat_until) return label
   const [y, m, d] = event.repeat_until.split('-').map(Number)
-  return `${label} · until ${formatDate(new Date(y, m - 1, d))}`
+  return t('communities.until2', { label, value: formatDate(new Date(y, m - 1, d)) })
 }

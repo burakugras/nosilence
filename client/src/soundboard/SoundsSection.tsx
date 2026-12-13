@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
@@ -33,6 +34,7 @@ function preview(sound: CommunitySound) {
  * device.
  */
 export function SoundsSection({ communityId }: { communityId: string }) {
+  const { t } = useTranslation()
   const { list, max, loaded } = useCommunitySounds(communityId)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
@@ -44,7 +46,7 @@ export function SoundsSection({ communityId }: { communityId: string }) {
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file) return setMessage('Choose a sound file.')
+    if (!file) return setMessage(t('soundboard.chooseASoundFile'))
     const problem = soundProblem(name, emoji)
     if (problem) return setMessage(problem)
     setMessage(undefined)
@@ -56,7 +58,7 @@ export function SoundsSection({ communityId }: { communityId: string }) {
       setEmoji('🔊')
       if (picker.current) picker.current.value = ''
     } catch (e) {
-      setMessage(failed(e, 'Could not add the sound.'))
+      setMessage(failed(e, t('soundboard.couldNotAddTheSound')))
     } finally {
       setBusy(false)
     }
@@ -65,13 +67,16 @@ export function SoundsSection({ communityId }: { communityId: string }) {
   return (
     <>
       <p className="muted">
-        {list.length} of {max} sounds. Everyone in this community's calls can play them; the first 5
-        seconds are kept, at an even loudness.
+        {t('soundboard.ofSoundsEveryoneInThis', { length: list.length, max })}
       </p>
       {!full && (
-        <form className="stack-form" aria-label="New sound" onSubmit={(e) => void add(e)}>
+        <form
+          className="stack-form"
+          aria-label={t('soundboard.newSound')}
+          onSubmit={(e) => void add(e)}
+        >
           <label>
-            Sound (MP3, WAV, OGG or another audio file)
+            {t('soundboard.soundMp3WavOggOr')}
             <input
               ref={picker}
               type="file"
@@ -85,7 +90,7 @@ export function SoundsSection({ communityId }: { communityId: string }) {
           </label>
           <div className="sound-fields">
             <label className="sound-emoji-field">
-              Emoji
+              {t('soundboard.emoji')}
               <input
                 value={emoji}
                 maxLength={16}
@@ -93,22 +98,22 @@ export function SoundsSection({ communityId }: { communityId: string }) {
               />
             </label>
             <label>
-              Name
+              {t('soundboard.name')}
               <input value={name} maxLength={MAX_NAME} onChange={(e) => setName(e.target.value)} />
             </label>
           </div>
           <button type="submit" disabled={busy}>
-            {busy ? 'Adding…' : 'Add sound'}
+            {busy ? t('soundboard.adding') : t('soundboard.addSound')}
           </button>
           <FormMessage text={message} />
         </form>
       )}
-      {full && <FormMessage text={`A community can have at most ${max} sounds.`} />}
+      {full && <FormMessage text={t('soundboard.aCommunityCanHaveAt', { max })} />}
       {!loaded ? (
         <Skeleton kind="lines" rows={3} />
       ) : (
         list.length > 0 && (
-          <ul className="plain-list sound-list" aria-label="Community sounds">
+          <ul className="plain-list sound-list" aria-label={t('soundboard.communitySounds')}>
             {list.map((s) => (
               <SoundRow key={s.id} communityId={communityId} sound={s} />
             ))}
@@ -120,14 +125,15 @@ export function SoundsSection({ communityId }: { communityId: string }) {
 }
 
 function SoundRow({ communityId, sound }: { communityId: string; sound: CommunitySound }) {
+  const { t } = useTranslation()
   const [message, setMessage] = useState<string>()
 
   async function remove() {
-    if (!window.confirm(`Delete the sound "${sound.name}"?`)) return
+    if (!window.confirm(t('soundboard.deleteTheSound', { name: sound.name }))) return
     try {
       await removeCommunitySound(communityId, sound)
     } catch (e) {
-      setMessage(failed(e, 'Could not delete the sound.'))
+      setMessage(failed(e, t('soundboard.couldNotDeleteTheSound')))
     }
   }
 
@@ -144,13 +150,13 @@ function SoundRow({ communityId, sound }: { communityId: string; sound: Communit
         <button
           type="button"
           className="link-button"
-          aria-label={`Play ${sound.name}`}
+          aria-label={t('soundboard.play', { name: sound.name })}
           onClick={() => preview(sound)}
         >
-          Play
+          {t('soundboard.play2')}
         </button>
         <button type="button" className="link-button quiet-danger" onClick={() => void remove()}>
-          Delete
+          {t('soundboard.delete')}
         </button>
       </span>
       <FormMessage text={message} />

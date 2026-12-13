@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { ChoiceCards, type Choice } from '../ui/ChoiceCards'
 import { useCallback, useEffect, useState } from 'react'
 import { isDesktop } from '../platform'
@@ -19,25 +21,28 @@ import {
   type TalkMode,
 } from './settings'
 
-const SHARE_QUALITIES: Choice<ShareQuality>[] = [
-  { value: 'smooth720', label: 'Smooth 720p', hint: '30 frames a second' },
-  {
-    value: 'smooth1080',
-    label: 'Smooth 1080p',
-    hint: '30 frames a second, needs a fast connection',
-  },
-  { value: 'text1080', label: 'Sharp 1080p', hint: 'For text and code, 5 frames a second' },
-]
+const SHARE_QUALITIES = (['smooth720', 'smooth1080', 'text1080'] as const).map(
+  (value): Choice<ShareQuality> => ({
+    value,
+    // Getters: the words follow the language at the time they are shown.
+    get label() {
+      return t(`voice.quality_${value}`)
+    },
+    get hint() {
+      return t(`voice.qualityHint_${value}`)
+    },
+  }),
+)
 
-const NOISE_LEVELS: Choice<NoiseLevel>[] = [
-  { value: 'off', label: 'Off', hint: 'Your microphone as it is' },
-  { value: 'standard', label: 'Standard', hint: "The browser's noise suppression" },
-  {
-    value: 'strong',
-    label: 'Strong',
-    hint: 'Also removes keyboard clicks, fans and street noise',
+const NOISE_LEVELS = (['off', 'standard', 'strong'] as const).map((value): Choice<NoiseLevel> => ({
+  value,
+  get label() {
+    return t(`voice.noise_${value}`)
   },
-]
+  get hint() {
+    return t(`voice.noiseHint_${value}`)
+  },
+}))
 
 /** The microphone test: the microphone, and RNNoise's output under Strong. */
 type Test = { microphone: MediaStreamTrack; filter?: NoiseFilter }
@@ -59,6 +64,7 @@ export function VoiceSettingsPanel({
   liveTrack?: MediaStreamTrack
   noiseFailed?: boolean
 }) {
+  const { t } = useTranslation()
   const settings = useVoiceSettings()
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [test, setTest] = useState<Test>()
@@ -101,14 +107,14 @@ export function VoiceSettingsPanel({
       let filter: NoiseFilter | undefined
       if (level === 'strong')
         filter = await filterNoise(microphone).catch(() => {
-          setMessage('Strong noise suppression could not start here.')
+          setMessage(t('voice.strongNoiseSuppressionCouldNot'))
           return undefined
         })
       setTest({ microphone, filter })
       // Device names are only visible after the user allowed the microphone.
       loadDevices()
     } catch {
-      setMessage('The microphone could not be opened. Check that the browser may use it.')
+      setMessage(t('voice.theMicrophoneCouldNotBe'))
     }
   }
 
@@ -126,15 +132,15 @@ export function VoiceSettingsPanel({
   const outputs = devices.filter((d) => d.kind === 'audiooutput')
   const unnamed = devices.length > 0 && devices.every((d) => !d.label)
   const label = (d: MediaDeviceInfo, i: number) =>
-    d.label || `${d.kind === 'audioinput' ? 'Microphone' : 'Speaker'} ${i + 1}`
+    d.label || t(d.kind === 'audioinput' ? 'voice.microphoneN' : 'voice.speakerN', { n: i + 1 })
   const meterTrack = liveTrack ?? test?.filter?.track ?? test?.microphone
 
   return (
     <div className="voice-settings stack-form">
       <label className="stack-label">
-        Microphone
+        {t('voice.microphone')}
         <select value={settings.microphoneId} onChange={(e) => chooseMicrophone(e.target.value)}>
-          <option value="">System default</option>
+          <option value="">{t('voice.systemDefault')}</option>
           {inputs
             .filter((d) => d.deviceId && d.deviceId !== 'default')
             .map((d, i) => (
@@ -144,26 +150,24 @@ export function VoiceSettingsPanel({
             ))}
         </select>
       </label>
-      {unnamed && (
-        <p className="muted">Test the microphone once to see the names of your devices.</p>
-      )}
+      {unnamed && <p className="muted">{t('voice.testTheMicrophoneOnceTo')}</p>}
 
       <div className="meter-row">
         <LevelMeter track={meterTrack} />
         {!liveTrack &&
           (test ? (
             <button type="button" className="link-button" onClick={() => setTest(undefined)}>
-              Stop test
+              {t('voice.stopTest')}
             </button>
           ) : (
             <button type="button" className="link-button" onClick={() => void startTest()}>
-              Test microphone
+              {t('voice.testMicrophone')}
             </button>
           ))}
       </div>
 
       <ChoiceCards
-        legend="Noise suppression"
+        legend={t('voice.noiseSuppression')}
         name="noise"
         choices={NOISE_LEVELS.map((c) =>
           c.value === 'strong' ? { ...c, disabled: !canFilterNoise() } : c,
@@ -171,24 +175,20 @@ export function VoiceSettingsPanel({
         value={settings.noise}
         onChange={chooseNoise}
       >
-        <p className="muted">
-          Strong runs RNNoise on this device: your voice is cleaned before it is encrypted.
-        </p>
+        <p className="muted">{t('voice.strongRunsRnnoiseOnThis')}</p>
         {noiseFailed && settings.noise === 'strong' && (
-          <p className="muted">
-            Strong could not start on this device; Standard is used in this call.
-          </p>
+          <p className="muted">{t('voice.strongCouldNotStartOn')}</p>
         )}
       </ChoiceCards>
 
       {canChooseSpeaker() ? (
         <label className="stack-label">
-          Speaker
+          {t('voice.speaker')}
           <select
             value={settings.speakerId}
             onChange={(e) => updateVoiceSettings({ speakerId: e.target.value })}
           >
-            <option value="">System default</option>
+            <option value="">{t('voice.systemDefault')}</option>
             {outputs
               .filter((d) => d.deviceId && d.deviceId !== 'default')
               .map((d, i) => (
@@ -199,30 +199,34 @@ export function VoiceSettingsPanel({
           </select>
         </label>
       ) : (
-        <p className="muted">This browser always plays calls on the system speaker.</p>
+        <p className="muted">{t('voice.thisBrowserAlwaysPlaysCalls')}</p>
       )}
 
       <CameraSettings devices={devices} onAllowed={loadDevices} />
 
       <ChoiceCards
-        legend="Screen sharing"
+        legend={t('voice.screenSharing')}
         name="share-quality"
         choices={SHARE_QUALITIES}
         value={settings.shareQuality}
         onChange={(shareQuality) => updateVoiceSettings({ shareQuality })}
       >
-        <p className="muted">Used the next time you share your screen.</p>
+        <p className="muted">{t('voice.usedTheNextTimeYou')}</p>
       </ChoiceCards>
 
       <ChoiceCards<TalkMode>
-        legend="How you talk"
+        legend={t('voice.howYouTalk')}
         name="talk-mode"
         choices={[
-          { value: 'voice', label: 'Voice activity', hint: 'Sent whenever you speak' },
+          {
+            value: 'voice',
+            label: t('voice.voiceActivity'),
+            hint: t('voice.sentWheneverYouSpeak'),
+          },
           {
             value: 'push',
-            label: 'Push to talk',
-            hint: `Sent while you hold ${formatKeys(settings.pushKeys)}`,
+            label: t('voice.pushToTalk'),
+            hint: t('voice.sentWhileYouHold', { value: formatKeys(settings.pushKeys) }),
           },
         ]}
         value={settings.mode}
@@ -232,9 +236,7 @@ export function VoiceSettingsPanel({
           <>
             <KeyCapture keys={settings.pushKeys} />
             <p className="muted">
-              {isDesktop
-                ? 'Works while other apps are in front; the keys keep working there too.'
-                : 'In the browser it works while this tab is in front. The desktop app also works while you use other apps.'}
+              {isDesktop ? t('voice.worksWhileOtherAppsAre') : t('voice.inTheBrowserItWorks')}
             </p>
           </>
         )}
@@ -253,6 +255,7 @@ export function VoiceSettingsPanel({
  * example Ctrl + Shift, or a mouse side button) and releases it to save.
  */
 function KeyCapture({ keys }: { keys: string[] }) {
+  const { t } = useTranslation()
   const [capturing, setCapturing] = useState(false)
   const [combo, setCombo] = useState<string[]>([])
 
@@ -301,12 +304,12 @@ function KeyCapture({ keys }: { keys: string[] }) {
     <p className="key-capture" aria-live="polite">
       {capturing ? (
         <>
-          <strong>{combo.length > 0 ? formatKeys(combo) : 'Hold the new keys…'}</strong>{' '}
-          <span className="muted">Release to save, Escape to cancel.</span>
+          <strong>{combo.length > 0 ? formatKeys(combo) : t('voice.holdTheNewKeys')}</strong>{' '}
+          <span className="muted">{t('voice.releaseToSaveEscapeTo')}</span>
         </>
       ) : (
         <>
-          Keys: <kbd>{formatKeys(keys)}</kbd>{' '}
+          {t('voice.keys')} <kbd>{formatKeys(keys)}</kbd>{' '}
           <button
             type="button"
             className="link-button"
@@ -315,7 +318,7 @@ function KeyCapture({ keys }: { keys: string[] }) {
               setCapturing(true)
             }}
           >
-            Change keys
+            {t('voice.changeKeys')}
           </button>
         </>
       )}

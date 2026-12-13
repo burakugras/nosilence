@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { GifImage } from '../gifs/GifImage'
 import {
@@ -70,6 +72,7 @@ function useOpened(meta: AttachmentMeta, now: boolean) {
 }
 
 function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string) => void }) {
+  const { t } = useTranslation()
   const { src, failed } = useOpened(meta, true)
   const size = box(meta)
   const gif = meta.type === 'image/gif'
@@ -80,7 +83,7 @@ function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string)
       type="button"
       className="attachment-picture"
       style={size}
-      aria-label={`${meta.name}, open larger`}
+      aria-label={t('attachments.openLarger', { name: meta.name })}
       disabled={!src}
       onClick={() => src && onOpen(src)}
       onFocus={() => setActive(true)}
@@ -99,7 +102,7 @@ function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string)
           <img src={src} alt={meta.name} width={size.width} height={size.height} />
         )
       ) : (
-        <span className="muted">{failed ? 'Could not open' : ''}</span>
+        <span className="muted">{failed ? t('attachments.couldNotOpen') : ''}</span>
       )}
     </button>
   )
@@ -117,13 +120,20 @@ function Picture({ meta, onOpen }: { meta: AttachmentMeta; onOpen: (src: string)
 }
 
 const NOT_KEPT: Partial<Record<AddResult, string>> = {
-  'too-big': 'Over 8 MB: too big to keep.',
-  full: 'You have 100 favorite GIFs: remove one first.',
-  'not-gif': 'Not a GIF.',
+  get 'too-big'() {
+    return t('attachments.tooBig')
+  },
+  get full() {
+    return t('gifs.full')
+  },
+  get 'not-gif'() {
+    return t('attachments.notGif')
+  },
 }
 
 /** Keeps a message's GIF among the favorites on this device, or lets it go. */
 function FavoriteStar({ meta, src }: { meta: AttachmentMeta; src: string }) {
+  const { t } = useTranslation()
   const favorite = favoriteOf(meta.id, useFavoriteGifs())
   const [note, setNote] = useState<string>()
   async function toggle() {
@@ -134,10 +144,12 @@ function FavoriteStar({ meta, src }: { meta: AttachmentMeta; src: string }) {
       const result = await addFavoriteGif(blob, { name: meta.name, source: meta.id })
       setNote(NOT_KEPT[result])
     } catch {
-      setNote('Could not keep the GIF.')
+      setNote(t('attachments.couldNotKeepTheGif'))
     }
   }
-  const label = favorite ? 'Remove from favorite GIFs' : 'Add to favorite GIFs'
+  const label = favorite
+    ? t('attachments.removeFromFavoriteGifs')
+    : t('attachments.addToFavoriteGifs')
   return (
     <>
       <button
@@ -160,6 +172,7 @@ function FavoriteStar({ meta, src }: { meta: AttachmentMeta; src: string }) {
 }
 
 function Video({ meta }: { meta: AttachmentMeta }) {
+  const { t } = useTranslation()
   // Videos are fetched only when played.
   const [play, setPlay] = useState(false)
   const { src, failed } = useOpened(meta, play)
@@ -169,13 +182,18 @@ function Video({ meta }: { meta: AttachmentMeta }) {
       <Icon name="play" />
       <span className="attachment-name">{meta.name}</span>
       <span className="muted">
-        {failed ? 'Could not open' : play ? 'Opening…' : formatSize(meta.size)}
+        {failed
+          ? t('attachments.couldNotOpen')
+          : play
+            ? t('attachments.opening')
+            : formatSize(meta.size)}
       </span>
     </button>
   )
 }
 
 function FileCard({ meta }: { meta: AttachmentMeta }) {
+  const { t } = useTranslation()
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   async function download() {
     setState('busy')
@@ -190,13 +208,17 @@ function FileCard({ meta }: { meta: AttachmentMeta }) {
     }
   }
   const detail =
-    state === 'busy' ? 'Opening…' : state === 'failed' ? 'Could not open' : formatSize(meta.size)
+    state === 'busy'
+      ? t('attachments.opening')
+      : state === 'failed'
+        ? t('attachments.couldNotOpen')
+        : formatSize(meta.size)
   return (
     <button
       type="button"
       className="attachment-file"
       // The name holds the visible text (WCAG 2.5.3, ADR 0059).
-      aria-label={`Download ${meta.name}, ${detail}`}
+      aria-label={t('attachments.download', { name: meta.name, detail })}
       onClick={() => void download()}
     >
       <Icon name="file" />
@@ -208,6 +230,7 @@ function FileCard({ meta }: { meta: AttachmentMeta }) {
 
 /** A picture at full size, over everything; a click or Escape closes it. */
 function Viewer({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
+  const { t } = useTranslation()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -222,7 +245,7 @@ function Viewer({ src, name, onClose }: { src: string; name: string; onClose: ()
         download={name}
         onClick={(e) => e.stopPropagation()}
       >
-        <Icon name="download" /> Save
+        <Icon name="download" /> {t('attachments.save')}
       </a>
     </div>
   )

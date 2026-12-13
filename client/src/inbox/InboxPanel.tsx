@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
@@ -18,17 +20,8 @@ import { setInboxOpen, useInboxVersion } from './inboxStore'
 
 type Shown = { item: InboxItem; message: Message }
 
-const FILTERS: { id: InboxFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'mentions', label: 'Mentions' },
-  { id: 'replies', label: 'Replies' },
-]
-
-const WHY: Record<InboxItem['kind'], string> = {
-  mention: 'Mentioned you',
-  reply: 'Replied to you',
-  everyone: 'Everyone',
-}
+/** The filters; each is named by `inbox.filter_<id>`. */
+const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies']
 
 /** An item's message opened on the device (ADR 0030). */
 const opened = (item: InboxItem): Promise<Message> =>
@@ -38,9 +31,11 @@ const opened = (item: InboxItem): Promise<Message> =>
 
 function where(item: InboxItem, currentUserId: string) {
   if (item.place === 'channel')
-    return `${channelPlace(item.channel_name, item.channel_kind)} · ${item.community_name ?? 'Community'}`
+    return `${channelPlace(item.channel_name, item.channel_kind)} · ${item.community_name ?? t('inbox.community')}`
   const c = conversationsNow()?.find((x) => x.id === item.conversation_id)
-  return `${c ? conversationTitle(c, currentUserId) : (item.conversation_name ?? 'Group')} · Group chat`
+  return t('inbox.inGroupChat', {
+    name: c ? conversationTitle(c, currentUserId) : (item.conversation_name ?? t('inbox.group')),
+  })
 }
 
 function href({ item, message: m }: Shown) {
@@ -67,6 +62,7 @@ export function InboxPanel({
   open?: (item: InboxItem) => Promise<Message>
   setGroupChats?: (on: boolean) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const version = useInboxVersion()
   const [filter, setFilter] = useState<InboxFilter>('all')
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -129,29 +125,24 @@ export function InboxPanel({
   }
 
   return (
-    <aside className="search-panel inbox-panel" aria-label="Inbox">
+    <aside className="search-panel inbox-panel" aria-label={t('inbox.inbox')}>
       <header className="search-panel-header">
-        <h2>Inbox</h2>
+        <h2>{t('inbox.inbox')}</h2>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close the inbox"
-          title="Close"
+          aria-label={t('inbox.closeTheInbox')}
+          title={t('inbox.close')}
           onClick={() => setInboxOpen(false)}
         >
           <Icon name="close" />
         </button>
       </header>
       <div className="inbox-filters">
-        <div className="inbox-kinds" role="group" aria-label="Show">
+        <div className="inbox-kinds" role="group" aria-label={t('inbox.show')}>
           {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={filter === f.id}
-              onClick={() => setFilter(f.id)}
-            >
-              {f.label}
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {t(`inbox.filter_${f}`)}
             </button>
           ))}
         </div>
@@ -161,7 +152,7 @@ export function InboxPanel({
             checked={unreadOnly}
             onChange={(e) => setUnreadOnly(e.target.checked)}
           />
-          Unread only
+          {t('inbox.unreadOnly')}
         </label>
         <label className="checkbox inbox-unread">
           <input
@@ -170,7 +161,7 @@ export function InboxPanel({
             disabled={groupChats === undefined}
             onChange={(e) => void toggleGroupChats(e.target.checked)}
           />
-          Group chats
+          {t('inbox.groupChats')}
         </label>
       </div>
       {error && <p className="search-note">{error}</p>}
@@ -178,11 +169,10 @@ export function InboxPanel({
       {items?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">
-            {unreadOnly ? 'All caught up.' : 'Nothing here yet.'}
+            {unreadOnly ? t('inbox.allCaughtUp') : t('inbox.nothingHereYet')}
             <br />
             <span className="muted">
-              When someone mentions you or replies to you in your communities
-              {groupChats === false ? '' : ' or group chats'}, it shows up here.
+              {groupChats === false ? t('inbox.emptyHint') : t('inbox.emptyHintGroups')}
             </span>
           </p>
         </EmptyState>
@@ -191,7 +181,7 @@ export function InboxPanel({
         <ol className="search-hits">
           {items.map((s) => {
             const { item: it, message: m } = s
-            const name = m.author?.display_name ?? 'Deleted user'
+            const name = m.author?.display_name ?? t('inbox.deletedUser')
             const files = m.attachments?.length ?? 0
             const quote =
               it.kind === 'reply' && m.reply_to && !m.reply_to.deleted ? m.reply_to : null
@@ -214,29 +204,32 @@ export function InboxPanel({
                     />
                     <strong>{name}</strong>{' '}
                     <span className={`inbox-why ${it.kind}`}>
-                      {it.kind === 'everyone' ? `@${m.mention ?? 'everyone'}` : WHY[it.kind]}
+                      {it.kind === 'everyone'
+                        ? `@${m.mention ?? 'everyone'}`
+                        : t(`inbox.why_${it.kind}`)}
                     </span>{' '}
                     <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                   </span>{' '}
                   {quote && (
                     <span className="inbox-quote">
                       {quote.voice
-                        ? 'Voice message'
-                        : plainText(quote.text ?? '') || (quote.sticker ? 'Sticker' : 'A file')}
+                        ? t('inbox.voiceMessage')
+                        : plainText(quote.text ?? '') ||
+                          (quote.sticker ? t('inbox.sticker') : t('inbox.aFile'))}
                     </span>
                   )}{' '}
                   <span className="search-hit-text">
                     {m.locked
-                      ? 'This message cannot be opened on this device yet.'
-                      : plainText(m.text) || (m.sticker ? 'Sticker' : '')}
+                      ? t('inbox.thisMessageCannotBeOpened')
+                      : plainText(m.text) || (m.sticker ? t('inbox.sticker') : '')}
                     {files > 0 && (
                       <span className="muted">
                         {m.text ? ' · ' : ''}
-                        {files === 1 ? '1 file' : `${files} files`}
+                        {t('inbox.files', { count: files })}
                       </span>
                     )}
                   </span>
-                  {it.unread && <span className="visually-hidden">, unread</span>}
+                  {it.unread && <span className="visually-hidden">{t('inbox.unread')}</span>}
                 </button>
               </li>
             )
@@ -250,11 +243,12 @@ export function InboxPanel({
           disabled={loadingMore}
           onClick={() => void more()}
         >
-          {loadingMore ? 'Loading…' : 'Older'}
+          {loadingMore ? t('inbox.loading') : t('inbox.older')}
         </button>
       )}
     </aside>
   )
 }
 
-const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load your inbox.')
+const message = (e: unknown) =>
+  e instanceof ApiError ? e.message : t('inbox.couldNotLoadYourInbox')

@@ -9,6 +9,7 @@
  * switches.
  */
 import { useSyncExternalStore } from 'react'
+import { t } from '../i18n'
 import type { E2eeStatus } from '../e2ee/session'
 
 export type CallStatus = E2eeStatus | { state: 'ended'; reason: 'unsupported' }
@@ -140,10 +141,18 @@ export function connectionQuality(
 }
 
 /** Why a call ended, for the voice panel. */
+// Getters: the words follow the language at the time they are shown.
 export const CALL_ENDED: Record<string, string> = {
-  unsupported:
-    'This browser cannot encrypt calls end to end. Try a current Chrome, Edge or Firefox.',
-  failed: 'The call could not be encrypted, so you were disconnected.',
-  removed: 'You no longer have access to this channel.',
-  superseded: 'You joined this channel from another tab or device.',
+  get unsupported() {
+    return t('voice.ended_unsupported')
+  },
+  get failed() {
+    return t('voice.ended_failed')
+  },
+  get removed() {
+    return t('voice.ended_removed')
+  },
+  get superseded() {
+    return t('voice.ended_superseded')
+  },
 }

@@ -16,7 +16,14 @@ defmodule NosilenceWeb.AccountController do
   end
 
   def register(conn, params) do
-    attrs = Map.take(params, ["email", "display_name", "password", "key_salt", "age_confirmed"])
+    attrs =
+      params
+      |> Map.take(["email", "display_name", "password", "key_salt", "age_confirmed", "locale"])
+      # The device's language (ADR 0084); one the app does not speak is left out
+      # rather than refusing the sign-up.
+      |> Map.reject(fn {key, value} ->
+        key == "locale" and value not in Nosilence.Accounts.User.locales()
+      end)
 
     case Accounts.register_user(attrs) do
       {:ok, _user} ->
@@ -75,6 +82,8 @@ defmodule NosilenceWeb.AccountController do
   def reset_password(conn, _params), do: invalid_link(conn)
 
   defp invalid_link(conn) do
-    conn |> put_status(:unprocessable_entity) |> json(%{error: "link is invalid or has expired"})
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: gettext("link is invalid or has expired")})
   end
 end

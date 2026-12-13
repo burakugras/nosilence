@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createGroup } from '../api/conversations'
@@ -17,6 +18,7 @@ const MAX_OTHERS = 9
  * The conversations themselves are listed in the channel column.
  */
 export function MessagesPage() {
+  const { t } = useTranslation()
   const [friends, setFriends] = useState<Person[]>()
   const [chosen, setChosen] = useState<string[]>([])
   const [name, setName] = useState('')
@@ -31,12 +33,12 @@ export function MessagesPage() {
 
   async function create(event: FormEvent) {
     event.preventDefault()
-    if (chosen.length < 2) return setError('Choose at least two friends.')
+    if (chosen.length < 2) return setError(t('social.chooseAtLeastTwoFriends'))
     setError(undefined)
     try {
       navigate(`/messages/${await createGroup(chosen, name)}`)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not create the group.')
+      setError(e instanceof ApiError ? e.message : t('social.couldNotCreateTheGroup'))
     }
   }
 
@@ -44,8 +46,7 @@ export function MessagesPage() {
   if (friends.length < 2)
     return (
       <p className="muted">
-        A group needs at least two friends. Add friends on the <Link to="/">Friends</Link> page; for
-        one person, use Message next to their name.
+        <Trans i18nKey="social.groupNeedsTwo" components={{ link: <Link to="/">{null}</Link> }} />
       </p>
     )
 
@@ -60,14 +61,14 @@ export function MessagesPage() {
   // Friends as cards with their pictures; those chosen show above as chips
   // that take them out again (ADR 0075).
   return (
-    <form className="new-group" onSubmit={create} noValidate aria-label="New group">
-      <p className="muted">Up to ten people in all, chosen from your friends.</p>
+    <form className="new-group" onSubmit={create} noValidate aria-label={t('social.newGroup')}>
+      <p className="muted">{t('social.upToTenPeopleIn')}</p>
       <div className="group-chosen" aria-live="polite">
         <span className="section-title">
-          Chosen {chosen.length} of {MAX_OTHERS}
+          {t('social.chosenOf', { length: chosen.length, MAXOTHERS: MAX_OTHERS })}
         </span>
         {chosen.length > 0 && (
-          <ul className="group-chips" aria-label="Chosen">
+          <ul className="group-chips" aria-label={t('social.chosen')}>
             {chosen.map((id) => {
               const f = byId.get(id)
               if (!f) return null
@@ -78,7 +79,7 @@ export function MessagesPage() {
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label={`Take ${f.display_name} out`}
+                    aria-label={t('social.takeOut', { displayName: f.display_name })}
                     onClick={() => toggle(id, false)}
                   >
                     <Icon name="close" />
@@ -93,8 +94,8 @@ export function MessagesPage() {
         <input
           type="search"
           className="group-filter"
-          aria-label="Find a friend"
-          placeholder="Find a friend"
+          aria-label={t('social.findAFriend')}
+          placeholder={t('social.findAFriend')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -124,15 +125,15 @@ export function MessagesPage() {
             </label>
           )
         })}
-        {shown.length === 0 && <p className="muted">No friend matches.</p>}
+        {shown.length === 0 && <p className="muted">{t('social.noFriendMatches')}</p>}
       </div>
       <div className="group-create">
         <label className="stack-label">
-          Group name (optional)
+          {t('social.groupNameOptional')}
           <input maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <button type="submit" disabled={chosen.length < 2}>
-          Create group
+          {t('social.createGroup')}
         </button>
       </div>
       <FormMessage text={error} />

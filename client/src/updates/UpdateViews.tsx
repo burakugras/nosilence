@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { appVersion } from '../platform'
 import {
@@ -11,34 +13,45 @@ import {
 
 /** Shown at the top of the desktop app once a new version is downloaded. */
 export function UpdateBanner() {
+  const { t } = useTranslation()
   const state = useUpdateState()
   const dismissed = useBannerDismissed()
   if (state.status === 'installing')
     return (
       <p className="update-banner" role="status">
-        Installing Nosilence {state.version}…
+        {t('updates.installingNosilence', { version: state.version })}
       </p>
     )
   if (state.status !== 'ready' || dismissed) return null
   return (
     <div className="update-banner" role="status">
-      Nosilence {state.version} is ready. Restarting leaves any call you are in.{' '}
+      {t('updates.bannerReady', { version: state.version })}{' '}
       <button type="button" onClick={() => void installUpdate()}>
-        Restart now
+        {t('updates.restartNow')}
       </button>{' '}
       <button type="button" className="link-button" onClick={dismissUpdateBanner}>
-        Later
+        {t('updates.later')}
       </button>
     </div>
   )
 }
 
 const MESSAGES: Partial<Record<ReturnType<typeof useUpdateState>['status'], string>> = {
-  checking: 'Checking…',
-  latest: 'Up to date',
-  unpublished: 'No version published yet',
-  unverified: 'Could not verify the update',
-  failed: 'Could not check (no connection?)',
+  get checking() {
+    return t('updates.checking')
+  },
+  get latest() {
+    return t('updates.latest')
+  },
+  get unpublished() {
+    return t('updates.unpublished')
+  },
+  get unverified() {
+    return t('updates.unverified')
+  },
+  get failed() {
+    return t('updates.failed')
+  },
 }
 
 /**
@@ -46,6 +59,7 @@ const MESSAGES: Partial<Record<ReturnType<typeof useUpdateState>['status'], stri
  * "Check for updates", or "Restart" once a new version is downloaded.
  */
 export function UpdateCorner() {
+  const { t } = useTranslation()
   const state = useUpdateState()
   const [version, setVersion] = useState<string | null>(null)
 
@@ -56,13 +70,13 @@ export function UpdateCorner() {
   }, [])
 
   return (
-    <footer className="update-corner" aria-label="App version">
+    <footer className="update-corner" aria-label={t('updates.appVersion')}>
       <span>Nosilence {version ?? ''}</span>
       {state.status === 'ready' ? (
         <>
-          <span>· {state.version} is ready</span>
+          <span>{t('updates.isReady', { version: state.version })}</span>
           <button type="button" className="link-button" onClick={() => void installUpdate()}>
-            Restart to update
+            {t('updates.restartToUpdate')}
           </button>
         </>
       ) : (
@@ -74,7 +88,7 @@ export function UpdateCorner() {
             disabled={state.status === 'checking' || state.status === 'installing'}
             onClick={() => void checkForUpdates()}
           >
-            Check for updates
+            {t('updates.checkForUpdates')}
           </button>
         </>
       )}
@@ -84,6 +98,7 @@ export function UpdateCorner() {
 
 /** Settings > About, desktop app: the version, checking and restarting (ADR 0014). */
 export function AboutSection() {
+  const { t } = useTranslation()
   const state = useUpdateState()
   const [version, setVersion] = useState<string | null>(null)
 
@@ -95,13 +110,13 @@ export function AboutSection() {
 
   return (
     <>
-      <h2>About</h2>
+      <h2>{t('updates.about')}</h2>
       <p>Nosilence {version ?? ''}</p>
       {state.status === 'ready' ? (
         <p>
-          Version {state.version} is ready.{' '}
+          {t('updates.versionReady', { version: state.version })}{' '}
           <button type="button" onClick={() => void installUpdate()}>
-            Restart to update
+            {t('updates.restartToUpdate')}
           </button>
         </p>
       ) : (
@@ -111,7 +126,7 @@ export function AboutSection() {
           disabled={state.status === 'checking' || state.status === 'installing'}
           onClick={() => void checkForUpdates()}
         >
-          Check for updates
+          {t('updates.checkForUpdates')}
         </button>
       )}
       {MESSAGES[state.status] && <p role="status">{MESSAGES[state.status]}</p>}

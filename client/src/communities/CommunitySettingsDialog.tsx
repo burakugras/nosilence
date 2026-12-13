@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { AutoModerationSection } from '../automod/AutoModerationSection'
 import { useState, type FormEvent } from 'react'
 import {
@@ -15,7 +16,7 @@ import { navigate } from '../router'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { useCommunity } from './communityContext'
-import { ROLE_LABEL } from './roles'
+import { roleLabel } from './roles'
 import { refreshCommunities } from './communityList'
 import { ChannelsSection } from './ChannelsSection'
 import { EmojiSection } from './EmojiSection'
@@ -34,25 +35,31 @@ import { useOpenReports } from '../reports/reportCount'
  * members, reports, emoji, stickers, invites, bans and the moderation log for moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
+  const { t } = useTranslation()
   const view = useCommunity()
   const { community, isOwner, canModerate } = view
   const waiting = useOpenReports(community.id, canModerate)
 
   const sections: ModalSection[] = [
-    { id: 'overview', label: 'Overview' },
-    ...(isOwner ? [{ id: 'channels', label: 'Channels' }] : []),
-    ...(canModerate ? [{ id: 'members', label: 'Members and roles' }] : []),
+    { id: 'overview', label: t('communities.overview') },
+    ...(isOwner ? [{ id: 'channels', label: t('communities.channels2') }] : []),
+    ...(canModerate ? [{ id: 'members', label: t('communities.membersAndRoles') }] : []),
     ...(canModerate
-      ? [{ id: 'reports', label: waiting > 0 ? `Reports (${waiting})` : 'Reports' }]
+      ? [
+          {
+            id: 'reports',
+            label: waiting > 0 ? t('communities.reports2', { waiting }) : t('communities.reports'),
+          },
+        ]
       : []),
-    ...(canModerate ? [{ id: 'automod', label: 'Auto moderation' }] : []),
-    ...(canModerate ? [{ id: 'emoji', label: 'Emoji' }] : []),
-    ...(canModerate ? [{ id: 'stickers', label: 'Stickers' }] : []),
-    ...(canModerate ? [{ id: 'sounds', label: 'Sounds' }] : []),
-    ...(canModerate ? [{ id: 'invites', label: 'Invites' }] : []),
-    ...(canModerate ? [{ id: 'bans', label: 'Bans' }] : []),
-    ...(canModerate ? [{ id: 'moderation-log', label: 'Moderation log' }] : []),
-    ...(isOwner ? [{ id: 'ownership', label: 'Ownership' }] : []),
+    ...(canModerate ? [{ id: 'automod', label: t('communities.autoModeration') }] : []),
+    ...(canModerate ? [{ id: 'emoji', label: t('communities.emoji') }] : []),
+    ...(canModerate ? [{ id: 'stickers', label: t('communities.stickers') }] : []),
+    ...(canModerate ? [{ id: 'sounds', label: t('communities.sounds') }] : []),
+    ...(canModerate ? [{ id: 'invites', label: t('communities.invites') }] : []),
+    ...(canModerate ? [{ id: 'bans', label: t('communities.bans') }] : []),
+    ...(canModerate ? [{ id: 'moderation-log', label: t('communities.moderationLog') }] : []),
+    ...(isOwner ? [{ id: 'ownership', label: t('communities.ownership') }] : []),
   ]
   const current = sections.some((s) => s.id === section) ? section : 'overview'
 
@@ -68,7 +75,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
       {current === 'channels' && <ChannelsSection />}
       {current === 'members' && (
         <>
-          <h2>Members and roles</h2>
+          <h2>{t('communities.membersAndRoles')}</h2>
           <MembersSection
             communityId={community.id}
             currentUserId={view.currentUserId}
@@ -80,55 +87,55 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
       )}
       {current === 'reports' && (
         <>
-          <h2>Reports</h2>
+          <h2>{t('communities.reports')}</h2>
           <ReportsSection />
         </>
       )}
       {current === 'automod' && (
         <>
-          <h2>Auto moderation</h2>
+          <h2>{t('communities.autoModeration')}</h2>
           <AutoModerationSection />
         </>
       )}
       {current === 'bans' && (
         <>
-          <h2>Bans</h2>
+          <h2>{t('communities.bans')}</h2>
           <BansSection communityId={community.id} />
         </>
       )}
       {current === 'moderation-log' && (
         <>
-          <h2>Moderation log</h2>
+          <h2>{t('communities.moderationLog')}</h2>
           <ModerationLogSection communityId={community.id} />
         </>
       )}
       {current === 'emoji' && (
         <>
-          <h2>Emoji</h2>
+          <h2>{t('communities.emoji')}</h2>
           <EmojiSection communityId={community.id} />
         </>
       )}
       {current === 'stickers' && (
         <>
-          <h2>Stickers</h2>
+          <h2>{t('communities.stickers')}</h2>
           <StickersSection communityId={community.id} />
         </>
       )}
       {current === 'sounds' && (
         <>
-          <h2>Sounds</h2>
+          <h2>{t('communities.sounds')}</h2>
           <SoundsSection communityId={community.id} />
         </>
       )}
       {current === 'invites' && (
         <>
-          <h2>Invites</h2>
+          <h2>{t('communities.invites')}</h2>
           <InvitesSection communityId={community.id} />
         </>
       )}
       {current === 'ownership' && (
         <>
-          <h2>Ownership</h2>
+          <h2>{t('communities.ownership')}</h2>
           <OwnershipSection
             part="handover"
             community={community}
@@ -145,14 +152,15 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
 }
 
 function Overview() {
+  const { t } = useTranslation()
   const { community, isOwner, myRole, channels } = useCommunity()
   const [error, setError] = useState<string>()
 
   async function leaveOrDelete() {
     const sure = window.confirm(
       isOwner
-        ? `Delete "${community.name}" for everyone? This cannot be undone.`
-        : `Leave "${community.name}"? You will need a new invite to come back.`,
+        ? t('communities.deleteForEveryoneThisCannot', { name: community.name })
+        : t('communities.leaveYouWillNeedA', { name: community.name }),
     )
     if (!sure) return
     try {
@@ -161,40 +169,42 @@ function Overview() {
       await refreshCommunities()
       navigate('/', { replace: true })
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong.')
+      setError(e instanceof ApiError ? e.message : t('communities.somethingWentWrong'))
     }
   }
 
   return (
     <>
-      <h2>Overview</h2>
+      <h2>{t('communities.overview')}</h2>
       {isOwner && <RenameCommunity id={community.id} name={community.name} />}
       {isOwner && <ColorSetting id={community.id} color={community.color} />}
       {isOwner && <SoundEffectsSetting id={community.id} on={community.sound_effects !== false} />}
       <dl className="overview">
         {!isOwner && (
           <>
-            <dt className="muted">Name</dt>
+            <dt className="muted">{t('communities.name')}</dt>
             <dd>{community.name}</dd>
           </>
         )}
-        <dt className="muted">Your role</dt>
-        <dd>{ROLE_LABEL[myRole]}</dd>
-        <dt className="muted">Channels</dt>
+        <dt className="muted">{t('communities.yourRole')}</dt>
+        <dd>{roleLabel(myRole)}</dd>
+        <dt className="muted">{t('communities.channels2')}</dt>
         <dd>
-          {channels.filter((c) => c.kind === 'text').length} text,{' '}
-          {channels.filter((c) => c.kind === 'voice').length} voice
+          {t('communities.channelCounts', {
+            text: channels.filter((c) => c.kind === 'text').length,
+            voice: channels.filter((c) => c.kind === 'voice').length,
+          })}
         </dd>
       </dl>
       <div className="danger-zone">
-        <h3>{isOwner ? 'Delete community' : 'Leave community'}</h3>
+        <h3>{isOwner ? t('communities.deleteCommunity') : t('communities.leaveCommunity')}</h3>
         <p className="muted">
           {isOwner
-            ? 'Everyone loses the community and all its messages. To keep it going, hand it over instead (Ownership).'
-            : 'You will need a new invite to come back.'}
+            ? t('communities.everyoneLosesTheCommunityAnd')
+            : t('communities.youWillNeedANew')}
         </p>
         <button type="button" className="danger" onClick={() => void leaveOrDelete()}>
-          {isOwner ? 'Delete this community' : 'Leave this community'}
+          {isOwner ? t('communities.deleteThisCommunity') : t('communities.leaveThisCommunity')}
         </button>
         <FormMessage text={error} />
       </div>
@@ -204,6 +214,7 @@ function Overview() {
 
 /** The owner turns sound effects in the community's calls on or off (ADR 0052). */
 function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
+  const { t } = useTranslation()
   // The choice shows at once; the community's details catch up.
   const [pending, setPending] = useState<boolean>()
   const [error, setError] = useState<string>()
@@ -222,15 +233,15 @@ function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
       await setSoundEffects(id, next)
     } catch {
       setPending(undefined)
-      setError('Could not change it. Try again.')
+      setError(t('communities.couldNotChangeItTry'))
     }
   }
 
   return (
     <div className="sound-effects-setting">
       <ToggleRow
-        label="Sound effects in calls"
-        hint="Members can play short sounds for everyone in a call. Each person can still turn them off for themselves."
+        label={t('communities.soundEffectsInCalls')}
+        hint={t('communities.membersCanPlayShortSounds')}
         checked={value}
         onChange={(on) => void change(on)}
       />
@@ -241,6 +252,7 @@ function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
 
 /** The owner renames the community; every member sees the new name at once. */
 function RenameCommunity({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation()
   const [value, setValue] = useState(name)
   const [message, setMessage] = useState<string>()
   const [saving, setSaving] = useState(false)
@@ -253,7 +265,9 @@ function RenameCommunity({ id, name }: { id: string; name: string }) {
     try {
       await renameCommunity(id, next)
     } catch (e) {
-      setMessage(e instanceof ApiError ? (e.field('name') ?? e.message) : 'Could not rename.')
+      setMessage(
+        e instanceof ApiError ? (e.field('name') ?? e.message) : t('communities.couldNotRename'),
+      )
     } finally {
       setSaving(false)
     }
@@ -262,7 +276,7 @@ function RenameCommunity({ id, name }: { id: string; name: string }) {
   return (
     <form className="rename-community" onSubmit={(e) => void save(e)}>
       <label htmlFor="community-name" className="rename-label">
-        Community name
+        {t('communities.communityName')}
       </label>
       <div className="rename-row">
         <input
@@ -273,11 +287,11 @@ function RenameCommunity({ id, name }: { id: string; name: string }) {
           aria-describedby="rename-community-hint"
         />
         <button type="submit" disabled={saving || next === '' || next === name}>
-          Save
+          {t('communities.save')}
         </button>
       </div>
       <p id="rename-community-hint" className="muted">
-        Every member sees the new name at once.
+        {t('communities.everyMemberSeesTheNew')}
       </p>
       <FormMessage text={message} />
     </form>

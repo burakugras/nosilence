@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Icon } from '../ui/Icon'
 import { clock, peaksFromBase64 } from './recorder'
@@ -17,13 +18,14 @@ export function VoicePlayer({
   load,
   duration,
   peaks,
-  label = 'Voice message',
+  label,
 }: {
   load: () => Promise<string>
   duration: number
   peaks: string
   label?: string
 }) {
+  const { t } = useTranslation()
   const audio = useRef<HTMLAudioElement>(null)
   const [src, setSrc] = useState<string>()
   const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'paused' | 'failed'>('idle')
@@ -96,11 +98,15 @@ export function VoicePlayer({
   const progress = Math.min(1, at / length)
   const on = state === 'playing'
   return (
-    <div className={on ? 'voice-player playing' : 'voice-player'} role="group" aria-label={label}>
+    <div
+      className={on ? 'voice-player playing' : 'voice-player'}
+      role="group"
+      aria-label={label ?? t('voiceMessages.voiceMessage')}
+    >
       <button
         type="button"
         className="voice-play"
-        aria-label={on ? 'Pause' : 'Play'}
+        aria-label={on ? t('voiceMessages.pause') : t('voiceMessages.play')}
         disabled={state === 'loading'}
         onClick={() => void toggle()}
       >
@@ -110,11 +116,11 @@ export function VoicePlayer({
         className="voice-bars"
         role="slider"
         tabIndex={0}
-        aria-label="Position"
+        aria-label={t('voiceMessages.position')}
         aria-valuemin={0}
         aria-valuemax={Math.round(length)}
         aria-valuenow={Math.round(at)}
-        aria-valuetext={`${clock(at)} of ${clock(length)}`}
+        aria-valuetext={t('voiceMessages.of', { value: clock(at), value2: clock(length) })}
         onClick={onBarsClick}
         onKeyDown={onBarsKey}
       >
@@ -127,13 +133,13 @@ export function VoicePlayer({
         ))}
       </div>
       <span className="voice-time">
-        {state === 'failed' ? 'Could not play' : clock(on || at > 0 ? at : length)}
+        {state === 'failed' ? t('voiceMessages.couldNotPlay') : clock(on || at > 0 ? at : length)}
       </span>
       <button
         type="button"
         className="voice-speed"
-        aria-label={`Speed ${speed}×`}
-        title="Speed"
+        aria-label={t('voiceMessages.speed', { speed })}
+        title={t('voiceMessages.speed2')}
         onClick={nextSpeed}
       >
         {speed}×

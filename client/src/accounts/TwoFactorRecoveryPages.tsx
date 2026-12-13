@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 /**
  * The links in the lost-authenticator emails (ADR 0062). Each acts only when
  * the button is pressed, so a mail scanner opening the link changes nothing.
@@ -12,6 +13,7 @@ import { useSubmit } from './useSubmit'
 
 /** /recover-two-factor?token=…: starts the waiting time. */
 export function ConfirmTwoFactorRecoveryPage({ token }: { token: string | null }) {
+  const { t } = useTranslation()
   const [readyAt, setReadyAt] = useState<string>()
   const { busy, message, run } = useSubmit()
 
@@ -20,34 +22,29 @@ export function ConfirmTwoFactorRecoveryPage({ token }: { token: string | null }
 
   return (
     <section>
-      <h2>Turn off two-step verification</h2>
+      <h2>{t('accounts.turnOffTwoStepVerification')}</h2>
       {readyAt ? (
         <>
           <p role="status">
-            The waiting time started. After <strong>{formatDateTime(readyAt)}</strong>, sign in with
-            your password to finish: two-step verification goes off and every other device is signed
-            out.
+            <Trans
+              i18nKey="accounts.waitingStarted"
+              values={{ at: formatDateTime(readyAt) }}
+              components={{ strong: <strong /> }}
+            />
           </p>
-          <p className="muted">
-            If this was not you, use the cancel link in the email we just sent, and change your
-            password.
-          </p>
+          <p className="muted">{t('accounts.ifThisWasNotYou')}</p>
         </>
       ) : (
         <>
-          <p>
-            You lost your authenticator app and your recovery codes. Two-step verification can be
-            turned off after a 3-day wait, so that the account&apos;s owner can stop it if someone
-            else asked.
-          </p>
+          <p>{t('accounts.youLostYourAuthenticatorApp')}</p>
           <button type="button" disabled={busy || !token} onClick={start}>
-            {busy ? 'Starting…' : 'Start the waiting time'}
+            {busy ? t('accounts.starting') : t('accounts.startTheWaitingTime')}
           </button>
-          <FormMessage text={token ? message : 'This link is incomplete.'} />
+          <FormMessage text={token ? message : t('accounts.thisLinkIsIncomplete')} />
         </>
       )}
       <p>
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('accounts.backToSignIn')}</Link>
       </p>
     </section>
   )
@@ -55,6 +52,7 @@ export function ConfirmTwoFactorRecoveryPage({ token }: { token: string | null }
 
 /** /cancel-two-factor-recovery?token=…: stops a waiting request. */
 export function CancelTwoFactorRecoveryPage({ token }: { token: string | null }) {
+  const { t } = useTranslation()
   const [done, setDone] = useState(false)
   const { busy, message, run } = useSubmit()
 
@@ -66,23 +64,20 @@ export function CancelTwoFactorRecoveryPage({ token }: { token: string | null })
 
   return (
     <section>
-      <h2>Keep two-step verification on</h2>
+      <h2>{t('accounts.keepTwoStepVerificationOn')}</h2>
       {done ? (
-        <p role="status">
-          Cancelled. Two-step verification stays on. If you did not ask for this, change your
-          password: someone knows it.
-        </p>
+        <p role="status">{t('accounts.cancelledTwoStepVerificationStays')}</p>
       ) : (
         <>
-          <p>Someone asked to turn off two-step verification on your account. Stop it here.</p>
+          <p>{t('accounts.someoneAskedToTurnOff2')}</p>
           <button type="button" disabled={busy || !token} onClick={cancel}>
-            {busy ? 'Cancelling…' : 'Cancel the request'}
+            {busy ? t('accounts.cancelling') : t('accounts.cancelTheRequest')}
           </button>
-          <FormMessage text={token ? message : 'This link is incomplete.'} />
+          <FormMessage text={token ? message : t('accounts.thisLinkIsIncomplete')} />
         </>
       )}
       <p>
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('accounts.backToSignIn')}</Link>
       </p>
     </section>
   )

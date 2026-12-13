@@ -14,6 +14,7 @@ defmodule NosilenceWeb.UserJSON do
       friend_requests_from: user.friend_requests_from,
       community_members_can_message: user.community_members_can_message,
       avatar: user.avatar_version,
+      locale: user.locale,
       status: user.status,
       status_text: Nosilence.Profiles.status_text(user),
       status_expires_at: Nosilence.Profiles.status_text(user) && user.status_expires_at

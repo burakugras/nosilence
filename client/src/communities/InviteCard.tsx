@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type ReactNode } from 'react'
 import { previewInvite, type InvitePreview } from '../api/communities'
 import { CommunityMark } from '../ui/CommunityMark'
@@ -12,11 +13,12 @@ export function InviteCard({
   community: InvitePreview
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <div className="invite-card">
       <CommunityMark id={community.id} color={community.color} size="large" />
       <h2 className="invite-what">
-        <span className="invite-kicker">You are invited to</span>{' '}
+        <span className="invite-kicker">{t('communities.youAreInvitedTo')}</span>{' '}
         <span className="invite-name">{community.name}</span>
       </h2>
       {children}
@@ -29,6 +31,7 @@ export function InviteCard({
  * works says so, and is not kept.
  */
 export function SignedOutInvite({ token }: { token: string }) {
+  const { t } = useTranslation()
   const [community, setCommunity] = useState<InvitePreview | null>()
   useEffect(() => {
     let live = true
@@ -48,12 +51,12 @@ export function SignedOutInvite({ token }: { token: string }) {
   if (community === null)
     return (
       <p className="form-message invite-gone" role="alert">
-        This invite is invalid, has expired or has been used up.
+        {t('communities.thisInviteIsInvalidHas')}
       </p>
     )
   return (
     <InviteCard community={community}>
-      <p className="invite-next">Sign in or create an account to join.</p>
+      <p className="invite-next">{t('communities.signInOrCreateAn')}</p>
     </InviteCard>
   )
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { Channel } from '../../api/communities'
 import { Icon } from '../../ui/Icon'
@@ -12,6 +13,7 @@ import { useCommunityEvents } from './eventsStore'
  * which opens them.
  */
 export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) {
+  const { t } = useTranslation()
   const { community, channels, members, live, currentUserId, canModerate } = useCommunity()
   const { events, reload } = useCommunityEvents(community.id, live)
   const [open, setOpen] = useState(false)
@@ -30,17 +32,17 @@ export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) 
               title={e.title}
               onClick={() => setOpen(true)}
             >
-              <span className="event-live-label">Now</span>
+              <span className="event-live-label">{t('communities.now')}</span>
               <span className="event-live-name">{e.title}</span>
             </button>
             {channel && (
               <button
                 type="button"
                 className="event-live-join"
-                aria-label={`Join ${e.title} in ${channel.name}`}
+                aria-label={t('communities.joinIn', { title: e.title, name: channel.name })}
                 onClick={() => onJoin(channel)}
               >
-                Join
+                {t('communities.join')}
               </button>
             )}
           </div>
@@ -50,11 +52,15 @@ export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) 
         type="button"
         className="side-item events-row"
         aria-haspopup="dialog"
-        aria-label={events.length ? `Events, ${events.length} planned` : 'Events'}
+        aria-label={
+          events.length
+            ? t('communities.eventsPlanned', { length: events.length })
+            : t('communities.events')
+        }
         onClick={() => setOpen(true)}
       >
         <Icon name="calendar" />
-        <span className="name">Events</span>
+        <span className="name">{t('communities.events')}</span>
         {events.length > 0 && (
           <span className="events-count" aria-hidden="true">
             {events.length}

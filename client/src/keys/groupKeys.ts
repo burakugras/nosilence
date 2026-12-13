@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * The message keys of a place, a community (ADR 0030) or a conversation
  * (ADR 0031), on this device. Each version is 32 random bytes made by a
@@ -107,7 +108,7 @@ async function derive(raw: Uint8Array): Promise<VersionKey> {
 
 function me() {
   const mine = accountKeys()
-  if (!mine) throw new ApiError('Your keys are not open on this device.', 0)
+  if (!mine) throw new ApiError(t('keys.yourKeysAreNotOpen'), 0)
   return mine
 }
 
@@ -212,10 +213,7 @@ export async function versionKey(place: Place, version: number) {
 /** Thrown while the user waits for a member to give them the key. */
 export class WaitingForKey extends ApiError {
   constructor() {
-    super(
-      "The key to these messages has not reached you yet: a member's app shares it when they are online.",
-      0,
-    )
+    super(t('keys.theKeyToTheseMessages'), 0)
   }
 }
 

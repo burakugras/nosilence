@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { requestPasswordReset, resetPassword } from '../api/accounts'
 import { Field, FormMessage } from '../components/Field'
@@ -7,6 +8,7 @@ import { collect, emailError, MIN_PASSWORD, passwordError } from '../validation'
 import { useSubmit } from './useSubmit'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const { busy, errors, message, run } = useSubmit()
@@ -21,15 +23,13 @@ export function ForgotPasswordPage() {
 
   return (
     <section>
-      <h2>Reset your password</h2>
+      <h2>{t('accounts.resetYourPassword')}</h2>
       {sent ? (
-        <p role="status">
-          If an account exists for that email, a reset link is on its way. It works for one hour.
-        </p>
+        <p role="status">{t('accounts.ifAnAccountExistsFor')}</p>
       ) : (
         <form className="stack-form" onSubmit={submit} noValidate>
           <Field
-            label="Email"
+            label={t('accounts.email')}
             type="email"
             autoComplete="email"
             value={email}
@@ -37,13 +37,13 @@ export function ForgotPasswordPage() {
             error={errors.email}
           />
           <button type="submit" disabled={busy}>
-            {busy ? 'Sending…' : 'Send reset link'}
+            {busy ? t('accounts.sending') : t('accounts.sendResetLink')}
           </button>
           <FormMessage text={message} />
         </form>
       )}
       <p>
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('accounts.backToSignIn')}</Link>
       </p>
     </section>
   )
@@ -51,6 +51,7 @@ export function ForgotPasswordPage() {
 
 /** Opened from the reset email: /reset-password?token=... */
 export function ResetPasswordPage({ token }: { token: string | null }) {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [done, setDone] = useState(false)
   const { busy, errors, message, run } = useSubmit()
@@ -65,15 +66,16 @@ export function ResetPasswordPage({ token }: { token: string | null }) {
 
   return (
     <section>
-      <h2>Choose a new password</h2>
+      <h2>{t('accounts.chooseANewPassword')}</h2>
       {done ? (
         <p role="status">
-          Password changed. You were signed out on all devices. <Link to="/login">Sign in</Link>
+          {t('accounts.passwordChangedYouWereSigned')}{' '}
+          <Link to="/login">{t('accounts.signIn')}</Link>
         </p>
       ) : (
         <form className="stack-form" onSubmit={submit} noValidate>
           <Field
-            label={`New password (at least ${MIN_PASSWORD} characters)`}
+            label={t('accounts.newPasswordAtLeastCharacters', { MINPASSWORD: MIN_PASSWORD })}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -81,9 +83,9 @@ export function ResetPasswordPage({ token }: { token: string | null }) {
             error={errors.password}
           />
           <button type="submit" disabled={busy || !token}>
-            {busy ? 'Saving…' : 'Set new password'}
+            {busy ? t('accounts.saving') : t('accounts.setNewPassword')}
           </button>
-          <FormMessage text={token ? message : 'This link is missing its token.'} />
+          <FormMessage text={token ? message : t('accounts.thisLinkIsMissingIts')} />
         </form>
       )}
     </section>

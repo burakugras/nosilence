@@ -2,6 +2,8 @@
 //
 // Mirrors the server rules (Nosilence.Accounts.User, Nosilence.Voice) so users get
 // instant feedback. The server stays the authority and checks everything again.
+// The words are in the user's language (ADR 0084).
+import { t } from './i18n'
 
 export type Errors = Record<string, string>
 
@@ -15,23 +17,23 @@ const length = (s: string) => [...s].length
 
 export function emailError(email: string): string | undefined {
   const value = email.trim()
-  if (value === '') return 'Enter your email.'
-  if (value.length > 160 || !EMAIL_PATTERN.test(value)) return 'Enter a valid email.'
+  if (value === '') return t('validation.enterEmail')
+  if (value.length > 160 || !EMAIL_PATTERN.test(value)) return t('validation.validEmail')
   return undefined
 }
 
 export function passwordError(password: string): string | undefined {
-  if (length(password) < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`
-  if (length(password) > 256) return 'Password is too long.'
+  if (length(password) < MIN_PASSWORD) return t('validation.passwordMin', { count: MIN_PASSWORD })
+  if (length(password) > 256) return t('validation.passwordLong')
   return undefined
 }
 
 /** Trimmed, non-empty, at most `max` characters, no invisible characters. */
 export function nameError(name: string, max: number): string | undefined {
   const value = name.trim()
-  if (value === '') return 'Enter a name.'
-  if (length(value) > max) return 'Name is too long.'
-  if (INVISIBLE.test(value)) return 'Name has invalid characters.'
+  if (value === '') return t('validation.enterName')
+  if (length(value) > max) return t('validation.nameLong')
+  if (INVISIBLE.test(value)) return t('validation.nameInvalid')
   return undefined
 }
 
@@ -40,7 +42,7 @@ export const displayNameError = (name: string) => nameError(name, MAX_NAME)
 /** Voice channel capacity: a whole number from 2 to the server's maximum (8 for now). */
 export function capacityError(value: string, max = 8): string | undefined {
   const n = Number(value)
-  return Number.isInteger(n) && n >= 2 && n <= max ? undefined : `Use a number from 2 to ${max}.`
+  return Number.isInteger(n) && n >= 2 && n <= max ? undefined : t('validation.capacity', { max })
 }
 
 /** Keeps only the fields that have an error. */
@@ -48,8 +50,8 @@ export const MAX_MESSAGE = 2000
 
 export function messageError(text: string): string | undefined {
   const trimmed = text.trim()
-  if (!trimmed) return 'Write a message first.'
-  if (trimmed.length > MAX_MESSAGE) return `Messages can be at most ${MAX_MESSAGE} characters.`
+  if (!trimmed) return t('validation.writeMessage')
+  if (trimmed.length > MAX_MESSAGE) return t('validation.messageLong', { max: MAX_MESSAGE })
 }
 
 export function collect(checks: Record<string, string | undefined>): Errors {
@@ -58,14 +60,13 @@ export function collect(checks: Record<string, string | undefined>): Errors {
   )
 }
 
-export const USERNAME_RULES =
-  '3-32 characters: letters, digits, _ and . (not at the start or end, not two dots in a row).'
+export const usernameRules = () => t('validation.usernameRules')
 
 /** The same rules as the server (ADR 0015); case does not matter. */
 export function usernameError(value: string): string | undefined {
   const name = value.trim().toLowerCase()
-  if (name.length < 3 || name.length > 32) return 'Use 3 to 32 characters.'
-  if (!/^[a-z0-9_.]+$/.test(name)) return 'Use only letters, digits, _ and .'
+  if (name.length < 3 || name.length > 32) return t('validation.usernameLength')
+  if (!/^[a-z0-9_.]+$/.test(name)) return t('validation.usernameChars')
   if (name.startsWith('.') || name.endsWith('.') || name.includes('..'))
-    return 'No dot at the start or end, and not two in a row.'
+    return t('validation.usernameDots')
 }

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  title: 'Ayarlar',
+  sections: {
+    profile: 'Profil',
+    voice: 'Ses ve görüntü',
+    notifications: 'Bildirimler',
+    privacy: 'Kullanıcı adı ve gizlilik',
+    identity: 'Arama kimliği',
+    appearance: 'Görünüm',
+    language: 'Dil',
+    shortcuts: 'Klavye kısayolları',
+    security: 'Güvenlik',
+    account: 'Hesap',
+    about: 'Hakkında',
+  },
+  voiceDevice: 'Bu ayarlar bu cihaza ve tarayıcıya aittir.',
+  shortcutsHint: 'Uygulama öndeyken çalışırlar. Görmek için her yerde {{keys}} tuşlarına bas.',
+  appearance: {
+    theme: 'Tema',
+    system: 'Sistemi izle',
+    light: 'Açık',
+    dark: 'Koyu',
+    colour: 'Renk',
+    tones: { violet: 'Mor', ocean: 'Okyanus', matcha: 'Matcha', peach: 'Şeftali' },
+    colourHint: 'Her rengin açık ve koyu bir sürümü var; temaya göre seçilir.',
+    motion: 'Hareket',
+    playGifs: "GIF'leri otomatik oynat",
+    gifsHint:
+      "Sistemin daha az hareket istediğinde veya bu pencere arka plandayken de GIF'ler durur. Oynatmak için üzerine gel.",
+  },
+  language: {
+    hint: 'Uygulama, giriş yaptığın her cihazda bu dili konuşur.',
+    failed: 'Dil kaydedilemedi. Şimdilik yalnız bu cihazda kullanılıyor.',
+  },
+  profile: {
+    profile: 'Profil',
+    yourPictureIsSeenBy:
+      'Resmini arkadaşların ve topluluklarındaki ve sohbetlerindeki kişiler görür. Küçük bir 256×256 resim olarak saklanır; dosyadan başka hiçbir şey (örneğin fotoğrafın çekildiği yer) tutulmaz.',
+    howOthersSeeYou: 'Başkaları seni nasıl görür',
+    chooseAPictureFile: 'Bir resim dosyası seç.',
+    thisFileIsTooLarge: 'Bu dosya çok büyük (en fazla 20 MB).',
+    thisPictureCouldNotBe: 'Bu resim açılamadı.',
+    couldNotSaveThePicture: 'Resim kaydedilemedi.',
+    couldNotRemoveThePicture: 'Resim kaldırılamadı.',
+    savePicture: 'Resmi kaydet',
+    cancel: 'İptal',
+    changePicture: 'Resmi değiştir',
+    chooseAPicture: 'Resim seç',
+    removePicture: 'Resmi kaldır',
+    yourNewPictureDragIt:
+      'Yeni resmin. Daire içinde konumlamak için sürükle ya da ok tuşlarını kullan.',
+    zoom: 'Yakınlaştır',
+  },
+}

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 
 /** Loudness of a microphone track, from -60 dB (empty bar) to 0 dB (full). */
 export function LevelMeter({ track }: { track?: MediaStreamTrack }) {
+  const { t } = useTranslation()
   const [level, setLevel] = useState(0)
 
   useEffect(() => {
@@ -28,6 +30,12 @@ export function LevelMeter({ track }: { track?: MediaStreamTrack }) {
   }, [track])
 
   return (
-    <meter className="level-meter" aria-label="Microphone level" min={0} max={1} value={level} />
+    <meter
+      className="level-meter"
+      aria-label={t('voice.microphoneLevel')}
+      min={0}
+      max={1}
+      value={level}
+    />
   )
 }

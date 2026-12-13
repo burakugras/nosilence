@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import type { Mentions } from '../api/messages'
 
 /** Someone who can be mentioned with @username (ADR 0017). */
@@ -23,8 +24,13 @@ export function suggestions(
 ): { key: string; insert: string; label: string; detail?: string }[] {
   const special = canMentionEveryone
     ? [
-        { key: 'everyone', insert: 'everyone', label: '@everyone', detail: 'Everyone here' },
-        { key: 'here', insert: 'here', label: '@here', detail: 'Everyone online' },
+        {
+          key: 'everyone',
+          insert: 'everyone',
+          label: '@everyone',
+          detail: t('communities.everyoneHere'),
+        },
+        { key: 'here', insert: 'here', label: '@here', detail: t('communities.everyoneOnline') },
       ].filter((s) => s.insert.startsWith(query))
     : []
   const named = people

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useCallback, useEffect, useState } from 'react'
@@ -21,6 +22,7 @@ export function UpcomingEvents({
 }: {
   load?: typeof listUpcomingEvents
 }) {
+  const { t } = useTranslation()
   const [events, setEvents] = useState<UpcomingEvent[]>()
   const [failed, setFailed] = useState(false)
 
@@ -44,19 +46,19 @@ export function UpcomingEvents({
 
   return (
     <section className="home-card" aria-labelledby="upcoming-events">
-      <h2 id="upcoming-events">Upcoming events</h2>
+      <h2 id="upcoming-events">{t('home.upcomingEvents')}</h2>
       {events === undefined ? (
         failed ? (
-          <p className="home-empty">Could not load the events.</p>
+          <p className="home-empty">{t('home.couldNotLoadTheEvents')}</p>
         ) : (
           <Skeleton kind="lines" rows={2} />
         )
       ) : events.length === 0 ? (
         <EmptyState className="small">
-          <p className="home-empty">Nothing planned this week in your communities.</p>
+          <p className="home-empty">{t('home.nothingPlannedThisWeekIn')}</p>
         </EmptyState>
       ) : (
-        <ul className="upcoming-list" aria-label="Upcoming events">
+        <ul className="upcoming-list" aria-label={t('home.upcomingEvents')}>
           {events.map((e) => {
             const live = e.status === 'live'
             const place = e.channel_name ?? e.location
@@ -67,7 +69,7 @@ export function UpcomingEvents({
                     {live ? (
                       <>
                         <span className="event-dot" aria-hidden="true" />
-                        Now
+                        {t('home.now')}
                       </>
                     ) : (
                       whenText(e.starts_at, null)

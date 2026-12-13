@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import {
   isTrackReference,
   useConnectionState,
@@ -26,6 +27,7 @@ import { Viewers } from './Viewers'
  * visible player only (adaptive stream).
  */
 export function StreamView() {
+  const { t } = useTranslation()
   const { watching } = useScreenShare()
   const slot = useStreamSlot()
   const box = useRef<HTMLElement>(null)
@@ -47,20 +49,20 @@ export function StreamView() {
   useStageShare(slot)
 
   if (!watching || !slot || !screen || !isTrackReference(screen)) return null
-  const name = screen.participant.name || 'Someone'
+  const name = screen.participant.name || t('voice.someone')
   return createPortal(
-    <section className="stream-view" aria-label={`${name}'s screen`} ref={box}>
+    <section className="stream-view" aria-label={t('voice.sScreen', { name })} ref={box}>
       <header className="stream-view-header">
         <span className="live-pill" aria-hidden="true">
-          LIVE
+          {t('voice.live')}
         </span>
-        <strong>{name}'s screen</strong>
+        <strong>{t('voice.sScreen', { name })}</strong>
         <Viewers viewers={viewersOf(people, watching)} />
         <button
           type="button"
           className="icon-button"
-          aria-label="Full screen"
-          title="Full screen"
+          aria-label={t('voice.fullScreen')}
+          title={t('voice.fullScreen')}
           onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
         >
           <Icon name="fullscreen" />
@@ -68,8 +70,8 @@ export function StreamView() {
         <button
           type="button"
           className="icon-button"
-          aria-label="Stop watching"
-          title="Stop watching"
+          aria-label={t('voice.stopWatching')}
+          title={t('voice.stopWatching')}
           onClick={stopWatching}
         >
           <Icon name="close" />
@@ -81,8 +83,8 @@ export function StreamView() {
         className="stream-resize"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize the stream"
-        title="Drag to resize"
+        aria-label={t('voice.resizeTheStream')}
+        title={t('voice.dragToResize')}
         onPointerDown={(e) => resizeStage(slot, e)}
       />
     </section>,

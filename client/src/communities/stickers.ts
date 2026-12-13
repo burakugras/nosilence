@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * A community's stickers (ADR 0065), kept like its emoji (ADR 0038): the
  * picture encrypted with a new key and put in the store; its name and that
@@ -40,7 +41,7 @@ export const stickerName = (raw: string) =>
     .slice(0, MAX_NAME)
 
 export const nameProblem = (name: string) =>
-  name.trim() ? undefined : 'Give the sticker a name: it is what screen readers say.'
+  name.trim() ? undefined : t('communities.giveTheStickerAName')
 
 export { moves } from './stickerContext'
 

@@ -126,6 +126,15 @@ defmodule NosilenceWeb.AuthFlowTest do
     refute Nosilence.Accounts.get_user_by_email("extra@example.com").confirmed_at
   end
 
+  test "registration keeps the device's language, and drops one it does not speak (ADR 0084)",
+       %{conn: conn} do
+    for {email, locale, kept} <- [{"de@example.com", "de", "de"}, {"fr@example.com", "fr", nil}] do
+      attrs = valid_attrs(%{"email" => email, "locale" => locale})
+      assert conn |> json_conn() |> post(~p"/api/accounts", attrs) |> json_response(201)
+      assert Nosilence.Accounts.get_user_by_email(email).locale == kept
+    end
+  end
+
   test "password reset request answers the same for known and unknown emails", %{conn: conn} do
     user = confirmed_user_fixture()
     known = conn |> json_conn() |> post(~p"/api/accounts/password-reset", %{email: user.email})

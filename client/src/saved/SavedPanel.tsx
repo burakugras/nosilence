@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
@@ -26,7 +28,7 @@ async function shown(e: SavedEntry, currentUserId: string): Promise<Shown> {
       entry: e.id,
       kind: 'channel',
       message: m,
-      place: `${channelPlace(e.channel_name, e.channel_kind)} · ${e.community_name ?? 'Community'}`,
+      place: `${channelPlace(e.channel_name, e.channel_kind)} · ${e.community_name ?? t('saved.community')}`,
       href:
         `/c/${e.community_id}/${m.channel_id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
     }
@@ -40,7 +42,7 @@ async function shown(e: SavedEntry, currentUserId: string): Promise<Shown> {
     entry: e.id,
     kind: 'conversation',
     message: m,
-    place: c ? conversationTitle(c, currentUserId) : 'Conversation',
+    place: c ? conversationTitle(c, currentUserId) : t('saved.conversation'),
     href: `/messages/${m.channel_id}?m=${m.id}`,
   }
 }
@@ -50,6 +52,7 @@ async function shown(e: SavedEntry, currentUserId: string): Promise<Shown> {
  * column's place: each opens where it is; it can be let go from here.
  */
 export function SavedPanel({ currentUserId }: { currentUserId: string }) {
+  const { t } = useTranslation()
   const version = useSavedVersion()
   const [items, setItems] = useState<Shown[]>()
   const [next, setNext] = useState<string | null>(null)
@@ -93,14 +96,14 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
   }
 
   return (
-    <aside className="search-panel saved-panel" aria-label="Saved messages">
+    <aside className="search-panel saved-panel" aria-label={t('saved.savedMessages')}>
       <header className="search-panel-header">
-        <h2>Saved messages</h2>
+        <h2>{t('saved.savedMessages')}</h2>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close saved messages"
-          title="Close"
+          aria-label={t('saved.closeSavedMessages')}
+          title={t('saved.close')}
           onClick={() => setSavedOpen(false)}
         >
           <Icon name="close" />
@@ -111,9 +114,9 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
       {items?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">
-            Nothing saved yet.
+            {t('saved.nothingSavedYet')}
             <br />
-            <span className="muted">Save a message to find it here again. Only you see these.</span>
+            <span className="muted">{t('saved.saveAMessageToFind')}</span>
           </p>
         </EmptyState>
       )}
@@ -121,7 +124,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
         <ol className="search-hits">
           {items.map((s) => {
             const m = s.message
-            const name = m.author?.display_name ?? 'Deleted user'
+            const name = m.author?.display_name ?? t('saved.deletedUser')
             const files = m.attachments?.length ?? 0
             return (
               <li key={s.entry} className="saved-item">
@@ -139,12 +142,12 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
                   </span>
                   <span className="search-hit-text">
                     {m.locked
-                      ? 'This message cannot be opened on this device yet.'
-                      : plainText(m.text) || (m.sticker ? 'Sticker' : '')}
+                      ? t('saved.thisMessageCannotBeOpened')
+                      : plainText(m.text) || (m.sticker ? t('saved.sticker') : '')}
                     {files > 0 && (
                       <span className="muted">
                         {m.text ? ' · ' : ''}
-                        {files === 1 ? '1 file' : `${files} files`}
+                        {t('forward.files', { count: files })}
                       </span>
                     )}
                   </span>
@@ -152,8 +155,8 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
                 <button
                   type="button"
                   className="icon-button saved-remove"
-                  aria-label={`Remove ${name}'s message from saved`}
-                  title="Remove from saved"
+                  aria-label={t('saved.removeSMessageFromSaved', { name })}
+                  title={t('saved.removeFromSaved')}
                   onClick={() => void unsave(s)}
                 >
                   <Icon name="close" />
@@ -170,7 +173,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
           disabled={loadingMore}
           onClick={() => void more()}
         >
-          {loadingMore ? 'Loading…' : 'Load more'}
+          {loadingMore ? t('saved.loading') : t('saved.loadMore')}
         </button>
       )}
     </aside>
@@ -178,4 +181,4 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
 }
 
 const message = (e: unknown) =>
-  e instanceof ApiError ? e.message : 'Could not load your saved messages.'
+  e instanceof ApiError ? e.message : t('saved.couldNotLoadYourSaved')

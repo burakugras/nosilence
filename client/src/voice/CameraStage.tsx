@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../ui/Icon'
@@ -14,6 +15,7 @@ import { resizeStage, useStageShare } from './stage'
  * is received at its top layer (720p); on the cards only the smallest.
  */
 export function CameraStage({ selfId }: { selfId: string }) {
+  const { t } = useTranslation()
   const { focused } = useCamera()
   const { watching } = useScreenShare()
   const videos = useCameraVideos()
@@ -25,21 +27,23 @@ export function CameraStage({ selfId }: { selfId: string }) {
   const track = focused ? videos[focused] : undefined
   if (!focused || watching || !slot || !track) return null
   const self = focused === selfId
-  const name = self ? 'You' : (people.find((p) => p.id === focused)?.display_name ?? 'Someone')
+  const name = self
+    ? t('voice.you')
+    : (people.find((p) => p.id === focused)?.display_name ?? t('voice.someone'))
   return createPortal(
     <section
       className="stream-view camera-stage"
-      aria-label={self ? 'Your camera' : `${name}'s camera`}
+      aria-label={self ? t('voice.yourCamera') : t('voice.sCamera', { name })}
       ref={box}
     >
       <header className="stream-view-header">
         <Icon name="camera" />
-        <strong>{self ? 'Your camera' : `${name}'s camera`}</strong>
+        <strong>{self ? t('voice.yourCamera') : t('voice.sCamera', { name })}</strong>
         <button
           type="button"
           className="icon-button"
-          aria-label="Full screen"
-          title="Full screen"
+          aria-label={t('voice.fullScreen')}
+          title={t('voice.fullScreen')}
           onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
         >
           <Icon name="fullscreen" />
@@ -47,8 +51,8 @@ export function CameraStage({ selfId }: { selfId: string }) {
         <button
           type="button"
           className="icon-button"
-          aria-label="Close the large video"
-          title="Close"
+          aria-label={t('voice.closeTheLargeVideo')}
+          title={t('voice.close')}
           onClick={unfocusCamera}
         >
           <Icon name="close" />
@@ -59,8 +63,8 @@ export function CameraStage({ selfId }: { selfId: string }) {
         className="stream-resize"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize the video"
-        title="Drag to resize"
+        aria-label={t('voice.resizeTheVideo')}
+        title={t('voice.dragToResize')}
         onPointerDown={(e) => resizeStage(slot, e)}
       />
     </section>,

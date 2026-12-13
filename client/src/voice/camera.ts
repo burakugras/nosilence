@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * The camera in the call (ADR 0044): whether the user's camera is on, the
  * camera videos in the call (the user's own and others'), and whose video is
@@ -49,10 +50,10 @@ export async function toggleCamera() {
     set({
       problem:
         name === 'NotAllowedError'
-          ? 'The camera is not allowed. Check the permission.'
+          ? t('voice.theCameraIsNotAllowed')
           : name === 'NotReadableError'
-            ? 'The camera is in use by another app.'
-            : 'The camera could not be turned on.',
+            ? t('voice.theCameraIsInUse')
+            : t('voice.theCameraCouldNotBe'),
     })
   } finally {
     set({ busy: false })

@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * What others see of someone (ADR 0017): online, idle (no input for a while),
  * do not disturb, or offline (not connected, or invisible).
  */
 export type Status = 'online' | 'idle' | 'dnd' | 'offline'
 
-export const STATUS_LABEL: Record<Status, string> = {
-  online: 'Online',
-  idle: 'Idle',
-  dnd: 'Do not disturb',
-  offline: 'Offline',
-}
+/** A status in the user's language (ADR 0084). */
+export const statusLabel = (status: Status) => t(`presence.${status}`)
 
 /** One live connection's presence entry, as the server sends it. */
 export type PresenceMeta = {

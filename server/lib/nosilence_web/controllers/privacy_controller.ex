@@ -17,17 +17,21 @@ defmodule NosilenceWeb.PrivacyController do
       {:error, :confirm_email} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: %{confirm_email: ["does not match your email"]}})
+        |> json(%{errors: %{confirm_email: [dgettext("errors", "does not match your email")]}})
 
       {:error, :hand_over} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: %{hand_over: ["choose up to three members of each community"]}})
+        |> json(%{
+          errors: %{
+            hand_over: [dgettext("errors", "choose up to three members of each community")]
+          }
+        })
 
       {:error, :password} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: %{password: ["is not correct"]}})
+        |> json(%{errors: %{password: [dgettext("errors", "is not correct")]}})
     end
   end
 

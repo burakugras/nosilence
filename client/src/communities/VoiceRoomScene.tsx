@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * A voice room's page head (ADR 0071, ADR 0083): the people in the room as
  * large cards, who speaks framed in green, the call's own controls in its
@@ -18,30 +19,31 @@ import { useCommunity } from './communityContext'
 import { useJoinVoice } from './useJoinVoice'
 
 export function VoiceRoomScene({ channel }: { channel: Channel }) {
+  const { t } = useTranslation()
   const { community, live, currentUserId } = useCommunity()
   const { call, joining, message, joinChannel } = useJoinVoice(community)
   const { speaking } = useCallState()
   const [folded, setFolded] = useState(false)
   const here = live.online.filter((m) => m.voice_channel_id === channel.id)
   const inThisCall = call?.channel.id === channel.id
-  const count = here.length === 1 ? '1 person here' : `${here.length} people here`
+  const count = t('communities.peopleHere', { count: here.length })
 
   return (
     <section
       className={folded ? 'room-scene folded' : 'room-scene'}
-      aria-label={`Room: ${channel.name}`}
+      aria-label={t('communities.room', { name: channel.name })}
     >
       <div className="room-scene-head">
         {here.length > 0 && <span className="live-dot" aria-hidden="true" />}
-        <strong>{here.length === 0 ? 'Nobody here yet' : count}</strong>
-        {inThisCall && <span className="room-scene-you">You are here</span>}
+        <strong>{here.length === 0 ? t('communities.nobodyHereYet') : count}</strong>
+        {inThisCall && <span className="room-scene-you">{t('communities.youAreHere')}</span>}
         {inThisCall && <CallControls />}
         <button
           type="button"
           className="icon-button room-scene-fold"
           aria-expanded={!folded}
-          aria-label={folded ? 'Show the room' : 'Hide the room'}
-          title={folded ? 'Show the room' : 'Hide the room'}
+          aria-label={folded ? t('communities.showTheRoom') : t('communities.hideTheRoom')}
+          title={folded ? t('communities.showTheRoom') : t('communities.hideTheRoom')}
           onClick={() => setFolded(!folded)}
         >
           <Icon name="chevron" />
@@ -63,7 +65,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
                 <span className="room-empty-icon" aria-hidden="true">
                   <Icon name="speaker" />
                 </span>
-                <p>It's quiet here. Join and the others see you in the room.</p>
+                <p>{t('communities.itSQuietHereJoin')}</p>
               </div>
             )}
             {!inThisCall && (
@@ -75,10 +77,10 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
               >
                 <Icon name="speaker" />
                 {joining === channel.id
-                  ? 'Joining…'
+                  ? t('communities.joining')
                   : call
-                    ? `Join here (leaves ${call.channel.name})`
-                    : 'Join the room'}
+                    ? t('communities.joinHereLeaves', { name: call.channel.name })
+                    : t('communities.joinTheRoom')}
               </button>
             )}
           </div>
@@ -91,17 +93,18 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
 
 /** Mute, deafen, camera, screen and leave: the call's controls, in the room's header. */
 function CallControls() {
+  const { t } = useTranslation()
   const { muted, deafened } = useControls()
   const camera = useCamera()
   const { sharing } = useScreenShare()
   return (
-    <div className="room-control-row" role="group" aria-label="Call controls">
+    <div className="room-control-row" role="group" aria-label={t('communities.callControls')}>
       <button
         type="button"
         className={muted ? 'room-control off' : 'room-control'}
         aria-pressed={muted}
-        aria-label="Mute"
-        title={muted ? 'Unmute' : 'Mute'}
+        aria-label={t('communities.mute')}
+        title={muted ? t('communities.unmute') : t('communities.mute')}
         onClick={toggleMute}
       >
         <Icon name={muted ? 'micOff' : 'mic'} />
@@ -110,8 +113,8 @@ function CallControls() {
         type="button"
         className={deafened ? 'room-control off' : 'room-control'}
         aria-pressed={deafened}
-        aria-label="Deafen"
-        title={deafened ? 'Undeafen' : 'Deafen'}
+        aria-label={t('communities.deafen')}
+        title={deafened ? t('communities.undeafen') : t('communities.deafen')}
         onClick={toggleDeafen}
       >
         <Icon name={deafened ? 'headphonesOff' : 'headphones'} />
@@ -120,8 +123,8 @@ function CallControls() {
         type="button"
         className={camera.on ? 'room-control on' : 'room-control'}
         aria-pressed={camera.on}
-        aria-label="Camera"
-        title={camera.on ? 'Turn off camera' : 'Turn on camera'}
+        aria-label={t('communities.camera')}
+        title={camera.on ? t('communities.turnOffCamera') : t('communities.turnOnCamera')}
         onClick={() => void toggleCamera()}
       >
         <Icon name={camera.on ? 'camera' : 'cameraOff'} />
@@ -130,8 +133,8 @@ function CallControls() {
         type="button"
         className={sharing ? 'room-control on' : 'room-control'}
         aria-pressed={sharing}
-        aria-label="Share screen"
-        title={sharing ? 'Stop sharing' : 'Share your screen'}
+        aria-label={t('communities.shareScreen')}
+        title={sharing ? t('communities.stopSharing') : t('communities.shareYourScreen')}
         onClick={() => void toggleScreenShare()}
       >
         <Icon name="screen" />
@@ -139,8 +142,8 @@ function CallControls() {
       <button
         type="button"
         className="room-control leave"
-        aria-label="Leave the room"
-        title="Leave"
+        aria-label={t('communities.leaveTheRoom')}
+        title={t('communities.leave')}
         onClick={endCall}
       >
         <Icon name="leave" />

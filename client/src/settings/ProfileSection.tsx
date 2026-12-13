@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { User } from '../api/accounts'
 import { ApiError } from '../api/http'
@@ -15,6 +16,7 @@ type Photo = { bitmap: ImageBitmap; crop: Crop }
 
 /** Profile picture (ADR 0017): choose a photo, place it in the circle, save. */
 export function ProfileSection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
+  const { t } = useTranslation()
   const profile = useMyProfile()
   const [photo, setPhoto] = useState<Photo>()
   const [error, setError] = useState<string>()
@@ -30,12 +32,12 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
   async function choose(f: File | undefined) {
     setError(undefined)
     if (!f) return
-    if (!f.type.startsWith('image/')) return setError('Choose a picture file.')
-    if (f.size > MAX_FILE) return setError('This file is too large (at most 20 MB).')
+    if (!f.type.startsWith('image/')) return setError(t('settings.profile.chooseAPictureFile'))
+    if (f.size > MAX_FILE) return setError(t('settings.profile.thisFileIsTooLarge'))
     try {
       setPhoto({ bitmap: await createImageBitmap(f), crop: { zoom: 1, x: 0, y: 0 } })
     } catch {
-      setError('This picture could not be opened.')
+      setError(t('settings.profile.thisPictureCouldNotBe'))
     }
   }
 
@@ -46,7 +48,7 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
     try {
       done(await uploadAvatar(await renderAvatar(photo.bitmap, photo.crop, FRAME)))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the picture.')
+      setError(e instanceof Error ? e.message : t('settings.profile.couldNotSaveThePicture'))
     } finally {
       setBusy(false)
     }
@@ -58,7 +60,7 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
     try {
       done(await removeAvatar())
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not remove the picture.')
+      setError(e instanceof ApiError ? e.message : t('settings.profile.couldNotRemoveThePicture'))
     } finally {
       setBusy(false)
     }
@@ -66,17 +68,13 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
 
   return (
     <>
-      <h2>Profile</h2>
-      <p className="muted">
-        Your picture is seen by your friends and by people in your communities and conversations. It
-        is saved as a small 256×256 image; nothing else from the file (such as where a photo was
-        taken) is kept.
-      </p>
+      <h2>{t('settings.profile.profile')}</h2>
+      <p className="muted">{t('settings.profile.yourPictureIsSeenBy')}</p>
       {photo ? (
         <CropBox photo={photo} onCrop={(crop) => setPhoto({ ...photo, crop })} />
       ) : (
         /* How others see the user (ADR 0068): their colours, picture and names. */
-        <figure className="profile-card" aria-label="How others see you">
+        <figure className="profile-card" aria-label={t('settings.profile.howOthersSeeYou')}>
           <FigureBand id={user.id} className="profile-card-banner" />
           <Avatar id={user.id} name={user.display_name} avatar={profile.avatar} size="large" />
           <figcaption>
@@ -102,16 +100,18 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
         {photo ? (
           <>
             <button type="button" disabled={busy} onClick={() => void save()}>
-              Save picture
+              {t('settings.profile.savePicture')}
             </button>
             <button type="button" className="secondary" onClick={() => setPhoto(undefined)}>
-              Cancel
+              {t('settings.profile.cancel')}
             </button>
           </>
         ) : (
           <>
             <button type="button" disabled={busy} onClick={() => file.current?.click()}>
-              {profile.avatar ? 'Change picture' : 'Choose a picture'}
+              {profile.avatar
+                ? t('settings.profile.changePicture')
+                : t('settings.profile.chooseAPicture')}
             </button>
             {profile.avatar && (
               <button
@@ -120,7 +120,7 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
                 disabled={busy}
                 onClick={() => void remove()}
               >
-                Remove picture
+                {t('settings.profile.removePicture')}
               </button>
             )}
           </>
@@ -133,6 +133,7 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
 
 /** The photo in a round frame: drag or use the arrow keys to move it, the slider to zoom. */
 function CropBox({ photo, onCrop }: { photo: Photo; onCrop: (crop: Crop) => void }) {
+  const { t } = useTranslation()
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number; crop: Crop } | null>(null)
   const { bitmap, crop } = photo
@@ -179,14 +180,14 @@ function CropBox({ photo, onCrop }: { photo: Photo; onCrop: (crop: Crop) => void
         height={FRAME}
         tabIndex={0}
         role="img"
-        aria-label="Your new picture. Drag it, or use the arrow keys, to move it in the circle."
+        aria-label={t('settings.profile.yourNewPictureDragIt')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={() => (drag.current = null)}
         onKeyDown={onKeyDown}
       />
       <label>
-        <span>Zoom</span>
+        <span>{t('settings.profile.zoom')}</span>
         <input
           type="range"
           min={1}

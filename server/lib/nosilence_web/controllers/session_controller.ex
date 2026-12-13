@@ -17,7 +17,7 @@ defmodule NosilenceWeb.SessionController do
   end
 
   def salt(conn, _params),
-    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "email is required"})
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: gettext("email is required")})
 
   def create(conn, %{"email" => email, "password" => password}) when is_binary(email) do
     with :ok <-
@@ -32,7 +32,7 @@ defmodule NosilenceWeb.SessionController do
   end
 
   def create(conn, _params) do
-    conn |> put_status(:unauthorized) |> json(%{error: "wrong email or password"})
+    conn |> put_status(:unauthorized) |> json(%{error: gettext("wrong email or password")})
   end
 
   defp authenticate(conn, email, password) do
@@ -42,11 +42,11 @@ defmodule NosilenceWeb.SessionController do
         UserAuth.sign_in(conn, user)
 
       {:error, :unconfirmed} ->
-        conn |> put_status(:forbidden) |> json(%{error: "confirm your email first"})
+        conn |> put_status(:forbidden) |> json(%{error: gettext("confirm your email first")})
 
       {:error, :invalid_credentials} ->
         # One message for unknown email and wrong password: no account enumeration.
-        conn |> put_status(:unauthorized) |> json(%{error: "wrong email or password"})
+        conn |> put_status(:unauthorized) |> json(%{error: gettext("wrong email or password")})
     end
   end
 
@@ -74,18 +74,18 @@ defmodule NosilenceWeb.SessionController do
         conn
 
       {:error, :invalid_code} ->
-        conn |> put_status(:unauthorized) |> json(%{error: "That code is not right."})
+        conn |> put_status(:unauthorized) |> json(%{error: gettext("That code is not right.")})
 
       :error ->
         conn
         |> UserAuth.delete_two_factor_cookie()
         |> put_status(:gone)
-        |> json(%{error: "Sign-in expired. Start again."})
+        |> json(%{error: gettext("Sign-in expired. Start again.")})
     end
   end
 
   def two_factor(conn, _params),
-    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "code is required"})
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: gettext("code is required")})
 
   @doc """
   Lost the authenticator and the recovery codes (ADR 0062): with a sign-in
@@ -119,10 +119,12 @@ defmodule NosilenceWeb.SessionController do
       {:error, {:not_ready, at}} ->
         conn
         |> put_status(:conflict)
-        |> json(%{error: "The waiting time is not over yet.", recovery_at: at})
+        |> json(%{error: gettext("The waiting time is not over yet."), recovery_at: at})
 
       {:error, :no_request} ->
-        conn |> put_status(:not_found) |> json(%{error: "There is no request to finish."})
+        conn
+        |> put_status(:not_found)
+        |> json(%{error: gettext("There is no request to finish.")})
 
       :error ->
         expired(conn)
@@ -135,7 +137,7 @@ defmodule NosilenceWeb.SessionController do
     conn
     |> UserAuth.delete_two_factor_cookie()
     |> put_status(:gone)
-    |> json(%{error: "Sign-in expired. Start again."})
+    |> json(%{error: gettext("Sign-in expired. Start again.")})
   end
 
   def delete(conn, _params) do

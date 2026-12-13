@@ -107,3 +107,113 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
+#, elixir-autogen, elixir-format
+msgid "can change again on %{date}"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "can only contain letters, digits, _ and ."
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:14
+#, elixir-autogen, elixir-format
+msgid "cannot start or end with a dot or have two dots in a row"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:15
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or a place, not both"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or write a place"
+msgstr ""
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#, elixir-autogen, elixir-format
+msgid "choose up to three members of each community"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:17
+#, elixir-autogen, elixir-format
+msgid "contains characters that are not allowed"
+msgstr ""
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#, elixir-autogen, elixir-format
+msgid "does not match your email"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:18
+#, elixir-autogen, elixir-format
+msgid "has invalid characters"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "has the wrong size"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:20
+#, elixir-autogen, elixir-format
+msgid "is not a known time zone"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:21
+#, elixir-autogen, elixir-format
+msgid "is not a language we speak"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "is not a voice channel here"
+msgstr ""
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#, elixir-autogen, elixir-format
+msgid "is not correct"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:23
+#, elixir-autogen, elixir-format
+msgid "is taken"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:24
+#, elixir-autogen, elixir-format
+msgid "is too far away"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "must be a valid email"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:26
+#, elixir-autogen, elixir-format
+msgid "must be after the start, within a day"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:27
+#, elixir-autogen, elixir-format
+msgid "must be in the future"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "must be in the next year"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:29
+#, elixir-autogen, elixir-format
+msgid "must be on or after the first day"
+msgstr ""
+
+#: lib/nosilence_web/error_messages.ex:30
+#, elixir-autogen, elixir-format
+msgid "you must be 18 or older"
+msgstr ""

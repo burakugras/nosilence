@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   completeGoogleSignup,
@@ -13,6 +14,7 @@ import { useSubmit } from './useSubmit'
 
 /** After a first Google sign-in: choose a display name and confirm being 18+. */
 export function CompleteSignupPage({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+  const { t } = useTranslation()
   const [pending, setPending] = useState<PendingGoogleSignup | null>()
 
   useEffect(() => {
@@ -21,13 +23,13 @@ export function CompleteSignupPage({ onSignedIn }: { onSignedIn: (user: User) =>
       .catch(() => setPending(null))
   }, [])
 
-  if (pending === undefined) return <p role="status">Loading…</p>
+  if (pending === undefined) return <p role="status">{t('accounts.loading')}</p>
   if (pending === null) {
     return (
       <section>
-        <h2>Finish signing up</h2>
-        <p role="alert">This sign-up has expired. Please continue with Google again.</p>
-        <Link to="/login">Back to sign in</Link>
+        <h2>{t('accounts.finishSigningUp')}</h2>
+        <p role="alert">{t('accounts.thisSignUpHasExpired')}</p>
+        <Link to="/login">{t('accounts.backToSignIn')}</Link>
       </section>
     )
   }
@@ -54,6 +56,7 @@ export function CompleteSignupForm({
   /** Desktop app: back to the sign-in page without creating an account. */
   onCancel?: () => void
 }) {
+  const { t } = useTranslation()
   const [displayName, setDisplayName] = useState(() => (pending.name ?? '').slice(0, 32))
   const [adult, setAdult] = useState(false)
   const { busy, errors, message, run } = useSubmit()
@@ -63,7 +66,7 @@ export function CompleteSignupForm({
     void run(
       collect({
         display_name: displayNameError(displayName),
-        age_confirmed: adult ? undefined : 'You must be 18 or older to use Nosilence.',
+        age_confirmed: adult ? undefined : t('accounts.youMustBe18Or'),
       }),
       () => complete(displayName.trim(), adult),
     )
@@ -71,11 +74,11 @@ export function CompleteSignupForm({
 
   return (
     <section>
-      <h2>Finish signing up</h2>
-      <p>Signed in with Google as {pending.email}.</p>
+      <h2>{t('accounts.finishSigningUp')}</h2>
+      <p>{t('accounts.signedInWithGoogleAs', { email: pending.email })}</p>
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
-          label="Display name"
+          label={t('accounts.displayName')}
           autoComplete="nickname"
           maxLength={64}
           value={displayName}
@@ -89,18 +92,18 @@ export function CompleteSignupForm({
             onChange={(e) => setAdult(e.target.checked)}
             aria-invalid={errors.age_confirmed ? true : undefined}
           />
-          I am 18 or older
+          {t('accounts.iAm18OrOlder')}
         </label>
         {errors.age_confirmed && <p className="field-error">{errors.age_confirmed}</p>}
         <button type="submit" disabled={busy}>
-          {busy ? 'Creating…' : 'Create account'}
+          {busy ? t('accounts.creating') : t('accounts.createAccount')}
         </button>
         <FormMessage text={message} />
       </form>
       {onCancel && (
         <p>
           <button type="button" className="link-button" onClick={onCancel}>
-            Cancel
+            {t('accounts.cancel')}
           </button>
         </p>
       )}

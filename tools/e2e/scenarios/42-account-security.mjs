@@ -61,6 +61,7 @@ export default {
 
       // A second browser: the password alone is not enough.
       const ctx = await browser.newContext({
+        locale: "en-US",
         viewport: { width: 1280, height: 900 },
       });
       const second = await ctx.newPage();

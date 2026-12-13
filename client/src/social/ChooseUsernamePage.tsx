@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { useSubmit } from '../accounts/useSubmit'
 import type { User } from '../api/accounts'
 import { setUsername } from '../api/social'
 import { Field, FormMessage } from '../components/Field'
-import { collect, USERNAME_RULES, usernameError } from '../validation'
+import { collect, usernameError, usernameRules } from '../validation'
 
 /** Everyone picks a unique username once (ADR 0015); friends find each other by it. */
 export function ChooseUsernamePage({ user, onDone }: { user: User; onDone: (user: User) => void }) {
+  const { t } = useTranslation()
   const [name, setName] = useState('')
   const { busy, errors, message, run } = useSubmit()
 
@@ -20,23 +22,26 @@ export function ChooseUsernamePage({ user, onDone }: { user: User; onDone: (user
 
   return (
     <section>
-      <h2>Choose a username</h2>
+      <h2>{t('social.chooseAUsername')}</h2>
       <p>
-        Hi {user.display_name}! Friends find you by your username, for example <kbd>@ayse</kbd>.
-        Your display name stays as it is.
+        <Trans
+          i18nKey="social.chooseIntro"
+          values={{ name: user.display_name, example: t('social.ayse') }}
+          components={{ kbd: <kbd /> }}
+        />
       </p>
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
-          label="Username"
+          label={t('social.username')}
           autoComplete="username"
           maxLength={32}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.username}
         />
-        <p className="muted">{USERNAME_RULES}</p>
+        <p className="muted">{usernameRules()}</p>
         <button type="submit" disabled={busy}>
-          {busy ? 'Saving…' : 'Save username'}
+          {busy ? t('social.saving') : t('social.saveUsername')}
         </button>
         <FormMessage text={message} />
       </form>

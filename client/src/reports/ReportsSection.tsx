@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/http'
@@ -31,14 +33,9 @@ function grouped(reports: Report[]): Group[] {
   return [...groups.values()]
 }
 
-const name = (p: Report['target']) => p?.display_name ?? 'Deleted user'
+const name = (p: Report['target']) => p?.display_name ?? t('reports.deletedUser')
 
-const DONE: Record<Resolution, string> = {
-  dismissed: 'Closed',
-  deleted: 'Message deleted',
-  timed_out: 'Timed out',
-  banned: 'Banned',
-}
+const done = (resolution: Resolution) => t(`reports.done_${resolution}`)
 
 /** What was reported, opened on this device: null while opening, false if it cannot be. */
 type Opened = { text: string; files: number } | false
@@ -49,6 +46,7 @@ type Opened = { text: string; files: number } | false
  * the message as it was when reported, opened here with the community's key.
  */
 export function ReportsSection({ list = listReports, resolve = resolveReport }) {
+  const { t } = useTranslation()
   const { community, channels, members, myRole } = useCommunity()
   const [status, setStatus] = useState<'open' | 'closed'>('open')
   const [reports, setReports] = useState<Report[]>()
@@ -64,8 +62,8 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
   const load = useCallback(() => {
     list(community.id, status)
       .then(setReports)
-      .catch(() => setNotice({ text: 'Could not load the reports.', kind: 'error' }))
-  }, [community.id, status, list])
+      .catch(() => setNotice({ text: t('reports.couldNotLoadTheReports'), kind: 'error' }))
+  }, [community.id, status, list, t])
   useEffect(load, [load])
 
   // Each reported message, opened with the community's key.
@@ -92,13 +90,13 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
     try {
       await resolve(community.id, group.first.id, resolution)
       setNotice({
-        text: `${DONE[resolution]}. The reporters are told it was reviewed.`,
+        text: t('reports.theReportersAreToldIt', { value: done(resolution) }),
         kind: 'info',
       })
       load()
     } catch (e) {
       setNotice({
-        text: e instanceof ApiError ? e.message : 'Something went wrong. Please try again.',
+        text: e instanceof ApiError ? e.message : t('reports.somethingWentWrongPleaseTry'),
         kind: 'error',
       })
     }
@@ -108,11 +106,12 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
 
   return (
     <>
-      <p className="muted">
-        What members reported to the moderators. Only moderators and the owner see this, and who
-        reported. Closed reports are kept for 90 days.
-      </p>
-      <div className="segmented report-tabs" role="radiogroup" aria-label="Reports to show">
+      <p className="muted">{t('reports.whatMembersReportedToThe')}</p>
+      <div
+        className="segmented report-tabs"
+        role="radiogroup"
+        aria-label={t('reports.reportsToShow')}
+      >
         {(['open', 'closed'] as const).map((s) => (
           <label key={s} className={status === s ? 'on' : undefined}>
             <input
@@ -124,7 +123,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                 setReports(undefined)
               }}
             />
-            {s === 'open' ? 'Waiting' : 'Closed'}
+            {s === 'open' ? t('reports.waiting') : t('reports.closed')}
           </label>
         ))}
       </div>
@@ -132,9 +131,11 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
       {groups === undefined ? (
         <Skeleton kind="lines" rows={3} />
       ) : groups.length === 0 ? (
-        <p className="muted">{status === 'open' ? 'Nothing waiting.' : 'No closed reports.'}</p>
+        <p className="muted">
+          {status === 'open' ? t('reports.nothingWaiting') : t('reports.noClosedReports')}
+        </p>
       ) : (
-        <ul className="plain-list report-list" aria-label="Reports">
+        <ul className="plain-list report-list" aria-label={t('reports.reports')}>
           {groups.map((g) => {
             const r = g.first
             const m = r.message || undefined
@@ -146,11 +147,13 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
               <li key={g.key} className="report-card">
                 <div className="report-subject">
                   <strong>
-                    {r.kind === 'message' ? `Message by ${name(r.target)}` : name(r.target)}
+                    {r.kind === 'message'
+                      ? t('reports.messageBy', { value: name(r.target) })
+                      : name(r.target)}
                   </strong>
                   <span className="muted">
                     {r.kind === 'member'
-                      ? 'Member'
+                      ? t('reports.member')
                       : [
                           channel && `#${channel.name}`,
                           m?.inserted_at && formatDateTime(m.inserted_at),
@@ -162,23 +165,25 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                 {m && (
                   <blockquote className="report-quote">
                     {content === undefined ? (
-                      <span className="muted">Opening…</span>
+                      <span className="muted">{t('reports.opening')}</span>
                     ) : content === false ? (
-                      <span className="muted">This message cannot be opened on this device.</span>
+                      <span className="muted">{t('reports.thisMessageCannotBeOpened')}</span>
                     ) : (
                       <>
                         {content.text && <span className="report-text">{content.text}</span>}
                         {content.files > 0 && (
                           <span className="muted">
-                            {content.files === 1 ? '1 file' : `${content.files} files`}
+                            {t('reports.files', { count: content.files })}
                           </span>
                         )}
                       </>
                     )}
-                    {!m.exists && <span className="muted report-gone">Deleted since.</span>}
+                    {!m.exists && (
+                      <span className="muted report-gone">{t('reports.deletedSince')}</span>
+                    )}
                   </blockquote>
                 )}
-                <ul className="plain-list report-reasons" aria-label="Reported by">
+                <ul className="plain-list report-reasons" aria-label={t('reports.reportedBy')}>
                   {g.reports.map((x) => (
                     <li key={x.id}>
                       <span className="report-category">{categoryLabel(x.category)}</span>
@@ -186,7 +191,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                         {x.note && <q>{x.note}</q>}{' '}
                         <span className="muted">
                           {x.category === 'word_filter'
-                            ? `Caught by ${name(x.reporter)}'s app`
+                            ? t('reports.caughtBySApp', { value: name(x.reporter) })
                             : name(x.reporter)}{' '}
                           · {formatDateTime(x.at)}
                         </span>
@@ -196,8 +201,8 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                 </ul>
                 {r.status === 'closed' ? (
                   <p className="muted report-done">
-                    {DONE[r.resolution ?? 'dismissed']}
-                    {r.resolved_by && ` by ${r.resolved_by}`}
+                    {done(r.resolution ?? 'dismissed')}
+                    {r.resolved_by && t('reports.by', { resolvedBy: r.resolved_by })}
                     {r.resolved_at && ` · ${formatDateTime(r.resolved_at)}`}
                   </p>
                 ) : (
@@ -213,7 +218,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                           )
                         }
                       >
-                        Go to message
+                        {t('reports.goToMessage')}
                       </button>
                     )}
                     <span className="spacer" />
@@ -222,18 +227,19 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                       className="secondary"
                       onClick={() => void settle(g, 'dismissed')}
                     >
-                      Close
+                      {t('reports.close')}
                     </button>
                     {m?.exists && (
                       <button
                         type="button"
                         className="quiet-danger"
                         onClick={() =>
-                          window.confirm(`Delete this message by ${name(r.target)}?`) &&
-                          void settle(g, 'deleted')
+                          window.confirm(
+                            t('reports.deleteThisMessageBy', { value: name(r.target) }),
+                          ) && void settle(g, 'deleted')
                         }
                       >
-                        Delete message
+                        {t('reports.deleteMessage')}
                       </button>
                     )}
                     {canAct && (
@@ -245,7 +251,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                           setModerating({ group: g, kind: 'timeout', anchor: e.currentTarget })
                         }
                       >
-                        Time out…
+                        {t('reports.timeOut')}
                       </button>
                     )}
                     {canAct && (
@@ -257,7 +263,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                           setModerating({ group: g, kind: 'ban', anchor: e.currentTarget })
                         }
                       >
-                        Ban…
+                        {t('reports.ban')}
                       </button>
                     )}
                   </div>

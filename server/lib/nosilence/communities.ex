@@ -8,6 +8,7 @@ defmodule Nosilence.Communities do
   learn which communities or channels exist.
   """
 
+  use Gettext, backend: NosilenceWeb.Gettext
   import Ecto.Query
 
   alias Ecto.Multi
@@ -33,27 +34,30 @@ defmodule Nosilence.Communities do
 
   @doc """
   Creates a community owned by `user`: a "Text channels" category with a text
-  channel and a "Voice channels" category with a voice channel (ADR 0036).
+  channel and a "Voice channels" category with a voice channel (ADR 0036),
+  named in the owner's language (ADR 0084).
   """
   def create_community(%User{} = user, attrs) do
+    names = starting_names(user)
+
     Multi.new()
     |> Multi.insert(:community, Community.changeset(%Community{}, attrs))
     |> Multi.insert(:membership, fn %{community: c} ->
       %Membership{community_id: c.id, user_id: user.id, role: "owner"}
     end)
     |> Multi.insert(:text_category, fn %{community: c} ->
-      %Category{community_id: c.id, name: "Text channels", position: 1}
+      %Category{community_id: c.id, name: names.text_category, position: 1}
     end)
     |> Multi.insert(:voice_category, fn %{community: c} ->
-      %Category{community_id: c.id, name: "Voice channels", position: 2}
+      %Category{community_id: c.id, name: names.voice_category, position: 2}
     end)
     |> Multi.insert(:channel, fn %{community: c, voice_category: cat} ->
       %Channel{community_id: c.id, category_id: cat.id, position: 2}
-      |> Channel.changeset(%{"name" => "General", "kind" => "voice"})
+      |> Channel.changeset(%{"name" => names.voice, "kind" => "voice"})
     end)
     |> Multi.insert(:text_channel, fn %{community: c, text_category: cat} ->
       %Channel{community_id: c.id, category_id: cat.id, position: 1}
-      |> Channel.changeset(%{"name" => "general", "kind" => "text"})
+      |> Channel.changeset(%{"name" => names.text, "kind" => "text"})
     end)
     |> Repo.transaction()
     |> case do
@@ -64,6 +68,18 @@ defmodule Nosilence.Communities do
       {:error, :community, changeset, _} ->
         {:error, changeset}
     end
+  end
+
+  defp starting_names(%User{locale: locale}) do
+    Gettext.with_locale(NosilenceWeb.Gettext, locale || "en", fn ->
+      %{
+        text_category: gettext("Text channels"),
+        voice_category: gettext("Voice channels"),
+        # The text channel's name is lower case, like a #tag.
+        text: gettext("general"),
+        voice: gettext("General")
+      }
+    end)
   end
 
   @doc "Communities the user belongs to, each with the user's role."

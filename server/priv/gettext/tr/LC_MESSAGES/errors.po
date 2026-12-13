@@ -1,0 +1,212 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Plural-Forms: nplurals=2; plural=(n>1);\n"
+
+msgid "can't be blank"
+msgstr "boş olamaz"
+
+msgid "has already been taken"
+msgstr "zaten kullanılıyor"
+
+msgid "is invalid"
+msgstr "geçersiz"
+
+msgid "must be accepted"
+msgstr "kabul edilmeli"
+
+msgid "has invalid format"
+msgstr "biçimi geçersiz"
+
+msgid "has an invalid entry"
+msgstr "geçersiz bir öğe içeriyor"
+
+msgid "is reserved"
+msgstr "ayrılmış"
+
+msgid "does not match confirmation"
+msgstr "onayla eşleşmiyor"
+
+msgid "is still associated with this entry"
+msgstr "hâlâ bu kayda bağlı"
+
+msgid "are still associated with this entry"
+msgstr "hâlâ bu kayda bağlı"
+
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
+msgstr[0] "%{count} öğe içermeli"
+msgstr[1] "%{count} öğe içermeli"
+
+msgid "should be %{count} character(s)"
+msgid_plural "should be %{count} character(s)"
+msgstr[0] "%{count} karakter olmalı"
+msgstr[1] "%{count} karakter olmalı"
+
+msgid "should be %{count} byte(s)"
+msgid_plural "should be %{count} byte(s)"
+msgstr[0] "%{count} bayt olmalı"
+msgstr[1] "%{count} bayt olmalı"
+
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] "en az %{count} öğe içermeli"
+msgstr[1] "en az %{count} öğe içermeli"
+
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "en az %{count} karakter olmalı"
+msgstr[1] "en az %{count} karakter olmalı"
+
+msgid "should be at least %{count} byte(s)"
+msgid_plural "should be at least %{count} byte(s)"
+msgstr[0] "en az %{count} bayt olmalı"
+msgstr[1] "en az %{count} bayt olmalı"
+
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] "en çok %{count} öğe içermeli"
+msgstr[1] "en çok %{count} öğe içermeli"
+
+msgid "should be at most %{count} character(s)"
+msgid_plural "should be at most %{count} character(s)"
+msgstr[0] "en çok %{count} karakter olmalı"
+msgstr[1] "en çok %{count} karakter olmalı"
+
+msgid "should be at most %{count} byte(s)"
+msgid_plural "should be at most %{count} byte(s)"
+msgstr[0] "en çok %{count} bayt olmalı"
+msgstr[1] "en çok %{count} bayt olmalı"
+
+msgid "must be less than %{number}"
+msgstr "%{number} değerinden küçük olmalı"
+
+msgid "must be greater than %{number}"
+msgstr "%{number} değerinden büyük olmalı"
+
+msgid "must be less than or equal to %{number}"
+msgstr "%{number} ya da daha küçük olmalı"
+
+msgid "must be greater than or equal to %{number}"
+msgstr "%{number} ya da daha büyük olmalı"
+
+msgid "must be equal to %{number}"
+msgstr "%{number} olmalı"
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
+#, elixir-autogen, elixir-format
+msgid "can change again on %{date}"
+msgstr "%{date} tarihinde yeniden değiştirilebilir"
+
+#: lib/nosilence_web/error_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "can only contain letters, digits, _ and ."
+msgstr "yalnızca harf, rakam, _ ve . içerebilir"
+
+#: lib/nosilence_web/error_messages.ex:14
+#, elixir-autogen, elixir-format
+msgid "cannot start or end with a dot or have two dots in a row"
+msgstr "nokta ile başlayamaz ya da bitemez, art arda iki nokta içeremez"
+
+#: lib/nosilence_web/error_messages.ex:15
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or a place, not both"
+msgstr "ya bir ses kanalı ya da bir yer seç, ikisini birden değil"
+
+#: lib/nosilence_web/error_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or write a place"
+msgstr "bir ses kanalı seç ya da bir yer yaz"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#, elixir-autogen, elixir-format
+msgid "choose up to three members of each community"
+msgstr "her topluluktan en çok üç üye seç"
+
+#: lib/nosilence_web/error_messages.ex:17
+#, elixir-autogen, elixir-format
+msgid "contains characters that are not allowed"
+msgstr "izin verilmeyen karakterler içeriyor"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#, elixir-autogen, elixir-format
+msgid "does not match your email"
+msgstr "e-posta adresinle eşleşmiyor"
+
+#: lib/nosilence_web/error_messages.ex:18
+#, elixir-autogen, elixir-format
+msgid "has invalid characters"
+msgstr "geçersiz karakterler içeriyor"
+
+#: lib/nosilence_web/error_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "has the wrong size"
+msgstr "boyutu yanlış"
+
+#: lib/nosilence_web/error_messages.ex:20
+#, elixir-autogen, elixir-format
+msgid "is not a known time zone"
+msgstr "bilinen bir saat dilimi değil"
+
+#: lib/nosilence_web/error_messages.ex:21
+#, elixir-autogen, elixir-format
+msgid "is not a language we speak"
+msgstr "desteklediğimiz bir dil değil"
+
+#: lib/nosilence_web/error_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "is not a voice channel here"
+msgstr "burada bir ses kanalı değil"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#, elixir-autogen, elixir-format
+msgid "is not correct"
+msgstr "doğru değil"
+
+#: lib/nosilence_web/error_messages.ex:23
+#, elixir-autogen, elixir-format
+msgid "is taken"
+msgstr "alınmış"
+
+#: lib/nosilence_web/error_messages.ex:24
+#, elixir-autogen, elixir-format
+msgid "is too far away"
+msgstr "çok uzak"
+
+#: lib/nosilence_web/error_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "must be a valid email"
+msgstr "geçerli bir e-posta olmalı"
+
+#: lib/nosilence_web/error_messages.ex:26
+#, elixir-autogen, elixir-format
+msgid "must be after the start, within a day"
+msgstr "başlangıçtan sonra ve bir gün içinde olmalı"
+
+#: lib/nosilence_web/error_messages.ex:27
+#, elixir-autogen, elixir-format
+msgid "must be in the future"
+msgstr "gelecekte olmalı"
+
+#: lib/nosilence_web/error_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "must be in the next year"
+msgstr "önümüzdeki bir yıl içinde olmalı"
+
+#: lib/nosilence_web/error_messages.ex:29
+#, elixir-autogen, elixir-format
+msgid "must be on or after the first day"
+msgstr "ilk günde ya da sonrasında olmalı"
+
+#: lib/nosilence_web/error_messages.ex:30
+#, elixir-autogen, elixir-format
+msgid "you must be 18 or older"
+msgstr "18 yaşında ya da daha büyük olmalısın"

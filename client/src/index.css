@@ -821,7 +821,8 @@ kbd {
 }
 
 .auth-card .google-sign-in::after {
-  content: 'or with email';
+  /* In the user's language (ADR 0084), from the element. */
+  content: attr(data-or);
   display: block;
   text-align: center;
   margin-top: var(--space-3);
@@ -7910,6 +7911,38 @@ button.lobby-tag.action {
   gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-l);
+}
+
+/* The app's languages (ADR 0084): two to a row, the code in a badge. */
+.language-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.language-card {
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-l);
+  font-weight: 600;
+}
+
+.language-code {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.language-card.on .language-code {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .theme-card-label {

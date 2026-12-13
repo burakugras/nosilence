@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import type { Message } from '../api/messages'
 import { Avatar } from '../ui/Avatar'
@@ -16,27 +17,28 @@ export function ThreadsPanel({
   threads: Message[] | 'error' | undefined
   onOpen: (root: Message) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="pins-panel threads-panel">
-      <h2>Threads</h2>
+      <h2>{t('communities.threads')}</h2>
       {threads === undefined ? (
         <Skeleton kind="messages" rows={3} />
       ) : threads === 'error' ? (
-        <p className="muted">Could not load the threads.</p>
+        <p className="muted">{t('communities.couldNotLoadTheThreads')}</p>
       ) : threads.length === 0 ? (
-        <p className="muted">No threads yet. Start one from any message.</p>
+        <p className="muted">{t('communities.noThreadsYetStartOne')}</p>
       ) : (
         <ol>
           {threads.map((m) => {
             const title = threadTitle(m)
-            const t = m.thread
-            const unread = t?.following ? t.unread : 0
+            const thread = m.thread
+            const unread = thread?.following ? thread.unread : 0
             return (
               <li key={m.id}>
                 <button
                   type="button"
                   className="pin-item"
-                  aria-label={`${title}. ${repliesText(t?.replies ?? 0)}${unread ? `, ${unread} new` : ''}. Open the thread`}
+                  aria-label={`${title}. ${repliesText(thread?.replies ?? 0)}${unread ? t('communities.commaNew', { count: unread }) : ''}. ${t('communities.openTheThread')}`}
                   onClick={() => onOpen(m)}
                 >
                   <Avatar
@@ -48,12 +50,14 @@ export function ThreadsPanel({
                   <span className="pin-body">
                     <span className="pin-head">
                       <strong className="thread-title">{title}</strong>
-                      {unread > 0 && <span className="thread-new">{unread} new</span>}
+                      {unread > 0 && (
+                        <span className="thread-new">{t('communities.new', { unread })}</span>
+                      )}
                     </span>
                     <span className="pin-text">
-                      {repliesText(t?.replies ?? 0)}
-                      {t && ` · last reply ${agoText(t.last_at)}`}
-                      {t?.following && ' · following'}
+                      {repliesText(thread?.replies ?? 0)}
+                      {thread && t('communities.lastReply2', { value: agoText(thread.last_at) })}
+                      {thread?.following && t('communities.following2')}
                     </span>
                   </span>
                 </button>

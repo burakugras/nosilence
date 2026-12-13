@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { listOffers, type OwnershipOffer } from '../api/communities'
 import { Link } from '../components/Link'
@@ -17,8 +18,11 @@ export function OwnershipOffers() {
     <>
       {offers.map((o) => (
         <p key={o.id} className="banner" role="status">
-          You are offered ownership of <Link to={`/c/${o.community.id}`}>{o.community.name}</Link>.
-          Open it to answer.
+          <Trans
+            i18nKey="communities.offeredOwnershipOpen"
+            values={{ name: o.community.name }}
+            components={{ link: <Link to={`/c/${o.community.id}`}>{null}</Link> }}
+          />
         </p>
       ))}
     </>

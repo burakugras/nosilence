@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import type { CardPerson } from '../social/PersonCard'
 import { useEffect, useState } from 'react'
 import { followThread, type Message } from '../api/messages'
@@ -57,11 +58,12 @@ export function ThreadPanel({
   slowMode?: number
   wordFilter?: (text: string) => string | null
 }) {
+  const { t } = useTranslation()
   const [root, setRoot] = useState<Message | undefined>(first)
   const [error, setError] = useState<string>()
   const [followChange, setFollowChange] = useState<{ id: string; following: boolean }>()
   const shown = root ?? first
-  const title = shown ? threadTitle(shown) : 'Thread'
+  const title = shown ? threadTitle(shown) : t('communities.thread')
   const following = shown?.thread?.following ?? false
   const { subscribe } = live
 
@@ -81,12 +83,12 @@ export function ThreadPanel({
       onFollowChange(!following)
       setError(undefined)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not change following.')
+      setError(e instanceof ApiError ? e.message : t('communities.couldNotChangeFollowing'))
     }
   }
 
   return (
-    <aside className="thread-panel" aria-label={`Thread: ${title}`}>
+    <aside className="thread-panel" aria-label={t('communities.thread2', { title })}>
       <TextChannel
         key={rootId}
         channel={channel}
@@ -100,7 +102,7 @@ export function ThreadPanel({
         onRoot={setRoot}
         followChange={followChange}
         title={title}
-        composerName="this thread"
+        composerName={t('communities.thisThread')}
         icon={<Icon name="thread" />}
         notice={
           error && (
@@ -118,14 +120,14 @@ export function ThreadPanel({
                 aria-pressed={following}
                 onClick={() => void toggleFollow()}
               >
-                {following ? 'Following' : 'Follow'}
+                {following ? t('communities.following') : t('communities.follow')}
               </button>
             )}
             <button
               type="button"
               className="icon-button"
-              aria-label="Close the thread"
-              title="Close"
+              aria-label={t('communities.closeTheThread')}
+              title={t('communities.close2')}
               onClick={onClose}
             >
               <Icon name="close" />

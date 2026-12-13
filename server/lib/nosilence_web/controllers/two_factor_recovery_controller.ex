@@ -28,5 +28,8 @@ defmodule NosilenceWeb.TwoFactorRecoveryController do
   def cancel(conn, _params), do: bad_link(conn)
 
   defp bad_link(conn),
-    do: conn |> put_status(:not_found) |> json(%{error: "This link is invalid or has expired."})
+    do:
+      conn
+      |> put_status(:not_found)
+      |> json(%{error: gettext("This link is invalid or has expired.")})
 end

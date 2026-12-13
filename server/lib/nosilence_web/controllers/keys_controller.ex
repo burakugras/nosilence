@@ -7,7 +7,7 @@ defmodule NosilenceWeb.KeysController do
 
   def show(conn, _params) do
     case Keys.get(conn.assigns.current_user) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "no keys yet"})
+      nil -> conn |> put_status(:not_found) |> json(%{error: gettext("no keys yet")})
       keys -> json(conn, %{keys: payload(keys)})
     end
   end
@@ -20,7 +20,7 @@ defmodule NosilenceWeb.KeysController do
       json(conn, %{keys: payload(keys)})
     else
       {:error, :keys_exist} ->
-        conn |> put_status(:conflict) |> json(%{error: "this account already has keys"})
+        conn |> put_status(:conflict) |> json(%{error: gettext("this account already has keys")})
 
       {:error, %Ecto.Changeset{} = changeset} ->
         conn
@@ -28,7 +28,9 @@ defmodule NosilenceWeb.KeysController do
         |> json(NosilenceWeb.ChangesetJSON.errors(changeset))
 
       :error ->
-        conn |> put_status(:unprocessable_entity) |> json(%{error: "keys must be Base64"})
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: gettext("keys must be Base64")})
     end
   end
 
@@ -43,8 +45,11 @@ defmodule NosilenceWeb.KeysController do
          {:ok, secret} <- Keys.recover(user) do
       json(conn, %{secret: Base.encode64(secret)})
     else
-      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "no keys yet"})
-      {:error, :rate_limited, _ms} -> conn |> put_status(429) |> json(%{error: "too many tries"})
+      {:error, :not_found} ->
+        conn |> put_status(:not_found) |> json(%{error: gettext("no keys yet")})
+
+      {:error, :rate_limited, _ms} ->
+        conn |> put_status(429) |> json(%{error: gettext("too many tries")})
     end
   end
 

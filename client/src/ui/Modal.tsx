@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 
@@ -24,6 +25,7 @@ export function SettingsModal({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   useTrappedFocus(ref, onClose, 'nav button[aria-current="page"]')
 
@@ -54,7 +56,7 @@ export function SettingsModal({
             <button
               type="button"
               className="icon-button close"
-              aria-label="Close"
+              aria-label={t('ui.close')}
               onClick={onClose}
             >
               <Icon name="close" />
@@ -77,6 +79,7 @@ export function Dialog({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   useTrappedFocus(ref, onClose, 'input, textarea, select')
   return (
@@ -95,7 +98,12 @@ export function Dialog({
       >
         <header>
           <h2>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('ui.close')}
+            onClick={onClose}
+          >
             <Icon name="close" />
           </button>
         </header>

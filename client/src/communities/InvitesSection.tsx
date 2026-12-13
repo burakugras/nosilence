@@ -1,30 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createInvite, listInvites, revokeInvite, type Invite } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
 
-const LIFETIMES = [
-  { hours: 1, label: '1 hour' },
-  { hours: 24, label: '1 day' },
-  { hours: 168, label: '7 days' },
-  { hours: 720, label: '30 days' },
-]
+const LIFETIMES = [1, 24, 168, 720].map((hours) => ({
+  hours,
+  // Getters: the words follow the language at the time they are shown.
+  get label() {
+    return hours < 24
+      ? t('communities.lifetimeHours', { count: hours })
+      : t('communities.lifetimeDays', { count: hours / 24 })
+  },
+}))
 
-const USES = [
-  { value: 1, label: '1 use' },
-  { value: 5, label: '5 uses' },
-  { value: 25, label: '25 uses' },
-  { value: null, label: 'No limit' },
-]
+const USES = [1, 5, 25, null].map((value) => ({
+  value,
+  get label() {
+    return value ? t('communities.usesCount', { count: value }) : t('communities.noLimit')
+  },
+}))
 
 /** Owner only: time-limited, use-limited invite links. */
 /** "1 of 5 uses", or "3 uses" without a limit. */
 const uses = (n: number, max: number | null) =>
-  max ? `${n} of ${max} uses` : `${n} ${n === 1 ? 'use' : 'uses'}`
+  max ? t('communities.ofUses', { n, max }) : t('communities.usesCount', { count: n })
 
 export function InvitesSection({ communityId }: { communityId: string }) {
+  const { t } = useTranslation()
   const [invites, setInvites] = useState<Invite[]>([])
   const [hours, setHours] = useState(168)
   const [maxUses, setMaxUses] = useState<number | null>(5)
@@ -34,8 +40,8 @@ export function InvitesSection({ communityId }: { communityId: string }) {
   const load = useCallback(() => {
     listInvites(communityId)
       .then(setInvites)
-      .catch(() => setMessage('Could not load invites.'))
-  }, [communityId])
+      .catch(() => setMessage(t('communities.couldNotLoadInvites')))
+  }, [communityId, t])
 
   useEffect(load, [load])
 
@@ -51,20 +57,20 @@ export function InvitesSection({ communityId }: { communityId: string }) {
       setLink(url)
       load()
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not create the invite.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotCreateTheInvite'))
     }
   }
 
   async function revoke(id: string) {
-    await revokeInvite(id).catch(() => setMessage('Could not revoke the invite.'))
+    await revokeInvite(id).catch(() => setMessage(t('communities.couldNotRevokeTheInvite')))
     load()
   }
 
   return (
     <>
-      <h3 className="visually-hidden">Invites</h3>
-      <form className="stack-form" onSubmit={create} aria-label="New invite">
-        <label htmlFor="invite-lifetime">Expires after</label>
+      <h3 className="visually-hidden">{t('communities.invites')}</h3>
+      <form className="stack-form" onSubmit={create} aria-label={t('communities.newInvite')}>
+        <label htmlFor="invite-lifetime">{t('communities.expiresAfter')}</label>
         <select
           id="invite-lifetime"
           value={hours}
@@ -76,43 +82,46 @@ export function InvitesSection({ communityId }: { communityId: string }) {
             </option>
           ))}
         </select>
-        <label htmlFor="invite-uses">Can be used</label>
+        <label htmlFor="invite-uses">{t('communities.canBeUsed')}</label>
         <select
           id="invite-uses"
           value={maxUses ?? ''}
           onChange={(e) => setMaxUses(e.target.value === '' ? null : Number(e.target.value))}
         >
           {USES.map((u) => (
-            <option key={u.label} value={u.value ?? ''}>
+            <option key={u.value ?? 'none'} value={u.value ?? ''}>
               {u.label}
             </option>
           ))}
         </select>
-        <button type="submit">Create invite link</button>
+        <button type="submit">{t('communities.createInviteLink')}</button>
         <FormMessage text={message} />
       </form>
 
       {link && (
         <p className="invite-link" role="status">
-          Share this link (shown only once):{' '}
+          {t('communities.shareThisLinkShownOnly')}{' '}
           <input
             readOnly
             value={link}
-            aria-label="Invite link"
+            aria-label={t('communities.inviteLink')}
             onFocus={(e) => e.target.select()}
           />
         </p>
       )}
 
       {invites.length > 0 && (
-        <ul className="plain-list" aria-label="Active invites">
+        <ul className="plain-list" aria-label={t('communities.activeInvites')}>
           {invites.map((i) => (
             <li key={i.id}>
               <span>
-                Expires {formatDateTime(i.expires_at)} · {uses(i.uses, i.max_uses)}
+                {t('communities.expires', {
+                  value: formatDateTime(i.expires_at),
+                  value2: uses(i.uses, i.max_uses),
+                })}
               </span>
               <button type="button" className="link-button" onClick={() => void revoke(i.id)}>
-                Revoke
+                {t('communities.revoke')}
               </button>
             </li>
           ))}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * A community's own emoji (ADR 0038). The picture is drawn again on the
  * device as a 128 px PNG (which drops whatever else the file carried),
@@ -40,8 +41,9 @@ export const emojiName = (raw: string) =>
 
 /** Why a name cannot be used, if it cannot. */
 export function nameProblem(name: string, others: CustomEmoji[], self?: string) {
-  if (!EMOJI_NAME.test(name)) return 'Use 2-32 letters (a-z), digits or _.'
-  if (others.some((e) => e.name === name && e.id !== self)) return `:${name}: is already taken.`
+  if (!EMOJI_NAME.test(name)) return t('communities.use232LettersA')
+  if (others.some((e) => e.name === name && e.id !== self))
+    return t('communities.isAlreadyTaken', { name })
   return undefined
 }
 

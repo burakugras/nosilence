@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * The shape of what is loading (ADR 0070): grey blocks where the content will
  * be, with a slow sheen, instead of a "Loading…" line. Screen readers hear
@@ -13,7 +14,7 @@ const WIDTHS = [72, 46, 88, 58, 66, 38, 80, 52]
 export function Skeleton({
   kind,
   rows = kind === 'messages' ? 6 : kind === 'cards' ? 3 : 5,
-  label = 'Loading…',
+  label,
   className,
 }: {
   kind: Kind
@@ -21,6 +22,7 @@ export function Skeleton({
   label?: string
   className?: string
 }) {
+  const { t } = useTranslation()
   const items = Array.from({ length: rows }, (_, i) => i)
   return (
     <div
@@ -28,7 +30,7 @@ export function Skeleton({
       role="status"
       aria-busy="true"
     >
-      <span className="visually-hidden">{label}</span>
+      <span className="visually-hidden">{label ?? t('ui.loading')}</span>
       <div aria-hidden="true" className="skeleton-items">
         {items.map((i) => (
           <div key={i} className="skeleton-item">

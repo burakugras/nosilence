@@ -156,3 +156,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |
 | Keyboard path through messages: a grouped row with nothing focusable in it cannot show its tools by keyboard (they are hidden until the row has focus). Needs roving focus through the list (arrow keys between messages), not a tab stop on every message's tools (ADR 0073) | Small touches (2026-12-12) | Next accessibility pass |
+| German and Russian checked by a native speaker: Claude wrote them; Turkish is checked by Burak (ADR 0084) | Languages (2026-12-13) | Before Phase 12 |
+| A display font with Cyrillic letters for Russian headings: Bricolage Grotesque has none, so they fall back to the system's sans-serif (ADR 0084) | Languages (2026-12-13) | When the translation is complete |

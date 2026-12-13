@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
 import { isMac, setSwitcherOpen, SHORTCUT } from './switcherStore'
 
@@ -7,7 +8,8 @@ import { isMac, setSwitcherOpen, SHORTCUT } from './switcherStore'
  * a search-like field on Home, an icon in a community's header.
  */
 export function SwitcherButton({ compact = false }: { compact?: boolean }) {
-  const label = `Find a channel or person (${SHORTCUT})`
+  const { t } = useTranslation()
+  const label = t('switcher.findAChannelOrPerson', { SHORTCUT })
   if (compact)
     return (
       <button
@@ -29,7 +31,7 @@ export function SwitcherButton({ compact = false }: { compact?: boolean }) {
       aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
       onClick={() => setSwitcherOpen(true)}
     >
-      <span>Find a channel or person</span> <kbd>{SHORTCUT}</kbd>
+      <span>{t('switcher.findAChannelOrPerson2')}</span> <kbd>{SHORTCUT}</kbd>
     </button>
   )
 }

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule NosilenceWeb.RateLimited do
   @moduledoc "Applies `Nosilence.RateLimit` rules in controllers and answers 429."
+  use Gettext, backend: NosilenceWeb.Gettext
   import Plug.Conn
   import Phoenix.Controller, only: [json: 2]
 
@@ -23,22 +24,29 @@ defmodule NosilenceWeb.RateLimited do
     conn
     |> put_resp_header("retry-after", Integer.to_string(seconds))
     |> put_status(:too_many_requests)
-    |> json(%{error: "#{what(rule)} Try again in #{wait(seconds)}."})
+    |> json(%{
+      error: gettext("%{reason} Try again in %{wait}.", reason: what(rule), wait: wait(seconds)),
+      reason: what(rule)
+    })
   end
 
-  defp what(:message), do: "You are sending messages too fast."
-  defp what(:reaction), do: "You are reacting too fast."
-  defp what(:profile), do: "You are changing your profile too often."
-  defp what(:search), do: "You are searching too fast."
-  defp what(:upload), do: "You are uploading too fast."
-  defp what(:link_preview), do: "Too many link previews; try again soon."
-  defp what(rule) when rule in [:sign_in_email, :sign_in_ip], do: "Too many sign-in attempts."
-  defp what(:two_factor), do: "Too many codes tried."
-  defp what(_rule), do: "Too many requests."
+  defp what(:message), do: gettext("You are sending messages too fast.")
+  defp what(:reaction), do: gettext("You are reacting too fast.")
+  defp what(:profile), do: gettext("You are changing your profile too often.")
+  defp what(:search), do: gettext("You are searching too fast.")
+  defp what(:upload), do: gettext("You are uploading too fast.")
+  defp what(:link_preview), do: gettext("Too many link previews; try again soon.")
 
-  defp wait(seconds) when seconds < 60, do: plural(seconds, "second")
-  defp wait(seconds), do: plural(div(seconds + 59, 60), "minute")
+  defp what(rule) when rule in [:sign_in_email, :sign_in_ip],
+    do: gettext("Too many sign-in attempts.")
 
-  defp plural(1, unit), do: "1 #{unit}"
-  defp plural(n, unit), do: "#{n} #{unit}s"
+  defp what(:two_factor), do: gettext("Too many codes tried.")
+  defp what(_rule), do: gettext("Too many requests.")
+
+  defp wait(seconds) when seconds < 60, do: ngettext("1 second", "%{count} seconds", seconds)
+
+  defp wait(seconds) do
+    minutes = div(seconds + 59, 60)
+    ngettext("1 minute", "%{count} minutes", minutes)
+  end
 end

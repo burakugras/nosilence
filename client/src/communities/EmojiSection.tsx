@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
@@ -22,6 +23,7 @@ const failed = (e: unknown, fallback: string) =>
  * drawn again as a 128 px PNG and encrypted before it leaves the device.
  */
 export function EmojiSection({ communityId }: { communityId: string }) {
+  const { t } = useTranslation()
   const { list, max, loaded } = useCustomEmoji(communityId)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
@@ -32,7 +34,7 @@ export function EmojiSection({ communityId }: { communityId: string }) {
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file) return setMessage('Choose a picture.')
+    if (!file) return setMessage(t('communities.chooseAPicture'))
     const problem = nameProblem(name, list)
     if (problem) return setMessage(problem)
     setMessage(undefined)
@@ -45,7 +47,7 @@ export function EmojiSection({ communityId }: { communityId: string }) {
       setName((n) => (n === added.name ? '' : n))
       if (picker.current?.files?.[0] === added.file) picker.current.value = ''
     } catch (e) {
-      setMessage(failed(e, 'Could not add the emoji.'))
+      setMessage(failed(e, t('communities.couldNotAddTheEmoji')))
     } finally {
       setBusy(false)
     }
@@ -53,14 +55,15 @@ export function EmojiSection({ communityId }: { communityId: string }) {
 
   return (
     <>
-      <p className="muted">
-        {list.length} of {max} emoji. Members can use them in this community's messages and
-        reactions.
-      </p>
+      <p className="muted">{t('communities.ofEmojiMembersCanUse', { length: list.length, max })}</p>
       {!full && (
-        <form className="stack-form" aria-label="New emoji" onSubmit={(e) => void add(e)}>
+        <form
+          className="stack-form"
+          aria-label={t('communities.newEmoji')}
+          onSubmit={(e) => void add(e)}
+        >
           <label>
-            Picture (PNG, JPEG, GIF or WebP)
+            {t('communities.picturePngJpegGifOr')}
             <input
               ref={picker}
               type="file"
@@ -75,7 +78,7 @@ export function EmojiSection({ communityId }: { communityId: string }) {
             />
           </label>
           <label>
-            Name
+            {t('communities.name')}
             <input
               value={name}
               maxLength={32}
@@ -84,20 +87,20 @@ export function EmojiSection({ communityId }: { communityId: string }) {
             />
           </label>
           <p id="emoji-name-hint" className="muted emoji-hint">
-            Typed as :{name || 'name'}: in messages. Letters a-z, digits and _.
+            {t('communities.typedAsHint', { name: name || 'name' })}
           </p>
           <button type="submit" disabled={busy}>
-            {busy ? 'Adding…' : 'Add emoji'}
+            {busy ? t('communities.adding') : t('communities.addEmoji')}
           </button>
           <FormMessage text={message} />
         </form>
       )}
-      {full && <FormMessage text={`A community can have at most ${max} emoji.`} />}
+      {full && <FormMessage text={t('communities.aCommunityCanHaveAt', { max })} />}
       {!loaded ? (
         <Skeleton kind="lines" rows={3} />
       ) : (
         list.length > 0 && (
-          <ul className="plain-list emoji-list" aria-label="Community emoji">
+          <ul className="plain-list emoji-list" aria-label={t('communities.communityEmoji')}>
             {list.map((e) => (
               <EmojiRow key={e.id} communityId={communityId} emoji={e} others={list} />
             ))}
@@ -117,6 +120,7 @@ function EmojiRow({
   emoji: CustomEmoji
   others: CustomEmoji[]
 }) {
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(emoji.name)
   const [message, setMessage] = useState<string>()
@@ -131,16 +135,16 @@ function EmojiRow({
       setEditing(false)
       setMessage(undefined)
     } catch (e) {
-      setMessage(failed(e, 'Could not rename the emoji.'))
+      setMessage(failed(e, t('communities.couldNotRenameTheEmoji')))
     }
   }
 
   async function remove() {
-    if (!window.confirm(`Delete :${emoji.name}:? Reactions with it go too.`)) return
+    if (!window.confirm(t('communities.deleteReactionsWithItGo', { name: emoji.name }))) return
     try {
       await removeCustomEmoji(communityId, emoji)
     } catch (e) {
-      setMessage(failed(e, 'Could not delete the emoji.'))
+      setMessage(failed(e, t('communities.couldNotDeleteTheEmoji')))
     }
   }
 
@@ -150,13 +154,13 @@ function EmojiRow({
       {editing ? (
         <form className="emoji-rename" onSubmit={(e) => void rename(e)}>
           <input
-            aria-label={`New name for :${emoji.name}:`}
+            aria-label={t('communities.newNameFor', { name: emoji.name })}
             value={name}
             maxLength={32}
             autoFocus
             onChange={(e) => setName(e.target.value.toLowerCase())}
           />
-          <button type="submit">Save</button>
+          <button type="submit">{t('communities.save')}</button>
           <button
             type="button"
             className="link-button"
@@ -166,7 +170,7 @@ function EmojiRow({
               setMessage(undefined)
             }}
           >
-            Cancel
+            {t('communities.cancel')}
           </button>
         </form>
       ) : (
@@ -175,10 +179,10 @@ function EmojiRow({
       {!editing && (
         <span className="row-actions">
           <button type="button" className="link-button" onClick={() => setEditing(true)}>
-            Rename
+            {t('communities.rename')}
           </button>
           <button type="button" className="link-button quiet-danger" onClick={() => void remove()}>
-            Delete
+            {t('communities.delete2')}
           </button>
         </span>
       )}

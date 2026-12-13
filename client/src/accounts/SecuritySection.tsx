@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from '../ui/toasts'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
@@ -27,9 +28,10 @@ const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.mes
 
 /** Settings > Security: two-step verification and signed-in devices (ADR 0058). */
 export function SecuritySection() {
+  const { t } = useTranslation()
   return (
     <section>
-      <h2>Security</h2>
+      <h2>{t('accounts.security')}</h2>
       <TwoFactor />
       <Devices />
     </section>
@@ -43,6 +45,7 @@ type Step =
   | { kind: 'confirm'; action: 'disable' | 'codes' }
 
 function TwoFactor() {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<TwoFactorStatus>()
   const [step, setStep] = useState<Step>({ kind: 'idle' })
   const [error, setError] = useState<string>()
@@ -51,8 +54,8 @@ function TwoFactor() {
   useEffect(() => {
     twoFactorStatus()
       .then(setStatus)
-      .catch((e) => setError(message(e, 'Could not load two-step verification.')))
-  }, [])
+      .catch((e) => setError(message(e, t('accounts.couldNotLoadTwoStep'))))
+  }, [t])
   // A request to turn it off started or went, here or on another device (ADR 0062).
   useUserEvents((event, payload) => {
     if (event === 'two_factor_recovery')
@@ -67,7 +70,7 @@ function TwoFactor() {
     try {
       setStatus(await cancelTwoFactorRecovery())
     } catch (e) {
-      setError(message(e, 'Could not cancel the request.'))
+      setError(message(e, t('accounts.couldNotCancelTheRequest')))
     } finally {
       setBusy(false)
     }
@@ -79,40 +82,38 @@ function TwoFactor() {
     try {
       setStep({ kind: 'setup', setup: await beginTwoFactorSetup() })
     } catch (e) {
-      setError(message(e, 'Could not start the setup.'))
+      setError(message(e, t('accounts.couldNotStartTheSetup')))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="security-block" aria-label="Two-step verification" role="group">
+    <div className="security-block" aria-label={t('accounts.twoStepVerification')} role="group">
       <h3>
-        Two-step verification{' '}
+        {t('accounts.twoStepVerification')}{' '}
         {status && (
           <span className={status.enabled ? 'security-state on' : 'security-state'}>
-            {status.enabled ? 'On' : 'Off'}
+            {status.enabled ? t('accounts.on') : t('accounts.off')}
           </span>
         )}
       </h3>
-      <p className="muted">
-        Signing in asks for a code from an authenticator app on your phone too, so a stolen password
-        alone cannot open your account.
-      </p>
+      <p className="muted">{t('accounts.signingInAsksForA')}</p>
       {status?.recovery_at && (
         <div
           className="banner danger-banner inline"
           role="group"
-          aria-label="Request to turn it off"
+          aria-label={t('accounts.requestToTurnItOff')}
         >
           <p>
-            Someone signed in with your password (or Google) and asked to turn two-step verification
-            off, saying the authenticator was lost. It can be finished after{' '}
-            <strong>{formatDateTime(status.recovery_at)}</strong>. If it was not you, cancel it and
-            change your password.
+            <Trans
+              i18nKey="accounts.recoveryWaiting"
+              values={{ at: formatDateTime(status.recovery_at) }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <button type="button" disabled={busy} onClick={() => void cancelRecovery()}>
-            {busy ? 'Cancelling…' : 'Cancel the request'}
+            {busy ? t('accounts.cancelling') : t('accounts.cancelTheRequest')}
           </button>
         </div>
       )}
@@ -141,30 +142,26 @@ function TwoFactor() {
       )}
       {step.kind === 'idle' && status && !status.enabled && (
         <button type="button" disabled={busy} onClick={() => void start()}>
-          {busy ? 'Starting…' : 'Turn on two-step verification'}
+          {busy ? t('accounts.starting') : t('accounts.turnOnTwoStepVerification')}
         </button>
       )}
       {step.kind === 'idle' && status?.enabled && (
         <>
-          <p>
-            {status.recovery_codes_left === 1
-              ? '1 recovery code left.'
-              : `${status.recovery_codes_left} recovery codes left.`}
-          </p>
+          <p>{t('accounts.recoveryCodesLeft', { count: status.recovery_codes_left })}</p>
           <div className="security-actions">
             <button
               type="button"
               className="secondary"
               onClick={() => setStep({ kind: 'confirm', action: 'codes' })}
             >
-              New recovery codes
+              {t('accounts.newRecoveryCodes')}
             </button>
             <button
               type="button"
               className="quiet-danger"
               onClick={() => setStep({ kind: 'confirm', action: 'disable' })}
             >
-              Turn off
+              {t('accounts.turnOff')}
             </button>
           </div>
         </>
@@ -183,20 +180,21 @@ function SetupForm({
   onCancel: () => void
   onEnabled: (status: TwoFactorStatus, codes: string[]) => void
 }) {
+  const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!code.trim()) return setError('Enter the code the app shows.')
+    if (!code.trim()) return setError(t('accounts.enterTheCodeTheApp'))
     setBusy(true)
     setError(undefined)
     try {
       const { recovery_codes, ...status } = await enableTwoFactor(setup.setup, code.trim())
       onEnabled(status, recovery_codes)
     } catch (e) {
-      setError(message(e, 'Could not turn it on.'))
+      setError(message(e, t('accounts.couldNotTurnItOn')))
     } finally {
       setBusy(false)
     }
@@ -205,23 +203,20 @@ function SetupForm({
   return (
     <form className="security-setup" onSubmit={submit} noValidate>
       <ol className="security-steps">
-        <li>
-          In an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS…), add
-          an account and scan this code.
-        </li>
-        <li>Type the 6-digit code the app shows for Nosilence.</li>
+        <li>{t('accounts.inAnAuthenticatorAppGoogle')}</li>
+        <li>{t('accounts.typeThe6DigitCode')}</li>
       </ol>
       <div className="security-qr-row">
-        <QrCode text={setup.uri} label="QR code for your authenticator app" />
+        <QrCode text={setup.uri} label={t('accounts.qrCodeForYourAuthenticator')} />
         <div>
-          <p className="muted">Cannot scan it? Type this key instead:</p>
-          <code className="security-key" aria-label="Setup key">
+          <p className="muted">{t('accounts.cannotScanItTypeThis')}</p>
+          <code className="security-key" aria-label={t('accounts.setupKey')}>
             {setup.secret.replace(/(.{4})/g, '$1 ').trim()}
           </code>
         </div>
       </div>
       <Field
-        label="Code from the app"
+        label={t('accounts.codeFromTheApp')}
         autoComplete="one-time-code"
         inputMode="numeric"
         maxLength={8}
@@ -231,10 +226,10 @@ function SetupForm({
       />
       <div className="security-actions">
         <button type="submit" disabled={busy}>
-          {busy ? 'Checking…' : 'Turn on'}
+          {busy ? t('accounts.checking') : t('accounts.turnOn')}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {t('accounts.cancel')}
         </button>
       </div>
     </form>
@@ -265,6 +260,7 @@ function QrCode({ text, label }: { text: string; label: string }) {
 }
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const text = codes.join('\n')
 
@@ -280,10 +276,9 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   return (
     <div className="security-codes">
       <p>
-        <strong>Save these recovery codes.</strong> If you lose your phone, each one signs you in
-        once. They are shown only now.
+        <strong>{t('accounts.saveTheseRecoveryCodes')}</strong> {t('accounts.ifYouLoseYourPhone')}
       </p>
-      <ul aria-label="Recovery codes">
+      <ul aria-label={t('accounts.recoveryCodes')}>
         {codes.map((c) => (
           <li key={c}>
             <code>{c}</code>
@@ -298,19 +293,19 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
             void navigator.clipboard?.writeText(text).then(
               () => {
                 setCopied(true)
-                toast('Recovery codes copied')
+                toast(t('accounts.recoveryCodesCopied'))
               },
               () => {},
             )
           }
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('accounts.copied') : t('accounts.copy')}
         </button>
         <button type="button" className="secondary" onClick={download}>
-          <Icon name="download" /> Download
+          <Icon name="download" /> {t('accounts.download')}
         </button>
         <button type="button" onClick={onDone}>
-          I saved them
+          {t('accounts.iSavedThem')}
         </button>
       </div>
     </div>
@@ -326,13 +321,14 @@ function ConfirmWithCode({
   onCancel: () => void
   onDone: (status: TwoFactorStatus, codes?: string[]) => void
 }) {
+  const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!code.trim()) return setError('Enter a code.')
+    if (!code.trim()) return setError(t('accounts.enterACode'))
     setBusy(true)
     setError(undefined)
     try {
@@ -342,7 +338,7 @@ function ConfirmWithCode({
         onDone(status, recovery_codes)
       }
     } catch (e) {
-      setError(message(e, 'Something went wrong.'))
+      setError(message(e, t('accounts.somethingWentWrong')))
       setBusy(false)
     }
   }
@@ -351,11 +347,11 @@ function ConfirmWithCode({
     <form className="security-setup" onSubmit={submit} noValidate>
       <p>
         {action === 'disable'
-          ? 'To turn two-step verification off, type a code from your app or a recovery code.'
-          : 'New codes replace the old ones. Type a code from your app or a recovery code.'}
+          ? t('accounts.toTurnTwoStepVerification')
+          : t('accounts.newCodesReplaceTheOld')}
       </p>
       <Field
-        label="Code"
+        label={t('accounts.code')}
         autoComplete="one-time-code"
         maxLength={20}
         value={code}
@@ -368,10 +364,10 @@ function ConfirmWithCode({
           className={action === 'disable' ? 'danger' : undefined}
           disabled={busy}
         >
-          {action === 'disable' ? 'Turn off' : 'Make new codes'}
+          {action === 'disable' ? t('accounts.turnOff') : t('accounts.makeNewCodes')}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {t('accounts.cancel')}
         </button>
       </div>
     </form>
@@ -379,6 +375,7 @@ function ConfirmWithCode({
 }
 
 function Devices() {
+  const { t } = useTranslation()
   const [sessions, setSessions] = useState<Session[]>()
   const [error, setError] = useState<string>()
 
@@ -386,8 +383,8 @@ function Devices() {
     listSessions()
       // This device first, then the most recently used.
       .then((list) => setSessions([...list].sort((a, b) => Number(b.current) - Number(a.current))))
-      .catch((e) => setError(message(e, 'Could not load your devices.')))
-  }, [])
+      .catch((e) => setError(message(e, t('accounts.couldNotLoadYourDevices'))))
+  }, [t])
   useEffect(load, [load])
 
   async function act(run: () => Promise<unknown>) {
@@ -396,18 +393,16 @@ function Devices() {
       await run()
       load()
     } catch (e) {
-      setError(message(e, 'Could not sign it out.'))
+      setError(message(e, t('accounts.couldNotSignItOut')))
     }
   }
 
   const others = sessions?.filter((s) => !s.current).length ?? 0
 
   return (
-    <div className="security-block" aria-label="Signed-in devices" role="group">
-      <h3>Signed-in devices</h3>
-      <p className="muted">
-        Where your account is signed in now. Sign out any device you do not recognize.
-      </p>
+    <div className="security-block" aria-label={t('accounts.signedInDevices')} role="group">
+      <h3>{t('accounts.signedInDevices')}</h3>
+      <p className="muted">{t('accounts.whereYourAccountIsSigned')}</p>
       {sessions && (
         <ul className="session-list">
           {sessions.map((s) => (
@@ -415,11 +410,11 @@ function Devices() {
               <Icon name={s.device?.startsWith('Nosilence app') ? 'monitor' : 'screen'} />
               <div className="session-text">
                 <span className="session-device">
-                  {s.device ?? 'Unknown device'}
-                  {s.current && <span className="session-current">This device</span>}
+                  {s.device ?? t('accounts.unknownDevice')}
+                  {s.current && <span className="session-current">{t('accounts.thisDevice')}</span>}
                 </span>
                 <span className="muted">
-                  Signed in {formatDate(s.signed_in_at)}
+                  {t('accounts.signedIn', { value: formatDate(s.signed_in_at) })}
                   {!s.current && seenText(s.last_seen_at) && ` · ${seenText(s.last_seen_at)}`}
                 </span>
               </div>
@@ -427,10 +422,12 @@ function Devices() {
                 <button
                   type="button"
                   className="secondary"
-                  aria-label={`Sign out ${s.device ?? 'unknown device'}`}
+                  aria-label={t('accounts.signOutDevice', {
+                    device: s.device ?? t('accounts.unknownDeviceLower'),
+                  })}
                   onClick={() => void act(() => signOutSession(s.id))}
                 >
-                  Sign out
+                  {t('accounts.signOut')}
                 </button>
               )}
             </li>
@@ -439,7 +436,7 @@ function Devices() {
       )}
       {others > 0 && (
         <button type="button" className="secondary" onClick={() => void act(signOutOtherSessions)}>
-          Sign out all other devices
+          {t('accounts.signOutAllOtherDevices')}
         </button>
       )}
       <FormMessage reserve={false} text={error} />
