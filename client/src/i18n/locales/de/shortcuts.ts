@@ -18,4 +18,11 @@ export default {
   mute: 'Stummschalten oder aufheben',
   deafen: 'Ton aus oder an',
   showShortcuts: 'Tastenkürzel anzeigen',
+  area: 'Nächster oder vorheriger Bereich',
+  messageMove: 'Zwischen Nachrichten wechseln',
+  messageReply: 'Auf die Nachricht antworten',
+  messageEdit: 'Deine Nachricht bearbeiten',
+  messageTools: 'Werkzeuge der Nachricht',
+  backToBox: 'Zurück zum Nachrichtenfeld',
+  group_inMessages: 'Auf einer Nachricht',
 }

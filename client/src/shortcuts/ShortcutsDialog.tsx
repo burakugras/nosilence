@@ -7,10 +7,15 @@ import { setShortcutsOpen, useShortcutsOpen } from './helpStore'
 import { helpGroups, keyLabels } from './keys'
 
 export function ShortcutsList() {
-  // Read the language so the list follows it.
-  useTranslation()
+  const { t } = useTranslation()
+  // It scrolls, so it takes focus: arrow keys and Page Down read the rest.
   return (
-    <div className="shortcuts">
+    <div
+      className="shortcuts"
+      role="region"
+      aria-label={t('shortcuts.keyboardShortcuts')}
+      tabIndex={0}
+    >
       {helpGroups().map((group) => (
         <section key={group.title} aria-label={group.title}>
           <h3>{group.title}</h3>

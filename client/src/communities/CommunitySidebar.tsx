@@ -305,7 +305,11 @@ export function CommunitySidebar({
       </div>
       {menuAnchor && <CommunityMenu anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
 
-      <nav className="side-list" aria-label={t('communities.channels', { name: community.name })}>
+      <nav
+        className="side-list"
+        aria-label={t('communities.channels', { name: community.name })}
+        data-region="side"
+      >
         {/* The lobby (ADR 0055): the community at a glance. */}
         <Link
           to={`/c/${community.id}`}

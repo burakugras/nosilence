@@ -9,6 +9,7 @@ import { mayShowTyping } from '../typing/typingSetting'
 import { noteTyping, stopTyping, typingSignal, typingText, useTyping } from '../typing/typingStore'
 import { useBlocked } from '../social/friendsStore'
 import { flushSync } from 'react-dom'
+import { keepTabStop, onMessageKey, setTabStop } from './messageKeys'
 import {
   useCallback,
   useEffect,
@@ -1007,7 +1008,11 @@ export function TextChannel({
   useEffect(() => {
     if (thread) return
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || document.activeElement !== document.body) return
+      // A message clicked (or moved to) holds the focus, but typing still writes.
+      const idle =
+        document.activeElement === document.body ||
+        !!document.activeElement?.matches('li[data-message-id]')
+      if (e.defaultPrevented || e.isComposing || !idle) return
       if (e.key === 'Escape') return markAllReadRef.current()
       const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
       if (printable && composer.current && !composer.current.disabled)
@@ -1440,7 +1445,13 @@ export function TextChannel({
       api.edit(id, toWire(value, customEmoji.list), mentionsIn(value, people, canMentionEveryone)),
     editDone: (edited) => {
       if (edited) update((ms) => ms.map((x) => (x.id === edited.id ? withReactions(edited, x) : x)))
+      const id = editingId
       setEditingId(undefined)
+      // The edit box goes away: the focus goes back to its message, not the page.
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body || !id) return
+        list.current?.querySelector<HTMLElement>(`li[data-message-id="${id}"]`)?.focus()
+      })
     },
     jumpTo: (id) => void jumpTo(id),
     vote: (m, choices) => void vote(m, choices),
@@ -1450,6 +1461,32 @@ export function TextChannel({
     toggleReaction: (m, emoji) => void toggleReaction(m, emoji),
   }
   const [rowActions] = useState(() => forwardTo(latest))
+
+  // Moving through the messages with the keyboard (ADR 0086).
+  const keysHintId = useId()
+  useLayoutEffect(() => {
+    if (list.current) keepTabStop(list.current)
+  }, [messages])
+  const onListKey = (e: KeyboardEvent<HTMLOListElement>) => {
+    if (!list.current) return
+    onMessageKey(e, list.current, {
+      reply: (id) => {
+        const m = messages?.find((x) => x.id === id)
+        if (m && !m.deleted && !closed) rowActions.reply(m)
+      },
+      edit: (id) => {
+        const m = messages?.find((x) => x.id === id)
+        const mine = !!m && !m.deleted && m.author?.id === currentUserId && !m.poll && !m.sticker
+        if (mine && (m.edits_left ?? 1) > 0) rowActions.startEdit(id)
+      },
+      toComposer: () => {
+        const box = composer.current
+        if (!box || box.disabled) return false
+        box.focus()
+        return true
+      },
+    })
+  }
 
   async function remove(m: Message) {
     if (!window.confirm(t('communities.deleteThisMessage'))) return
@@ -1551,8 +1588,16 @@ export function TextChannel({
           <ol
             className="messages"
             aria-label={t('communities.messages')}
+            aria-describedby={keysHintId}
+            data-region="messages"
             ref={list}
             onScroll={onScroll}
+            onKeyDown={onListKey}
+            onFocus={(e) => {
+              // The message last in use is where Tab and F6 come back to.
+              const row = (e.target as HTMLElement).closest<HTMLElement>('li[data-message-id]')
+              if (row && list.current) setTabStop(list.current, row)
+            }}
           >
             {history?.hasMore ? (
               <li className="load-older">
@@ -1617,6 +1662,9 @@ export function TextChannel({
               </li>
             )}
           </ol>
+          <p id={keysHintId} className="visually-hidden">
+            {t('communities.messageKeysHint')}
+          </p>
           {history?.hasNewer && (
             <button
               type="button"
@@ -1908,6 +1956,7 @@ export function TextChannel({
                     addFiles(e.clipboardData.files)
                   }}
                   ref={composer}
+                  data-region="composer"
                   aria-label={t('communities.message2', { composerName })}
                   placeholder={t('communities.message2', { composerName })}
                   value={text}
@@ -2293,6 +2342,7 @@ const MessageRow = memo(function MessageRow({
   return (
     <li
       data-message-id={m.id}
+      tabIndex={-1}
       className={
         [
           !grouped && 'grouped-start',

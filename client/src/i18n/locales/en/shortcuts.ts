@@ -18,4 +18,11 @@ export default {
   mute: 'Mute or unmute',
   deafen: 'Deafen or undeafen',
   showShortcuts: 'Show keyboard shortcuts',
+  area: 'Next or previous area',
+  messageMove: 'Move between messages',
+  messageReply: 'Reply to the message',
+  messageEdit: 'Edit your message',
+  messageTools: "The message's tools",
+  backToBox: 'Back to the message box',
+  group_inMessages: 'On a message',
 }

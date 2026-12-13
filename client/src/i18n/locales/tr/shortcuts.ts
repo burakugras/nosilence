@@ -18,4 +18,11 @@ export default {
   mute: 'Sesi kapat ya da aç',
   deafen: 'Hoparlörü kapat ya da aç',
   showShortcuts: 'Klavye kısayollarını göster',
+  area: 'Sonraki ya da önceki alan',
+  messageMove: 'Mesajlar arasında gezin',
+  messageReply: 'Mesajı yanıtla',
+  messageEdit: 'Mesajını düzenle',
+  messageTools: 'Mesajın araçları',
+  backToBox: 'Yazma kutusuna dön',
+  group_inMessages: 'Bir mesajdayken',
 }

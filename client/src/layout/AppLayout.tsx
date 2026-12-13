@@ -9,6 +9,7 @@ import { Toaster } from '../ui/Toaster'
 import { Skeleton } from '../ui/Skeleton'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
 import { useAppShortcuts } from '../shortcuts/useAppShortcuts'
+import { skipToContent } from '../shortcuts/regions'
 import { recordVisit } from '../switcher/recent'
 import { isSwitcherKey, toggleSwitcher } from '../switcher/switcherStore'
 import { NotificationPrompt } from '../notifications/NotificationPrompt'
@@ -217,6 +218,16 @@ export function AppLayout({
         .join(' ')}
     >
       {/* Another of the user's devices asks to be confirmed (ADR 0050). */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault()
+          skipToContent(document.getElementById('main'))
+        }}
+      >
+        {t('layout.skipToContent')}
+      </a>
       <PairingDialog />
       <VerifyDialog />
       <QuickSwitcher currentUserId={user.id} />
@@ -229,7 +240,7 @@ export function AppLayout({
         <VoicePanel />
         <UserPanel user={user} />
       </aside>
-      <main className="main">
+      <main className="main" id="main" data-region="main">
         {/* A watched screen (ADR 0026): above the page, the chat stays below. */}
         <div className="stream-slot" ref={setStreamSlot} />
         {!isDesktop && <NotificationPrompt />}

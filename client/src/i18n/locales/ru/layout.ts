@@ -100,4 +100,5 @@ export default {
   statusHint_online: 'Сам станет «неактивен» через 10 минут отсутствия',
   statusHint_dnd: 'Без уведомлений',
   statusHint_invisible: 'Вы кажетесь не в сети',
+  skipToContent: 'Перейти к содержимому',
 }

@@ -98,4 +98,5 @@ export default {
   statusHint_online: 'Idle by itself after 10 minutes away',
   statusHint_dnd: 'No notifications',
   statusHint_invisible: 'You appear offline',
+  skipToContent: 'Skip to content',
 }
