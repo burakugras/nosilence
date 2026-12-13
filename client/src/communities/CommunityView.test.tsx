@@ -303,17 +303,15 @@ describe('a community', () => {
       ]),
     )
     expect(within(room).getByText('1 person here')).toBeInTheDocument()
-    const table = within(room).getByRole('list', { name: 'Around the table' })
-    expect(within(table).getByText('Ayşe')).toBeInTheDocument()
-    // Seated on the ellipse: a place of its own on the stage.
-    expect(within(table).getByRole('listitem').style.left).toMatch(/%$/)
+    const cards = within(room).getByRole('list', { name: 'In the room' })
+    expect(within(cards).getByText('Ayşe')).toBeInTheDocument()
     // The room's chat is still under it.
     expect(screen.getByRole('textbox', { name: /^Message / })).toBeInTheDocument()
-    // Not in the call: joining is on the table; it folds to its header.
+    // Not in the call: joining is under the cards; it folds to its header.
     fireEvent.click(within(room).getByRole('button', { name: 'Join the room' }))
     expect(await within(room).findByRole('button', { name: 'Joining…' })).toBeDisabled()
     fireEvent.click(within(room).getByRole('button', { name: 'Hide the room' }))
-    expect(within(room).queryByRole('list', { name: 'Around the table' })).toBeNull()
+    expect(within(room).queryByRole('list', { name: 'In the room' })).toBeNull()
     expect(within(room).getByRole('button', { name: 'Show the room' })).toHaveAttribute(
       'aria-expanded',
       'false',
