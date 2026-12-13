@@ -80,6 +80,10 @@ describe('catch up groups (ADR 0056)', () => {
     expect(groups[4].note).toMatch(/^Starts .*10.* at /)
     expect(groups[0].href).toBe('/c/c1/t2')
     expect(summary(groups)).toBe('6 new messages in 3 places')
+    // Each card is marked with its community, or the person (ADR 0087).
+    expect(groups[0].mark).toEqual({ community: 'c1' })
+    expect(groups[2].mark).toEqual({ community: 'c1' })
+    expect(groups[1].mark).toMatchObject({ person: { id: 'u2', name: 'Elif' } })
   })
 
   it('leaves out what was marked read, and says when all is caught up', () => {

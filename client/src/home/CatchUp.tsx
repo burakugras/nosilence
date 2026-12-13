@@ -14,7 +14,8 @@ import { listConversations } from '../api/conversations'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { listPlaces, type Places } from '../api/places'
 import { listFriends, type Person } from '../api/social'
-import { refreshCommunities } from '../communities/communityList'
+import { refreshCommunities, useCommunityList } from '../communities/communityList'
+import { CommunityMark } from '../ui/CommunityMark'
 import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
@@ -271,7 +272,7 @@ export function CatchUp({
               return (
                 <li key={g.key} className="catch-up-card">
                   <div className="catch-up-head">
-                    <span className={`catch-up-mark kind-${g.filter}`} aria-hidden="true" />
+                    <CatchUpMark group={g} />
                     <Link to={g.href} className="catch-up-title">
                       {g.title}
                       <span>{g.meta}</span>
@@ -410,4 +411,25 @@ function Ideas() {
       ))}
     </ul>
   )
+}
+
+/** The card's mark (ADR 0087): whose or where it is, at a glance. */
+function CatchUpMark({ group }: { group: Group }) {
+  const communities = useCommunityList()
+  const mark = group.mark
+  if (mark && 'person' in mark)
+    return (
+      <span className="catch-up-figure" aria-hidden="true">
+        <Avatar id={mark.person.id} name={mark.person.name} avatar={mark.person.avatar} />
+      </span>
+    )
+  if (mark && 'community' in mark) {
+    const color = communities?.find((c) => c.id === mark.community)?.color
+    return (
+      <span className="catch-up-figure" aria-hidden="true">
+        <CommunityMark id={mark.community} color={color} />
+      </span>
+    )
+  }
+  return <span className={`catch-up-mark kind-${group.filter}`} aria-hidden="true" />
 }

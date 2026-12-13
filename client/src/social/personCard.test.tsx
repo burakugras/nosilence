@@ -61,7 +61,9 @@ describe('a person’s card (ADR 0069)', () => {
     act(() => setFriendshipsForTests([['u2', 'friend']]))
     show()
     expect(screen.queryByRole('button', { name: 'Add friend' })).toBeNull()
-    expect(screen.getByText('Friends')).toBeInTheDocument()
+    // Said in the head, with the status, not as a line among the actions (ADR 0087).
+    expect(screen.getByText('Friends').closest('.person-card-line')).not.toBeNull()
+    expect(screen.getByText('Friends').closest('.menu')).toBeNull()
     act(() => setFriendshipsForTests([['u2', 'sent']]))
     expect(screen.getByText('Friend request sent')).toBeInTheDocument()
     act(() => setFriendshipsForTests([['u2', 'asked']]))

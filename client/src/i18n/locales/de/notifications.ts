@@ -31,20 +31,11 @@ export default {
   notificationsAreBlockedForThis:
     'Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Website-Einstellungen des Browsers (das Symbol neben der Adressleiste).',
   allowNotificationsInThisBrowser: 'Benachrichtigungen in diesem Browser erlauben',
-  notifyMeOfNewMessages: 'Über neue Nachrichten benachrichtigen, wenn Nosilence im Hintergrund ist',
-  showTheMessageTextWindows:
-    'Nachrichtentext anzeigen (Windows speichert Benachrichtigungen; andere an diesem Computer können sie lesen)',
-  showTheMessageTextThe:
-    'Nachrichtentext anzeigen (das System kann Benachrichtigungen speichern; andere an diesem Computer können sie lesen)',
   toChangeHowACommunity:
     'Um die Benachrichtigungen einer Community, eines Kanals oder einer Unterhaltung zu ändern, nutze die Glocke in deren Menü. Nicht stören (dein Status, unten links) schaltet alles stumm.',
   sounds: 'Töne',
   volume: 'Lautstärke',
   playASample: 'Probe abspielen',
-  voiceChannelSoundsJoiningAnd:
-    'Sprachkanal-Töne (Betreten und Verlassen, Mikrofon, Stummschalten, Verbindung)',
-  messageSoundsDirectMessagesAnd:
-    'Nachrichtentöne (Direktnachrichten und Erwähnungen, wenn Nosilence im Vordergrund ist)',
   soundEffectsOthersPlayIn: 'Soundeffekte, die andere in Anrufen abspielen',
   effectsVolume: 'Effektlautstärke',
   allMessages: 'Alle Nachrichten',
@@ -59,4 +50,15 @@ export default {
   duration_forever: 'Bis ich es ändere',
   reportsWaiting_one: '{{count}} Meldung wartet auf die Moderatoren.',
   reportsWaiting_other: '{{count}} Meldungen warten auf die Moderatoren.',
+  notifyMe: 'Bei neuen Nachrichten benachrichtigen',
+  notifyMeHint: 'Während Nosilence im Hintergrund ist.',
+  showText: 'Nachrichtentext anzeigen',
+  showTextHint:
+    'Das System kann Benachrichtigungen aufbewahren, sodass andere an diesem Computer sie lesen können.',
+  showTextHintWindows:
+    'Windows bewahrt Benachrichtigungen auf, sodass andere an diesem Computer sie lesen können.',
+  voiceSounds: 'Sprachkanal-Töne',
+  voiceSoundsHint: 'Beitreten und Verlassen, Mikrofon, Taubschalten, Verbindung.',
+  messageSounds: 'Nachrichtentöne',
+  messageSoundsHint: 'Direktnachrichten und Erwähnungen, während Nosilence im Vordergrund ist.',
 }

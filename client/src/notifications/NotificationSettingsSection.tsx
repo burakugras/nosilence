@@ -5,6 +5,7 @@ import { playEffect } from '../soundboard/effects'
 import { useState } from 'react'
 import { askWebNotificationPermission, isDesktop, webNotificationPermission } from '../platform'
 import { updateNotificationSettings, useNotificationSettings } from './notifications'
+import { ToggleRow } from '../ui/ToggleRow'
 
 /**
  * Settings → Notifications, on the desktop and on the web (ADR 0014, 0018).
@@ -39,25 +40,23 @@ export function NotificationSettingsSection() {
           </button>
         </p>
       )}
-      <label className="checkbox">
-        <input
-          type="checkbox"
+      <div className="toggle-rows">
+        <ToggleRow
+          label={t('notifications.notifyMe')}
+          hint={t('notifications.notifyMeHint')}
           checked={settings.enabled}
-          onChange={(e) => updateNotificationSettings({ enabled: e.target.checked })}
+          onChange={(on) => updateNotificationSettings({ enabled: on })}
         />
-        {t('notifications.notifyMeOfNewMessages')}
-      </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+        <ToggleRow
+          label={t('notifications.showText')}
+          hint={
+            isDesktop ? t('notifications.showTextHintWindows') : t('notifications.showTextHint')
+          }
           checked={settings.preview}
           disabled={!settings.enabled}
-          onChange={(e) => updateNotificationSettings({ preview: e.target.checked })}
+          onChange={(on) => updateNotificationSettings({ preview: on })}
         />
-        {isDesktop
-          ? t('notifications.showTheMessageTextWindows')
-          : t('notifications.showTheMessageTextThe')}
-      </label>
+      </div>
       <p className="muted">{t('notifications.toChangeHowACommunity')}</p>
       <SoundSettings />
     </section>
@@ -70,7 +69,7 @@ function SoundSettings() {
   const s = useSoundSettings()
   return (
     <fieldset className="sound-settings">
-      <legend>{t('notifications.sounds')}</legend>
+      <legend className="section-title">{t('notifications.sounds')}</legend>
       {/* One row: the label, the slider and a sample (not a <label>: the form's
           label rule would stack them). */}
       <div className="volume-row">
@@ -89,30 +88,25 @@ function SoundSettings() {
           {t('notifications.playASample')}
         </button>
       </div>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+      <div className="toggle-rows">
+        <ToggleRow
+          label={t('notifications.voiceSounds')}
+          hint={t('notifications.voiceSoundsHint')}
           checked={s.voice}
-          onChange={(e) => updateSoundSettings({ voice: e.target.checked })}
+          onChange={(on) => updateSoundSettings({ voice: on })}
         />
-        {t('notifications.voiceChannelSoundsJoiningAnd')}
-      </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+        <ToggleRow
+          label={t('notifications.messageSounds')}
+          hint={t('notifications.messageSoundsHint')}
           checked={s.messages}
-          onChange={(e) => updateSoundSettings({ messages: e.target.checked })}
+          onChange={(on) => updateSoundSettings({ messages: on })}
         />
-        {t('notifications.messageSoundsDirectMessagesAnd')}
-      </label>
-      <label className="checkbox">
-        <input
-          type="checkbox"
+        <ToggleRow
+          label={t('notifications.soundEffectsOthersPlayIn')}
           checked={s.effects}
-          onChange={(e) => updateSoundSettings({ effects: e.target.checked })}
+          onChange={(on) => updateSoundSettings({ effects: on })}
         />
-        {t('notifications.soundEffectsOthersPlayIn')}
-      </label>
+      </div>
       {s.effects && (
         <div className="volume-row">
           <label htmlFor="effects-volume">{t('notifications.effectsVolume')}</label>

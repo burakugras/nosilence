@@ -38,6 +38,9 @@ export type Group = {
   voice?: { communityId: string; channelId: string; who: string; friends: number }
   /** The event's own text (events only). */
   note?: string
+  /** What the card shows at its start: the community's mark, or the person
+      in a direct message (ADR 0087). Groups keep the plain shape. */
+  mark?: { community: string } | { person: { id: string; name: string; avatar?: number | null } }
   /** For the summary: how many new messages. */
   count: number
   /** An event further off than "soon": only under the Events filter. */
@@ -75,6 +78,7 @@ export function catchUpGroups(input: {
       meta: `${community} · ${t('home.newMessages', { count: Math.max(ch.unread, ch.mentions) })}`,
       href: `/c/${ch.community_id}/${ch.id}`,
       source: { kind: 'channel', communityId: ch.community_id, channelId: ch.id },
+      mark: { community: ch.community_id },
       count: Math.max(ch.unread, ch.mentions),
     }
     ;(ch.mentions > 0 ? mentions : channels).push(group)
@@ -82,16 +86,23 @@ export function catchUpGroups(input: {
   const direct: Group[] = (input.conversations ?? [])
     .filter((c) => c.unread > 0)
     .sort((a, b) => (b.last_message_at ?? '').localeCompare(a.last_message_at ?? ''))
-    .map((c) => ({
-      key: `conversation:${c.id}`,
-      filter: 'messages',
-      tag: c.kind === 'group' ? t('home.group') : t('home.dm'),
-      title: input.title(c),
-      meta: `${c.kind === 'group' ? t('home.groupChat') : t('home.directMessage')} · ${t('home.newMessages', { count: c.unread })}`,
-      href: `/messages/${c.id}`,
-      source: { kind: 'conversation', conversationId: c.id },
-      count: c.unread,
-    }))
+    .map((c) => {
+      const other =
+        c.kind === 'direct' ? c.members.find((m) => m.id !== input.currentUserId) : undefined
+      return {
+        key: `conversation:${c.id}`,
+        filter: 'messages',
+        tag: c.kind === 'group' ? t('home.group') : t('home.dm'),
+        title: input.title(c),
+        meta: `${c.kind === 'group' ? t('home.groupChat') : t('home.directMessage')} · ${t('home.newMessages', { count: c.unread })}`,
+        href: `/messages/${c.id}`,
+        source: { kind: 'conversation', conversationId: c.id },
+        mark: other
+          ? { person: { id: other.id, name: other.display_name, avatar: other.avatar } }
+          : undefined,
+        count: c.unread,
+      } satisfies Group
+    })
   const voice: Group[] = input.voice.map((v) => ({
     key: `voice:${v.channel_id}`,
     filter: 'voice',
@@ -99,6 +110,7 @@ export function catchUpGroups(input: {
     title: v.channel_name,
     meta: `${v.community_name} · ${t('home.peopleTalking', { count: v.people.length })}`,
     href: `/c/${v.community_id}/${v.channel_id}`,
+    mark: { community: v.community_id },
     voice: {
       communityId: v.community_id,
       channelId: v.channel_id,
@@ -118,6 +130,7 @@ export function catchUpGroups(input: {
       title: e.title,
       meta: `${e.community_name}${e.channel_name ? ` · ${e.channel_name}` : ''}`,
       href: `/c/${e.community_id}`,
+      mark: { community: e.community_id },
       note:
         e.status === 'live'
           ? t('home.happeningNow')

@@ -25,4 +25,6 @@ export default {
   group_objects: 'Предметы',
   group_symbols: 'Символы',
   group_flags: 'Флаги',
+  chooseFile: 'Выбрать файл',
+  noFileChosen: 'Файл не выбран',
 }

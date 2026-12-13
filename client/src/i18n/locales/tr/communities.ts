@@ -620,4 +620,8 @@ export default {
   typedAsHint: 'Mesajlarda :{{name}}: diye yazılır. a-z harfleri, rakamlar ve _.',
   messageKeysHint:
     'Yukarı ve aşağı oklar mesajlar arasında gezinir. R yanıtlar, E kendi mesajını düzenler, Enter mesajın araçlarını açar, Escape yazma kutusuna döner.',
+  copyLink: 'Bağlantıyı kopyala',
+  linkCopied: 'Kopyalandı',
+  invitesShownOnce:
+    'Her bağlantı yalnız oluşturulduğunda bir kez gösterilir. Yeniden paylaşmak için yenisini oluştur.',
 }

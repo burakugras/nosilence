@@ -25,4 +25,6 @@ export default {
   group_objects: 'Nesneler',
   group_symbols: 'Semboller',
   group_flags: 'Bayraklar',
+  chooseFile: 'Dosya seç',
+  noFileChosen: 'Dosya seçilmedi',
 }

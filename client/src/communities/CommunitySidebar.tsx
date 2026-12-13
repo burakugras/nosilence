@@ -455,7 +455,7 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
       </button>
       <hr />
       <button type="button" className="danger-item" onClick={() => void leaveOrDelete()}>
-        <Icon name="leave" />{' '}
+        <Icon name={isOwner ? 'trash' : 'leave'} />{' '}
         {isOwner ? t('communities.deleteCommunity') : t('communities.leaveCommunity')}
       </button>
       <FormMessage reserve={false} text={error} />

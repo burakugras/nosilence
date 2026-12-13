@@ -25,4 +25,6 @@ export default {
   group_objects: 'Objekte',
   group_symbols: 'Symbole',
   group_flags: 'Flaggen',
+  chooseFile: 'Datei wählen',
+  noFileChosen: 'Keine Datei gewählt',
 }

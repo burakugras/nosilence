@@ -30,19 +30,11 @@ export default {
   notificationsAreBlockedForThis:
     'Bu site için bildirimler engelli. Tarayıcının site ayarlarından izin ver (adres çubuğunun yanındaki simge).',
   allowNotificationsInThisBrowser: 'Bu tarayıcıda bildirimlere izin ver',
-  notifyMeOfNewMessages: 'Nosilence arka plandayken yeni mesajları bildir',
-  showTheMessageTextWindows:
-    'Mesaj metnini göster (Windows bildirimleri saklar, bu bilgisayardaki başkaları okuyabilir)',
-  showTheMessageTextThe:
-    'Mesaj metnini göster (sistem bildirimleri saklayabilir, bu bilgisayardaki başkaları okuyabilir)',
   toChangeHowACommunity:
     'Bir topluluğun, kanalın ya da sohbetin bildirimlerini değiştirmek için menüsündeki zili kullan. Rahatsız etmeyin (durumun, sol altta) her şeyi susturur.',
   sounds: 'Sesler',
   volume: 'Ses düzeyi',
   playASample: 'Örnek çal',
-  voiceChannelSoundsJoiningAnd: 'Ses kanalı sesleri (girip çıkma, mikrofon, ses kapatma, bağlantı)',
-  messageSoundsDirectMessagesAnd:
-    'Mesaj sesleri (özel mesajlar ve bahsetmeler, Nosilence öndeyken)',
   soundEffectsOthersPlayIn: 'Başkalarının aramalarda çaldığı ses efektleri',
   effectsVolume: 'Efekt ses düzeyi',
   allMessages: 'Tüm mesajlar',
@@ -57,4 +49,13 @@ export default {
   duration_forever: 'Ben değiştirene kadar',
   reportsWaiting_one: '{{count}} şikâyet moderatörleri bekliyor.',
   reportsWaiting_other: '{{count}} şikâyet moderatörleri bekliyor.',
+  notifyMe: 'Yeni mesajlarda bildir',
+  notifyMeHint: 'Nosilence arka plandayken.',
+  showText: 'Mesaj metnini göster',
+  showTextHint: 'Sistem bildirimleri saklayabilir; bu bilgisayardaki başkaları okuyabilir.',
+  showTextHintWindows: 'Windows bildirimleri saklar; bu bilgisayardaki başkaları okuyabilir.',
+  voiceSounds: 'Ses kanalı sesleri',
+  voiceSoundsHint: 'Katılma ve ayrılma, mikrofon, sağırlaştırma, bağlantı.',
+  messageSounds: 'Mesaj sesleri',
+  messageSoundsHint: 'Doğrudan mesajlar ve bahsetmeler, Nosilence öndeyken.',
 }
