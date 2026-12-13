@@ -99,4 +99,5 @@ export default {
   statusHint_online: '10 dakika uzak kalınca kendiliğinden boşta olur',
   statusHint_dnd: 'Bildirim yok',
   statusHint_invisible: 'Çevrimdışı görünürsün',
+  skipToContent: 'İçeriğe geç',
 }

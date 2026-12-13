@@ -319,11 +319,13 @@ export function CatchUp({
                       <button
                         type="button"
                         className="secondary"
-                        aria-label={t('home.markRead', { title: g.title })}
                         disabled={busy !== undefined}
                         onClick={() => void markRead(g)}
                       >
-                        {t('home.markRead2')}
+                        <span aria-hidden="true">{t('home.markRead2')}</span>
+                        <span className="visually-hidden">
+                          {t('home.markRead', { title: g.title })}
+                        </span>
                       </button>
                     )}
                   </div>

@@ -104,7 +104,7 @@ export function MembersColumn() {
 
   const showVoice = !!callHere && tab === 'voice'
   return (
-    <aside className="members" aria-label={t('communities.members')}>
+    <aside className="members" aria-label={t('communities.members')} data-region="members">
       {callHere && (
         <div className="column-tabs" role="tablist" aria-label={t('communities.rightColumn')}>
           <button

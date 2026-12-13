@@ -618,4 +618,6 @@ export default {
   offeredOwnershipOpen:
     '<link>{{name}}</link> topluluğunun sahipliği sana teklif edildi. Cevap vermek için aç.',
   typedAsHint: 'Mesajlarda :{{name}}: diye yazılır. a-z harfleri, rakamlar ve _.',
+  messageKeysHint:
+    'Yukarı ve aşağı oklar mesajlar arasında gezinir. R yanıtlar, E kendi mesajını düzenler, Enter mesajın araçlarını açar, Escape yazma kutusuna döner.',
 }

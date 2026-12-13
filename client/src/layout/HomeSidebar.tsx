@@ -22,7 +22,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
       <div className="side-header switcher-header">
         <SwitcherButton />
       </div>
-      <nav className="side-list" aria-label={t('layout.home')}>
+      <nav className="side-list" aria-label={t('layout.home')} data-region="side">
         <Link to="/" className="side-item" aria-current={path === '/' ? 'page' : undefined}>
           <Icon name="home" />
           <span className="name">{t('layout.catchUp')}</span>

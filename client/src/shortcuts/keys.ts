@@ -39,6 +39,9 @@ export const KEYS = {
   nextUnread: { key: 'ArrowDown', alt: true, shift: true },
   previousCommunity: { key: 'ArrowUp', mod: true, alt: true },
   nextCommunity: { key: 'ArrowDown', mod: true, alt: true },
+  // The page's areas (ADR 0086).
+  nextRegion: { key: 'F6' },
+  previousRegion: { key: 'F6', shift: true },
 } satisfies Record<string, Keys>
 
 const NAMES: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc' }
@@ -77,6 +80,7 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
       { label: t('shortcuts.channel'), keys: [KEYS.previousChannel, KEYS.nextChannel] },
       { label: t('shortcuts.unreadChannel'), keys: [KEYS.previousUnread, KEYS.nextUnread] },
       { label: t('shortcuts.community'), keys: [KEYS.previousCommunity, KEYS.nextCommunity] },
+      { label: t('shortcuts.area'), keys: [KEYS.nextRegion, KEYS.previousRegion] },
     ],
   },
   {
@@ -95,6 +99,16 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
           { key: 'u', mod: true },
         ],
       },
+    ],
+  },
+  {
+    title: t('shortcuts.group_inMessages'),
+    items: [
+      { label: t('shortcuts.messageMove'), keys: [{ key: 'ArrowUp' }, { key: 'ArrowDown' }] },
+      { label: t('shortcuts.messageReply'), keys: [{ key: 'r' }] },
+      { label: t('shortcuts.messageEdit'), keys: [{ key: 'e' }] },
+      { label: t('shortcuts.messageTools'), keys: [{ key: 'Enter' }] },
+      { label: t('shortcuts.backToBox'), keys: [{ key: 'Escape' }] },
     ],
   },
   {

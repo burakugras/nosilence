@@ -68,22 +68,32 @@ export function CommunityNav({ path }: { path: string }) {
   }, [open, known, listed, edges])
 
   return (
-    <nav className="community-nav" aria-label={t('layout.communities')}>
+    <nav className="community-nav" aria-label={t('layout.communities')} data-region="communities">
       <div aria-hidden="true">
         <Brand />
       </div>
       <Link
         to="/"
         className="community-nav-item"
-        aria-label={homeUnread ? t('layout.homeUnread', { homeUnread }) : t('layout.home')}
         title={t('layout.homeFriendsAndMessages')}
         aria-current={onHome ? 'page' : undefined}
       >
         <span className="community-mark home" aria-hidden="true">
           <Icon name="home" />
         </span>
-        <span className="name">{t('layout.home')}</span>
-        {homeUnread > 0 && <span className="unread-count">{count(homeUnread)}</span>}
+        {/* The name is read from hidden text, not aria-label, so the visible
+            name and count never disagree with it (WCAG 2.5.3). */}
+        <span className="name" aria-hidden="true">
+          {t('layout.home')}
+        </span>
+        {homeUnread > 0 && (
+          <span className="unread-count" aria-hidden="true">
+            {count(homeUnread)}
+          </span>
+        )}
+        <span className="visually-hidden">
+          {homeUnread ? t('layout.homeUnread', { homeUnread }) : t('layout.home')}
+        </span>
       </Link>
       <div
         className={['community-nav-list', more.above && 'more-above', more.below && 'more-below']
@@ -112,17 +122,21 @@ export function CommunityNav({ path }: { path: string }) {
               ]
                 .filter(Boolean)
                 .join(' ')}
-              aria-label={label}
               title={c.name}
               aria-current={path.startsWith(`/c/${c.id}`) ? 'page' : undefined}
             >
               <CommunityMark id={c.id} color={c.color} />
-              <span className="name">{c.name}</span>
+              <span className="name" aria-hidden="true">
+                {c.name}
+              </span>
               {mentions > 0 ? (
-                <span className="unread-count">{count(mentions)}</span>
+                <span className="unread-count" aria-hidden="true">
+                  {count(mentions)}
+                </span>
               ) : (
                 unread && <span className="unread-dot" />
               )}
+              <span className="visually-hidden">{label}</span>
             </Link>
           )
         })}

@@ -97,4 +97,5 @@ export default {
   statusHint_online: 'Nach 10 Minuten Abwesenheit von selbst abwesend',
   statusHint_dnd: 'Keine Benachrichtigungen',
   statusHint_invisible: 'Du erscheinst offline',
+  skipToContent: 'Zum Inhalt springen',
 }
