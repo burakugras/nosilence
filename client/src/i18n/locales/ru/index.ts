@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Messages } from '../en'
+import api from './api'
+import ui from './ui'
 import components from './components'
 import links from './links'
 import typing from './typing'
@@ -32,6 +34,7 @@ import validation from './validation'
 
 export default {
   accounts,
+  api,
   attachments,
   auth,
   automod,
@@ -56,6 +59,7 @@ export default {
   soundboard,
   switcher,
   typing,
+  ui,
   updates,
   validation,
   voice,

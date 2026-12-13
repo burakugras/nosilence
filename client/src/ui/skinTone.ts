@@ -7,7 +7,15 @@
 import { useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'nosilence.skinTone'
-export const SKIN_TONES = ['Default', 'Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark']
+/** Word ids: the picker shows them as `ui.tone_<id>`. */
+export const SKIN_TONES = [
+  'default',
+  'light',
+  'mediumLight',
+  'medium',
+  'mediumDark',
+  'dark',
+] as const
 
 function read(): number {
   try {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /** The app's words in English (ADR 0084): the source the others follow. */
 import accounts from './accounts'
+import api from './api'
 import attachments from './attachments'
 import auth from './auth'
 import automod from './automod'
@@ -25,6 +26,7 @@ import social from './social'
 import soundboard from './soundboard'
 import switcher from './switcher'
 import typing from './typing'
+import ui from './ui'
 import updates from './updates'
 import validation from './validation'
 import voice from './voice'
@@ -32,6 +34,7 @@ import voiceMessages from './voiceMessages'
 
 const en = {
   accounts,
+  api,
   attachments,
   auth,
   automod,
@@ -56,6 +59,7 @@ const en = {
   soundboard,
   switcher,
   typing,
+  ui,
   updates,
   validation,
   voice,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import { apiOrigin, isDesktop, sessionToken } from '../platform'
 
 /** Field name → messages, as returned by the server for invalid input. */
@@ -101,7 +102,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       body: body === undefined ? (method === 'GET' ? undefined : '{}') : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError('Cannot reach the server. Is it running?', 0)
+    throw new ApiError(t('api.cannotReachTheServerIs'), 0)
   }
 
   if (response.status === 204) return undefined as T
@@ -114,7 +115,10 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 
   if (!response.ok) {
     const message =
-      data.error ?? (data.errors ? 'Please check the form.' : `Server error ${response.status}.`)
+      data.error ??
+      (data.errors
+        ? t('api.pleaseCheckTheForm')
+        : t('api.serverError', { status: response.status }))
     const retryAfter = Number(response.headers.get('retry-after')) || undefined
     throw new ApiError(message, response.status, data.errors ?? {}, retryAfter, data.code)
   }

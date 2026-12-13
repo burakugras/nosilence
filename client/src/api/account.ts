@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import { apiOrigin, clearSessionToken, isDesktop, sessionToken } from '../platform'
 import { ApiError, request } from './http'
 
@@ -30,9 +31,10 @@ export async function downloadMyData() {
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   }).catch(() => {
-    throw new ApiError('Cannot reach the server. Is it running?', 0)
+    throw new ApiError(t('api.cannotReachTheServerIs'), 0)
   })
-  if (!response.ok) throw new ApiError(`Server error ${response.status}.`, response.status)
+  if (!response.ok)
+    throw new ApiError(t('api.serverError', { status: response.status }), response.status)
 
   const name =
     /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??

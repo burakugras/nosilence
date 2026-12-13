@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { dismissToast, useToasts } from './toasts'
 import { Icon } from './Icon'
 
@@ -30,13 +31,14 @@ export function Toaster() {
 }
 
 function ToastView({ id, text, kind }: { id: number; text: string; kind: 'info' | 'error' }) {
+  const { t } = useTranslation()
   return (
     <div className={`toast ${kind}`}>
       <span>{text}</span>
       <button
         type="button"
         className="toast-close"
-        aria-label="Dismiss"
+        aria-label={t('ui.dismiss')}
         onClick={() => dismissToast(id)}
       >
         <Icon name="close" />

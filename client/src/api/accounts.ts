@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import { clearSessionToken, desktopGoogleSignIn, isDesktop, saveSessionToken } from '../platform'
 import { newSalt, passwordKeys } from '../keys/passwordKeys'
 import { ApiError, request } from './http'
@@ -166,9 +167,15 @@ export async function signOut() {
 const GOOGLE_ERRORS: Record<string, string> = {
   // The user pressed Cancel: nothing to report.
   cancelled: '',
-  google_denied: 'Google sign-in was cancelled.',
-  google_email: 'Your Google account has no verified email address.',
-  timeout: 'Google sign-in took too long. Please try again.',
+  get google_denied() {
+    return t('api.googleCancelled')
+  },
+  get google_email() {
+    return t('api.googleNoEmail')
+  },
+  get timeout() {
+    return t('api.googleTimeout')
+  },
 }
 
 export type DesktopGoogleOutcome =
@@ -188,7 +195,7 @@ export type DesktopGoogleOutcome =
 export async function desktopGoogle(): Promise<DesktopGoogleOutcome> {
   const result = await desktopGoogleSignIn()
   if ('error' in result)
-    throw new ApiError(GOOGLE_ERRORS[result.error] ?? 'Google sign-in failed. Please try again.', 0)
+    throw new ApiError(GOOGLE_ERRORS[result.error] ?? t('api.googleSignInFailedPlease'), 0)
   const reply = await request<
     | { user: User; token: string }
     | { signup: PendingGoogleSignup }

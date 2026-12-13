@@ -55,6 +55,7 @@ type Props = {
 }
 
 export default function App({ loadUser = currentUser }: Props) {
+  const { t } = useTranslation()
   // undefined while loading, null when signed out
   const [user, setUser] = useState<User | null>()
   const { path, params } = useLocation()
@@ -187,7 +188,7 @@ export default function App({ loadUser = currentUser }: Props) {
   if (user === undefined)
     return (
       <AuthLayout>
-        <p role="status">Loading…</p>
+        <p role="status">{t('ui.loading')}</p>
       </AuthLayout>
     )
 
@@ -248,7 +249,7 @@ export default function App({ loadUser = currentUser }: Props) {
         <ChooseUsernamePage user={user} onDone={setUser} />
         <p>
           <button type="button" className="link-button" onClick={() => void onSignOut()}>
-            Sign out
+            {t('accounts.signOut')}
           </button>
         </p>
       </AuthLayout>

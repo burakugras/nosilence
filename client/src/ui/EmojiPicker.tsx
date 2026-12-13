@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import type { CustomEmoji } from '../communities/customEmoji'
 import { reactionOf } from '../communities/customEmojiText'
@@ -19,6 +21,36 @@ const GROUP_ICON: Record<string, string> = {
   Flags: '🏁',
 }
 
+// The data names its groups in English; these are the words for them.
+const GROUP_WORD: Partial<
+  Record<
+    string,
+    | 'smileys'
+    | 'people'
+    | 'animals'
+    | 'food'
+    | 'travel'
+    | 'activities'
+    | 'objects'
+    | 'symbols'
+    | 'flags'
+  >
+> = {
+  'Smileys & Emotion': 'smileys',
+  'People & Body': 'people',
+  'Animals & Nature': 'animals',
+  'Food & Drink': 'food',
+  'Travel & Places': 'travel',
+  Activities: 'activities',
+  Objects: 'objects',
+  Symbols: 'symbols',
+  Flags: 'flags',
+}
+const groupName = (name: string) => {
+  const word = GROUP_WORD[name]
+  return word ? t(`ui.group_${word}`) : name
+}
+
 const MAX_RESULTS = 120
 // The hand that shows the chosen skin tone (raised hand and its variants).
 const TONE_HAND = ['✋', '✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿']
@@ -33,6 +65,7 @@ type Shown = { kind: 'unicode'; entry: EmojiEntry } | { kind: 'custom'; emoji: C
  * or `c:id` for a community emoji.
  */
 export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
+  const { t } = useTranslation()
   const custom = useCustomEmojiView().list
   const [groups, setGroups] = useState<EmojiGroup[]>()
   const [chosen, setGroup] = useState<number>()
@@ -63,39 +96,43 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
     ].slice(0, MAX_RESULTS)
   }, [groups, group, query, custom])
 
-  const label = query ? 'Results' : group === COMMUNITY ? 'Community' : groups?.[group]?.name
+  const label = query
+    ? t('ui.results')
+    : group === COMMUNITY
+      ? t('ui.community')
+      : groups?.[group] && groupName(groups[group].name)
 
   return (
     <div className="emoji-picker">
       <div className="emoji-search">
         <input
           type="search"
-          aria-label="Search emoji"
-          placeholder="Search emoji"
+          aria-label={t('ui.searchEmoji')}
+          placeholder={t('ui.searchEmoji')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <button
           type="button"
           className="icon-button tone-button"
-          aria-label={`Skin tone: ${SKIN_TONES[tone]}`}
+          aria-label={t('ui.skinTone', { value: t(`ui.tone_${SKIN_TONES[tone]}`) })}
           aria-expanded={choosingTone}
-          title="Skin tone"
+          title={t('ui.skinTone2')}
           onClick={() => setChoosingTone((c) => !c)}
         >
           {TONE_HAND[tone]}
         </button>
       </div>
       {choosingTone && (
-        <div className="tone-choices" role="radiogroup" aria-label="Skin tone">
+        <div className="tone-choices" role="radiogroup" aria-label={t('ui.skinTone2')}>
           {TONE_HAND.map((hand, i) => (
             <button
               key={hand}
               type="button"
               role="radio"
               aria-checked={i === tone}
-              aria-label={SKIN_TONES[i]}
-              title={SKIN_TONES[i]}
+              aria-label={t(`ui.tone_${SKIN_TONES[i]}`)}
+              title={t(`ui.tone_${SKIN_TONES[i]}`)}
               onClick={() => {
                 setSkinTone(i)
                 setChoosingTone(false)
@@ -107,14 +144,14 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
         </div>
       )}
       {!query && groups && (
-        <div className="emoji-groups" role="tablist" aria-label="Emoji groups">
+        <div className="emoji-groups" role="tablist" aria-label={t('ui.emojiGroups')}>
           {custom.length > 0 && (
             <button
               type="button"
               role="tab"
               aria-selected={group === COMMUNITY}
-              aria-label="Community"
-              title="Community"
+              aria-label={t('ui.community')}
+              title={t('ui.community')}
               onClick={() => setGroup(COMMUNITY)}
             >
               <CustomEmojiImage emoji={custom[0]} label={false} />
@@ -126,8 +163,8 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
               type="button"
               role="tab"
               aria-selected={i === group}
-              aria-label={g.name}
-              title={g.name}
+              aria-label={groupName(g.name)}
+              title={groupName(g.name)}
               onClick={() => setGroup(i)}
             >
               {GROUP_ICON[g.name] ?? g.emoji[0]?.[0]}
@@ -138,10 +175,10 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       <div className="emoji-grid" aria-label={label}>
         {!groups ? (
           <p className="muted" role="status">
-            Loading…
+            {t('ui.loading')}
           </p>
         ) : shown.length === 0 ? (
-          <p className="muted">No emoji found.</p>
+          <p className="muted">{t('ui.noEmojiFound')}</p>
         ) : (
           shown.map((s) =>
             s.kind === 'custom' ? (
