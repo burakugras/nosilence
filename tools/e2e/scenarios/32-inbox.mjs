@@ -6,6 +6,7 @@
 // B turns group chats off.
 import { APP, account, call } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
+import { messageAction } from "../lib/ui.mjs";
 
 /** `a` and `b` as friends (once). */
 async function befriend(a, b) {
@@ -53,8 +54,7 @@ export default {
     });
 
     // A answers B and names B.
-    await onA.hover();
-    await onA.getByRole("button", { name: "Reply" }).click();
+    await messageAction(onA, "Reply");
     const aComposer = A.getByRole("textbox", { name: /^Message / });
     await aComposer.fill(`answer ${tag}`);
     await aComposer.press("Enter");

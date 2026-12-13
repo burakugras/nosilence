@@ -3,7 +3,7 @@
 // usernames; the reply bar shows what is answered; a new thread takes the
 // cursor and its first message is not "new"; a click leaves no second toolbar.
 import { APP } from "../lib/api.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 export default {
   name: "message-surroundings",
@@ -34,8 +34,7 @@ export default {
     // The reply bar quotes what is answered.
     const list = A.getByRole("list", { name: "Messages" });
     const row = list.locator("li", { hasText: first }).last();
-    await row.hover();
-    await row.getByRole("button", { name: "Reply" }).click();
+    await messageAction(row, "Reply");
     const bar = A.locator(".reply-bar");
     t.expect(
       (await bar.textContent()).includes(first),
@@ -44,8 +43,7 @@ export default {
     await A.keyboard.press("Escape");
 
     // Only one toolbar: the clicked message's goes when another is pointed at.
-    await row.hover();
-    await row.getByRole("button", { name: "Pin message" }).click();
+    await messageAction(row, "Pin message");
     const other = list
       .locator("li", { hasText: `you said you would ${stamp}` })
       .last();
@@ -55,8 +53,7 @@ export default {
     t.expect(toolbars === 1, `one toolbar on screen, not ${toolbars}`);
 
     // A new thread: the cursor is in its box; its first message is not new.
-    await row.hover();
-    await row.getByRole("button", { name: "Start a thread" }).click();
+    await messageAction(row, "Start a thread");
     const panel = A.getByRole("complementary", { name: /^Thread: / });
     await panel.waitFor({ timeout: 10_000 });
     const box = panel.getByRole("textbox", { name: /^Message / });

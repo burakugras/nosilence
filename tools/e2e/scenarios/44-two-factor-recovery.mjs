@@ -7,7 +7,7 @@
 // Settings > Security. Three sign-ins in all (five a minute per account).
 // Finishing after the wait is covered by the server's tests. Two-step
 // verification is turned off at the end, whatever happens.
-import { APP, PHOENIX, account, call } from "../lib/api.mjs";
+import { APP, PHOENIX, call, freshAccount } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
 import { base32, totp } from "../lib/totp.mjs";
 
@@ -45,7 +45,9 @@ export default {
   async run(t) {
     const browser = t.A.context().browser();
     const errors = [];
-    const me = await account("tfr");
+    // Its own account each run: the recovery email counts against the
+    // address's few emails an hour.
+    const me = await freshAccount("tfr");
     const first = await signedInPage(browser, me, errors);
     let secret;
 

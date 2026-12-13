@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Pinning: the bar for everyone, its rotation, the list, the limit of 5 (ADR 0023).
 import { APP, call } from "../lib/api.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 export default {
   name: "pins",
@@ -17,8 +17,7 @@ export default {
     const first = A.getByRole("list", { name: "Messages" }).locator("li", {
       hasText: "pin candidate 1",
     });
-    await first.hover();
-    await first.getByRole("button", { name: "Pin message" }).click();
+    await messageAction(first, "Pin message");
     await B.getByRole("button", {
       name: /^Pinned message 1 of 1, .*pin candidate 1/,
     }).waitFor({ timeout: 10_000 });
@@ -50,8 +49,7 @@ export default {
     const sixth = A.getByRole("list", { name: "Messages" }).locator("li", {
       hasText: "pin candidate 6",
     });
-    await sixth.hover();
-    await sixth.getByRole("button", { name: "Pin message" }).click();
+    await messageAction(sixth, "Pin message");
     await A.getByRole("alert")
       .filter({ hasText: "at most 5 pinned messages" })
       .waitFor({ timeout: 5000 });

@@ -5,7 +5,7 @@
 // deleting the emoji takes its reactions away.
 import { deflateSync } from "node:zlib";
 import { APP, freshCommunity } from "../lib/api.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 /** A small orange star-ish square, as a real PNG. */
 function picture() {
@@ -108,8 +108,7 @@ export default {
     await alone.locator('img.custom-emoji[alt=":e2e_star:"]').waitFor({ timeout: 15_000 });
 
     // A reacts to B's sentence with it, from the Community tab.
-    await sentence.hover();
-    await sentence.getByRole("button", { name: "Add reaction" }).click();
+    await messageAction(sentence, "Add reaction");
     const react = A.getByRole("dialog", { name: "Add reaction" });
     await react.getByRole("button", { name: "More emoji" }).click();
     await react.getByRole("tab", { name: "Community" }).click();

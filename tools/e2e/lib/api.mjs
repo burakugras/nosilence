@@ -60,7 +60,7 @@ export function loginKey(password, salt) {
   return out.subarray(0, 32).toString("base64");
 }
 
-async function register(key) {
+async function register(key, { kept = true } = {}) {
   const stamp = Date.now().toString(36);
   const creds = {
     email: `e2e-${key}-${stamp}@example.com`,
@@ -83,8 +83,11 @@ async function register(key) {
   const mail = box.data.find((m) => JSON.stringify(m.to).includes(creds.email));
   const token = /token=([\w-]+)/.exec(mail.text_body)[1];
   await call("/api/accounts/confirm", { method: "POST", body: { token } });
-  state[key] = { ...creds, username: `e2e_${key}_${stamp}`, format: FORMAT };
+  const made = { ...creds, username: `e2e_${key}_${stamp}`, format: FORMAT };
+  if (!kept) return made;
+  state[key] = made;
   save();
+  return made;
 }
 
 /**
@@ -95,6 +98,15 @@ async function register(key) {
 export async function account(key) {
   if (state[key]?.format !== FORMAT) await register(key);
   return { key, ...state[key] };
+}
+
+/**
+ * A new account for this run only, not kept for the next: for scenarios
+ * whose emails would meet the server's limit of a few an hour per address
+ * if every run used the same one.
+ */
+export async function freshAccount(key) {
+  return { key, ...(await register(key, { kept: false })) };
 }
 
 /** A fresh community owned by `owner` with `member` in it, and its channels. */

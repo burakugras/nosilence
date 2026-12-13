@@ -6,7 +6,7 @@
 // under Closed and in the moderation log.
 import { APP, account, call } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 export default {
   name: "reports",
@@ -37,8 +37,7 @@ export default {
       await B.goto(APP + t.channelUrl());
       const spam = B.locator(`li[data-message-id="${spamId}"]`);
       await spam.waitFor({ timeout: 15_000 });
-      await spam.hover();
-      await spam.getByRole("button", { name: "Report message" }).click();
+      await messageAction(spam, "Report message");
       const dialog = B.getByRole("dialog", { name: "Report message" });
       await dialog.locator(".level-card", { hasText: "Spam" }).click();
       await dialog.getByLabel(/Note for the moderators/).fill("Selling things");
@@ -52,8 +51,7 @@ export default {
       );
 
       // Once is enough.
-      await spam.hover();
-      await spam.getByRole("button", { name: "Report message" }).click();
+      await messageAction(spam, "Report message");
       await dialog.locator(".level-card", { hasText: "Hate" }).click();
       await dialog.getByRole("button", { name: "Send report" }).click();
       await dialog.getByText("You have already reported this.").waitFor();

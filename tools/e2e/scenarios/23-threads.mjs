@@ -6,7 +6,7 @@
 // the count; search opens a reply in its thread; deleting the first message
 // keeps the thread.
 import { APP, freshCommunity } from "../lib/api.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 const messages = (page) => page.getByRole("list", { name: "Messages" }).first();
 const panelOf = (page) => page.getByRole("complementary", { name: /^Thread: / });
@@ -33,8 +33,7 @@ export default {
     // B starts a thread from the message and replies in it.
     const rootB = messages(B).locator("li", { hasText: first });
     await rootB.waitFor({ timeout: 10_000 });
-    await rootB.hover();
-    await rootB.getByRole("button", { name: "Start a thread" }).click();
+    await messageAction(rootB, "Start a thread");
     await panelOf(B).waitFor({ timeout: 10_000 });
     t.expect(
       (await panelOf(B).getByRole("heading", { name: first }).count()) === 1,
@@ -103,8 +102,7 @@ export default {
 
     // A deletes the first message: the thread stays, emptied of it.
     // The runner accepts the confirmation.
-    await rootA.hover();
-    await rootA.getByRole("button", { name: "Delete message" }).click();
+    await messageAction(rootA, "Delete message");
     const shellB = messages(B).locator("li.deleted");
     await shellB
       .getByText("This message was deleted. Its thread stays.")

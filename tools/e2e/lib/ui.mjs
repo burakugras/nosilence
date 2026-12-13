@@ -24,3 +24,20 @@ export async function say(page, text) {
   await item.waitFor({ timeout: 10_000 });
   return item.getAttribute("data-message-id");
 }
+
+/**
+ * Hovers a message `row` and clicks its toolbar button `name`. The row can
+ * move from under the pointer (the "New" line going, a bar above it showing),
+ * which hides the toolbar: then it hovers again.
+ */
+export async function messageAction(row, name, tries = 5) {
+  for (let i = 1; ; i++) {
+    await row.hover();
+    try {
+      await row.getByRole("button", { name }).click({ timeout: 2_000 });
+      return;
+    } catch (e) {
+      if (i >= tries) throw e;
+    }
+  }
+}
