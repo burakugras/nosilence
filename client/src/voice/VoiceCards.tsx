@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useCallVerdicts } from '../keys/callIdentity'
 import { VoiceStateIcons } from './VoiceStateIcons'
 import { VerifiedShield } from '../keys/VerifyViews'
@@ -38,6 +39,7 @@ export function VoiceCards({
   room?: boolean
   inCall?: boolean
 }) {
+  const { t } = useTranslation()
   const { watching } = useScreenShare()
   const { focused } = useCamera()
   const videos = useCameraVideos()
@@ -54,7 +56,7 @@ export function VoiceCards({
     <>
       <ul
         className={room ? 'voice-cards room' : 'voice-cards'}
-        aria-label={room ? 'In the room' : 'In the call'}
+        aria-label={room ? t('voice.inTheRoom') : t('voice.inTheCall')}
       >
         {ordered.map((p) => {
           const me = p.id === currentUserId
@@ -65,12 +67,14 @@ export function VoiceCards({
               {!video && (
                 <span className="voice-card-avatar">
                   <Avatar id={p.id} name={p.display_name} size="large" avatar={p.avatar} />
-                  {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
+                  {p.screen_sharing && (
+                    <span className="live-pill voice-card-live">{t('voice.live')}</span>
+                  )}
                 </span>
               )}
               <span className="voice-card-name">
                 {p.display_name}
-                {me && <span className="muted"> (you)</span>}
+                {me && <span className="muted"> {t('voice.you2')}</span>}
                 {!me && verdicts.get(p.id) === 'verified' && (
                   <VerifiedShield name={p.display_name} />
                 )}
@@ -90,17 +94,19 @@ export function VoiceCards({
                   className={focused === p.id ? 'voice-card-video on-stage' : 'voice-card-video'}
                   aria-label={
                     focused === p.id
-                      ? 'Close the large video'
+                      ? t('voice.closeTheLargeVideo')
                       : me
-                        ? 'Show your camera large'
-                        : `Show ${p.display_name}'s camera large`
+                        ? t('voice.showYourCameraLarge')
+                        : t('voice.showSCameraLarge', { displayName: p.display_name })
                   }
                   aria-pressed={focused === p.id}
-                  title={focused === p.id ? 'Shown large' : 'Show large'}
+                  title={focused === p.id ? t('voice.shownLarge') : t('voice.showLarge')}
                   onClick={() => (focused === p.id ? unfocusCamera() : focusCamera(p.id))}
                 >
                   <CameraVideo track={video} mirrored={me} />
-                  {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
+                  {p.screen_sharing && (
+                    <span className="live-pill voice-card-live">{t('voice.live')}</span>
+                  )}
                 </button>
               )}
               <VoiceStateIcons person={p} className="voice-state voice-card-state" />
@@ -108,8 +114,8 @@ export function VoiceCards({
                 <span
                   className="voice-card-muted"
                   role="img"
-                  aria-label="Muted for you"
-                  title="Muted for you"
+                  aria-label={t('voice.mutedForYou')}
+                  title={t('voice.mutedForYou')}
                 >
                   <Icon name="speakerOff" />
                 </span>
@@ -121,13 +127,13 @@ export function VoiceCards({
                   type="button"
                   className="voice-card-person"
                   aria-haspopup="dialog"
-                  title="Volume"
+                  title={t('voice.volume')}
                   onClick={(e) => setVolumeFor({ person: p, anchor: e.currentTarget })}
                 >
                   {content}
                 </button>
               )}
-              {talking && <span className="visually-hidden"> is speaking</span>}
+              {talking && <span className="visually-hidden"> {t('voice.isSpeaking')}</span>}
               {p.screen_sharing && <ViewersLine viewers={viewersOf(people, p.id)} />}
               {p.screen_sharing &&
                 !me &&
@@ -138,19 +144,19 @@ export function VoiceCards({
                     className="secondary voice-card-watch"
                     onClick={stopWatching}
                   >
-                    Stop watching
+                    {t('voice.stopWatching')}
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="voice-card-watch"
-                    aria-label={`Watch ${p.display_name}'s stream`}
+                    aria-label={t('voice.watchSStream', { displayName: p.display_name })}
                     onClick={() => {
                       unfocusCamera()
                       watchScreen(p.id)
                     }}
                   >
-                    Watch stream
+                    {t('voice.watchStream')}
                   </button>
                 ))}
             </li>
@@ -160,7 +166,7 @@ export function VoiceCards({
       {volumeFor && (
         <Popover
           anchor={volumeFor.anchor}
-          label={`${volumeFor.person.display_name}'s volume`}
+          label={t('voice.sVolume', { displayName: volumeFor.person.display_name })}
           className="person-audio-popover"
           onClose={() => setVolumeFor(null)}
         >
@@ -173,13 +179,14 @@ export function VoiceCards({
 
 /** Who watches a sharer: a count and the first names (ADR 0026). */
 function ViewersLine({ viewers }: { viewers: OnlineMember[] }) {
+  const { t } = useTranslation()
   const names = viewers.map((v) => v.display_name)
   const text =
     names.length === 0
-      ? 'No one is watching yet'
+      ? t('voice.noOneIsWatchingYet')
       : names.length <= 3
-        ? `Watching: ${names.join(', ')}`
-        : `Watching: ${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+        ? t('voice.watching', { names: names.join(', ') })
+        : t('voice.watchingMore', { names: names.slice(0, 3).join(', '), count: names.length - 3 })
   return (
     <span className="voice-card-viewers" title={names.join(', ') || undefined}>
       <Icon name="eye" />

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Screen sharing in the call (ADR 0026): whether the user shares, whose
  * screen they watch, and where the stream is shown. The call (VoiceRoom)
@@ -52,7 +53,7 @@ export async function changeQuality(q: ShareQuality) {
   try {
     await qualityHandler(q)
   } catch {
-    set({ problem: 'The quality could not be changed.' })
+    set({ problem: t('voice.theQualityCouldNotBe') })
   }
 }
 
@@ -67,7 +68,7 @@ export async function toggleScreenShare() {
     await handler(!state.sharing)
   } catch (e) {
     const cancelled = e instanceof Error && e.name === 'NotAllowedError'
-    if (!cancelled) set({ problem: 'The screen could not be shared.' })
+    if (!cancelled) set({ problem: t('voice.theScreenCouldNotBe') })
   }
 }
 

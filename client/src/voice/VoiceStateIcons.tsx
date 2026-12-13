@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import type { OnlineMember } from '../gateway/types'
 import { Icon } from '../ui/Icon'
 
@@ -14,8 +15,9 @@ export function VoiceStateIcons({
   person: Pick<OnlineMember, 'muted' | 'deafened'>
   className?: string
 }) {
+  const { t } = useTranslation()
   if (!person.muted && !person.deafened) return null
-  const label = person.deafened ? 'Sound off' : 'Microphone off'
+  const label = person.deafened ? t('voice.soundOff') : t('voice.microphoneOff')
   return (
     <span className={className} role="img" aria-label={label} title={label}>
       <Icon name={person.deafened ? 'headphonesOff' : 'micOff'} />

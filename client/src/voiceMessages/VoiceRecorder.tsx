@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { clock, MAX_SECONDS, startRecording, type Recorder, type Recording } from './recorder'
@@ -24,6 +26,7 @@ export function VoiceRecorder({
   onClose: () => void
   start?: typeof startRecording
 }) {
+  const { t } = useTranslation()
   const [stage, setStage] = useState<Stage>({ name: 'starting' })
   const [elapsed, setElapsed] = useState(0)
   const [level, setLevel] = useState(0)
@@ -38,7 +41,7 @@ export function VoiceRecorder({
       const recording = await r.stop()
       setStage({ name: 'preview', recording, link: URL.createObjectURL(recording.blob) })
     } catch {
-      setStage({ name: 'failed', message: 'Nothing was recorded. Try again.' })
+      setStage({ name: 'failed', message: t('voiceMessages.nothingWasRecordedTryAgain') })
     }
   }
   const stopRef = useRef(stop)
@@ -58,7 +61,8 @@ export function VoiceRecorder({
         if (!cancelled)
           setStage({
             name: 'failed',
-            message: 'The microphone could not be opened. Check that the app may use it.',
+            // The module's t: a language change must not start recording again.
+            message: translate('voiceMessages.theMicrophoneCouldNotBe'),
           })
       })
     return () => {
@@ -94,8 +98,12 @@ export function VoiceRecorder({
     <button
       type="button"
       className="icon-button voice-discard"
-      aria-label={stage.name === 'preview' ? 'Delete the recording' : 'Cancel recording'}
-      title={stage.name === 'preview' ? 'Delete' : 'Cancel'}
+      aria-label={
+        stage.name === 'preview'
+          ? t('voiceMessages.deleteTheRecording')
+          : t('voiceMessages.cancelRecording')
+      }
+      title={stage.name === 'preview' ? t('voiceMessages.delete') : t('voiceMessages.cancel')}
       onClick={onClose}
     >
       <Icon name="trash" />
@@ -103,9 +111,11 @@ export function VoiceRecorder({
   )
 
   return (
-    <div className="voice-recorder" role="group" aria-label="Voice message">
+    <div className="voice-recorder" role="group" aria-label={t('voiceMessages.voiceMessage')}>
       {discard}
-      {stage.name === 'starting' && <span className="muted">Opening the microphone…</span>}
+      {stage.name === 'starting' && (
+        <span className="muted">{t('voiceMessages.openingTheMicrophone')}</span>
+      )}
       {stage.name === 'failed' && (
         <span className="voice-recorder-problem" role="alert">
           {stage.message}
@@ -114,7 +124,11 @@ export function VoiceRecorder({
       {stage.name === 'recording' && (
         <>
           <span className="voice-rec-dot" aria-hidden="true" />
-          <span className="voice-rec-time" role="timer" aria-label="Recording time">
+          <span
+            className="voice-rec-time"
+            role="timer"
+            aria-label={t('voiceMessages.recordingTime')}
+          >
             {clock(elapsed)} <span className="muted">/ {clock(MAX_SECONDS)}</span>
           </span>
           <span className="voice-rec-level" aria-hidden="true">
@@ -123,11 +137,11 @@ export function VoiceRecorder({
           <button
             type="button"
             className="voice-rec-stop"
-            aria-label="Stop recording"
+            aria-label={t('voiceMessages.stopRecording')}
             onClick={() => void stop()}
           >
             <Icon name="stop" />
-            Stop
+            {t('voiceMessages.stop')}
           </button>
         </>
       )}
@@ -137,10 +151,10 @@ export function VoiceRecorder({
             load={() => Promise.resolve(stage.link)}
             duration={stage.recording.duration}
             peaks={stage.recording.peaks}
-            label="Your recording"
+            label={t('voiceMessages.yourRecording')}
           />
           <button type="button" className="voice-send" onClick={() => onSend(stage.recording)}>
-            Send
+            {t('voiceMessages.send')}
           </button>
         </>
       )}

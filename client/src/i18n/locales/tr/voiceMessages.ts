@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  voiceMessage: 'Sesli mesaj',
+  pause: 'Duraklat',
+  play: 'Oynat',
+  position: 'Konum',
+  of: '{{value}} / {{value2}}',
+  couldNotPlay: 'Oynatılamadı',
+  speed: 'Hız {{speed}}×',
+  speed2: 'Hız',
+  nothingWasRecordedTryAgain: 'Hiçbir şey kaydedilmedi. Tekrar dene.',
+  theMicrophoneCouldNotBe: 'Mikrofon açılamadı. Uygulamanın kullanmasına izin olduğunu kontrol et.',
+  deleteTheRecording: 'Kaydı sil',
+  cancelRecording: 'Kaydı iptal et',
+  delete: 'Sil',
+  cancel: 'İptal',
+  openingTheMicrophone: 'Mikrofon açılıyor…',
+  recordingTime: 'Kayıt süresi',
+  stopRecording: 'Kaydı durdur',
+  stop: 'Durdur',
+  yourRecording: 'Kaydın',
+  send: 'Gönder',
+}

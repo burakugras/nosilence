@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * The built-in sound effects (ADR 0052). Most are short recordings in the
  * public domain (CC0; see THIRD-PARTY-NOTICES.md), shipped with the app and
@@ -30,18 +31,27 @@ export type EffectId =
 export type Effect = { id: EffectId; emoji: string; name: string }
 
 /** In the order the grid shows them. Emoji from Unicode 11 or earlier (Windows 10). */
-export const EFFECTS: Effect[] = [
-  { id: 'tada', emoji: '🎉', name: 'Ta-da' },
-  { id: 'drum', emoji: '🥁', name: 'Ba dum tss' },
-  { id: 'applause', emoji: '👏', name: 'Applause' },
-  { id: 'airhorn', emoji: '📯', name: 'Air horn' },
-  { id: 'trombone', emoji: '🎺', name: 'Sad trombone' },
-  { id: 'boing', emoji: '🦘', name: 'Boing' },
-  { id: 'ding', emoji: '🔔', name: 'Ding' },
-  { id: 'crickets', emoji: '🦗', name: 'Crickets' },
-  { id: 'whoosh', emoji: '💨', name: 'Whoosh' },
-  { id: 'suspense', emoji: '😱', name: 'Dun dun dun' },
-]
+export const EFFECTS: Effect[] = (
+  [
+    ['tada', '🎉'],
+    ['drum', '🥁'],
+    ['applause', '👏'],
+    ['airhorn', '📯'],
+    ['trombone', '🎺'],
+    ['boing', '🦘'],
+    ['ding', '🔔'],
+    ['crickets', '🦗'],
+    ['whoosh', '💨'],
+    ['suspense', '😱'],
+  ] as const
+).map(([id, emoji]) => ({
+  id,
+  emoji,
+  // A getter: the name follows the language at the time it is shown.
+  get name() {
+    return t(`soundboard.effect_${id}`)
+  },
+}))
 
 export const effectById = (id: string) => EFFECTS.find((e) => e.id === id)
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Voice settings of this device (ADR 0013): microphone, speaker, how the user
  * talks (voice activity or push-to-talk), the push-to-talk keys and the noise
@@ -19,16 +20,19 @@ export type NoiseLevel = 'off' | 'standard' | 'strong'
 export type ShareQuality = 'smooth720' | 'smooth1080' | 'text1080'
 
 /** How each quality is offered when sharing starts. */
+const shareLabel = (quality: ShareQuality) => ({
+  // Getters: the words follow the language at the time they are shown.
+  get title() {
+    return t(`voice.share_${quality}`)
+  },
+  get detail() {
+    return t(`voice.shareDetail_${quality}`)
+  },
+})
 export const SHARE_LABEL: Record<ShareQuality, { title: string; detail: string }> = {
-  smooth720: { title: '720p, smooth', detail: '30 frames a second' },
-  smooth1080: {
-    title: '1080p, smooth',
-    detail: '30 frames a second, a fast connection',
-  },
-  text1080: {
-    title: '1080p, sharp text',
-    detail: '5 frames a second, for text and code',
-  },
+  smooth720: shareLabel('smooth720'),
+  smooth1080: shareLabel('smooth1080'),
+  text1080: shareLabel('text1080'),
 }
 
 export const SHARE_QUALITY: Record<
@@ -128,7 +132,7 @@ export function formatKeys(keys: string[]): string {
       : k.startsWith('Digit')
         ? k.slice(5)
         : k.startsWith('Mouse')
-          ? `Mouse ${k.slice(5)}`
+          ? t('voice.mouse', { value: k.slice(5) })
           : k
   return keys.map(label).join(' + ')
 }

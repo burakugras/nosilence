@@ -10,8 +10,11 @@ import notifications from './notifications'
 import presence from './presence'
 import settings from './settings'
 import social from './social'
+import soundboard from './soundboard'
 import switcher from './switcher'
 import validation from './validation'
+import voice from './voice'
+import voiceMessages from './voiceMessages'
 
 const en = {
   auth,
@@ -24,8 +27,11 @@ const en = {
   presence,
   settings,
   social,
+  soundboard,
   switcher,
   validation,
+  voice,
+  voiceMessages,
 }
 export default en
 

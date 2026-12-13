@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { VerifyRow } from '../keys/VerifyViews'
 import { Avatar } from '../ui/Avatar'
 import { DEFAULT_AUDIO, MAX_VOLUME, setPersonAudio, usePeopleAudio } from './peopleAudio'
@@ -10,6 +11,7 @@ type Person = { id: string; display_name: string; avatar?: number | null }
  * hears of them, on this device. Nothing is sent; the person is not told.
  */
 export function PersonAudioCard({ person }: { person: Person }) {
+  const { t } = useTranslation()
   const people = usePeopleAudio()
   const audio = people[person.id] ?? DEFAULT_AUDIO
   const percent = Math.round(audio.volume * 100)
@@ -21,7 +23,7 @@ export function PersonAudioCard({ person }: { person: Person }) {
       </div>
       <label className="person-volume">
         <span className="person-volume-label">
-          User volume
+          {t('voice.userVolume')}
           <output>{percent}%</output>
         </span>
         <input
@@ -44,10 +46,10 @@ export function PersonAudioCard({ person }: { person: Person }) {
           checked={audio.muted}
           onChange={(e) => setPersonAudio(person.id, { muted: e.target.checked })}
         />
-        Mute for me
+        {t('voice.muteForMe')}
       </label>
       <div className="person-audio-foot">
-        <span>Only you hear this change.</span>
+        <span>{t('voice.onlyYouHearThisChange')}</span>
         {/* Always there (disabled at 100 %), so the card never changes height. */}
         <button
           type="button"
@@ -55,7 +57,7 @@ export function PersonAudioCard({ person }: { person: Person }) {
           disabled={audio.volume === DEFAULT_AUDIO.volume}
           onClick={() => setPersonAudio(person.id, { volume: DEFAULT_AUDIO.volume })}
         >
-          Reset to 100%
+          {t('voice.resetTo100')}
         </button>
       </div>
       <VerifyRow person={{ id: person.id, name: person.display_name }} />
