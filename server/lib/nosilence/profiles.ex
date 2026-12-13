@@ -107,6 +107,11 @@ defmodule Nosilence.Profiles do
     end
   end
 
+  @doc "The account's language (ADR 0084): en, de, tr or ru."
+  def set_locale(%User{} = user, locale) do
+    user |> User.locale_changeset(%{locale: locale}) |> Repo.update()
+  end
+
   @doc """
   Sets the status: `"status"` (online, dnd, invisible), `"text"` (up to 60
   characters, empty for none) and `"expires_at"` (ISO time, when the text goes

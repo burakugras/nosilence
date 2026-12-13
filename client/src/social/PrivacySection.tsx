@@ -7,7 +7,7 @@ import { setUsername, updatePrivacy } from '../api/social'
 import { FormMessage } from '../components/Field'
 import { setShowTyping, useShowTyping } from '../typing/typingSetting'
 import { setPreviewsOn, usePreviewsOn } from '../links/preview'
-import { USERNAME_RULES, usernameError } from '../validation'
+import { usernameError, usernameRules } from '../validation'
 import { formatDate } from '../ui/dates'
 
 /** Settings: the username, and who may send requests or start a conversation (ADR 0015). */
@@ -55,7 +55,7 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
       <p className="muted">
         {locked && nextChange
           ? `You can change your username again on ${formatDate(nextChange)}. A username changes at most once a week.`
-          : `${USERNAME_RULES} You can change it once a week.`}
+          : `${usernameRules()} You can change it once a week.`}
       </p>
       <label className="stack-label">
         Who can send you friend requests

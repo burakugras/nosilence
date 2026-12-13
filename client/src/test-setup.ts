@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { forgetKept } from './data/memoryCache'
+// The app's words (ADR 0084): English in every test.
+import './i18n'
 
 afterEach(() => {
   cleanup()

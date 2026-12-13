@@ -66,6 +66,7 @@ export default {
 
       // A second browser: the password, then "Lost both?".
       const ctx = await browser.newContext({
+        locale: "en-US",
         viewport: { width: 1280, height: 900 },
       });
       const second = await ctx.newPage();

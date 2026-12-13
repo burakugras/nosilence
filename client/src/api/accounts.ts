@@ -4,6 +4,7 @@ import { newSalt, passwordKeys } from '../keys/passwordKeys'
 import { ApiError, request } from './http'
 import { loginSalt } from './keys'
 import { rememberNames } from '../communities/names'
+import { currentLanguage } from '../i18n'
 
 export type User = {
   id: string
@@ -19,6 +20,8 @@ export type User = {
   friend_requests_from?: 'everyone' | 'communities'
   /** Whether people in shared communities may start a conversation. */
   community_members_can_message?: boolean
+  /** The account's language (ADR 0084); null until chosen, when the device's is used. */
+  locale?: string | null
 } & Partial<Profile>
 
 /** Status the user chose (ADR 0017); "idle" is never chosen, the app reports it. */
@@ -49,7 +52,8 @@ export async function register({ password, ...data }: Registration) {
   const { login } = await passwordKeys(password, key_salt)
   return request<{ status: string }>('/api/accounts', {
     method: 'POST',
-    body: { ...data, password: login, key_salt },
+    // The language the sign-up was made in, for the account's emails (ADR 0084).
+    body: { ...data, password: login, key_salt, locale: currentLanguage() },
   })
 }
 

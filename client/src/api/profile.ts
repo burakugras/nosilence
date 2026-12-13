@@ -2,6 +2,10 @@
 import type { StatusChoice, User } from './accounts'
 import { request } from './http'
 
+/** The account's language (ADR 0084). */
+export const saveLocale = async (locale: string) =>
+  (await request<{ user: User }>('/api/me/locale', { method: 'PUT', body: { locale } })).user
+
 /** Stores a new profile picture (a 256×256 WebP made by `ui/avatarImage.ts`). */
 export const uploadAvatar = async (webpBase64: string) =>
   (await request<{ user: User }>('/api/me/avatar', { method: 'PUT', body: { image: webpBase64 } }))

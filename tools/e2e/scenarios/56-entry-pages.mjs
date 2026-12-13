@@ -16,9 +16,12 @@ export default {
     const token = new URL(created.url).searchParams.get("token");
 
     // Signed out: the card names the community.
-    const ctx = await A.context().browser().newContext({
-      viewport: { width: 1280, height: 900 },
-    });
+    const ctx = await A.context()
+      .browser()
+      .newContext({
+        locale: "en-US",
+        viewport: { width: 1280, height: 900 },
+      });
     try {
       const O = await ctx.newPage();
       await O.goto(`${APP}/invite?token=${encodeURIComponent(token)}`);
@@ -63,7 +66,9 @@ export default {
     // No events yet: the button under the message.
     const quiet = await freshCommunity(t.a, t.b, `E2E quiet ${Date.now()}`);
     await A.goto(`${APP}/c/${quiet.id}/${quiet.text.id}`);
-    await A.getByRole("button", { name: /^Events/ }).first().click();
+    await A.getByRole("button", { name: /^Events/ })
+      .first()
+      .click();
     const dialog = A.getByRole("dialog", { name: "Events" });
     await dialog.waitFor();
     t.expect(
@@ -73,4 +78,3 @@ export default {
     await A.keyboard.press("Escape");
   },
 };
-

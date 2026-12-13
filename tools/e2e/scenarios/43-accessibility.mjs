@@ -168,6 +168,7 @@ export default {
     const ctx = await A.context()
       .browser()
       .newContext({
+        locale: "en-US",
         viewport: { width: 1280, height: 900 },
         reducedMotion: "reduce",
       });

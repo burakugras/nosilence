@@ -12,12 +12,16 @@ import '@fontsource/jetbrains-mono/700.css'
 import './index.css'
 import App from './App.tsx'
 import { startTheme } from './theme'
+import { startLanguage } from './i18n'
 
 // Dark or light before the first paint (ADR 0016).
 startTheme()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// The words in the chosen language before the first paint too (ADR 0084).
+void startLanguage().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )

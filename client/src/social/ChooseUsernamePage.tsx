@@ -4,7 +4,7 @@ import { useSubmit } from '../accounts/useSubmit'
 import type { User } from '../api/accounts'
 import { setUsername } from '../api/social'
 import { Field, FormMessage } from '../components/Field'
-import { collect, USERNAME_RULES, usernameError } from '../validation'
+import { collect, usernameError, usernameRules } from '../validation'
 
 /** Everyone picks a unique username once (ADR 0015); friends find each other by it. */
 export function ChooseUsernamePage({ user, onDone }: { user: User; onDone: (user: User) => void }) {
@@ -34,7 +34,7 @@ export function ChooseUsernamePage({ user, onDone }: { user: User; onDone: (user
           onChange={(e) => setName(e.target.value)}
           error={errors.username}
         />
-        <p className="muted">{USERNAME_RULES}</p>
+        <p className="muted">{usernameRules()}</p>
         <button type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save username'}
         </button>

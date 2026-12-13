@@ -166,4 +166,20 @@ defmodule NosilenceWeb.ProfileControllerTest do
              |> get("/api/messages/#{m.id}/reactions/#{URI.encode("👍")}")
              |> json_response(200)
   end
+
+  test "the account's language: one of the four, kept and given back (ADR 0084)", ctx do
+    assert %{"user" => %{"locale" => nil}} =
+             authed(ctx.owner) |> get(~p"/api/me") |> json_response(200)
+
+    assert %{"user" => %{"locale" => "tr"}} =
+             authed(ctx.owner) |> put(~p"/api/me/locale", %{locale: "tr"}) |> json_response(200)
+
+    assert Nosilence.Repo.get!(Nosilence.Accounts.User, ctx.owner.id).locale == "tr"
+
+    for bad <- ["fr", "", nil] do
+      assert authed(ctx.owner) |> put(~p"/api/me/locale", %{locale: bad}) |> json_response(422)
+    end
+
+    assert Nosilence.Repo.get!(Nosilence.Accounts.User, ctx.owner.id).locale == "tr"
+  end
 end

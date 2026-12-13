@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 
-const GOOGLE_ERRORS: Record<string, string> = {
-  google: 'Signing in with Google did not work. Please try again.',
-  google_denied: 'Google sign-in was cancelled.',
-  google_email: 'Your Google account email is not verified, so we cannot use it.',
-}
+const CODES = ['google', 'google_denied', 'google_email'] as const
+type Code = (typeof CODES)[number]
 
 /** Message for the ?error= value the server adds after a failed Google sign-in. */
-export const googleErrorMessage = (code: string | null) => (code ? GOOGLE_ERRORS[code] : undefined)
+export const googleErrorMessage = (code: string | null) =>
+  code && CODES.includes(code as Code) ? t(`auth.google.${code as Code}`) : undefined

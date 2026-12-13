@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/** Signing in and signing up (ADR 0084). */
+export default {
+  layout: {
+    foot: 'Free and open source · AGPL-3.0',
+    about: 'About Nosilence',
+    live: 'live',
+    title: 'Talk with your people, not at them.',
+    rooms: 'Voice rooms you drop in and out of',
+    sealed: 'Messages and calls sealed end to end',
+    communities: 'Communities with their own events',
+  },
+  signIn: {
+    heading: 'Sign in',
+    email: 'Email',
+    password: 'Password',
+    enterPassword: 'Enter your password.',
+    submit: 'Sign in',
+    busy: 'Signing in…',
+    resend: 'Send the confirmation email again',
+    resent: 'If the account needs it, a new link is on its way.',
+    forgot: 'Forgot your password?',
+    create: 'Create an account',
+  },
+  register: {
+    heading: 'Create an account',
+    displayName: 'Display name',
+    password: 'Password (at least {{count}} characters)',
+    adult: 'I am 18 or older',
+    mustBeAdult: 'You must be 18 or older to use Nosilence.',
+    submit: 'Create account',
+    busy: 'Creating…',
+    haveAccount: 'Already have an account?',
+    signIn: 'Sign in',
+    checkEmail: 'Check your email',
+    sent: 'We sent a confirmation link to <strong>{{email}}</strong>. Open it to finish creating your account.',
+    back: 'Back to sign in',
+  },
+  google: {
+    or: 'or with email',
+    continue: 'Continue with Google',
+    waiting: 'Waiting for the browser…',
+    failed: 'Google sign-in failed. Please try again.',
+    google: 'Signing in with Google did not work. Please try again.',
+    google_denied: 'Google sign-in was cancelled.',
+    google_email: 'Your Google account email is not verified, so we cannot use it.',
+  },
+}

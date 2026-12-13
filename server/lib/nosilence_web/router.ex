@@ -196,6 +196,7 @@ defmodule NosilenceWeb.Router do
     put "/me/avatar", ProfileController, :set_avatar
     delete "/me/avatar", ProfileController, :remove_avatar
     put "/me/status", ProfileController, :set_status
+    put "/me/locale", ProfileController, :set_locale
     get "/users/:user_id/avatar", ProfileController, :avatar
 
     post "/socket-token", SocketController, :create

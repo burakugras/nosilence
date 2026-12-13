@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { register, type User } from '../api/accounts'
 import { Field, FormMessage } from '../components/Field'
@@ -14,6 +15,7 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
   const [adult, setAdult] = useState(false)
   const [done, setDone] = useState(false)
   const { busy, errors, message, run } = useSubmit()
+  const { t } = useTranslation()
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -22,7 +24,7 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
         email: emailError(email),
         display_name: displayNameError(displayName),
         password: passwordError(password),
-        age_confirmed: adult ? undefined : 'You must be 18 or older to use Nosilence.',
+        age_confirmed: adult ? undefined : t('auth.register.mustBeAdult'),
       }),
       async () => {
         await register({
@@ -39,23 +41,26 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
   if (done) {
     return (
       <section>
-        <h2>Check your email</h2>
+        <h2>{t('auth.register.checkEmail')}</h2>
         <p>
-          We sent a confirmation link to <strong>{email.trim()}</strong>. Open it to finish creating
-          your account.
+          <Trans
+            i18nKey="auth.register.sent"
+            values={{ email: email.trim() }}
+            components={{ strong: <strong /> }}
+          />
         </p>
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('auth.register.back')}</Link>
       </section>
     )
   }
 
   return (
     <section>
-      <h2>Create an account</h2>
+      <h2>{t('auth.register.heading')}</h2>
       <GoogleButton onSignedIn={onSignedIn} />
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
-          label="Email"
+          label={t('auth.signIn.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -63,7 +68,7 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
           error={errors.email}
         />
         <Field
-          label="Display name"
+          label={t('auth.register.displayName')}
           autoComplete="nickname"
           maxLength={64}
           value={displayName}
@@ -71,7 +76,7 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
           error={errors.display_name}
         />
         <Field
-          label={`Password (at least ${MIN_PASSWORD} characters)`}
+          label={t('auth.register.password', { count: MIN_PASSWORD })}
           type="password"
           autoComplete="new-password"
           value={password}
@@ -85,16 +90,16 @@ export function RegisterPage({ onSignedIn }: { onSignedIn?: (user: User) => void
             onChange={(e) => setAdult(e.target.checked)}
             aria-invalid={errors.age_confirmed ? true : undefined}
           />
-          I am 18 or older
+          {t('auth.register.adult')}
         </label>
         {errors.age_confirmed && <p className="field-error">{errors.age_confirmed}</p>}
         <button type="submit" disabled={busy}>
-          {busy ? 'Creating…' : 'Create account'}
+          {busy ? t('auth.register.busy') : t('auth.register.submit')}
         </button>
         <FormMessage text={message} />
       </form>
       <p>
-        Already have an account? <Link to="/login">Sign in</Link>
+        {t('auth.register.haveAccount')} <Link to="/login">{t('auth.register.signIn')}</Link>
       </p>
     </section>
   )

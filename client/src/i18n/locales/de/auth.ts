@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  layout: {
+    foot: 'Kostenlos und quelloffen · AGPL-3.0',
+    about: 'Über Nosilence',
+    live: 'live',
+    title: 'Sprich mit deinen Leuten, nicht an ihnen vorbei.',
+    rooms: 'Sprachräume, die du jederzeit betreten und verlassen kannst',
+    sealed: 'Nachrichten und Anrufe Ende-zu-Ende verschlüsselt',
+    communities: 'Communitys mit eigenen Events',
+  },
+  signIn: {
+    heading: 'Anmelden',
+    email: 'E-Mail',
+    password: 'Passwort',
+    enterPassword: 'Gib dein Passwort ein.',
+    submit: 'Anmelden',
+    busy: 'Anmeldung läuft…',
+    resend: 'Bestätigungs-E-Mail erneut senden',
+    resent: 'Falls das Konto es braucht, ist ein neuer Link unterwegs.',
+    forgot: 'Passwort vergessen?',
+    create: 'Konto erstellen',
+  },
+  register: {
+    heading: 'Konto erstellen',
+    displayName: 'Anzeigename',
+    password: 'Passwort (mindestens {{count}} Zeichen)',
+    adult: 'Ich bin 18 oder älter',
+    mustBeAdult: 'Du musst mindestens 18 sein, um Nosilence zu nutzen.',
+    submit: 'Konto erstellen',
+    busy: 'Wird erstellt…',
+    haveAccount: 'Du hast schon ein Konto?',
+    signIn: 'Anmelden',
+    checkEmail: 'Prüfe deine E-Mails',
+    sent: 'Wir haben einen Bestätigungslink an <strong>{{email}}</strong> gesendet. Öffne ihn, um dein Konto fertig zu erstellen.',
+    back: 'Zurück zur Anmeldung',
+  },
+  google: {
+    or: 'oder mit E-Mail',
+    continue: 'Weiter mit Google',
+    waiting: 'Warte auf den Browser…',
+    failed: 'Die Anmeldung mit Google ist fehlgeschlagen. Bitte versuche es erneut.',
+    google: 'Die Anmeldung mit Google hat nicht funktioniert. Bitte versuche es erneut.',
+    google_denied: 'Die Anmeldung mit Google wurde abgebrochen.',
+    google_email:
+      'Die E-Mail-Adresse deines Google-Kontos ist nicht bestätigt, daher können wir sie nicht verwenden.',
+  },
+}

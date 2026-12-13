@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Icon, type IconName } from '../ui/Icon'
 import { ShortcutsList } from '../shortcuts/ShortcutsDialog'
 import { KEYS, keyLabels } from '../shortcuts/keys'
@@ -23,18 +24,13 @@ import { AboutSection } from '../updates/UpdateViews'
 import { useCallState } from '../voice/callState'
 import { VoiceSettingsPanel } from '../voice/VoiceSettingsPanel'
 import { SecuritySection } from '../accounts/SecuritySection'
+import { LanguageSection } from './LanguageSection'
 import { ProfileSection } from './ProfileSection'
 import { closeDialog, openUserSettings, type UserSettingsSection } from './settingsDialog'
 
 /** All of the user's settings in one window (ADR 0016). */
 
-/** The colours' names and swatches (their accent and pattern colours, light). */
-const TONE_NAMES: Record<Tone, string> = {
-  violet: 'Violet',
-  ocean: 'Ocean',
-  matcha: 'Matcha',
-  peach: 'Peach',
-}
+/** The colours' swatches (their accent and pattern colours, light). */
 const TONE_SWATCHES: Record<Tone, string[]> = {
   violet: ['#5b3fd0', '#ffc5e1', '#ffd36e', '#9ee0d2'],
   ocean: ['#0e7490', '#7fd3e6', '#ffb4a2', '#ffe08a'],
@@ -55,23 +51,26 @@ export function UserSettingsDialog({
   onDeleted: () => void
 }) {
   const { micTrack, noiseFailed } = useCallState()
-  const sections: ModalSection[] = [
-    { id: 'profile', label: 'Profile' },
-    { id: 'voice', label: 'Voice and video' },
-    { id: 'notifications', label: 'Notifications' },
-    { id: 'privacy', label: 'Username and privacy' },
-    { id: 'identity', label: 'Call identity' },
-    { id: 'appearance', label: 'Appearance' },
-    { id: 'shortcuts', label: 'Keyboard shortcuts' },
-    { id: 'security', label: 'Security' },
-    { id: 'account', label: 'Account' },
-    ...(isDesktop ? [{ id: 'about', label: 'About' }] : []),
-  ]
+  const { t } = useTranslation()
+  const ids = [
+    'profile',
+    'voice',
+    'notifications',
+    'privacy',
+    'identity',
+    'appearance',
+    'language',
+    'shortcuts',
+    'security',
+    'account',
+    ...(isDesktop ? (['about'] as const) : []),
+  ] as const
+  const sections: ModalSection[] = ids.map((id) => ({ id, label: t(`settings.sections.${id}`) }))
   const current = sections.some((s) => s.id === section) ? section : 'voice'
 
   return (
     <SettingsModal
-      title="Settings"
+      title={t('settings.title')}
       sections={sections}
       current={current}
       onSection={(id) => openUserSettings(id as UserSettingsSection)}
@@ -80,8 +79,8 @@ export function UserSettingsDialog({
       {current === 'profile' && <ProfileSection user={user} onChange={onUserChange} />}
       {current === 'voice' && (
         <>
-          <h2>Voice and video</h2>
-          <p className="muted">These settings belong to this device and browser.</p>
+          <h2>{t('settings.sections.voice')}</h2>
+          <p className="muted">{t('settings.voiceDevice')}</p>
           {/* In a call, the meter shows the microphone actually being sent. */}
           <VoiceSettingsPanel liveTrack={micTrack} noiseFailed={noiseFailed} />
         </>
@@ -90,12 +89,12 @@ export function UserSettingsDialog({
       {current === 'privacy' && <PrivacySection user={user} onChange={onUserChange} />}
       {current === 'identity' && <IdentitySection />}
       {current === 'appearance' && <Appearance />}
+      {current === 'language' && <LanguageSection onChange={onUserChange} />}
       {current === 'shortcuts' && (
         <>
-          <h2>Keyboard shortcuts</h2>
+          <h2>{t('settings.sections.shortcuts')}</h2>
           <p className="muted">
-            They work while the app is in front. Press {keyLabels(KEYS.help).join('+')} anywhere to
-            see them.
+            {t('settings.shortcutsHint', { keys: keyLabels(KEYS.help).join('+') })}
           </p>
           <ShortcutsList />
         </>
@@ -113,16 +112,17 @@ function Appearance() {
   const choice = useThemeChoice()
   const tone = useTone()
   const playGifs = usePlayGifsOn()
+  const { t } = useTranslation()
   const modes: [ThemeChoice, string, IconName][] = [
-    ['system', 'Follow the system', 'monitor'],
-    ['light', 'Light', 'sun'],
-    ['dark', 'Dark', 'moon'],
+    ['system', t('settings.appearance.system'), 'monitor'],
+    ['light', t('settings.appearance.light'), 'sun'],
+    ['dark', t('settings.appearance.dark'), 'moon'],
   ]
   return (
     <>
-      <h2>Appearance</h2>
+      <h2>{t('settings.sections.appearance')}</h2>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">Theme</legend>
+        <legend className="section-title">{t('settings.appearance.theme')}</legend>
         <div className="theme-cards">
           {modes.map(([value, label, icon]) => (
             <label
@@ -148,7 +148,7 @@ function Appearance() {
         </div>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">Colour</legend>
+        <legend className="section-title">{t('settings.appearance.colour')}</legend>
         <div className="tone-cards">
           {TONES.map((value) => (
             <label
@@ -167,26 +167,23 @@ function Appearance() {
                   <span key={i} style={{ background: c }} />
                 ))}
               </span>
-              {TONE_NAMES[value]}
+              {t(`settings.appearance.tones.${value}`)}
             </label>
           ))}
         </div>
-        <p className="muted">Each colour has a light and a dark version, picked by the theme.</p>
+        <p className="muted">{t('settings.appearance.colourHint')}</p>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">Motion</legend>
+        <legend className="section-title">{t('settings.appearance.motion')}</legend>
         <label className="checkbox">
           <input
             type="checkbox"
             checked={playGifs}
             onChange={(e) => setPlayGifsOn(e.target.checked)}
           />
-          Play GIFs automatically
+          {t('settings.appearance.playGifs')}
         </label>
-        <p className="muted">
-          GIFs also stay still when your system asks for less motion or this window is in the
-          background. Point at one to play it.
-        </p>
+        <p className="muted">{t('settings.appearance.gifsHint')}</p>
       </fieldset>
     </>
   )

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { desktopGoogle, GOOGLE_SIGN_IN_URL, providers, type User } from '../api/accounts'
 import { ApiError } from '../api/http'
@@ -20,6 +21,7 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
   const [enabled, setEnabled] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
+  const { t } = useTranslation()
 
   useEffect(() => {
     let active = true
@@ -45,7 +47,7 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
         // A new account: the app shows only the sign-up form (App.tsx).
         else setPendingDesktopSignup(outcome)
       } catch (e) {
-        const text = e instanceof ApiError ? e.message : 'Google sign-in failed. Please try again.'
+        const text = e instanceof ApiError ? e.message : t('auth.google.failed')
         setMessage(text || undefined)
       } finally {
         setBusy(false)
@@ -53,9 +55,9 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
     }
     return (
       <>
-        <p className="google-sign-in">
+        <p className="google-sign-in" data-or={t('auth.google.or')}>
           <button type="button" disabled={busy} onClick={() => void start()}>
-            {busy ? 'Waiting for the browser…' : 'Continue with Google'}
+            {busy ? t('auth.google.waiting') : t('auth.google.continue')}
           </button>
           {busy && (
             <>
@@ -65,7 +67,7 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
                 className="link-button"
                 onClick={() => void cancelDesktopGoogleSignIn()}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </>
           )}
@@ -76,9 +78,9 @@ export function GoogleButton({ check = providers, signIn, onSignedIn }: Props) {
   }
 
   return (
-    <p className="google-sign-in">
+    <p className="google-sign-in" data-or={t('auth.google.or')}>
       <a className="button-link" href={GOOGLE_SIGN_IN_URL}>
-        Continue with Google
+        {t('auth.google.continue')}
       </a>
     </p>
   )

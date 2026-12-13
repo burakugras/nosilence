@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { resendConfirmation, signIn, type User } from '../api/accounts'
 import { afterPasswordSignIn } from '../keys/accountKeys'
@@ -21,13 +22,14 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
   const [password, setPassword] = useState('')
   const { busy, errors, message, status, run } = useSubmit()
   const [resent, setResent] = useState(false)
+  const { t } = useTranslation()
 
   function submit(event: FormEvent) {
     event.preventDefault()
     void run(
       collect({
         email: emailError(email),
-        password: password ? undefined : 'Enter your password.',
+        password: password ? undefined : t('auth.signIn.enterPassword'),
       }),
       async () => {
         const result = await signIn(email.trim(), password)
@@ -44,12 +46,12 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
 
   return (
     <section>
-      <h2>Sign in</h2>
+      <h2>{t('auth.signIn.heading')}</h2>
       <FormMessage reserve={false} text={googleErrorMessage(googleError)} />
       <GoogleButton onSignedIn={onSignedIn} />
       <form className="stack-form" onSubmit={submit} noValidate>
         <Field
-          label="Email"
+          label={t('auth.signIn.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -57,7 +59,7 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
           error={errors.email}
         />
         <Field
-          label="Password"
+          label={t('auth.signIn.password')}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -65,7 +67,7 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
           error={errors.password}
         />
         <button type="submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('auth.signIn.busy') : t('auth.signIn.submit')}
         </button>
         <FormMessage text={message} />
         {status === 403 && !resent && (
@@ -74,18 +76,18 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
             className="link-button"
             onClick={() => void resendConfirmation(email.trim()).then(() => setResent(true))}
           >
-            Send the confirmation email again
+            {t('auth.signIn.resend')}
           </button>
         )}
         <FormMessage
           reserve={false}
           kind="info"
-          text={resent ? 'If the account needs it, a new link is on its way.' : undefined}
+          text={resent ? t('auth.signIn.resent') : undefined}
         />
       </form>
       <p>
-        <Link to="/forgot-password">Forgot your password?</Link> ·{' '}
-        <Link to="/register">Create an account</Link>
+        <Link to="/forgot-password">{t('auth.signIn.forgot')}</Link> ·{' '}
+        <Link to="/register">{t('auth.signIn.create')}</Link>
       </p>
     </section>
   )

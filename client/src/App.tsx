@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Brand } from './ui/Brand'
 import { forgetKept } from './data/memoryCache'
 import { PatternBand } from './ui/PatternBand'
@@ -45,6 +46,9 @@ import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { ActiveCall } from './voice/ActiveCall'
 import { endCall } from './voice/call'
+import { saveLocale } from './api/profile'
+import { currentLanguage, FOLLOW_DEVICE, setLanguage } from './i18n'
+import { isLanguage } from './i18n/languages'
 
 type Props = {
   loadUser?: () => Promise<User | null>
@@ -86,6 +90,17 @@ export default function App({ loadUser = currentUser }: Props) {
     if (user) setMyProfile(user)
     else clearMyProfile()
   }, [user])
+  // The account's language wins on every device (ADR 0084). Once devices follow
+  // their own language, an account without one takes the one in use here.
+  const accountLocale = user?.locale
+  useEffect(() => {
+    if (!userId) return
+    if (isLanguage(accountLocale)) {
+      if (accountLocale !== currentLanguage()) void setLanguage(accountLocale)
+    } else if (FOLLOW_DEVICE) {
+      saveLocale(currentLanguage()).then(setUser, () => {})
+    }
+  }, [userId, accountLocale])
   useEffect(() => (userId ? startIdleWatch() : undefined), [userId])
   useEffect(() => (userId ? followLevels() : undefined), [userId])
   useEffect(() => (userId ? followFriends() : undefined), [userId])
@@ -266,6 +281,7 @@ export default function App({ loadUser = currentUser }: Props) {
  * with what Nosilence is. Narrow windows keep the form and a strip of band.
  */
 function AuthLayout({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="app-root">
       {isDesktop && <UpdateBanner />}
@@ -273,19 +289,19 @@ function AuthLayout({ children }: { children: ReactNode }) {
         <div className="auth-form">
           <Brand as="h1" />
           <div className="auth-card">{children}</div>
-          <p className="auth-foot">Free and open source · AGPL-3.0</p>
+          <p className="auth-foot">{t('auth.layout.foot')}</p>
         </div>
-        <aside className="auth-art" aria-label="About Nosilence">
+        <aside className="auth-art" aria-label={t('auth.layout.about')}>
           <PatternBand />
           <div className="auth-pitch">
             <span className="auth-live" aria-hidden="true">
-              <span /> live
+              <span /> {t('auth.layout.live')}
             </span>
-            <p className="auth-title">Talk with your people, not at them.</p>
+            <p className="auth-title">{t('auth.layout.title')}</p>
             <ul>
-              <li>Voice rooms you drop in and out of</li>
-              <li>Messages and calls sealed end to end</li>
-              <li>Communities with their own events</li>
+              <li>{t('auth.layout.rooms')}</li>
+              <li>{t('auth.layout.sealed')}</li>
+              <li>{t('auth.layout.communities')}</li>
             </ul>
           </div>
         </aside>

@@ -48,6 +48,8 @@ export async function launch({ headful }) {
       "--use-fake-device-for-media-stream",
       `--use-file-for-fake-audio-capture=${wav}`,
       "--autoplay-policy=no-user-gesture-required",
+      // The app follows the device's language (ADR 0084); the scenarios read English.
+      "--lang=en-US",
     ],
   });
 }
@@ -60,6 +62,7 @@ export async function launch({ headful }) {
  */
 export async function signedInPage(browser, who, errors, watch = () => {}) {
   const ctx = await browser.newContext({
+    locale: "en-US",
     viewport: { width: 1280, height: 900 },
     permissions: ["microphone", "camera"],
     acceptDownloads: true,
@@ -79,10 +82,14 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const choose = page.getByRole("heading", { name: "Choose a username" });
   await Promise.race([
-    page.getByRole("navigation", { name: "Communities" }).waitFor({ timeout: 20_000 }),
+    page
+      .getByRole("navigation", { name: "Communities" })
+      .waitFor({ timeout: 20_000 }),
     choose.waitFor({ timeout: 20_000 }),
   ]);
-  const session = (await ctx.cookies()).find((c) => c.name === "_nosilence_session");
+  const session = (await ctx.cookies()).find(
+    (c) => c.name === "_nosilence_session",
+  );
   if (!session) throw new Error(`${who.key} did not get a session`);
   who.cookie = `${session.name}=${session.value}`;
   if (await choose.isVisible()) {
