@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A voice room's scene (ADR 0071): the voice channel's page shows its people
-// around a table above its chat; who speaks pulses; the call's controls are in
-// the room's header; leaving and joining work from the room itself.
+// as large cards above its chat; who speaks is framed; the call controls are
+// in the room header; leaving and joining work from the room itself.
 import { setLook } from "../lib/a11y.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
@@ -23,10 +23,10 @@ export default {
     await joinVoice(t, A);
     await joinVoice(t, B);
     const room = await openRoom(A);
-    const table = room.getByRole("list", { name: "Around the table" });
+    const cards = room.getByRole("list", { name: "In the room" });
     await t.until(
-      async () => (await table.getByRole("listitem").count()) === 2,
-      "both sit at the table",
+      async () => (await cards.getByRole("listitem").count()) === 2,
+      "both are in the room",
       10_000,
     );
     t.expect(
@@ -39,12 +39,12 @@ export default {
       "the room's chat is under it",
     );
 
-    // Someone speaks (the fake microphones talk): their seat pulses.
-    await table
+    // Someone speaks (the fake microphones talk): their card is framed.
+    await cards
       .locator(".voice-card.speaking")
       .first()
       .waitFor({ timeout: 15_000 });
-    t.expect(true, "who speaks is marked at the table");
+    t.expect(true, "who speaks is marked in the room");
     for (const theme of ["light", "dark"]) {
       await setLook(A, theme, "violet");
       await A.screenshot({ path: `${t.results}/voice-room-${theme}.png` });
@@ -60,25 +60,24 @@ export default {
     );
     await mute.click();
 
-    // B leaves from the room; A sees one seat left.
+    // B leaves from the room; A sees one card left.
     const bRoom = await openRoom(B);
     await bRoom.getByRole("button", { name: "Leave the room" }).click();
     await t.until(
-      async () => (await table.getByRole("listitem").count()) === 1,
-      "leaving takes the seat away",
+      async () => (await cards.getByRole("listitem").count()) === 1,
+      "leaving takes the card away",
       10_000,
     );
 
-    // Not in the call: joining is on the table.
+    // Not in the call: joining is under the cards.
     await bRoom.getByRole("button", { name: "Join the room" }).click();
     await bRoom.getByText("You are here").waitFor({ timeout: 20_000 });
-    t.expect(true, "Join the room from the table joins the call");
+    t.expect(true, "Join the room under the cards joins the call");
 
     // The room folds to its header line.
     await room.getByRole("button", { name: "Hide the room" }).click();
     t.expect(
-      (await room.getByRole("list", { name: "Around the table" }).count()) ===
-        0,
+      (await room.getByRole("list", { name: "In the room" }).count()) === 0,
       "the room folds",
     );
     await room.getByRole("button", { name: "Show the room" }).click();

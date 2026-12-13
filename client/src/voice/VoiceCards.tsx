@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallVerdicts } from '../keys/callIdentity'
-import { seat } from './seats'
 import { VoiceStateIcons } from './VoiceStateIcons'
 import { VerifiedShield } from '../keys/VerifyViews'
 import { SoundBadge } from '../soundboard/SoundboardViews'
@@ -22,24 +21,21 @@ import { stopWatching, useScreenShare, viewersOf, watchScreen } from './screenSh
  * shows live on the card, received at its smallest layer and only while the
  * card is in view; a click shows it large above the chat (ADR 0044).
  *
- * In a room's scene (ADR 0071) the same cards sit around a table: `table`
- * places them on an ellipse; `inCall` false leaves out what needs the call
- * (watching a stream).
+ * On a voice room's page (ADR 0083) the same cards stand larger, side by
+ * side: `room`; `inCall` false leaves out what needs the call (watching a
+ * stream).
  */
 export function VoiceCards({
   people,
   speaking,
   currentUserId,
-  table = false,
-  seats,
+  room = false,
   inCall = true,
 }: {
   people: OnlineMember[]
   speaking: string[]
   currentUserId: string
-  table?: boolean
-  /** At the table: how many seats it has; people take the first ones. */
-  seats?: number
+  room?: boolean
   inCall?: boolean
 }) {
   const { watching } = useScreenShare()
@@ -57,10 +53,10 @@ export function VoiceCards({
   return (
     <>
       <ul
-        className={table ? 'voice-cards table' : 'voice-cards'}
-        aria-label={table ? 'Around the table' : 'In the call'}
+        className={room ? 'voice-cards room' : 'voice-cards'}
+        aria-label={room ? 'In the room' : 'In the call'}
       >
-        {ordered.map((p, i) => {
+        {ordered.map((p) => {
           const me = p.id === currentUserId
           const talking = speaking.includes(p.id)
           const video = videos[p.id]
@@ -87,7 +83,6 @@ export function VoiceCards({
             <li
               key={p.id}
               className={`voice-card${talking ? ' speaking' : ''}${video ? ' has-video' : ''}`}
-              style={table ? seat(i, Math.max(seats ?? 0, ordered.length)) : undefined}
             >
               {video && (
                 <button
@@ -175,12 +170,6 @@ export function VoiceCards({
     </>
   )
 }
-
-/**
- * Where seat `i` of `count` is around the table (ADR 0071), as a share of the
- * table's ring: evenly round an ellipse, the first ones on either side of the
- * top (one person sits at the bottom, two at the sides).
- */
 
 /** Who watches a sharer: a count and the first names (ADR 0026). */
 function ViewersLine({ viewers }: { viewers: OnlineMember[] }) {

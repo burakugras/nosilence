@@ -1,27 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A voice room as a scene (ADR 0071): the people in the room seated round a
- * table in the community's colours, in a lounge at night (ADR 0083); who
- * speaks pulsing, and the call's own controls in its header line. Above the
- * room's chat, on the voice channel's page; it folds to its header line.
+ * A voice room's page head (ADR 0071, ADR 0083): the people in the room as
+ * large cards, who speaks framed in green, the call's own controls in its
+ * header line, and "Join the room" under the cards. Above the room's chat; it
+ * folds to its header line.
  */
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import type { Channel } from '../api/communities'
 import { FormMessage } from '../components/Field'
 import { Icon } from '../ui/Icon'
-import { markColors } from '../ui/colors'
 import { endCall } from '../voice/call'
 import { toggleDeafen, toggleMute, useCallState, useControls } from '../voice/callState'
 import { toggleCamera, useCamera } from '../voice/camera'
 import { toggleScreenShare, useScreenShare } from '../voice/screenShare'
-import { seat } from '../voice/seats'
 import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
-import { RoomWalls, TableThings } from './RoomDecor'
 import { useJoinVoice } from './useJoinVoice'
-
-/** The empty seats' poufs, one colour after another. */
-const POUFS = ['#38bdf8', '#34d399', '#e879f9', '#fbbf24', '#f472b6', '#a78bfa']
 
 export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const { community, live, currentUserId } = useCommunity()
@@ -30,11 +24,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const [folded, setFolded] = useState(false)
   const here = live.online.filter((m) => m.voice_channel_id === channel.id)
   const inThisCall = call?.channel.id === channel.id
-  const [table, rim] = markColors(community.id, community.color)
   const count = here.length === 1 ? '1 person here' : `${here.length} people here`
-  // Empty chairs too, so an empty room still looks like a place to sit
-  // (ADR 0083): at least six, one more than the people, at most twelve.
-  const seats = Math.min(Math.max(6, here.length + 1), Math.max(12, here.length))
 
   return (
     <section
@@ -60,56 +50,37 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
       {!folded && (
         <>
           <div className="room-stage">
-            <RoomWalls />
-            <div className="room-ring">
-              <div
-                className="room-floor"
-                aria-hidden="true"
-                style={{ '--table': table, '--rim': rim } as CSSProperties}
-              >
-                <div className="room-rug" />
-                {Array.from({ length: seats }, (_, i) =>
-                  i < here.length ? null : (
-                    <span
-                      key={i}
-                      className="room-chair"
-                      style={
-                        { ...seat(i, seats), '--pouf': POUFS[i % POUFS.length] } as CSSProperties
-                      }
-                    />
-                  ),
-                )}
-                <div className="room-table">
-                  <TableThings />
-                </div>
-              </div>
-              {here.length > 0 && (
-                <VoiceCards
-                  people={here}
-                  speaking={inThisCall ? speaking : []}
-                  currentUserId={currentUserId}
-                  table
-                  seats={seats}
-                  inCall={inThisCall}
-                />
-              )}
-              {/* Not in this call: joining is a seat at the table. */}
-              {!inThisCall && (
-                <button
-                  type="button"
-                  className="room-join"
-                  disabled={joining !== undefined}
-                  onClick={() => void joinChannel(channel)}
-                >
+            {here.length > 0 ? (
+              <VoiceCards
+                people={here}
+                speaking={inThisCall ? speaking : []}
+                currentUserId={currentUserId}
+                room
+                inCall={inThisCall}
+              />
+            ) : (
+              <div className="room-empty">
+                <span className="room-empty-icon" aria-hidden="true">
                   <Icon name="speaker" />
-                  {joining === channel.id
-                    ? 'Joining…'
-                    : call
-                      ? `Join here (leaves ${call.channel.name})`
-                      : 'Join the room'}
-                </button>
-              )}
-            </div>
+                </span>
+                <p>It's quiet here. Join and the others see you in the room.</p>
+              </div>
+            )}
+            {!inThisCall && (
+              <button
+                type="button"
+                className="room-join"
+                disabled={joining !== undefined}
+                onClick={() => void joinChannel(channel)}
+              >
+                <Icon name="speaker" />
+                {joining === channel.id
+                  ? 'Joining…'
+                  : call
+                    ? `Join here (leaves ${call.channel.name})`
+                    : 'Join the room'}
+              </button>
+            )}
           </div>
           <FormMessage reserve={false} text={message} />
         </>
