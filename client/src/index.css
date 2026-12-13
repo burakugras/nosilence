@@ -9038,34 +9038,50 @@ button.lobby-tag.action {
   margin: 0 auto;
 }
 
+/* Seen from above, flat (ADR 0083): a soft floor, chairs, and the table in
+   the community's two colours. */
+.room-floor {
+  position: absolute;
+  inset: 0;
+}
+
 .room-rug,
 .room-table,
 .room-join {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 50%;
   translate: -50% -50%;
-  border-radius: 50%;
 }
 
 .room-rug {
-  width: 92%;
-  height: 74%;
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  border: 2px dashed color-mix(in srgb, var(--accent) 22%, transparent);
+  width: 96%;
+  height: 92%;
+  border-radius: 56px;
+  background: color-mix(in srgb, var(--table) 12%, transparent);
 }
 
-/* The community's two colours: the top, a rim, and a scatter of dots. */
+.room-chair {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rim) 22%, var(--bg-main));
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--rim) 32%, var(--bg-main));
+}
+
 .room-table {
-  width: 54%;
-  height: 24%;
+  width: 58%;
+  height: 32%;
+  border-radius: 40px;
   background:
-    radial-gradient(circle, color-mix(in srgb, var(--rim) 45%, transparent) 2.5px, transparent 3px)
-      0 0 / 18px 18px,
+    radial-gradient(circle, color-mix(in srgb, var(--rim) 55%, transparent) 2px, transparent 2.5px)
+      0 0 / 16px 16px,
     var(--table);
   box-shadow:
-    0 0 0 8px var(--rim),
-    0 14px 0 8px color-mix(in srgb, var(--rim) 55%, #000);
+    inset 0 0 0 6px var(--rim),
+    0 8px 20px color-mix(in srgb, var(--table) 30%, transparent);
 }
 
 .voice-cards.table {
@@ -9153,6 +9169,7 @@ button.lobby-tag.action {
   }
 }
 
+/* A plain pill in the middle of the table (ADR 0083). */
 .room-join {
   z-index: 1;
   display: inline-flex;
@@ -9160,8 +9177,15 @@ button.lobby-tag.action {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
   background: var(--success);
   color: var(--on-color);
+  font-weight: 700;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.room-join:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--success) 88%, #fff);
 }
 
 .room-join svg {
@@ -9218,6 +9242,11 @@ button.lobby-tag.action {
   .voice-cards.table .voice-card .avatar.large {
     width: 52px;
     height: 52px;
+  }
+
+  .room-chair {
+    width: 40px;
+    height: 40px;
   }
 }
 

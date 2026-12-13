@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallVerdicts } from '../keys/callIdentity'
+import { seat } from './seats'
 import { VoiceStateIcons } from './VoiceStateIcons'
 import { VerifiedShield } from '../keys/VerifyViews'
 import { SoundBadge } from '../soundboard/SoundboardViews'
@@ -30,12 +31,15 @@ export function VoiceCards({
   speaking,
   currentUserId,
   table = false,
+  seats,
   inCall = true,
 }: {
   people: OnlineMember[]
   speaking: string[]
   currentUserId: string
   table?: boolean
+  /** At the table: how many seats it has; people take the first ones. */
+  seats?: number
   inCall?: boolean
 }) {
   const { watching } = useScreenShare()
@@ -83,7 +87,7 @@ export function VoiceCards({
             <li
               key={p.id}
               className={`voice-card${talking ? ' speaking' : ''}${video ? ' has-video' : ''}`}
-              style={table ? seat(i, ordered.length) : undefined}
+              style={table ? seat(i, Math.max(seats ?? 0, ordered.length)) : undefined}
             >
               {video && (
                 <button
@@ -177,13 +181,6 @@ export function VoiceCards({
  * table's ring: evenly round an ellipse, the first ones on either side of the
  * top (one person sits at the bottom, two at the sides).
  */
-function seat(i: number, count: number) {
-  const angle = ((-90 + 180 / count + (i * 360) / count) * Math.PI) / 180
-  return {
-    left: `${50 + 42 * Math.cos(angle)}%`,
-    top: `${50 + 33 * Math.sin(angle)}%`,
-  }
-}
 
 /** Who watches a sharer: a count and the first names (ADR 0026). */
 function ViewersLine({ viewers }: { viewers: OnlineMember[] }) {

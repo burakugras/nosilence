@@ -14,6 +14,7 @@ import { endCall } from '../voice/call'
 import { toggleDeafen, toggleMute, useCallState, useControls } from '../voice/callState'
 import { toggleCamera, useCamera } from '../voice/camera'
 import { toggleScreenShare, useScreenShare } from '../voice/screenShare'
+import { seat } from '../voice/seats'
 import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
 import { useJoinVoice } from './useJoinVoice'
@@ -27,6 +28,9 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const inThisCall = call?.channel.id === channel.id
   const [table, rim] = markColors(community.id, community.color)
   const count = here.length === 1 ? '1 person here' : `${here.length} people here`
+  // Empty chairs too, so an empty room still looks like a place to sit
+  // (ADR 0083): at least six, one more than the people, at most twelve.
+  const seats = Math.min(Math.max(6, here.length + 1), Math.max(12, here.length))
 
   return (
     <section
@@ -53,18 +57,26 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
         <>
           <div className="room-stage">
             <div className="room-ring">
-              <div className="room-rug" aria-hidden="true" />
               <div
-                className="room-table"
+                className="room-floor"
                 aria-hidden="true"
                 style={{ '--table': table, '--rim': rim } as CSSProperties}
-              />
+              >
+                <div className="room-rug" />
+                {Array.from({ length: seats }, (_, i) =>
+                  i < here.length ? null : (
+                    <span key={i} className="room-chair" style={seat(i, seats)} />
+                  ),
+                )}
+                <div className="room-table" />
+              </div>
               {here.length > 0 && (
                 <VoiceCards
                   people={here}
                   speaking={inThisCall ? speaking : []}
                   currentUserId={currentUserId}
                   table
+                  seats={seats}
                   inCall={inThisCall}
                 />
               )}
