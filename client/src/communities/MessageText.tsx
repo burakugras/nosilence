@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type ReactNode } from 'react'
 import { openLink } from '../platform'
 import { CustomEmojiImage } from '../ui/CustomEmojiImage'
@@ -130,6 +131,7 @@ function inline(nodes: Node[], mentions: Context): ReactNode[] {
 
 /** Hidden until clicked (or Enter/Space), like Discord's. */
 function Spoiler({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const [shown, setShown] = useState(false)
   if (shown) return <span className="spoiler shown">{children}</span>
   return (
@@ -137,7 +139,7 @@ function Spoiler({ children }: { children: ReactNode }) {
       className="spoiler"
       role="button"
       tabIndex={0}
-      aria-label="Spoiler, select to show"
+      aria-label={t('communities.spoilerSelectToShow')}
       onClick={() => setShown(true)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {

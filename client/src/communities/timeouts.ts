@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /** Timeouts (ADR 0034): reading only until they end. */
 import { useEffect, useState } from 'react'
 import type { Member } from '../api/communities'
 import { formatDateTime } from '../ui/dates'
 
 /** The timeouts on offer, in seconds. */
-export const TIMEOUTS = [
-  { seconds: 60, label: '60 seconds' },
-  { seconds: 300, label: '5 minutes' },
-  { seconds: 600, label: '10 minutes' },
-  { seconds: 3600, label: '1 hour' },
-  { seconds: 86_400, label: '1 day' },
-  { seconds: 7 * 86_400, label: '1 week' },
-]
+export const TIMEOUTS = (['60s', '5m', '10m', '1h', '1d', '1w'] as const).map((id, i) => ({
+  seconds: [60, 300, 600, 3600, 86_400, 7 * 86_400][i],
+  // A getter: the words follow the language at the time they are shown.
+  get label() {
+    return t(`communities.timeoutFor_${id}`)
+  },
+}))
 
 /** True while a member's timeout lasts. */
 export const isTimedOut = (m: Pick<Member, 'timed_out_until'> | undefined, now = Date.now()) =>
@@ -39,5 +39,5 @@ export function useTimeoutNote(me: Member | undefined): string | undefined {
     return () => window.clearTimeout(timer)
   }, [end])
   if (!until || end <= now) return undefined
-  return `You are timed out until ${formatDateTime(until)}. You can still read, but cannot write, react or join voice.`
+  return t('communities.youAreTimedOutUntil', { value: formatDateTime(until) })
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import type { Message, ThreadSummary } from '../api/messages'
 import { plainText } from './format'
 
@@ -10,14 +11,14 @@ export const MAX_TITLE = 80
  * it hangs from, without formatting, shortened.
  */
 export function threadTitle(root: Pick<Message, 'text' | 'deleted' | 'locked' | 'poll'>) {
-  if (root.deleted) return 'Deleted message'
-  if (root.locked) return 'Thread'
+  if (root.deleted) return t('communities.deletedMessage')
+  if (root.locked) return t('communities.thread')
   const line =
     plainText(root.text)
       .split('\n')
       .map((l) => l.trim())
       .find(Boolean) ?? ''
-  if (!line) return root.poll ? 'Poll' : 'Thread'
+  if (!line) return root.poll ? t('communities.poll') : t('communities.thread')
   const chars = [...line]
   return chars.length > MAX_TITLE ? `${chars.slice(0, MAX_TITLE - 1).join('')}…` : line
 }
@@ -51,24 +52,24 @@ export function withThreadReply(
 
 /** One reply fewer; none left, no thread. */
 export function withoutThreadReply(root: Message): Message {
-  const t = root.thread
-  if (!t) return root
-  if (t.replies <= 1) return { ...root, thread: null }
-  return { ...root, thread: { ...t, replies: t.replies - 1 } }
+  const thread = root.thread
+  if (!thread) return root
+  if (thread.replies <= 1) return { ...root, thread: null }
+  return { ...root, thread: { ...thread, replies: thread.replies - 1 } }
 }
 
 /** "1 reply", "12 replies". */
-export const repliesText = (n: number) => (n === 1 ? '1 reply' : `${n} replies`)
+export const repliesText = (n: number) => t('communities.replies', { count: n })
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
 export function agoText(iso: string, now = Date.now()) {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return t('communities.justNow')
+  if (minutes < 60) return t('communities.minAgo', { minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
+  if (hours < 24) return t('communities.hAgo', { hours })
   const days = Math.floor(hours / 24)
-  return days === 1 ? '1 day ago' : `${days} days ago`
+  return t('communities.daysAgo', { count: days })
 }
 
 /** The address part that opens a thread's reply (ADR 0040); nothing for others. */

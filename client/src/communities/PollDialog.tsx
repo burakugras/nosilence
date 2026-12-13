@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import type { PollDraft } from '../api/messages'
 import { FormMessage } from '../components/Field'
@@ -24,6 +25,7 @@ export function PollDialog({
   onSend: (question: string, poll: PollDraft) => Promise<void>
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState(['', ''])
   const [multiple, setMultiple] = useState(false)
@@ -44,33 +46,33 @@ export function PollDialog({
       })
       onClose()
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Could not send the poll.')
+      setMessage(e instanceof Error ? e.message : t('communities.couldNotSendThePoll'))
     } finally {
       setSending(false)
     }
   }
 
   return (
-    <Dialog title="Create a poll" onClose={onClose}>
+    <Dialog title={t('communities.createAPoll')} onClose={onClose}>
       <form className="stack-form poll-form" onSubmit={(e) => void submit(e)}>
         <label>
-          Question
+          {t('communities.question')}
           <input
             value={question}
             maxLength={MAX_QUESTION}
-            placeholder="What should we play tonight?"
+            placeholder={t('communities.whatShouldWePlayTonight')}
             onChange={(e) => setQuestion(e.target.value)}
           />
         </label>
         <fieldset className="poll-options">
-          <legend>Options</legend>
+          <legend>{t('communities.options')}</legend>
           {options.map((o, i) => (
             <div key={i} className="poll-option-row">
               <input
-                aria-label={`Option ${i + 1}`}
+                aria-label={t('communities.option', { value: i + 1 })}
                 value={o}
                 maxLength={MAX_OPTION}
-                placeholder={`Option ${i + 1}`}
+                placeholder={t('communities.option', { value: i + 1 })}
                 onChange={(e) =>
                   setOptions((all) => all.map((x, j) => (j === i ? e.target.value : x)))
                 }
@@ -79,7 +81,7 @@ export function PollDialog({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={`Remove option ${i + 1}`}
+                  aria-label={t('communities.removeOption', { value: i + 1 })}
                   onClick={() => setOptions((all) => all.filter((_, j) => j !== i))}
                 >
                   <Icon name="close" />
@@ -93,7 +95,7 @@ export function PollDialog({
               className="link-button"
               onClick={() => setOptions((all) => [...all, ''])}
             >
-              Add an option
+              {t('communities.addAnOption')}
             </button>
           )}
         </fieldset>
@@ -103,10 +105,10 @@ export function PollDialog({
             checked={multiple}
             onChange={(e) => setMultiple(e.target.checked)}
           />
-          Allow several answers
+          {t('communities.allowSeveralAnswers')}
         </label>
         <label>
-          Runs for
+          {t('communities.runsFor')}
           <select
             value={duration ?? ''}
             onChange={(e) => setDuration(e.target.value ? Number(e.target.value) : null)}
@@ -120,10 +122,10 @@ export function PollDialog({
         </label>
         <div className="dialog-actions">
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {t('communities.cancel')}
           </button>
           <button type="submit" disabled={sending}>
-            {sending ? 'Sending…' : 'Send poll'}
+            {sending ? t('communities.sending') : t('communities.sendPoll')}
           </button>
         </div>
         <FormMessage text={message} reserve={false} />

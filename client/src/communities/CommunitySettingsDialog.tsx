@@ -15,7 +15,7 @@ import { navigate } from '../router'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
 import { SettingsModal, type ModalSection } from '../ui/Modal'
 import { useCommunity } from './communityContext'
-import { ROLE_LABEL } from './roles'
+import { roleLabel } from './roles'
 import { refreshCommunities } from './communityList'
 import { ChannelsSection } from './ChannelsSection'
 import { EmojiSection } from './EmojiSection'
@@ -179,7 +179,7 @@ function Overview() {
           </>
         )}
         <dt className="muted">Your role</dt>
-        <dd>{ROLE_LABEL[myRole]}</dd>
+        <dd>{roleLabel(myRole)}</dd>
         <dt className="muted">Channels</dt>
         <dd>
           {channels.filter((c) => c.kind === 'text').length} text,{' '}

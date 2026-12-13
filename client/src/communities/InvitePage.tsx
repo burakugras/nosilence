@@ -72,7 +72,7 @@ export function InvitePage({ token }: { token: string | null }) {
       {/* The desktop app opens the same invite, and asks again (ADR 0018). */}
       {!isDesktop && token && (
         <p className="muted">
-          {t('communities.haveTheDesktopApp')}
+          {t('communities.haveTheDesktopApp')}{' '}
           <a href={desktopInviteLink(token)}>{t('communities.openThisInviteThere')}</a>.
         </p>
       )}

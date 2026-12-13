@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /**
  * Polls (ADR 0039): what the screens compute from a poll and its votes. The
  * server counts the votes; the words of the options are inside the sealed
@@ -8,13 +9,19 @@ import type { Message, Poll, PollVotes } from '../api/messages'
 
 /** The ways a poll can run, as the server allows them (null: until ended). */
 export const POLL_DURATIONS: { seconds: number | null; label: string }[] = [
-  { seconds: 3600, label: '1 hour' },
-  { seconds: 14_400, label: '4 hours' },
-  { seconds: 86_400, label: '1 day' },
-  { seconds: 259_200, label: '3 days' },
-  { seconds: 604_800, label: '1 week' },
-  { seconds: null, label: 'Until ended' },
-]
+  [3600, '1h'],
+  [14_400, '4h'],
+  [86_400, '1d'],
+  [259_200, '3d'],
+  [604_800, '1w'],
+  [null, 'open'],
+].map(([seconds, id]) => ({
+  seconds: seconds as number | null,
+  // A getter: the words follow the language at the time they are shown.
+  get label() {
+    return t(`communities.pollFor_${id as '1h' | '4h' | '1d' | '3d' | '1w' | 'open'}`)
+  },
+}))
 
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 10
@@ -79,28 +86,25 @@ export const share = (count: number, voters: number) =>
 
 /** "Ends in 3 hours", "Ends in 12 minutes", "Ended". */
 export function timeLeft(poll: Poll, now = Date.now()) {
-  if (pollEnded(poll, now)) return 'Ended'
-  if (!poll.ends_at) return 'No end set'
+  if (pollEnded(poll, now)) return t('communities.ended')
+  if (!poll.ends_at) return t('communities.noEndSet')
   const minutes = Math.max(1, Math.ceil((Date.parse(poll.ends_at) - now) / 60_000))
-  const [n, unit] =
-    minutes < 60
-      ? [minutes, 'minute']
-      : minutes < 24 * 60
-        ? [Math.floor(minutes / 60), 'hour']
-        : [Math.round(minutes / 1440), 'day']
-  return `Ends in ${n} ${unit}${n === 1 ? '' : 's'}`
+  if (minutes < 60) return t('communities.endsInMinutes', { count: minutes })
+  if (minutes < 24 * 60) return t('communities.endsInHours', { count: Math.floor(minutes / 60) })
+  return t('communities.endsInDays', { count: Math.round(minutes / 1440) })
 }
 
 /** What a draft lacks before it can be sent, if anything. */
 export function draftProblem(question: string, options: string[]) {
-  if (!question.trim()) return 'Write a question.'
+  if (!question.trim()) return t('communities.writeAQuestion')
   if (question.length > MAX_QUESTION)
-    return `The question can be at most ${MAX_QUESTION} characters.`
+    return t('communities.theQuestionCanBeAt', { MAXQUESTION: MAX_QUESTION })
   const filled = options.map((o) => o.trim()).filter(Boolean)
-  if (filled.length < MIN_OPTIONS) return `Give at least ${MIN_OPTIONS} options.`
+  if (filled.length < MIN_OPTIONS)
+    return t('communities.giveAtLeastOptions', { MINOPTIONS: MIN_OPTIONS })
   if (filled.some((o) => o.length > MAX_OPTION))
-    return `An option can be at most ${MAX_OPTION} characters.`
+    return t('communities.anOptionCanBeAt', { MAXOPTION: MAX_OPTION })
   if (new Set(filled.map((o) => o.toLowerCase())).size < filled.length)
-    return 'Two options are the same.'
+    return t('communities.twoOptionsAreTheSame')
   return undefined
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * Joining a community's voice channel: from its row in the channel list, or
  * from the lobby (ADR 0055). One call at a time; the error is kept to show.
@@ -13,6 +14,7 @@ export function useJoinVoice(
   community: { id: string; name: string },
   join: typeof requestChannelJoin = requestChannelJoin,
 ) {
+  const { t } = useTranslation()
   const call = useCall()
   const [joining, setJoining] = useState<string>()
   const [message, setMessage] = useState<string>()
@@ -34,7 +36,9 @@ export function useJoinVoice(
       })
       return true
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : 'Could not join the channel.')
+      setMessage(
+        error instanceof ApiError ? error.message : t('communities.couldNotJoinTheChannel'),
+      )
       return false
     } finally {
       setJoining(undefined)

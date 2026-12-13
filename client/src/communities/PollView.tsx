@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { Message, Poll, Reactors } from '../api/messages'
 import { noVotes, pollEnded, share, timeLeft, toggleChoice } from './polls'
@@ -40,6 +41,7 @@ export function PollView({
   onEnd: () => void
   loadVoters: (option: number) => Promise<Reactors>
 }) {
+  const { t } = useTranslation()
   const { poll } = message
   const votes = message.poll_votes ?? noVotes(poll)
   const now = useNow(!pollEnded(poll))
@@ -55,7 +57,7 @@ export function PollView({
         {questionText}
       </div>
       <p className="poll-kind muted">
-        {poll.multiple ? 'Select one or more answers' : 'Select one answer'}
+        {poll.multiple ? t('communities.selectOneOrMoreAnswers') : t('communities.selectOneAnswer')}
       </p>
       <div
         className="poll-choices"
@@ -87,7 +89,7 @@ export function PollView({
           <>
             <span aria-hidden="true">·</span>
             <button type="button" className="link-button" onClick={() => onVote([])}>
-              Remove vote
+              {t('communities.removeVote')}
             </button>
           </>
         )}
@@ -95,7 +97,7 @@ export function PollView({
           <>
             <span aria-hidden="true">·</span>
             <button type="button" className="link-button" onClick={onEnd}>
-              End poll
+              {t('communities.endPoll')}
             </button>
           </>
         )}

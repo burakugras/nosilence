@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
@@ -24,21 +26,22 @@ export function PinsPanel({
   onJump: (id: string) => void
   onUnpin: (m: Message) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="pins-panel">
-      <h2>Pinned messages</h2>
+      <h2>{t('communities.pinnedMessages')}</h2>
       {pins === undefined ? (
         <Skeleton kind="messages" rows={3} />
       ) : pins === 'error' ? (
-        <p className="muted">Could not load the pinned messages.</p>
+        <p className="muted">{t('communities.couldNotLoadThePinned')}</p>
       ) : pins.length === 0 ? (
         <EmptyState className="small">
-          <p className="muted">No pinned messages yet.</p>
+          <p className="muted">{t('communities.noPinnedMessagesYet')}</p>
         </EmptyState>
       ) : (
         <ol>
           {pins.map((m) => {
-            const name = m.author?.display_name ?? 'Deleted user'
+            const name = m.author?.display_name ?? t('communities.deletedUser')
             const text = plainText(m.text) || filesLabel(m)
             return (
               <li key={m.id}>
@@ -46,7 +49,11 @@ export function PinsPanel({
                   type="button"
                   className="pin-item"
                   // The name holds the visible text (WCAG 2.5.3, ADR 0059).
-                  aria-label={`${name} ${when(m.inserted_at)}: ${text}. Show the message`}
+                  aria-label={t('communities.showTheMessage', {
+                    name,
+                    value: when(m.inserted_at),
+                    text,
+                  })}
                   onClick={() => onJump(m.id)}
                 >
                   <Avatar
@@ -67,8 +74,8 @@ export function PinsPanel({
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label={`Unpin ${name}'s message`}
-                    title="Unpin"
+                    aria-label={t('communities.unpinSMessage', { name })}
+                    title={t('communities.unpin')}
                     onClick={() => onUnpin(m)}
                   >
                     <Icon name="close" />
@@ -89,6 +96,7 @@ export function PinsPanel({
  * left. A click shows that message and moves on to the next.
  */
 export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: string) => void }) {
+  const { t } = useTranslation()
   const [step, setStep] = useState(0)
   // Held while the pointer or the focus is on the bar, so it does not change under them.
   const [held, setHeld] = useState(false)
@@ -100,7 +108,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
     return () => window.clearTimeout(t)
   }, [step, pins.length, held])
   const m = pins[at]
-  const name = m.author?.display_name ?? 'Deleted user'
+  const name = m.author?.display_name ?? t('communities.deletedUser')
   const shown = (plainText(m.text) || filesLabel(m)).replace(/\s+/g, ' ')
   return (
     <div
@@ -119,7 +127,12 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
         type="button"
         className="pinned-current"
         // The name holds the visible text (WCAG 2.5.3, ADR 0059).
-        aria-label={`Pinned message ${at + 1} of ${pins.length}, ${name}: ${shown}`}
+        aria-label={t('communities.pinnedMessageOf', {
+          value: at + 1,
+          length: pins.length,
+          name,
+          shown,
+        })}
         onClick={() => {
           onJump(m.id)
           setStep(at + 1)
@@ -145,8 +158,14 @@ export const PINNED_ROTATE_MS = 5000
 
 /** The small pin next to a pinned message's time (or in the gutter of a grouped line). */
 export function PinnedMark() {
+  const { t } = useTranslation()
   return (
-    <span className="pinned-mark" role="img" aria-label="Pinned" title="Pinned">
+    <span
+      className="pinned-mark"
+      role="img"
+      aria-label={t('communities.pinned')}
+      title={t('communities.pinned')}
+    >
       <Icon name="pin" />
     </span>
   )
@@ -154,4 +173,8 @@ export function PinnedMark() {
 
 /** What a message without text shows: a voice message (ADR 0046) or a file. */
 const filesLabel = (m: Message) =>
-  m.sticker ? 'Sticker' : m.attachments?.some(isVoice) ? 'Voice message' : 'Attachment'
+  m.sticker
+    ? t('communities.sticker')
+    : m.attachments?.some(isVoice)
+      ? t('communities.voiceMessage2')
+      : t('communities.attachment')

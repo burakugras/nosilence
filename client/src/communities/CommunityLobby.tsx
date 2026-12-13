@@ -114,7 +114,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
 
         <section className="lobby-list" aria-labelledby="lobby-rooms">
           <h2 id="lobby-rooms" className="lobby-label">
-            {t('communities.roomsAndChannels')}
+            {t('communities.roomsAndChannels')}{' '}
             <span className="lobby-count">{channels.length}</span>
           </h2>
           <ul>
