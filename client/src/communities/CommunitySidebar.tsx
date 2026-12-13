@@ -19,6 +19,7 @@ import { useCallState } from '../voice/callState'
 import { usePeopleAudio } from '../voice/peopleAudio'
 import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
+import { VoiceStateIcons } from '../voice/VoiceStateIcons'
 import { toast } from '../ui/toasts'
 import type { OnlineMember } from '../gateway/types'
 import { channelPlace } from './channelName'
@@ -147,11 +148,12 @@ export function CommunitySidebar({
               joining === c.id
                 ? `${c.name}, joining…`
                 : current
-                  ? `${c.name}, connected`
+                  ? `${c.name}, connected. Open the room`
                   : `Join ${c.name}, ${inside.length}/${c.capacity}`
             }
             disabled={joining !== undefined}
-            onClick={() => void joinChannel(c)}
+            // In the call already: the room opens (ADR 0082).
+            onClick={() => (current ? navigate(`/c/${community.id}/${c.id}`) : void joinChannel(c))}
           >
             <Icon name="speaker" />
             <span className="name">{c.name}</span>{' '}
@@ -465,6 +467,7 @@ function VoicePerson({
       <Avatar id={person.id} name={person.display_name} size="small" avatar={person.avatar} />
       <span className="name">{person.display_name}</span>
       {speaking && <span className="visually-hidden"> is speaking</span>}
+      <VoiceStateIcons person={person} />
       {mutedForMe && (
         <span className="muted-for-me" role="img" aria-label="Muted for you" title="Muted for you">
           <Icon name="speakerOff" />

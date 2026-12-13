@@ -75,6 +75,9 @@ export function sharing(connect: ConnectCommunity): ConnectCommunity {
       setWatching(id) {
         current.connection.setWatching?.(id)
       },
+      setVoiceState(state) {
+        current.connection.setVoiceState?.(state)
+      },
       close() {
         if (!current.listeners.delete(listener)) return
         if (current.voiceOwner === listener) {

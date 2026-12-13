@@ -23,6 +23,9 @@ export type PresenceMeta = {
   voice_channel_id?: string | null
   screen_sharing?: boolean
   watching?: string | null
+  /** Microphone off, or the sound too, in the voice channel (ADR 0082). */
+  muted?: boolean
+  deafened?: boolean
 }
 
 /**

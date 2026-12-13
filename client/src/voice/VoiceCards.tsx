@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallVerdicts } from '../keys/callIdentity'
+import { VoiceStateIcons } from './VoiceStateIcons'
 import { VerifiedShield } from '../keys/VerifyViews'
 import { SoundBadge } from '../soundboard/SoundboardViews'
 import { useState } from 'react'
@@ -103,6 +104,7 @@ export function VoiceCards({
                   {p.screen_sharing && <span className="live-pill voice-card-live">LIVE</span>}
                 </button>
               )}
+              <VoiceStateIcons person={p} className="voice-state voice-card-state" />
               {audio[p.id]?.muted && (
                 <span
                   className="voice-card-muted"

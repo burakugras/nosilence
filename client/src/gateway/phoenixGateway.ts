@@ -71,6 +71,9 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     voice_channel_id: metas.map((m) => m.voice_channel_id).find(Boolean) ?? null,
     screen_sharing: metas.some((m) => m.screen_sharing === true),
     watching: metas.map((m) => m.watching).find(Boolean) ?? null,
+    // From the connection in the call.
+    muted: metas.find((m) => m.voice_channel_id)?.muted === true,
+    deafened: metas.find((m) => m.voice_channel_id)?.deafened === true,
     avatar: first.avatar ?? null,
     status: statusOf(metas),
     status_text: first.status_text ?? null,
@@ -84,6 +87,10 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
   let voiceChannelId: string | null = null
   let screenSharing = false
   let watching: string | null = null
+  let voiceState = { muted: false, deafened: false }
+  const pushVoiceState = () => {
+    if (voiceState.muted || voiceState.deafened) channel?.push('voice_state', voiceState)
+  }
   let channel: ReturnType<Socket['channel']> | undefined
 
   void acquireSocket().then((s) => {
@@ -130,6 +137,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
         if (voiceChannelId) ch.push('voice_join', { channel_id: voiceChannelId })
         if (voiceChannelId && screenSharing) ch.push('screen_share', { on: true })
         if (voiceChannelId && watching) ch.push('screen_watch', { user_id: watching })
+        if (voiceChannelId) pushVoiceState()
         if (idle) ch.push('activity', { idle })
         listener.joined()
       })
@@ -140,6 +148,8 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     setVoiceChannel(channelId) {
       voiceChannelId = channelId
       channel?.push(channelId ? 'voice_join' : 'voice_leave', { channel_id: channelId })
+      // Joining resets it on the server: say it again.
+      if (channelId) pushVoiceState()
     },
     typing(channelId) {
       channel?.push('typing', { channel_id: channelId })
@@ -151,6 +161,10 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     setWatching(id) {
       watching = id
       if (voiceChannelId) channel?.push('screen_watch', { user_id: id })
+    },
+    setVoiceState(state) {
+      voiceState = state
+      if (voiceChannelId) channel?.push('voice_state', state)
     },
     close() {
       if (closed) return

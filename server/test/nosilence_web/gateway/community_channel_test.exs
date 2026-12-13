@@ -256,6 +256,38 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
     end
   end
 
+  describe "microphone and sound off (ADR 0082)" do
+    test "show in the presence while in voice, and reset with the call", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      _ = :sys.get_state(socket.channel_pid)
+      member_id = ctx.member.id
+
+      ref = push(socket, "voice_state", %{"muted" => true, "deafened" => false})
+      assert_reply ref, :error, %{reason: "not_in_voice"}
+
+      ref = push(socket, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{muted: false, deafened: false}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+
+      ref = push(socket, "voice_state", %{"muted" => true, "deafened" => true})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{muted: true, deafened: true}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+
+      ref = push(socket, "voice_state", %{"muted" => "yes", "deafened" => true})
+      assert_reply ref, :error
+
+      ref = push(socket, "voice_leave", %{})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{muted: false, deafened: false}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+    end
+  end
+
   describe "screen share (ADR 0026)" do
     test "shows in the presence while in voice, and ends with the call", ctx do
       socket = join_community(ctx.member, ctx.community)

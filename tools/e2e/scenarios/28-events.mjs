@@ -89,7 +89,8 @@ export default {
       .getByRole("button", { name: /New event/ })
       .click();
     await form.getByLabel("Title").fill(`Picnic ${tag}`);
-    await form.getByLabel("Somewhere else").check();
+    // The choice is a card (ADR 0082): a click on it, as a person does.
+    await form.locator("label", { hasText: "Somewhere else" }).click();
     await form.getByLabel("Place").fill("Maçka Park");
     await form.getByRole("button", { name: "Create event" }).click();
     const picnic = dialog(A).getByRole("listitem", { name: `Picnic ${tag}` });

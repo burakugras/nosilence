@@ -63,7 +63,9 @@ describe('the ongoing call', () => {
     const { log } = renderCall()
     act(() => startCall(call))
     const panel = screen.getByRole('region', { name: 'Voice call' })
-    expect(within(panel).getByRole('button', { name: 'Connecting…: General / Ekip' })).toBeTruthy()
+    expect(
+      within(panel).getByRole('button', { name: 'Connecting…: General / Ekip. Open the room' }),
+    ).toBeTruthy()
     await vi.waitFor(() => expect(log).toEqual(['open c1', 'voice v1']))
 
     act(() => navigate('/settings'))
@@ -85,7 +87,9 @@ describe('the ongoing call', () => {
         lossRate: 0.004,
       }),
     )
-    const info = screen.getByRole('button', { name: 'Voice connected: General / Ekip' })
+    const info = screen.getByRole('button', {
+      name: 'Voice connected: General / Ekip. Open the room',
+    })
     fireEvent.mouseEnter(info)
     const bubble = screen.getByRole('tooltip')
     expect(bubble).toHaveTextContent('Good connection')

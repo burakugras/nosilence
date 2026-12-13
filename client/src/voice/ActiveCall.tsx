@@ -6,6 +6,7 @@ import { GatewayContext } from '../gateway/useCommunityLive'
 import { endCall, useCall, type Call } from './call'
 import { play } from '../sounds/sounds'
 import { reportCallPeople, useScreenShare } from './screenShare'
+import { useControls } from './callState'
 import { streamSounds, type StreamPresence } from './streamSounds'
 
 // LiveKit is large; load it only when the user joins a channel.
@@ -62,6 +63,11 @@ function CallHolder({ call }: { call: Call }) {
   useEffect(() => {
     connection.current?.setScreenSharing?.(screenShared)
   }, [screenShared])
+  // Microphone and sound off show next to the user for the community (ADR 0082).
+  const { muted, deafened } = useControls()
+  useEffect(() => {
+    connection.current?.setVoiceState?.({ muted, deafened })
+  }, [muted, deafened])
   // Whom the user watches: the sharer sees their viewers.
   useEffect(() => {
     connection.current?.setWatching?.(watching)

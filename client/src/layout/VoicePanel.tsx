@@ -2,6 +2,7 @@
 import { SoundboardButton } from '../soundboard/SoundboardViews'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
+import { navigate } from '../router'
 import { endCall, useCall } from '../voice/call'
 import { CALL_ENDED, connectionQuality, useCallState } from '../voice/callState'
 import { toggleCamera, useCamera } from '../voice/camera'
@@ -56,13 +57,19 @@ export function VoicePanel() {
           ref={setInfo}
           type="button"
           className="info"
-          aria-label={`${label}: ${call.channel.name} / ${call.communityName}`}
+          aria-label={`${label}: ${call.channel.name} / ${call.communityName}. Open the room`}
           aria-describedby={bubble ? 'call-bubble' : undefined}
           onMouseEnter={() => setBubble((b) => b ?? 'hover')}
           onMouseLeave={() => setBubble((b) => (b === 'hover' ? null : b))}
           onFocus={() => setBubble((b) => b ?? 'hover')}
           onBlur={() => setBubble((b) => (b === 'hover' ? null : b))}
-          onClick={() => setBubble('pinned')}
+          // Away from the room it takes the user there (ADR 0082); in it, the
+          // bubble stays open to read.
+          onClick={() => {
+            const room = `/c/${call.communityId}/${call.channel.id}`
+            if (window.location.pathname === room) setBubble('pinned')
+            else navigate(room)
+          }}
         >
           <span className={ended ? 'state failed' : secured ? 'state' : 'state pending'}>
             {secured && <Icon name="lock" />}
