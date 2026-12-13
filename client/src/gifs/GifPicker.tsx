@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { useRef, useState } from 'react'
 import type { Sticker } from '../communities/stickers'
 import { Icon } from '../ui/Icon'
@@ -25,9 +27,15 @@ function linkOf(blob: Blob) {
 }
 
 const NOT_ADDED: Partial<Record<AddResult, string>> = {
-  'too-big': 'That GIF is over 8 MB.',
-  full: 'You have 100 favorite GIFs: remove one first.',
-  'not-gif': 'That file is not a GIF.',
+  get 'too-big'() {
+    return t('gifs.tooBig')
+  },
+  get full() {
+    return t('gifs.full')
+  },
+  get 'not-gif'() {
+    return t('gifs.notGif')
+  },
 }
 
 /**
@@ -45,18 +53,19 @@ export function GifPicker({
   stickers?: Sticker[]
   onSticker?: (sticker: Sticker) => void
 }) {
+  const { t } = useTranslation()
   const [tab, setTab] = useState<'gifs' | 'stickers'>('gifs')
   if (!onSticker) return <FavoriteGifs onPick={onPick} />
   return (
     <div className="gif-picker">
-      <div className="column-tabs" role="tablist" aria-label="GIFs and stickers">
+      <div className="column-tabs" role="tablist" aria-label={t('gifs.gifsAndStickers')}>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'gifs'}
           onClick={() => setTab('gifs')}
         >
-          GIFs
+          {t('gifs.gifs')}
         </button>
         <button
           type="button"
@@ -64,7 +73,7 @@ export function GifPicker({
           aria-selected={tab === 'stickers'}
           onClick={() => setTab('stickers')}
         >
-          Stickers
+          {t('gifs.stickers')}
         </button>
       </div>
       {tab === 'gifs' ? (
@@ -84,21 +93,18 @@ function StickerGrid({
   stickers: Sticker[]
   onPick: (sticker: Sticker) => void
 }) {
+  const { t } = useTranslation()
   const [pointed, setPointed] = useState<string>()
   if (stickers.length === 0)
-    return (
-      <p className="muted gif-picker-empty">
-        This community has no stickers yet. Its owner and moderators add them in its settings.
-      </p>
-    )
+    return <p className="muted gif-picker-empty">{t('gifs.thisCommunityHasNoStickers')}</p>
   return (
-    <ul className="sticker-grid" aria-label="Stickers">
+    <ul className="sticker-grid" aria-label={t('gifs.stickers')}>
       {stickers.map((s) => (
         <li key={s.id}>
           <button
             type="button"
             className="sticker-pick"
-            aria-label={`Send ${s.name}`}
+            aria-label={t('gifs.send', { name: s.name })}
             title={s.name}
             onClick={() => onPick(s)}
             onMouseEnter={() => setPointed(s.id)}
@@ -115,6 +121,7 @@ function StickerGrid({
 }
 
 function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
+  const { t } = useTranslation()
   const all = useFavoriteGifs()
   const input = useRef<HTMLInputElement>(null)
   const [note, setNote] = useState<string>()
@@ -125,7 +132,7 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
     for (const file of files) {
       const result = await addFavoriteGif(file, { name: file.name }).catch(() => 'failed' as const)
       if (result !== 'added') {
-        setNote(result === 'failed' ? 'Could not add the GIF.' : NOT_ADDED[result])
+        setNote(result === 'failed' ? t('gifs.couldNotAddTheGif') : NOT_ADDED[result])
         return
       }
     }
@@ -134,9 +141,9 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
   return (
     <div className="gif-picker gif-favorites">
       <div className="gif-picker-head">
-        <h2>Favorite GIFs</h2>
+        <h2>{t('gifs.favoriteGifs')}</h2>
         <button type="button" className="secondary" onClick={() => input.current?.click()}>
-          <Icon name="plus" /> Add a GIF
+          <Icon name="plus" /> {t('gifs.addAGif')}
         </button>
         <input
           ref={input}
@@ -144,7 +151,7 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
           accept="image/gif"
           multiple
           hidden
-          aria-label="GIF files to add"
+          aria-label={t('gifs.gifFilesToAdd')}
           onChange={(e) => {
             if (e.target.files) void add(e.target.files)
             e.target.value = ''
@@ -155,11 +162,9 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
         {note ?? ''}
       </p>
       {all.length === 0 ? (
-        <p className="muted gif-picker-empty">
-          No favorite GIFs yet. Star a GIF in a message, or add one from this device.
-        </p>
+        <p className="muted gif-picker-empty">{t('gifs.noFavoriteGifsYetStar')}</p>
       ) : (
-        <ul className="gif-grid" aria-label="Favorite GIFs">
+        <ul className="gif-grid" aria-label={t('gifs.favoriteGifs')}>
           {all.map((f) => {
             const link = linkOf(f.blob)
             return (
@@ -171,7 +176,7 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
                 <button
                   type="button"
                   className="gif-pick"
-                  aria-label={`Send ${f.name}`}
+                  aria-label={t('gifs.send', { name: f.name })}
                   onClick={() => onPick(f)}
                   onFocus={() => setPointed(f.id)}
                 >
@@ -180,8 +185,8 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
                 <button
                   type="button"
                   className="icon-button gif-unstar"
-                  aria-label={`Remove ${f.name} from favorites`}
-                  title="Remove from favorites"
+                  aria-label={t('gifs.removeFromFavorites', { name: f.name })}
+                  title={t('gifs.removeFromFavorites2')}
                   onClick={() => void removeFavoriteGif(f.id)}
                 >
                   <Icon name="close" />
@@ -191,7 +196,7 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
           })}
         </ul>
       )}
-      <p className="muted gif-picker-foot">Kept on this device only.</p>
+      <p className="muted gif-picker-foot">{t('gifs.keptOnThisDeviceOnly')}</p>
     </div>
   )
 }

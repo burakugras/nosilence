@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
+import { t } from '../i18n'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
@@ -30,6 +32,7 @@ export function SearchPanel({
   /** What the query may contain here. */
   tip: string
 }) {
+  const { t } = useTranslation()
   const [result, setResult] = useState<Result>()
   const [loadingMore, setLoadingMore] = useState(false)
   const terms = searchTerms(query)
@@ -65,20 +68,20 @@ export function SearchPanel({
   }
 
   return (
-    <aside className="search-panel" aria-label="Search results">
+    <aside className="search-panel" aria-label={t('search.searchResults')}>
       <header className="search-panel-header">
         <h2 role="status">
           {!current
-            ? 'Searching…'
+            ? t('search.searching')
             : 'error' in current
-              ? 'Search failed'
+              ? t('search.searchFailed')
               : count(current.hits.length, current.hasMore)}
         </h2>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close search"
-          title="Close (Escape in the search field)"
+          aria-label={t('search.closeSearch')}
+          title={t('search.closeEscapeInTheSearch')}
           onClick={closeSearch}
         >
           <Icon name="close" />
@@ -88,7 +91,7 @@ export function SearchPanel({
       {hits?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">
-            No messages found for “{query}”.
+            {t('search.noMessagesFoundFor', { query })}
             <br />
             <span className="muted">{tip}</span>
           </p>
@@ -97,7 +100,7 @@ export function SearchPanel({
       {hits && hits.length > 0 && (
         <ol className="search-hits">
           {hits.map((h) => {
-            const name = h.author?.display_name ?? 'Deleted user'
+            const name = h.author?.display_name ?? t('search.deletedUser')
             return (
               <li key={h.id}>
                 <button type="button" className="search-hit" onClick={() => navigate(h.href)}>
@@ -130,7 +133,7 @@ export function SearchPanel({
           disabled={loadingMore}
           onClick={() => void more()}
         >
-          {loadingMore ? 'Loading…' : 'Load more'}
+          {loadingMore ? t('search.loading') : t('search.loadMore')}
         </button>
       )}
     </aside>
@@ -138,6 +141,6 @@ export function SearchPanel({
 }
 
 const count = (n: number, more: boolean) =>
-  more ? `${n}+ results` : n === 1 ? '1 result' : `${n} results`
+  more ? t('search.resultsMore', { count: n }) : t('search.results', { count: n })
 
-const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not search.')
+const message = (e: unknown) => (e instanceof ApiError ? e.message : t('search.couldNotSearch'))

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 
 /**
@@ -40,7 +41,7 @@ export function formatWait(seconds: number) {
     const s = String(seconds % 60).padStart(2, '0')
     return `${m}:${s}`
   }
-  return seconds === 1 ? '1 second' : `${seconds} seconds`
+  return t('components.seconds', { count: seconds })
 }
 
 /** The server's message without its own "Try again in …" (we show a live one). */

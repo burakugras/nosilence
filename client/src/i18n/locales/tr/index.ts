@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Messages } from '../en'
+import components from './components'
+import links from './links'
+import typing from './typing'
+import search from './search'
+import attachments from './attachments'
+import saved from './saved'
+import forward from './forward'
+import automod from './automod'
+import gifs from './gifs'
+import updates from './updates'
 import shortcuts from './shortcuts'
 import reports from './reports'
 import keys from './keys'
@@ -22,21 +32,31 @@ import validation from './validation'
 
 export default {
   accounts,
+  attachments,
   auth,
+  automod,
   common,
   communities,
+  components,
+  forward,
+  gifs,
   home,
   inbox,
   keys,
   layout,
+  links,
   notifications,
   presence,
   reports,
+  saved,
+  search,
   settings,
   shortcuts,
   social,
   soundboard,
   switcher,
+  typing,
+  updates,
   validation,
   voice,
   voiceMessages,

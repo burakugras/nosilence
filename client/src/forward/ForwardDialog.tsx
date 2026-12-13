@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { toast } from '../ui/toasts'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
@@ -37,6 +38,7 @@ export function ForwardDialog({
   load?: Load
   send?: Send
 }) {
+  const { t } = useTranslation()
   const [targets, setTargets] = useState<ForwardTarget[] | 'failed'>()
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string[]>([])
@@ -78,13 +80,13 @@ export function ForwardDialog({
       } catch (err) {
         failed.push({
           target,
-          why: err instanceof ApiError ? err.message : 'Could not send it.',
+          why: err instanceof ApiError ? err.message : t('forward.couldNotSendIt'),
         })
       }
     }
     setBusy(false)
     const sent = picked.length - failed.length
-    if (sent > 0) toast(sent === 1 ? 'Forwarded' : `Forwarded to ${sent} places`)
+    if (sent > 0) toast(t('forward.forwardedTo', { count: sent }))
     if (failed.length === 0) return onClose()
     // What went stays sent; the rest stays picked to try again.
     setPicked(failed.map((f) => f.target.key))
@@ -92,33 +94,37 @@ export function ForwardDialog({
   }
 
   return (
-    <Dialog title="Forward message" onClose={onClose}>
+    <Dialog title={t('forward.forwardMessage')} onClose={onClose}>
       <form className="stack-form forward-form" onSubmit={(e) => void submit(e)}>
         <blockquote className="forward-preview">
-          {preview || (files > 0 ? '' : 'Empty message')}
+          {preview || (files > 0 ? '' : t('forward.emptyMessage'))}
           {files > 0 && (
             <span className="muted">
               {preview ? ' · ' : ''}
-              {files === 1 ? '1 file' : `${files} files`}
+              {t('forward.files', { count: files })}
             </span>
           )}
         </blockquote>
         <input
           type="search"
-          aria-label="Search channels and conversations"
-          placeholder="Search channels and conversations"
+          aria-label={t('forward.searchChannelsAndConversations')}
+          placeholder={t('forward.searchChannelsAndConversations')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <p className="muted forward-count" role="status">
           {picked.length === 0
-            ? `Pick up to ${MAX_TARGETS} places.`
-            : `${picked.length} of ${MAX_TARGETS} picked.`}
+            ? t('forward.pickUpToPlaces', { MAXTARGETS: MAX_TARGETS })
+            : t('forward.ofPicked', { length: picked.length, MAXTARGETS: MAX_TARGETS })}
         </p>
-        <ul className="forward-targets" aria-label="Places to forward to" aria-busy={!targets}>
-          {targets === 'failed' && <li className="muted">Could not load your places.</li>}
+        <ul
+          className="forward-targets"
+          aria-label={t('forward.placesToForwardTo')}
+          aria-busy={!targets}
+        >
+          {targets === 'failed' && <li className="muted">{t('forward.couldNotLoadYourPlaces')}</li>}
           {Array.isArray(targets) && shown.length === 0 && (
-            <li className="muted">Nothing matches.</li>
+            <li className="muted">{t('forward.nothingMatches')}</li>
           )}
           {shown.map((t) => {
             const on = picked.includes(t.key)
@@ -141,7 +147,7 @@ export function ForwardDialog({
           })}
         </ul>
         <label>
-          Add a message (optional)
+          {t('forward.addAMessageOptional')}
           <textarea
             rows={2}
             maxLength={MAX_NOTE}
@@ -152,10 +158,10 @@ export function ForwardDialog({
         <FormMessage text={error} />
         <div className="dialog-actions">
           <button type="button" className="secondary" onClick={onClose}>
-            Cancel
+            {t('forward.cancel')}
           </button>
           <button type="submit" disabled={busy || picked.length === 0}>
-            {busy ? 'Forwarding…' : 'Forward'}
+            {busy ? t('forward.forwarding') : t('forward.forward')}
           </button>
         </div>
       </form>

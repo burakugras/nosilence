@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { open } from '../attachments/files'
 import { openLink } from '../platform'
@@ -19,6 +20,7 @@ export function LinkCard({
   /** In the composer: send the message without the card. */
   onRemove?: () => void
 }) {
+  const { t } = useTranslation()
   const picture = usePicture(link)
   return (
     <div className={onRemove ? 'link-card draft' : 'link-card'}>
@@ -43,8 +45,8 @@ export function LinkCard({
         <button
           type="button"
           className="icon-button link-card-remove"
-          aria-label="Remove the link preview"
-          title="Remove the preview"
+          aria-label={t('links.removeTheLinkPreview')}
+          title={t('links.removeThePreview')}
           onClick={onRemove}
         >
           <Icon name="close" />

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  gif: 'GIF',
+  gifsAndStickers: 'GIFs and stickers',
+  gifs: 'GIFs',
+  stickers: 'Stickers',
+  thisCommunityHasNoStickers:
+    'This community has no stickers yet. Its owner and moderators add them in its settings.',
+  send: 'Send {{name}}',
+  couldNotAddTheGif: 'Could not add the GIF.',
+  favoriteGifs: 'Favorite GIFs',
+  addAGif: 'Add a GIF',
+  gifFilesToAdd: 'GIF files to add',
+  noFavoriteGifsYetStar:
+    'No favorite GIFs yet. Star a GIF in a message, or add one from this device.',
+  removeFromFavorites: 'Remove {{name}} from favorites',
+  removeFromFavorites2: 'Remove from favorites',
+  keptOnThisDeviceOnly: 'Kept on this device only.',
+  tooBig: 'That GIF is over 8 MB.',
+  full: 'You have 100 favorite GIFs: remove one first.',
+  notGif: 'That file is not a GIF.',
+}

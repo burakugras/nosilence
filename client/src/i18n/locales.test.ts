@@ -31,7 +31,10 @@ describe('the four languages (ADR 0084)', () => {
         const base = key.replace(PLURAL, '')
         const english = source.get(key) ?? source.get(`${base}_other`) ?? source.get(base)
         expect(english, `${name} has a stray ${key}`).toBeDefined()
-        expect(placeholders(value), `${name} ${key}`).toEqual(placeholders(english!))
+        // Any plural form may show {{count}} or leave it out: Russian "one" also covers 21, 31…
+        const keep = (s: string) =>
+          placeholders(s).filter((p) => !PLURAL.test(key) || p !== 'count')
+        expect(keep(value), `${name} ${key}`).toEqual(keep(english!))
         expect(value.trim(), `${name} ${key} is empty`).not.toBe('')
       }
     })

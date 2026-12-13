@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useGifsMove } from './play'
 
@@ -44,6 +45,7 @@ export function GifImage({
   /** The "GIF" mark on the still frame (stickers go without, ADR 0065). */
   mark?: boolean
 }) {
+  const { t } = useTranslation()
   const moves = useGifsMove() || active
   const [still, setStill] = useState<{ src: string; still?: string }>()
   useEffect(() => {
@@ -65,7 +67,7 @@ export function GifImage({
       )}
       {mark && (
         <span className="gif-mark" aria-hidden="true">
-          GIF
+          {t('gifs.gif')}
         </span>
       )}
     </>

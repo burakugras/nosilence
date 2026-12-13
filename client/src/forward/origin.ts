@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
 /** Forwarding (ADR 0043): where messages are and where a copy says it came from. */
 import type { ChannelKind } from '../api/communities'
 import type { Forwarded, Message } from '../api/messages'
@@ -39,7 +40,7 @@ export function originOf(m: Message, channelName: string, source: MessageSource)
       community: source.communityId,
     }
   return {
-    from: source.group ? 'a group conversation' : 'a direct message',
+    from: source.group ? t('forward.aGroupConversation') : t('forward.aDirectMessage'),
     at: m.inserted_at,
     href: `/messages/${m.channel_id}?m=${m.id}`,
     conversation: m.channel_id,
