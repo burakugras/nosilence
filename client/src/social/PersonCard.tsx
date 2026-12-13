@@ -38,6 +38,16 @@ export function PersonCardHead({
   statusText?: string | null
   badge?: ReactNode
 }) {
+  const { t } = useTranslation()
+  const friendship = useFriendship(person.id)
+  // What already is between you shows with the status, not among the
+  // actions, where it read like one more button (ADR 0087).
+  const tie =
+    friendship === 'friend'
+      ? t('social.friends')
+      : friendship === 'sent'
+        ? t('social.friendRequestSent')
+        : null
   return (
     <div className="person-card-head">
       <FigureBand id={person.id} className="person-card-band" />
@@ -51,9 +61,14 @@ export function PersonCardHead({
       <div className="person-card-names">
         <strong>{person.display_name}</strong>
         {person.username && <span className="muted">@{person.username}</span>}
-        {(status || badge) && (
+        {(status || badge || tie) && (
           <span className="person-card-line">
             {status && <span className="muted">{statusLabel(status)}</span>}
+            {tie && (
+              <span className="person-card-tie">
+                <Icon name={friendship === 'friend' ? 'people' : 'clock'} /> {tie}
+              </span>
+            )}
             {badge}
           </span>
         )}
@@ -76,18 +91,8 @@ export function FriendAction({
 }) {
   const { t } = useTranslation()
   const friendship = useFriendship(person.id)
-  if (friendship === 'friend')
-    return (
-      <p className="person-card-note">
-        <Icon name="people" /> {t('social.friends')}
-      </p>
-    )
-  if (friendship === 'sent')
-    return (
-      <p className="person-card-note">
-        <Icon name="clock" /> {t('social.friendRequestSent')}
-      </p>
-    )
+  // Friends already, or asked: said in the card's head instead.
+  if (friendship === 'friend' || friendship === 'sent') return null
   return (
     <button
       type="button"

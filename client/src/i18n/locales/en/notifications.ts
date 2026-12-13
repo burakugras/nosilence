@@ -30,20 +30,11 @@ export default {
   notificationsAreBlockedForThis:
     "Notifications are blocked for this site. Allow them in the browser's site settings (the icon next to the address).",
   allowNotificationsInThisBrowser: 'Allow notifications in this browser',
-  notifyMeOfNewMessages: 'Notify me of new messages while Nosilence is in the background',
-  showTheMessageTextWindows:
-    'Show the message text (Windows keeps notifications, so others at this computer may read them)',
-  showTheMessageTextThe:
-    'Show the message text (the system may keep notifications, so others at this computer may read them)',
   toChangeHowACommunity:
     'To change how a community, a channel or a conversation notifies you, use the bell in its menu. Do not disturb (your status, bottom left) silences everything.',
   sounds: 'Sounds',
   volume: 'Volume',
   playASample: 'Play a sample',
-  voiceChannelSoundsJoiningAnd:
-    'Voice channel sounds (joining and leaving, microphone, deafen, connection)',
-  messageSoundsDirectMessagesAnd:
-    'Message sounds (direct messages and mentions, while Nosilence is in front)',
   soundEffectsOthersPlayIn: 'Sound effects others play in calls',
   effectsVolume: 'Effects volume',
   allMessages: 'All messages',
@@ -58,4 +49,13 @@ export default {
   duration_forever: 'Until I change it',
   reportsWaiting_one: '{{count}} report is waiting for the moderators.',
   reportsWaiting_other: '{{count}} reports are waiting for the moderators.',
+  notifyMe: 'Notify me of new messages',
+  notifyMeHint: 'While Nosilence is in the background.',
+  showText: 'Show the message text',
+  showTextHint: 'The system may keep notifications, so others at this computer may read them.',
+  showTextHintWindows: 'Windows keeps notifications, so others at this computer may read them.',
+  voiceSounds: 'Voice channel sounds',
+  voiceSoundsHint: 'Joining and leaving, microphone, deafen, connection.',
+  messageSounds: 'Message sounds',
+  messageSoundsHint: 'Direct messages and mentions, while Nosilence is in front.',
 }

@@ -728,6 +728,63 @@ kbd {
   justify-self: start;
 }
 
+/* A file field in the app's look (ADR 0087): the real input is hidden but
+   kept in the label; a button and the file's name stand in for it. */
+.file-pick {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.file-pick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.file-pick-row > input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-pick-button {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.file-pick-row:hover .file-pick-button {
+  background: var(--bg-active, var(--bg-hover));
+}
+
+.file-pick-row > input[type='file']:focus-visible + .file-pick-button {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.file-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+.file-pick-name.none {
+  color: var(--text-faint);
+}
+
 .checkbox,
 .stack-form .checkbox,
 .stack-form .radio-label {
@@ -1853,6 +1910,9 @@ button.voice-person:focus-visible {
 .message-text code {
   padding: 1px var(--space-1);
   border-radius: var(--radius-xs);
+  /* A border as well as the tint, so the chip stays visible on a hovered
+     row, whose background is the same tint (ADR 0087). */
+  border: 1px solid var(--border);
   background: var(--bg-hover);
   font-family: var(--font-mono);
   font-size: 0.875em;
@@ -2251,14 +2311,16 @@ button.voice-person:focus-visible {
   padding: 0 var(--space-2);
 }
 
-.person-card-note {
-  display: flex;
+.person-card-tie {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-1);
   color: var(--text-muted);
-  font-size: var(--text-s);
+}
+
+.person-card-tie svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* An author's name or picture, and a known mention, open the card: they look
@@ -2463,6 +2525,17 @@ button.mention:hover {
   overflow-y: auto;
 }
 
+/* In a settings page laid out as a grid, the gap spaces the parts: the
+   heading's and paragraphs' own margins doubled it, so some pages opened with
+   a hole under the title (ADR 0087). */
+.settings .stack-form > h2 {
+  margin-bottom: var(--space-1);
+}
+
+.settings .stack-form > p {
+  margin: 0;
+}
+
 .settings .close {
   position: absolute;
   top: var(--space-4);
@@ -2627,8 +2700,34 @@ button.mention:hover {
   font-size: var(--text-s);
 }
 
-.invite-link input {
-  width: 100%;
+.invite-link {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+  margin-top: var(--space-4);
+}
+
+.invite-link p {
+  margin: 0;
+}
+
+.invite-link-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.invite-link-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.invite-link-row button {
+  flex: none;
+}
+
+.invite-note {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-s);
 }
 
 .hand-over {
@@ -3740,20 +3839,22 @@ button.mention:hover {
 /* ---- Interaction sounds (ADR 0020) ------------------------------------- */
 .sound-settings {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-4) 0 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-}
-
-.sound-settings legend {
   padding: 0;
-  font-weight: 700;
+  border: 0;
+  border-radius: 0;
 }
 
+.sound-settings > legend.section-title {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* Label, slider and sample in columns, so both volume rows line up (ADR 0087). */
 .volume-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 220px) auto;
   align-items: center;
   gap: var(--space-3);
 }
@@ -3761,16 +3862,16 @@ button.mention:hover {
 .stack-form .volume-row label {
   display: block;
   color: var(--text);
+  font-size: var(--text-m);
 }
 
 .volume-row button {
-  flex: none;
   width: auto;
+  justify-self: start;
 }
 
 .volume-row input[type='range'] {
-  flex: 1;
-  max-width: 260px;
+  width: 100%;
 }
 
 /* In place of the composer when the user cannot write (a block, no permission). */
@@ -6749,6 +6850,8 @@ span.gif-still {
 
 .empty-state.small {
   gap: var(--space-2);
+  /* Clear of the panel's header line above it (ADR 0087). */
+  padding: var(--space-6) var(--space-4);
 }
 
 .empty-state.small .empty-mark {
@@ -8445,6 +8548,13 @@ button.lobby-tag.action {
   background: var(--pattern-3);
 }
 
+.catch-up-figure {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  width: 32px;
+}
+
 .catch-up-mark.kind-mentions {
   background: var(--accent);
 }
@@ -9586,6 +9696,11 @@ fieldset.choice-cards > p {
 .toggle-row input {
   flex: none;
   margin: 2px 0 0;
+}
+
+.toggle-row.off {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* A friend's name, then their @username, quieter. */

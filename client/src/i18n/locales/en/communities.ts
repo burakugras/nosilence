@@ -619,4 +619,8 @@ export default {
   typedAsHint: 'Typed as :{{name}}: in messages. Letters a-z, digits and _.',
   messageKeysHint:
     "Up and down arrows move between messages. R replies, E edits your own, Enter opens a message's tools, Escape goes back to the message box.",
+  copyLink: 'Copy link',
+  linkCopied: 'Copied',
+  invitesShownOnce:
+    'Each link is shown only once, when it is made. To share again, create a new one.',
 }

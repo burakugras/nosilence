@@ -35,6 +35,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
   const [hours, setHours] = useState(168)
   const [maxUses, setMaxUses] = useState<number | null>(5)
   const [link, setLink] = useState<string>()
+  const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState<string>()
 
   const load = useCallback(() => {
@@ -55,6 +56,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
       })
       // The link is shown once: only its fingerprint is stored on the server.
       setLink(url)
+      setCopied(false)
       load()
     } catch (e) {
       setMessage(e instanceof ApiError ? e.message : t('communities.couldNotCreateTheInvite'))
@@ -99,33 +101,45 @@ export function InvitesSection({ communityId }: { communityId: string }) {
       </form>
 
       {link && (
-        <p className="invite-link" role="status">
-          {t('communities.shareThisLinkShownOnly')}{' '}
-          <input
-            readOnly
-            value={link}
-            aria-label={t('communities.inviteLink')}
-            onFocus={(e) => e.target.select()}
-          />
-        </p>
+        <div className="invite-link" role="status">
+          <p>{t('communities.shareThisLinkShownOnly')}</p>
+          <div className="invite-link-row">
+            <input
+              readOnly
+              value={link}
+              aria-label={t('communities.inviteLink')}
+              onFocus={(e) => e.target.select()}
+            />
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+            >
+              {copied ? t('communities.linkCopied') : t('communities.copyLink')}
+            </button>
+          </div>
+        </div>
       )}
 
       {invites.length > 0 && (
-        <ul className="plain-list" aria-label={t('communities.activeInvites')}>
-          {invites.map((i) => (
-            <li key={i.id}>
-              <span>
-                {t('communities.expires', {
-                  value: formatDateTime(i.expires_at),
-                  value2: uses(i.uses, i.max_uses),
-                })}
-              </span>
-              <button type="button" className="link-button" onClick={() => void revoke(i.id)}>
-                {t('communities.revoke')}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="muted invite-note">{t('communities.invitesShownOnce')}</p>
+          <ul className="plain-list" aria-label={t('communities.activeInvites')}>
+            {invites.map((i) => (
+              <li key={i.id}>
+                <span>
+                  {t('communities.expires', {
+                    value: formatDateTime(i.expires_at),
+                    value2: uses(i.uses, i.max_uses),
+                  })}
+                </span>
+                <button type="button" className="link-button" onClick={() => void revoke(i.id)}>
+                  {t('communities.revoke')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </>
   )

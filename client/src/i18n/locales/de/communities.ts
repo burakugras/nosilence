@@ -626,4 +626,8 @@ export default {
   typedAsHint: 'In Nachrichten als :{{name}}: geschrieben. Buchstaben a-z, Ziffern und _.',
   messageKeysHint:
     'Die Pfeiltasten nach oben und unten wechseln zwischen Nachrichten. R antwortet, E bearbeitet deine eigene, Enter öffnet die Werkzeuge einer Nachricht, Escape führt zurück zum Nachrichtenfeld.',
+  copyLink: 'Link kopieren',
+  linkCopied: 'Kopiert',
+  invitesShownOnce:
+    'Jeder Link wird nur einmal angezeigt, wenn er erstellt wird. Um erneut zu teilen, erstelle einen neuen.',
 }

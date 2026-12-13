@@ -14,6 +14,7 @@ import {
   useCustomEmoji,
   type CustomEmoji,
 } from './customEmoji'
+import { FilePick } from '../ui/FilePick'
 
 const failed = (e: unknown, fallback: string) =>
   e instanceof ApiError || e instanceof Error ? e.message : fallback
@@ -62,21 +63,18 @@ export function EmojiSection({ communityId }: { communityId: string }) {
           aria-label={t('communities.newEmoji')}
           onSubmit={(e) => void add(e)}
         >
-          <label>
-            {t('communities.picturePngJpegGifOr')}
-            <input
-              ref={picker}
-              type="file"
-              accept="image/png,image/jpeg,image/gif,image/webp"
-              onChange={(e) => {
-                const picked = e.target.files?.[0] ?? null
-                // The name follows the file until the user writes one.
-                if (picked && (!name || (file && name === emojiName(file.name))))
-                  setName(emojiName(picked.name))
-                setFile(picked)
-              }}
-            />
-          </label>
+          <FilePick
+            label={t('communities.picturePngJpegGifOr')}
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            file={file}
+            inputRef={picker}
+            onPick={(picked) => {
+              // The name follows the file until the user writes one.
+              if (picked && (!name || (file && name === emojiName(file.name))))
+                setName(emojiName(picked.name))
+              setFile(picked)
+            }}
+          />
           <label>
             {t('communities.name')}
             <input

@@ -15,6 +15,7 @@ import {
   type CommunitySound,
 } from './communitySounds'
 import { playBuffer } from './effects'
+import { FilePick } from '../ui/FilePick'
 
 const failed = (e: unknown, fallback: string) =>
   e instanceof ApiError || e instanceof Error ? e.message : fallback
@@ -75,19 +76,17 @@ export function SoundsSection({ communityId }: { communityId: string }) {
           aria-label={t('soundboard.newSound')}
           onSubmit={(e) => void add(e)}
         >
-          <label>
-            {t('soundboard.soundMp3WavOggOr')}
-            <input
-              ref={picker}
-              type="file"
-              accept="audio/*"
-              onChange={(e) => {
-                const picked = e.target.files?.[0] ?? null
-                if (picked && (!name || (file && name === nameOf(file)))) setName(nameOf(picked))
-                setFile(picked)
-              }}
-            />
-          </label>
+          <FilePick
+            label={t('soundboard.soundMp3WavOggOr')}
+            accept="audio/*"
+            file={file}
+            inputRef={picker}
+            onPick={(picked) => {
+              // The name follows the file until the user writes one.
+              if (picked && (!name || (file && name === nameOf(file)))) setName(nameOf(picked))
+              setFile(picked)
+            }}
+          />
           <div className="sound-fields">
             <label className="sound-emoji-field">
               {t('soundboard.emoji')}
