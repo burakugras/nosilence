@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
@@ -24,6 +25,7 @@ const failed = (e: unknown, fallback: string) =>
  * Either is encrypted before it leaves the device.
  */
 export function StickersSection({ communityId }: { communityId: string }) {
+  const { t } = useTranslation()
   const { list, max, loaded } = useStickers(communityId)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
@@ -34,7 +36,7 @@ export function StickersSection({ communityId }: { communityId: string }) {
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file) return setMessage('Choose a picture.')
+    if (!file) return setMessage(t('communities.chooseAPicture'))
     const problem = nameProblem(name)
     if (problem) return setMessage(problem)
     setMessage(undefined)
@@ -47,7 +49,7 @@ export function StickersSection({ communityId }: { communityId: string }) {
       setName((n) => (n === added.name ? '' : n))
       if (picker.current?.files?.[0] === added.file) picker.current.value = ''
     } catch (e) {
-      setMessage(failed(e, 'Could not add the sticker.'))
+      setMessage(failed(e, t('communities.couldNotAddTheSticker')))
     } finally {
       setBusy(false)
     }
@@ -56,13 +58,16 @@ export function StickersSection({ communityId }: { communityId: string }) {
   return (
     <>
       <p className="muted">
-        {list.length} of {max} stickers. Members send them from the GIF button in this community's
-        channels.
+        {t('communities.ofStickersMembersSendThem', { length: list.length, max })}
       </p>
       {!full && (
-        <form className="stack-form" aria-label="New sticker" onSubmit={(e) => void add(e)}>
+        <form
+          className="stack-form"
+          aria-label={t('communities.newSticker')}
+          onSubmit={(e) => void add(e)}
+        >
           <label>
-            Picture (PNG, JPEG, GIF or WebP; a moving one up to 512 KB)
+            {t('communities.picturePngJpegGifOr2')}
             <input
               ref={picker}
               type="file"
@@ -77,7 +82,7 @@ export function StickersSection({ communityId }: { communityId: string }) {
             />
           </label>
           <label>
-            Name
+            {t('communities.name')}
             <input
               value={name}
               maxLength={MAX_NAME}
@@ -86,20 +91,23 @@ export function StickersSection({ communityId }: { communityId: string }) {
             />
           </label>
           <p id="sticker-name-hint" className="muted emoji-hint">
-            Shown on pointing, and read out by screen readers.
+            {t('communities.shownOnPointingAndRead')}
           </p>
           <button type="submit" disabled={busy}>
-            {busy ? 'Adding…' : 'Add sticker'}
+            {busy ? t('communities.adding') : t('communities.addSticker')}
           </button>
           <FormMessage text={message} />
         </form>
       )}
-      {full && <FormMessage text={`A community can have at most ${max} stickers.`} />}
+      {full && <FormMessage text={t('communities.aCommunityCanHaveAt2', { max })} />}
       {!loaded ? (
         <Skeleton kind="lines" rows={3} />
       ) : (
         list.length > 0 && (
-          <ul className="plain-list emoji-list sticker-list" aria-label="Community stickers">
+          <ul
+            className="plain-list emoji-list sticker-list"
+            aria-label={t('communities.communityStickers')}
+          >
             {list.map((s) => (
               <StickerRow key={s.id} communityId={communityId} sticker={s} />
             ))}
@@ -111,6 +119,7 @@ export function StickersSection({ communityId }: { communityId: string }) {
 }
 
 function StickerRow({ communityId, sticker }: { communityId: string; sticker: Sticker }) {
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(sticker.name)
   const [message, setMessage] = useState<string>()
@@ -125,19 +134,17 @@ function StickerRow({ communityId, sticker }: { communityId: string; sticker: St
       setEditing(false)
       setMessage(undefined)
     } catch (e) {
-      setMessage(failed(e, 'Could not rename the sticker.'))
+      setMessage(failed(e, t('communities.couldNotRenameTheSticker')))
     }
   }
 
   async function remove() {
-    if (
-      !window.confirm(`Delete the sticker "${sticker.name}"? Messages with it show it as removed.`)
-    )
+    if (!window.confirm(t('communities.deleteTheStickerMessagesWith', { name: sticker.name })))
       return
     try {
       await removeSticker(communityId, sticker)
     } catch (e) {
-      setMessage(failed(e, 'Could not delete the sticker.'))
+      setMessage(failed(e, t('communities.couldNotDeleteTheSticker')))
     }
   }
 
@@ -147,13 +154,13 @@ function StickerRow({ communityId, sticker }: { communityId: string; sticker: St
       {editing ? (
         <form className="emoji-rename" onSubmit={(e) => void rename(e)}>
           <input
-            aria-label={`New name for ${sticker.name}`}
+            aria-label={t('communities.newNameFor2', { name: sticker.name })}
             value={name}
             maxLength={MAX_NAME}
             autoFocus
             onChange={(e) => setName(e.target.value)}
           />
-          <button type="submit">Save</button>
+          <button type="submit">{t('communities.save')}</button>
           <button
             type="button"
             className="link-button"
@@ -163,7 +170,7 @@ function StickerRow({ communityId, sticker }: { communityId: string; sticker: St
               setMessage(undefined)
             }}
           >
-            Cancel
+            {t('communities.cancel')}
           </button>
         </form>
       ) : (
@@ -172,10 +179,10 @@ function StickerRow({ communityId, sticker }: { communityId: string; sticker: St
       {!editing && (
         <span className="row-actions">
           <button type="button" className="link-button" onClick={() => setEditing(true)}>
-            Rename
+            {t('communities.rename')}
           </button>
           <button type="button" className="link-button quiet-danger" onClick={() => void remove()}>
-            Delete
+            {t('communities.delete2')}
           </button>
         </span>
       )}

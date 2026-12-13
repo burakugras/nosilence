@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useState } from 'react'
 import { listMembers, removeMember, setRole, type Member, type Role } from '../api/communities'
@@ -34,6 +35,7 @@ export function MembersSection({
   /** The members, for other parts of the page (ownership hand-over). */
   onLoaded?: (members: Member[]) => void
 }) {
+  const { t } = useTranslation()
   const [members, setMembers] = useState<Member[]>()
   const [message, setMessage] = useState<string>()
   // Timing out or banning someone (ADR 0034), next to their row.
@@ -49,8 +51,8 @@ export function MembersSection({
         setMembers(list)
         onLoaded?.(list)
       })
-      .catch(() => setMessage('Could not load members.'))
-  }, [communityId, onLoaded])
+      .catch(() => setMessage(t('communities.couldNotLoadMembers')))
+  }, [communityId, onLoaded, t])
 
   useEffect(load, [load, refreshKey])
 
@@ -80,7 +82,7 @@ export function MembersSection({
   const openMessages = (m: Member) =>
     void social(
       async () => navigate(`/messages/${await openDirect(m.user_id)}`),
-      'Could not open a conversation.',
+      t('communities.couldNotOpenAConversation'),
     )
 
   const befriend = (m: Member) =>
@@ -88,27 +90,30 @@ export function MembersSection({
       const result = await requestFriend({ user_id: m.user_id })
       setSent(
         result === 'accepted'
-          ? `You and ${m.display_name} are now friends.`
-          : `Friend request sent to ${m.display_name}.`,
+          ? t('communities.youAndAreNowFriends', { displayName: m.display_name })
+          : t('communities.friendRequestSentTo', { displayName: m.display_name }),
       )
-    }, 'Could not send a friend request.')
+    }, t('communities.couldNotSendAFriend'))
 
   const remove = (m: Member) =>
-    window.confirm(`Remove ${m.display_name} from this community?`) &&
-    void act(() => removeMember(communityId, m.user_id), 'Could not remove the member.')
+    window.confirm(t('communities.removeFromThisCommunity', { displayName: m.display_name })) &&
+    void act(() => removeMember(communityId, m.user_id), t('communities.couldNotRemoveTheMember'))
 
   const changeRole = (m: Member, role: 'moderator' | 'member') =>
-    void act(() => setRole(communityId, m.user_id, role), 'Could not change the role.')
+    void act(() => setRole(communityId, m.user_id, role), t('communities.couldNotChangeTheRole'))
 
   return (
     <>
-      <h3>Members{members ? ` (${members.length})` : ''}</h3>
+      <h3>
+        {t('communities.members')}
+        {members ? ` (${members.length})` : ''}
+      </h3>
       <div className="member-table-head" aria-hidden="true">
-        <span>Member</span>
-        <span>Role</span>
+        <span>{t('communities.role_member')}</span>
+        <span>{t('communities.role')}</span>
         <span />
       </div>
-      <ul className="plain-list member-table" aria-label="Members">
+      <ul className="plain-list member-table" aria-label={t('communities.members')}>
         {members?.map((m) => (
           <li key={m.user_id} className="member-row">
             <span className="member-name">
@@ -126,7 +131,7 @@ export function MembersSection({
                 <strong>{m.display_name}</strong>
                 {isTimedOut(m) && m.timed_out_until ? (
                   <span className="timed-out-until">
-                    Timed out until {formatDateTime(m.timed_out_until)}
+                    {t('communities.timedOutUntil', { value: formatDateTime(m.timed_out_until) })}
                   </span>
                 ) : (
                   m.username && <span className="muted">@{m.username}</span>
@@ -140,8 +145,8 @@ export function MembersSection({
                   <button
                     type="button"
                     className="member-action"
-                    aria-label="Message"
-                    title="Message"
+                    aria-label={t('communities.message')}
+                    title={t('communities.message')}
                     onClick={() => openMessages(m)}
                   >
                     <Icon name="chat" />
@@ -149,8 +154,8 @@ export function MembersSection({
                   <button
                     type="button"
                     className="member-action"
-                    aria-label="Add friend"
-                    title="Add friend"
+                    aria-label={t('communities.addFriend')}
+                    title={t('communities.addFriend')}
                     onClick={() => befriend(m)}
                   >
                     <Icon name="invite" />
@@ -163,7 +168,7 @@ export function MembersSection({
                   className="member-pill"
                   onClick={() => changeRole(m, 'moderator')}
                 >
-                  Make moderator
+                  {t('communities.makeModerator')}
                 </button>
               )}
               {myRole === 'owner' && m.role === 'moderator' && (
@@ -172,7 +177,7 @@ export function MembersSection({
                   className="member-pill"
                   onClick={() => changeRole(m, 'member')}
                 >
-                  Remove moderator
+                  {t('communities.removeModerator')}
                 </button>
               )}
               {outranks(myRole, m.role) && (
@@ -181,12 +186,12 @@ export function MembersSection({
                     <button
                       type="button"
                       className="member-action on"
-                      aria-label="Remove timeout"
-                      title="Remove timeout"
+                      aria-label={t('communities.removeTimeout')}
+                      title={t('communities.removeTimeout')}
                       onClick={() =>
                         void act(
                           () => timeOut(communityId, m.user_id, 0).then(() => undefined),
-                          'Could not remove the timeout.',
+                          t('communities.couldNotRemoveTheTimeout'),
                         )
                       }
                     >
@@ -196,8 +201,8 @@ export function MembersSection({
                     <button
                       type="button"
                       className="member-action danger"
-                      aria-label="Time out"
-                      title="Time out"
+                      aria-label={t('communities.timeOut2')}
+                      title={t('communities.timeOut2')}
                       onClick={(e) =>
                         setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
                       }
@@ -208,8 +213,8 @@ export function MembersSection({
                   <button
                     type="button"
                     className="member-action danger"
-                    aria-label="Remove"
-                    title="Remove from the community"
+                    aria-label={t('communities.remove2')}
+                    title={t('communities.removeFromTheCommunity')}
                     onClick={() => remove(m)}
                   >
                     <Icon name="user-minus" />
@@ -217,8 +222,8 @@ export function MembersSection({
                   <button
                     type="button"
                     className="member-action danger"
-                    aria-label="Ban"
-                    title="Ban"
+                    aria-label={t('communities.ban2')}
+                    title={t('communities.ban2')}
                     onClick={(e) =>
                       setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
                     }

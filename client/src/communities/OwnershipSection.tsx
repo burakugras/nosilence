@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   acceptOffer,
@@ -41,6 +42,7 @@ type Props = {
  * the candidate's accept/decline, and what everyone else should know.
  */
 export function OwnershipSection(props: Props) {
+  const { t } = useTranslation()
   const { community, myRole, currentUserId, members, refreshKey, onBecameOwner, part } = props
   const notices = part !== 'handover'
   const handover = part !== 'notices'
@@ -60,7 +62,8 @@ export function OwnershipSection(props: Props) {
 
   useEffect(load, [load, refreshKey])
 
-  const name = (id: string) => members.find((m) => m.user_id === id)?.display_name ?? 'a member'
+  const name = (id: string) =>
+    members.find((m) => m.user_id === id)?.display_name ?? t('communities.aMember')
 
   async function answer(accept: boolean) {
     if (!offer) return
@@ -70,7 +73,7 @@ export function OwnershipSection(props: Props) {
       if (accept) onBecameOwner()
       load()
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not answer the offer.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotAnswerTheOffer'))
     }
   }
 
@@ -78,26 +81,28 @@ export function OwnershipSection(props: Props) {
     <>
       {notices && transfer?.status === 'deleting' && transfer.delete_at && (
         <p className="banner danger-banner" role="alert">
-          Nobody took over this community. It will be deleted on {when(transfer.delete_at)}.
+          {t('communities.nobodyTookOverThisCommunity', { value: when(transfer.delete_at) })}
         </p>
       )}
       {notices && transfer?.status === 'offered' && transfer.kind === 'account_deleted' && (
         <p className="banner" role="status">
-          The owner deleted their account and offered this community to members they chose. If none
-          of them accepts, it will be deleted.
+          {t('communities.theOwnerDeletedTheirAccount')}
         </p>
       )}
       {notices && offer && (
         <div className="banner" role="alert">
           <p>
-            You are offered ownership of <strong>{offer.community.name}</strong>. Please answer by{' '}
-            {when(offer.deadline)}; after that the next person is asked.
+            <Trans
+              i18nKey="communities.offeredOwnership"
+              values={{ name: offer.community.name, deadline: when(offer.deadline) }}
+              components={{ strong: <strong /> }}
+            />
           </p>
           <button type="button" onClick={() => void answer(true)}>
-            Accept ownership
+            {t('communities.acceptOwnership')}
           </button>{' '}
           <button type="button" className="link-button" onClick={() => void answer(false)}>
-            Decline
+            {t('communities.decline')}
           </button>
         </div>
       )}
@@ -134,6 +139,7 @@ function HandOver({
   name: (id: string) => string
   onChanged: () => void
 }) {
+  const { t } = useTranslation()
   const [picks, setPicks] = useState(['', '', ''])
   const [confirm, setConfirm] = useState('')
   const [message, setMessage] = useState<string>()
@@ -141,10 +147,11 @@ function HandOver({
   async function submit(event: FormEvent) {
     event.preventDefault()
     const candidates = picks.filter(Boolean)
-    if (candidates.length === 0) return setMessage('Choose at least one member.')
+    if (candidates.length === 0) return setMessage(t('communities.chooseAtLeastOneMember'))
     if (new Set(candidates).size !== candidates.length)
-      return setMessage('Choose different members.')
-    if (confirm.trim() !== community.name) return setMessage('Type the community name exactly.')
+      return setMessage(t('communities.chooseDifferentMembers'))
+    if (confirm.trim() !== community.name)
+      return setMessage(t('communities.typeTheCommunityNameExactly'))
     setMessage(undefined)
     try {
       await offerOwnership(community.id, candidates)
@@ -152,26 +159,33 @@ function HandOver({
       setConfirm('')
       onChanged()
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not make the offer.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotMakeTheOffer'))
     }
   }
 
   if (transfer) {
     const asked = transfer.candidates[transfer.current]
     return (
-      <section aria-label="Hand over">
-        <h3>Hand over community</h3>
+      <section aria-label={t('communities.handOver')}>
+        <h3>{t('communities.handOverCommunity')}</h3>
         <p>
-          Offered to <strong>{name(asked)}</strong> ({transfer.current + 1} of{' '}
-          {transfer.candidates.length}), who can answer until {when(transfer.deadline)}. If nobody
-          accepts, you stay the owner.
+          <Trans
+            i18nKey="communities.offeredTo"
+            values={{
+              name: name(asked),
+              at: transfer.current + 1,
+              of: transfer.candidates.length,
+              deadline: when(transfer.deadline),
+            }}
+            components={{ strong: <strong /> }}
+          />
         </p>
         <button
           type="button"
           className="link-button"
           onClick={() => void cancelTransfer(community.id).then(onChanged)}
         >
-          Withdraw the offer
+          {t('communities.withdrawTheOffer')}
         </button>
       </section>
     )
@@ -179,30 +193,29 @@ function HandOver({
 
   if (availableAt) {
     return (
-      <section aria-label="Hand over">
-        <h3>Hand over community</h3>
-        <p className="muted">
-          You took over this community recently. You can hand it over again after{' '}
-          {when(availableAt)}.
-        </p>
+      <section aria-label={t('communities.handOver')}>
+        <h3>{t('communities.handOverCommunity')}</h3>
+        <p className="muted">{t('communities.handOverAgainAfter', { value: when(availableAt) })}</p>
       </section>
     )
   }
 
   return (
-    <form className="stack-form" onSubmit={submit} noValidate aria-label="Hand over community">
-      <h3>Hand over community</h3>
-      <p className="muted">
-        Choose up to three members, in order. The first has 72 hours to accept; then the next is
-        asked. You become a moderator when someone accepts; if nobody does, you stay the owner.
-      </p>
+    <form
+      className="stack-form"
+      onSubmit={submit}
+      noValidate
+      aria-label={t('communities.handOverCommunity')}
+    >
+      <h3>{t('communities.handOverCommunity')}</h3>
+      <p className="muted">{t('communities.chooseUpToThreeMembers')}</p>
       {picks.map((value, i) => (
         <label key={i} className="stack-label">
           {i === 0
-            ? 'First choice'
+            ? t('communities.firstChoice')
             : i === 1
-              ? 'Second choice (optional)'
-              : 'Third choice (optional)'}
+              ? t('communities.secondChoice')
+              : t('communities.thirdChoice')}
           <select
             value={value}
             onChange={(e) => setPicks((p) => p.map((v, j) => (j === i ? e.target.value : v)))}
@@ -217,10 +230,10 @@ function HandOver({
         </label>
       ))}
       <label className="stack-label">
-        Type the community name to confirm
+        {t('communities.typeTheCommunityNameTo')}
         <input value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </label>
-      <button type="submit">Offer ownership</button>
+      <button type="submit">{t('communities.offerOwnership')}</button>
       <FormMessage text={message} />
     </form>
   )
