@@ -1458,6 +1458,29 @@ button.voice-person:focus-visible {
   white-space: nowrap;
 }
 
+/* Microphone or sound off (ADR 0082): after the name in the channel list,
+   in the corner of a call card. */
+.voice-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--danger);
+}
+
+.voice-state .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-state {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
 .voice-person .muted-for-me {
   display: inline-flex;
   flex: none;
@@ -2365,6 +2388,9 @@ button.mention:hover {
 /* The last, irreversible step (ADR 0055): a calm row, not a red box. The
    button says it in red; the words stay quiet. */
 .danger-zone {
+  /* As wide as the widest settings above it (the colour cards), not the
+     whole page: it lined up with nothing (Burak, ADR 0082). */
+  max-width: 560px;
   margin-top: var(--space-6);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-l);
@@ -6178,19 +6204,79 @@ span.gif-still {
   color: var(--danger);
 }
 
-.event-where {
+/* The event form in four parts (ADR 0082): what, where, when, details. */
+.event-form {
+  gap: var(--space-4);
+}
+
+.event-section {
   display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
-.event-where legend {
-  margin-bottom: var(--space-1);
+.event-section + .event-section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.event-section-title {
+  margin: 0;
   padding: 0;
-  font-size: var(--text-s);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-muted);
+}
+
+.event-where-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.stack-form .event-where-cards .level-card {
+  display: flex;
+  align-items: center;
+}
+
+.event-where-cards .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* The chosen time in words, as the events list will say it. */
+.event-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: var(--text-s);
+}
+
+.event-summary .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.event-summary > span {
+  display: grid;
+  gap: 2px;
+}
+
+.event-summary .muted {
+  font-size: var(--text-xs);
 }
 
 .event-times {
@@ -6209,11 +6295,6 @@ span.gif-still {
 /* The repeat under the day and the start; its last day under the end. */
 .event-repeat-choice {
   grid-column: span 2;
-}
-
-.event-hint {
-  margin: 0;
-  font-size: var(--text-xs);
 }
 
 /* ---- Voice messages (ADR 0046) -------------------------------------------- */

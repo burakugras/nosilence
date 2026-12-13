@@ -12,6 +12,9 @@ export type OnlineMember = {
   voice_channel_id: string | null
   /** Sharing their screen in that channel (ADR 0026). */
   screen_sharing?: boolean
+  /** Their microphone off, or the sound too, in that channel (ADR 0082). */
+  muted?: boolean
+  deafened?: boolean
   /** Whose shared screen they watch, if any. */
   watching?: string | null
   /** Profile picture version (ADR 0017), or null. */
@@ -78,6 +81,8 @@ export type CommunityConnection = {
   setScreenSharing?: (on: boolean) => void
   /** Whose shared screen the user watches, or null (ADR 0026). */
   setWatching?: (userId: string | null) => void
+  /** The user's microphone off, or the sound too, in their voice channel (ADR 0082). */
+  setVoiceState?: (state: { muted: boolean; deafened: boolean }) => void
   close: () => void
 }
 

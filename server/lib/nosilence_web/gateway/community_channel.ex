@@ -50,6 +50,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         voice_channel_id: nil,
         screen_sharing: false,
         watching: nil,
+        muted: false,
+        deafened: false,
         tracked: false
       )
 
@@ -79,6 +81,15 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   def handle_in("screen_share", %{"on" => on}, socket) when is_boolean(on) do
     if socket.assigns[:voice_channel_id],
       do: {:reply, :ok, sync_presence(assign(socket, :screen_sharing, on))},
+      else: {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+  end
+
+  # The microphone off, or the sound too (ADR 0082): shown next to the user
+  # in the voice channel. Only while in a voice channel.
+  def handle_in("voice_state", %{"muted" => muted, "deafened" => deafened}, socket)
+      when is_boolean(muted) and is_boolean(deafened) do
+    if socket.assigns[:voice_channel_id],
+      do: {:reply, :ok, sync_presence(assign(socket, muted: muted, deafened: deafened))},
       else: {:reply, {:error, %{reason: "not_in_voice"}}, socket}
   end
 
@@ -163,7 +174,13 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   defp set_voice_channel(socket, channel_id),
     do:
       sync_presence(
-        assign(socket, voice_channel_id: channel_id, screen_sharing: false, watching: nil)
+        assign(socket,
+          voice_channel_id: channel_id,
+          screen_sharing: false,
+          watching: nil,
+          muted: false,
+          deafened: false
+        )
       )
 
   # Puts this connection's entry in the presence in line with the assigns:
@@ -174,6 +191,9 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     visible = not invisible or assigns.voice_channel_id != nil
     sharing = assigns.voice_channel_id != nil and assigns[:screen_sharing] == true
     watching = if assigns.voice_channel_id, do: assigns[:watching]
+    in_voice = assigns.voice_channel_id != nil
+    muted = in_voice and assigns[:muted] == true
+    deafened = in_voice and assigns[:deafened] == true
 
     meta =
       if invisible,
@@ -186,14 +206,18 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
           idle: false,
           voice_channel_id: assigns.voice_channel_id,
           screen_sharing: sharing,
-          watching: watching
+          watching: watching,
+          muted: muted,
+          deafened: deafened
         },
         else:
           Map.merge(profile, %{
             idle: assigns.idle,
             voice_channel_id: assigns.voice_channel_id,
             screen_sharing: sharing,
-            watching: watching
+            watching: watching,
+            muted: muted,
+            deafened: deafened
           })
 
     cond do

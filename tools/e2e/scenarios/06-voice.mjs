@@ -12,7 +12,7 @@ export default {
     // The channel one is in looks "connected", not selected like the open
     // text channel: only the text channel is the current page.
     const side = A.locator(".side-list");
-    const joined = side.getByRole("button", { name: /, connected$/ });
+    const joined = side.getByRole("button", { name: /, connected\. Open the room$/ });
     await joined.waitFor({ timeout: 10_000 });
     t.expect(
       (await joined.getAttribute("aria-current")) === null &&

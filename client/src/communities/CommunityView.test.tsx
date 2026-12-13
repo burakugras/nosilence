@@ -371,6 +371,35 @@ describe('a community', () => {
     expect(await screen.findByRole('list', { name: 'Members offline' })).toBeInTheDocument()
   })
 
+  it('shows who has the microphone or the sound off in a voice channel (ADR 0082)', async () => {
+    const { state } = renderCommunity()
+    await screen.findByRole('list', { name: 'Members offline' })
+    const inVoice = (id: string, display_name: string, more = {}) => ({
+      id,
+      display_name,
+      voice_channel_id: VOICE,
+      avatar: null,
+      status: 'online' as const,
+      status_text: null,
+      status_expires_at: null,
+      ...more,
+    })
+    act(() =>
+      state.listener!.presence([
+        inVoice('u1', 'Burak'),
+        inVoice('u2', 'Ayşe', { muted: true }),
+        inVoice('u3', 'Cem', { muted: true, deafened: true }),
+      ]),
+    )
+    const list = screen.getByRole('list', { name: 'In General' })
+    const line = (name: string) => within(list).getByText(name).closest('li')!
+    expect(within(line('Burak')).queryByRole('img', { name: /off$/ })).toBeNull()
+    expect(within(line('Ayşe')).getByRole('img', { name: 'Microphone off' })).toBeInTheDocument()
+    // Sound off says it all: no microphone icon next to it.
+    expect(within(line('Cem')).getByRole('img', { name: 'Sound off' })).toBeInTheDocument()
+    expect(within(line('Cem')).queryByRole('img', { name: 'Microphone off' })).toBeNull()
+  })
+
   it('a moderator can disconnect only people below them; a refusal is a toast (ADR 0079)', async () => {
     role = 'moderator'
     extraMembers.push(

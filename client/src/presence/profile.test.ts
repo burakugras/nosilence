@@ -26,7 +26,16 @@ describe('status', () => {
     expect(
       toOnlineMember('u1', [
         { display_name: 'Ayşe', avatar: 2, status: 'online', idle: true, voice_channel_id: null },
-        { display_name: 'Ayşe', avatar: 2, status: 'online', idle: true, voice_channel_id: 'v1' },
+        {
+          display_name: 'Ayşe',
+          avatar: 2,
+          status: 'online',
+          idle: true,
+          voice_channel_id: 'v1',
+          // The connection in the call says (ADR 0082).
+          muted: true,
+          deafened: false,
+        },
       ]),
     ).toEqual({
       id: 'u1',
@@ -38,6 +47,8 @@ describe('status', () => {
       voice_channel_id: 'v1',
       screen_sharing: false,
       watching: null,
+      muted: true,
+      deafened: false,
     })
   })
 

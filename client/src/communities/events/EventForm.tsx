@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import type { Channel } from '../../api/communities'
 import type { CommunityEvent, EventFields, Repeat } from '../../api/events'
 import { ApiError } from '../../api/http'
@@ -12,7 +12,9 @@ import {
   nextHour,
   repeatChoices,
   timeField,
+  whenText,
 } from './eventTime'
+import { Icon } from '../../ui/Icon'
 
 const MAX_TITLE = 100
 const MAX_DESCRIPTION = 1000
@@ -55,6 +57,7 @@ export function EventForm({
   const shownStart = (live && event ? new Date(event.starts_at) : moment(date, startTime)) ?? start0
   const [message, setMessage] = useState<string>()
   const [saving, setSaving] = useState(false)
+  const id = useId()
 
   function problem(): string | EventFields {
     if (!title.trim()) return 'Give the event a title.'
@@ -100,30 +103,78 @@ export function EventForm({
     }
   }
 
+  // The chosen time in words, as the events list will say it.
+  const summaryStart = live && event ? new Date(event.starts_at) : moment(date, startTime)
+  const summaryEnd = summaryStart && endTime ? endAfter(summaryStart, endTime) : undefined
+  const summary = summaryStart
+    ? whenText(summaryStart.toISOString(), summaryEnd?.toISOString() ?? null)
+    : undefined
+
   return (
     <form className="stack-form event-form" onSubmit={(e) => void submit(e)}>
-      <label>
-        Title
-        <input
-          value={title}
-          maxLength={MAX_TITLE}
-          placeholder="Game night"
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </label>
-      <fieldset className="event-where">
-        <legend>Where</legend>
-        <label className="radio-label">
+      {/* What, where, when and details (ADR 0082). */}
+      <section className="event-section" aria-labelledby={`${id}-what`}>
+        <h3 className="event-section-title" id={`${id}-what`}>
+          What
+        </h3>
+        <label>
+          Title
           <input
-            type="radio"
-            name="event-where"
-            checked={where === 'voice'}
-            disabled={voiceChannels.length === 0}
-            onChange={() => setWhere('voice')}
+            value={title}
+            maxLength={MAX_TITLE}
+            placeholder="Game night"
+            onChange={(e) => setTitle(e.target.value)}
           />
-          In a voice channel
         </label>
-        {where === 'voice' && (
+      </section>
+      <section className="event-section" aria-labelledby={`${id}-where`}>
+        <h3 className="event-section-title" id={`${id}-where`}>
+          Where
+        </h3>
+        <div className="event-where-cards" role="radiogroup" aria-labelledby={`${id}-where`}>
+          <label
+            className={
+              'level-card' +
+              (where === 'voice' ? ' on' : '') +
+              (voiceChannels.length === 0 ? ' disabled' : '')
+            }
+          >
+            <input
+              type="radio"
+              name="event-where"
+              checked={where === 'voice'}
+              disabled={voiceChannels.length === 0}
+              aria-label="In a voice channel"
+              aria-describedby={`${id}-voice-hint`}
+              onChange={() => setWhere('voice')}
+            />
+            <Icon name="speaker" />
+            <span className="level-text">
+              <span className="level-label">In a voice channel</span>
+              <span className="level-hint" id={`${id}-voice-hint`}>
+                Joined from the event
+              </span>
+            </span>
+          </label>
+          <label className={where === 'elsewhere' ? 'level-card on' : 'level-card'}>
+            <input
+              type="radio"
+              name="event-where"
+              checked={where === 'elsewhere'}
+              aria-label="Somewhere else"
+              aria-describedby={`${id}-else-hint`}
+              onChange={() => setWhere('elsewhere')}
+            />
+            <Icon name="place" />
+            <span className="level-text">
+              <span className="level-label">Somewhere else</span>
+              <span className="level-hint" id={`${id}-else-hint`}>
+                A place or a link
+              </span>
+            </span>
+          </label>
+        </div>
+        {where === 'voice' ? (
           <select
             aria-label="Voice channel"
             value={channelId}
@@ -135,17 +186,7 @@ export function EventForm({
               </option>
             ))}
           </select>
-        )}
-        <label className="radio-label">
-          <input
-            type="radio"
-            name="event-where"
-            checked={where === 'elsewhere'}
-            onChange={() => setWhere('elsewhere')}
-          />
-          Somewhere else
-        </label>
-        {where === 'elsewhere' && (
+        ) : (
           <input
             aria-label="Place"
             value={location}
@@ -154,71 +195,90 @@ export function EventForm({
             onChange={(e) => setLocation(e.target.value)}
           />
         )}
-      </fieldset>
-      <div className="event-times">
-        <label>
-          Day
-          <input
-            type="date"
-            value={date}
-            disabled={live}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Starts
-          <input
-            type="time"
-            value={startTime}
-            disabled={live}
-            onChange={(e) => setStartTime(e.target.value)}
-          />
-        </label>
-        <label>
-          Ends (optional)
-          <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-        </label>
-      </div>
-      <div className="event-times">
-        <label className="event-repeat-choice">
-          Repeats
-          <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat | '')}>
-            <option value="">Does not repeat</option>
-            {repeatChoices(shownStart, zone).map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {repeat && (
+      </section>
+      <section className="event-section" aria-labelledby={`${id}-when`}>
+        <h3 className="event-section-title" id={`${id}-when`}>
+          When
+        </h3>
+        <div className="event-times">
           <label>
-            Last day (optional)
+            Day
             <input
               type="date"
-              value={until}
-              min={dateField(shownStart)}
-              onChange={(e) => setUntil(e.target.value)}
+              value={date}
+              disabled={live}
+              onChange={(e) => setDate(e.target.value)}
             />
           </label>
-        )}
-      </div>
-      <p className="muted event-hint">
-        {live
-          ? 'It has started: its start stays.'
-          : repeat
-            ? 'Each time starts by itself; when one ends, the next is planned.'
-            : 'Without an end it ends three hours after it starts. It starts by itself.'}
-      </p>
-      <label>
-        Description (optional)
-        <textarea
-          rows={3}
-          value={description}
-          maxLength={MAX_DESCRIPTION}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </label>
+          <label>
+            Starts
+            <input
+              type="time"
+              value={startTime}
+              disabled={live}
+              onChange={(e) => setStartTime(e.target.value)}
+            />
+          </label>
+          <label>
+            Ends (optional)
+            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+          </label>
+        </div>
+        <div className="event-times">
+          <label className="event-repeat-choice">
+            Repeats
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat | '')}>
+              <option value="">Does not repeat</option>
+              {repeatChoices(shownStart, zone).map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {repeat && (
+            <label>
+              Last day (optional)
+              <input
+                type="date"
+                value={until}
+                min={dateField(shownStart)}
+                onChange={(e) => setUntil(e.target.value)}
+              />
+            </label>
+          )}
+        </div>
+        <div className="event-summary">
+          <Icon name="calendar" />
+          <span>
+            {summary && <strong>{summary}</strong>}
+            <span className="muted">
+              {live
+                ? 'It has started: its start stays.'
+                : repeat
+                  ? 'Each time starts by itself; when one ends, the next is planned.'
+                  : endTime
+                    ? 'It starts by itself.'
+                    : 'Without an end it ends three hours after it starts. It starts by itself.'}
+            </span>
+          </span>
+        </div>
+      </section>
+      <section className="event-section" aria-labelledby={`${id}-details`}>
+        <h3 className="event-section-title" id={`${id}-details`}>
+          Details
+        </h3>
+        <label>
+          Description (optional)
+          <textarea
+            rows={3}
+            value={description}
+            maxLength={MAX_DESCRIPTION}
+            placeholder="What to bring, who it is for…"
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+      </section>
       <div className="dialog-actions">
         <button type="button" className="secondary" onClick={onCancel}>
           Cancel
