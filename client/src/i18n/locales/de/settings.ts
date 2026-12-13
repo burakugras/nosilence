@@ -34,4 +34,23 @@ export default {
     hint: 'Die App spricht diese Sprache auf jedem Gerät, auf dem du angemeldet bist.',
     failed: 'Die Sprache konnte nicht gespeichert werden. Vorerst gilt sie nur auf diesem Gerät.',
   },
+  profile: {
+    profile: 'Profil',
+    yourPictureIsSeenBy:
+      'Dein Bild sehen deine Freunde und die Personen in deinen Communities und Unterhaltungen. Es wird als kleines 256×256-Bild gespeichert; sonst wird nichts aus der Datei (etwa wo ein Foto aufgenommen wurde) behalten.',
+    howOthersSeeYou: 'Wie andere dich sehen',
+    chooseAPictureFile: 'Wähle eine Bilddatei.',
+    thisFileIsTooLarge: 'Diese Datei ist zu groß (höchstens 20 MB).',
+    thisPictureCouldNotBe: 'Dieses Bild konnte nicht geöffnet werden.',
+    couldNotSaveThePicture: 'Das Bild konnte nicht gespeichert werden.',
+    couldNotRemoveThePicture: 'Das Bild konnte nicht entfernt werden.',
+    savePicture: 'Bild speichern',
+    cancel: 'Abbrechen',
+    changePicture: 'Bild ändern',
+    chooseAPicture: 'Bild wählen',
+    removePicture: 'Bild entfernen',
+    yourNewPictureDragIt:
+      'Dein neues Bild. Zieh es oder nutze die Pfeiltasten, um es im Kreis zu verschieben.',
+    zoom: 'Zoom',
+  },
 }

@@ -33,4 +33,23 @@ export default {
     hint: 'Uygulama, giriş yaptığın her cihazda bu dili konuşur.',
     failed: 'Dil kaydedilemedi. Şimdilik yalnız bu cihazda kullanılıyor.',
   },
+  profile: {
+    profile: 'Profil',
+    yourPictureIsSeenBy:
+      'Resmini arkadaşların ve topluluklarındaki ve sohbetlerindeki kişiler görür. Küçük bir 256×256 resim olarak saklanır; dosyadan başka hiçbir şey (örneğin fotoğrafın çekildiği yer) tutulmaz.',
+    howOthersSeeYou: 'Başkaları seni nasıl görür',
+    chooseAPictureFile: 'Bir resim dosyası seç.',
+    thisFileIsTooLarge: 'Bu dosya çok büyük (en fazla 20 MB).',
+    thisPictureCouldNotBe: 'Bu resim açılamadı.',
+    couldNotSaveThePicture: 'Resim kaydedilemedi.',
+    couldNotRemoveThePicture: 'Resim kaldırılamadı.',
+    savePicture: 'Resmi kaydet',
+    cancel: 'İptal',
+    changePicture: 'Resmi değiştir',
+    chooseAPicture: 'Resim seç',
+    removePicture: 'Resmi kaldır',
+    yourNewPictureDragIt:
+      'Yeni resmin. Daire içinde konumlamak için sürükle ya da ok tuşlarını kullan.',
+    zoom: 'Yakınlaştır',
+  },
 }

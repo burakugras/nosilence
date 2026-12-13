@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import { confirmEmail } from '../api/accounts'
 import { ApiError } from '../api/http'
@@ -8,6 +9,7 @@ type State = 'working' | 'confirmed' | 'failed'
 
 /** Opened from the confirmation email: /confirm?token=... */
 export function ConfirmPage({ token }: { token: string | null }) {
+  const { t } = useTranslation()
   const [state, setState] = useState<State>(token ? 'working' : 'failed')
   const [message, setMessage] = useState<string>()
   // React's StrictMode runs effects twice in development; a token works only once.
@@ -26,17 +28,16 @@ export function ConfirmPage({ token }: { token: string | null }) {
 
   return (
     <section>
-      <h2>Confirm your email</h2>
-      {state === 'working' && <p role="status">Confirming…</p>}
+      <h2>{t('accounts.confirmYourEmail')}</h2>
+      {state === 'working' && <p role="status">{t('accounts.confirming')}</p>}
       {state === 'confirmed' && (
         <p role="status">
-          Your email is confirmed. <Link to="/login">Sign in</Link>
+          {t('accounts.yourEmailIsConfirmed')} <Link to="/login">{t('accounts.signIn')}</Link>
         </p>
       )}
       {state === 'failed' && (
         <p role="alert">
-          {message ?? 'This link is invalid or has expired.'} Sign up again or ask for a new link by
-          signing in.
+          {message ?? t('accounts.thisLinkIsInvalidOr')} {t('accounts.signUpAgainOrAsk')}
         </p>
       )}
     </section>

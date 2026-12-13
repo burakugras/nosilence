@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   deleteAccount,
@@ -22,15 +23,16 @@ type Props = {
 }
 
 export function AccountPage({ user, onDeleted, onSignOut }: Props) {
+  const { t } = useTranslation()
   return (
     <section>
-      <h2>Account</h2>
+      <h2>{t('accounts.account')}</h2>
       <p>
         {user.display_name} · <span className="muted">{user.email}</span>
       </p>
       {onSignOut && (
         <button type="button" className="secondary" onClick={onSignOut}>
-          Sign out
+          {t('accounts.signOut')}
         </button>
       )}
       <DownloadData />
@@ -40,6 +42,7 @@ export function AccountPage({ user, onDeleted, onSignOut }: Props) {
 }
 
 function DownloadData() {
+  const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
@@ -49,7 +52,7 @@ function DownloadData() {
     try {
       await downloadMyData()
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not download your data.')
+      setMessage(e instanceof ApiError ? e.message : t('accounts.couldNotDownloadYourData'))
     } finally {
       setBusy(false)
     }
@@ -57,23 +60,18 @@ function DownloadData() {
 
   return (
     <>
-      <h3>Your data</h3>
-      <p>
-        Download everything we hold about you: your account, memberships, messages and the sign-in
-        records the law requires us to keep.
-      </p>
+      <h3>{t('accounts.yourData')}</h3>
+      <p>{t('accounts.downloadEverythingWeHoldAbout')}</p>
       <button type="button" disabled={busy} onClick={() => void download()}>
-        {busy ? 'Preparing…' : 'Download my data'}
+        {busy ? t('accounts.preparing') : t('accounts.downloadMyData')}
       </button>
       <FormMessage text={message} />
     </>
   )
 }
 
-const KEEP_MESSAGES =
-  'Your messages stay, so conversations still make sense, shown as from "Deleted user".'
-
 function DeleteAccount({ user, onDeleted }: Props) {
+  const { t } = useTranslation()
   const [preview, setPreview] = useState<DeletionPreview>()
   const [confirmEmail, setConfirmEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -87,18 +85,18 @@ function DeleteAccount({ user, onDeleted }: Props) {
   useEffect(() => {
     deletionPreview()
       .then(setPreview)
-      .catch(() => setMessage('Could not load what deleting would remove.'))
-  }, [])
+      .catch(() => setMessage(t('accounts.couldNotLoadWhatDeleting')))
+  }, [t])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     setErrors({})
     setMessage(undefined)
     if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
-      setErrors({ confirm_email: 'Type your email address exactly.' })
+      setErrors({ confirm_email: t('accounts.typeYourEmailAddressExactly') })
       return
     }
-    if (!window.confirm('Delete your account for good? This cannot be undone.')) return
+    if (!window.confirm(t('accounts.deleteYourAccountForGood'))) return
 
     setBusy(true)
     try {
@@ -122,7 +120,7 @@ function DeleteAccount({ user, onDeleted }: Props) {
         setErrors({ confirm_email: e.field('confirm_email'), password: e.field('password') })
         setMessage(e.message)
       } else {
-        setMessage('Could not delete the account.')
+        setMessage(t('accounts.couldNotDeleteTheAccount'))
       }
       setBusy(false)
     }
@@ -135,17 +133,13 @@ function DeleteAccount({ user, onDeleted }: Props) {
       className="stack-form danger-zone"
       onSubmit={submit}
       noValidate
-      aria-label="Delete account"
+      aria-label={t('accounts.deleteAccount')}
     >
-      <h3>Delete account</h3>
-      <p>Download your data first if you want to keep a copy.</p>
+      <h3>{t('accounts.deleteAccount')}</h3>
+      <p>{t('accounts.downloadYourDataFirstIf')}</p>
       {owned.length > 0 && (
         <div role="alert">
-          <p>
-            Communities you own: offer each to up to three members (asked in order, 72 hours each),
-            or it is deleted for everyone with all its messages. If nobody accepts, it is deleted
-            after a week's notice.
-          </p>
+          <p>{t('accounts.communitiesYouOwnOfferEach')}</p>
           <ul className="plain-list">
             {owned.map((c) => (
               <li key={c.id} className="hand-over">
@@ -172,14 +166,14 @@ function DeleteAccount({ user, onDeleted }: Props) {
           checked={deleteMessages}
           onChange={(e) => setDeleteMessages(e.target.checked)}
         />{' '}
-        Also delete my messages in other communities
+        {t('accounts.alsoDeleteMyMessagesIn')}
       </label>
       <p className="muted">
-        {deleteMessages ? 'Your messages will be removed everywhere.' : KEEP_MESSAGES} Sign-in
-        records are kept for one year, as the law requires.
+        {deleteMessages ? t('accounts.yourMessagesWillBeRemoved') : t('accounts.keepMessages')}{' '}
+        {t('accounts.signInRecordsAreKept')}
       </p>
       <Field
-        label="Type your email to confirm"
+        label={t('accounts.typeYourEmailToConfirm')}
         type="email"
         autoComplete="off"
         value={confirmEmail}
@@ -188,7 +182,7 @@ function DeleteAccount({ user, onDeleted }: Props) {
       />
       {preview?.needs_password && (
         <Field
-          label="Password"
+          label={t('accounts.password')}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -197,7 +191,7 @@ function DeleteAccount({ user, onDeleted }: Props) {
         />
       )}
       <button type="submit" className="danger" disabled={busy || !preview}>
-        {busy ? 'Deleting…' : 'Delete my account'}
+        {busy ? t('accounts.deleting') : t('accounts.deleteMyAccount')}
       </button>
       <FormMessage text={message} />
     </form>
@@ -216,6 +210,7 @@ function HandOverPicker({
   picks: string[]
   onChange: (picks: string[]) => void
 }) {
+  const { t } = useTranslation()
   const [members, setMembers] = useState<Member[]>([])
 
   useEffect(() => {
@@ -225,18 +220,18 @@ function HandOverPicker({
   }, [communityId, selfId])
 
   if (members.length === 0)
-    return <span className="muted">No other members: it will be deleted.</span>
+    return <span className="muted">{t('accounts.noOtherMembersItWill')}</span>
 
   return (
     <span className="hand-over-picks">
       {picks.map((value, i) => (
         <select
           key={i}
-          aria-label={`Choice ${i + 1} for this community`}
+          aria-label={t('accounts.choiceForThisCommunity', { value: i + 1 })}
           value={value}
           onChange={(e) => onChange(picks.map((v, j) => (j === i ? e.target.value : v)))}
         >
-          <option value="">{i === 0 ? 'Delete it' : '—'}</option>
+          <option value="">{i === 0 ? t('accounts.deleteIt') : '—'}</option>
           {choosable(members, picks, i).map((m) => (
             <option key={m.user_id} value={m.user_id}>
               {m.display_name}

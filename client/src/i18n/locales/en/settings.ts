@@ -34,4 +34,23 @@ export default {
     hint: 'The app speaks this language on every device you sign in on.',
     failed: 'Could not save the language. It is used on this device for now.',
   },
+  profile: {
+    profile: 'Profile',
+    yourPictureIsSeenBy:
+      'Your picture is seen by your friends and by people in your communities and conversations. It is saved as a small 256×256 image; nothing else from the file (such as where a photo was taken) is kept.',
+    howOthersSeeYou: 'How others see you',
+    chooseAPictureFile: 'Choose a picture file.',
+    thisFileIsTooLarge: 'This file is too large (at most 20 MB).',
+    thisPictureCouldNotBe: 'This picture could not be opened.',
+    couldNotSaveThePicture: 'Could not save the picture.',
+    couldNotRemoveThePicture: 'Could not remove the picture.',
+    savePicture: 'Save picture',
+    cancel: 'Cancel',
+    changePicture: 'Change picture',
+    chooseAPicture: 'Choose a picture',
+    removePicture: 'Remove picture',
+    yourNewPictureDragIt:
+      'Your new picture. Drag it, or use the arrow keys, to move it in the circle.',
+    zoom: 'Zoom',
+  },
 }

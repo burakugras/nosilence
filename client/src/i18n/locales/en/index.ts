@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /** The app's words in English (ADR 0084): the source the others follow. */
+import accounts from './accounts'
 import auth from './auth'
 import common from './common'
 import communities from './communities'
@@ -17,6 +18,7 @@ import voice from './voice'
 import voiceMessages from './voiceMessages'
 
 const en = {
+  accounts,
   auth,
   common,
   communities,

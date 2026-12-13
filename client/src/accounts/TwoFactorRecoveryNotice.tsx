@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { twoFactorStatus } from '../api/accountSecurity'
 import { useUserEvents } from '../gateway/userLive'
@@ -11,6 +12,7 @@ import { formatDateTime } from '../ui/dates'
  * cancel it in Settings > Security.
  */
 export function TwoFactorRecoveryNotice() {
+  const { t } = useTranslation()
   const [at, setAt] = useState<string | null>(null)
 
   useEffect(() => {
@@ -25,13 +27,16 @@ export function TwoFactorRecoveryNotice() {
 
   if (!at) return null
   return (
-    <div className="banner danger-banner" role="region" aria-label="Account security">
+    <div className="banner danger-banner" role="region" aria-label={t('accounts.accountSecurity')}>
       <p>
-        <strong>Someone asked to turn off two-step verification on your account.</strong> It can be
-        finished after {formatDateTime(at)}. If it was not you, cancel it.
+        <Trans
+          i18nKey="accounts.someoneAsked"
+          values={{ at: formatDateTime(at) }}
+          components={{ strong: <strong /> }}
+        />
       </p>
       <button type="button" onClick={() => openUserSettings('security')}>
-        Review in Settings
+        {t('accounts.reviewInSettings')}
       </button>
     </div>
   )

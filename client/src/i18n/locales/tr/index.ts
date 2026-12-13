@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Messages } from '../en'
+import accounts from './accounts'
 import soundboard from './soundboard'
 import voiceMessages from './voiceMessages'
 import voice from './voice'
@@ -17,6 +18,7 @@ import settings from './settings'
 import validation from './validation'
 
 export default {
+  accounts,
   auth,
   common,
   communities,
