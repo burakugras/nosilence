@@ -44,5 +44,5 @@ export function formatWait(seconds: number) {
   return t('components.seconds', { count: seconds })
 }
 
-/** The server's message without its own "Try again in …" (we show a live one). */
+/** The server's message without its own "Try again in …" (we show a live one); older servers send no `reason`. */
 export const withoutWait = (message: string) => message.replace(/\s*Try again in .*$/, '')

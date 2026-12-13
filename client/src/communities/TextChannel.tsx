@@ -1159,7 +1159,7 @@ export function TextChannel({
       if (e instanceof ApiError && e.retryAfter) {
         // Keep the text; show a countdown instead of an error that goes stale.
         wait.start(e.retryAfter)
-        setWaitReason(withoutWait(e.message))
+        setWaitReason(e.reason ?? withoutWait(e.message))
         return
       }
       setMessage(

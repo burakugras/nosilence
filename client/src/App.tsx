@@ -47,7 +47,7 @@ import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { ActiveCall } from './voice/ActiveCall'
 import { endCall } from './voice/call'
 import { saveLocale } from './api/profile'
-import { currentLanguage, FOLLOW_DEVICE, setLanguage } from './i18n'
+import { currentLanguage, setLanguage } from './i18n'
 import { isLanguage } from './i18n/languages'
 
 type Props = {
@@ -91,14 +91,14 @@ export default function App({ loadUser = currentUser }: Props) {
     if (user) setMyProfile(user)
     else clearMyProfile()
   }, [user])
-  // The account's language wins on every device (ADR 0084). Once devices follow
-  // their own language, an account without one takes the one in use here.
+  // The account's language wins on every device (ADR 0084); an account without
+  // one takes the one in use here (the device's own, or the one picked).
   const accountLocale = user?.locale
   useEffect(() => {
     if (!userId) return
     if (isLanguage(accountLocale)) {
       if (accountLocale !== currentLanguage()) void setLanguage(accountLocale)
-    } else if (FOLLOW_DEVICE) {
+    } else {
       saveLocale(currentLanguage()).then(setUser, () => {})
     }
   }, [userId, accountLocale])

@@ -12,13 +12,6 @@ import en, { type Messages } from './locales/en'
 
 const KEY = 'nosilence.language'
 
-/**
- * Whether a device without a choice follows its own language. Off while the
- * screens are translated area by area (ADR 0084), so nobody lands on half
- * English, half their own language; only a choice in Settings switches.
- */
-export const FOLLOW_DEVICE = false
-
 const loaders: Record<Exclude<Language, 'en'>, () => Promise<{ default: Messages }>> = {
   de: () => import('./locales/de'),
   tr: () => import('./locales/tr'),
@@ -61,7 +54,7 @@ export function startLanguage() {
   } catch {
     // Storage off: follow the device.
   }
-  return setLanguage(isLanguage(stored) ? stored : FOLLOW_DEVICE ? deviceLanguage() : 'en')
+  return setLanguage(isLanguage(stored) ? stored : deviceLanguage())
 }
 
 const subscribe = (onChange: () => void) => {

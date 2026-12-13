@@ -20,7 +20,9 @@ defmodule NosilenceWeb.AccountSecurityController do
     user = conn.assigns.current_user
 
     if AccountSecurity.enabled?(user) do
-      conn |> put_status(:conflict) |> json(%{error: "Two-step verification is already on."})
+      conn
+      |> put_status(:conflict)
+      |> json(%{error: gettext("Two-step verification is already on.")})
     else
       json(conn, AccountSecurity.begin_setup(user))
     end
@@ -38,10 +40,12 @@ defmodule NosilenceWeb.AccountSecurityController do
           wrong_code(conn)
 
         {:error, :already_enabled} ->
-          conn |> put_status(:conflict) |> json(%{error: "Two-step verification is already on."})
+          conn
+          |> put_status(:conflict)
+          |> json(%{error: gettext("Two-step verification is already on.")})
 
         {:error, :setup_expired} ->
-          conn |> put_status(:gone) |> json(%{error: "This setup expired. Start again."})
+          conn |> put_status(:gone) |> json(%{error: gettext("This setup expired. Start again.")})
       end
     else
       {:halted, conn} -> conn
@@ -85,10 +89,10 @@ defmodule NosilenceWeb.AccountSecurityController do
   defp refuse(conn, {:error, :invalid_code}), do: wrong_code(conn)
 
   defp refuse(conn, {:error, :off}),
-    do: conn |> put_status(:conflict) |> json(%{error: "Two-step verification is off."})
+    do: conn |> put_status(:conflict) |> json(%{error: gettext("Two-step verification is off.")})
 
   defp wrong_code(conn),
-    do: conn |> put_status(:unauthorized) |> json(%{error: "That code is not right."})
+    do: conn |> put_status(:unauthorized) |> json(%{error: gettext("That code is not right.")})
 
   ## Signed-in devices
 
@@ -116,14 +120,14 @@ defmodule NosilenceWeb.AccountSecurityController do
       id == conn.assigns.session_id ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{error: "Use Sign out for this device."})
+        |> json(%{error: gettext("Use Sign out for this device.")})
 
       AccountSecurity.revoke_session(user, id) == :ok ->
         Socket.disconnect_session(user.id, id)
         send_resp(conn, :no_content, "")
 
       true ->
-        conn |> put_status(:not_found) |> json(%{error: "not found"})
+        conn |> put_status(:not_found) |> json(%{error: gettext("not found")})
     end
   end
 

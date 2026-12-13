@@ -1,0 +1,221 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
+
+msgid "can't be blank"
+msgstr "не может быть пустым"
+
+msgid "has already been taken"
+msgstr "уже занято"
+
+msgid "is invalid"
+msgstr "недопустимо"
+
+msgid "must be accepted"
+msgstr "нужно принять"
+
+msgid "has invalid format"
+msgstr "имеет неверный формат"
+
+msgid "has an invalid entry"
+msgstr "содержит недопустимый элемент"
+
+msgid "is reserved"
+msgstr "зарезервировано"
+
+msgid "does not match confirmation"
+msgstr "не совпадает с подтверждением"
+
+msgid "is still associated with this entry"
+msgstr "всё ещё связано с этой записью"
+
+msgid "are still associated with this entry"
+msgstr "всё ещё связаны с этой записью"
+
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
+msgstr[0] "должно содержать %{count} элемент"
+msgstr[1] "должно содержать %{count} элемента"
+msgstr[2] "должно содержать %{count} элементов"
+
+msgid "should be %{count} character(s)"
+msgid_plural "should be %{count} character(s)"
+msgstr[0] "должно быть %{count} символ"
+msgstr[1] "должно быть %{count} символа"
+msgstr[2] "должно быть %{count} символов"
+
+msgid "should be %{count} byte(s)"
+msgid_plural "should be %{count} byte(s)"
+msgstr[0] "должно быть %{count} байт"
+msgstr[1] "должно быть %{count} байта"
+msgstr[2] "должно быть %{count} байт"
+
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] "должно содержать не менее %{count} элемента"
+msgstr[1] "должно содержать не менее %{count} элементов"
+msgstr[2] "должно содержать не менее %{count} элементов"
+
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "должно быть не короче %{count} символа"
+msgstr[1] "должно быть не короче %{count} символов"
+msgstr[2] "должно быть не короче %{count} символов"
+
+msgid "should be at least %{count} byte(s)"
+msgid_plural "should be at least %{count} byte(s)"
+msgstr[0] "должно быть не меньше %{count} байта"
+msgstr[1] "должно быть не меньше %{count} байт"
+msgstr[2] "должно быть не меньше %{count} байт"
+
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] "должно содержать не более %{count} элемента"
+msgstr[1] "должно содержать не более %{count} элементов"
+msgstr[2] "должно содержать не более %{count} элементов"
+
+msgid "should be at most %{count} character(s)"
+msgid_plural "should be at most %{count} character(s)"
+msgstr[0] "должно быть не длиннее %{count} символа"
+msgstr[1] "должно быть не длиннее %{count} символов"
+msgstr[2] "должно быть не длиннее %{count} символов"
+
+msgid "should be at most %{count} byte(s)"
+msgid_plural "should be at most %{count} byte(s)"
+msgstr[0] "должно быть не больше %{count} байта"
+msgstr[1] "должно быть не больше %{count} байт"
+msgstr[2] "должно быть не больше %{count} байт"
+
+msgid "must be less than %{number}"
+msgstr "должно быть меньше %{number}"
+
+msgid "must be greater than %{number}"
+msgstr "должно быть больше %{number}"
+
+msgid "must be less than or equal to %{number}"
+msgstr "должно быть не больше %{number}"
+
+msgid "must be greater than or equal to %{number}"
+msgstr "должно быть не меньше %{number}"
+
+msgid "must be equal to %{number}"
+msgstr "должно быть равно %{number}"
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
+#, elixir-autogen, elixir-format
+msgid "can change again on %{date}"
+msgstr "можно снова изменить %{date}"
+
+#: lib/nosilence_web/error_messages.ex:13
+#, elixir-autogen, elixir-format
+msgid "can only contain letters, digits, _ and ."
+msgstr "может содержать только буквы, цифры, _ и ."
+
+#: lib/nosilence_web/error_messages.ex:14
+#, elixir-autogen, elixir-format
+msgid "cannot start or end with a dot or have two dots in a row"
+msgstr "не может начинаться или заканчиваться точкой и содержать две точки подряд"
+
+#: lib/nosilence_web/error_messages.ex:15
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or a place, not both"
+msgstr "выберите голосовой канал или место, но не оба"
+
+#: lib/nosilence_web/error_messages.ex:16
+#, elixir-autogen, elixir-format
+msgid "choose a voice channel or write a place"
+msgstr "выберите голосовой канал или укажите место"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#, elixir-autogen, elixir-format
+msgid "choose up to three members of each community"
+msgstr "выберите до трёх участников каждого сообщества"
+
+#: lib/nosilence_web/error_messages.ex:17
+#, elixir-autogen, elixir-format
+msgid "contains characters that are not allowed"
+msgstr "содержит недопустимые символы"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#, elixir-autogen, elixir-format
+msgid "does not match your email"
+msgstr "не совпадает с вашим адресом электронной почты"
+
+#: lib/nosilence_web/error_messages.ex:18
+#, elixir-autogen, elixir-format
+msgid "has invalid characters"
+msgstr "содержит недопустимые символы"
+
+#: lib/nosilence_web/error_messages.ex:19
+#, elixir-autogen, elixir-format
+msgid "has the wrong size"
+msgstr "имеет неверный размер"
+
+#: lib/nosilence_web/error_messages.ex:20
+#, elixir-autogen, elixir-format
+msgid "is not a known time zone"
+msgstr "неизвестный часовой пояс"
+
+#: lib/nosilence_web/error_messages.ex:21
+#, elixir-autogen, elixir-format
+msgid "is not a language we speak"
+msgstr "этот язык не поддерживается"
+
+#: lib/nosilence_web/error_messages.ex:22
+#, elixir-autogen, elixir-format
+msgid "is not a voice channel here"
+msgstr "здесь не голосовой канал"
+
+#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#, elixir-autogen, elixir-format
+msgid "is not correct"
+msgstr "неверно"
+
+#: lib/nosilence_web/error_messages.ex:23
+#, elixir-autogen, elixir-format
+msgid "is taken"
+msgstr "занято"
+
+#: lib/nosilence_web/error_messages.ex:24
+#, elixir-autogen, elixir-format
+msgid "is too far away"
+msgstr "слишком далеко"
+
+#: lib/nosilence_web/error_messages.ex:25
+#, elixir-autogen, elixir-format
+msgid "must be a valid email"
+msgstr "должен быть действительный адрес электронной почты"
+
+#: lib/nosilence_web/error_messages.ex:26
+#, elixir-autogen, elixir-format
+msgid "must be after the start, within a day"
+msgstr "должно быть после начала, в пределах суток"
+
+#: lib/nosilence_web/error_messages.ex:27
+#, elixir-autogen, elixir-format
+msgid "must be in the future"
+msgstr "должно быть в будущем"
+
+#: lib/nosilence_web/error_messages.ex:28
+#, elixir-autogen, elixir-format
+msgid "must be in the next year"
+msgstr "должно быть в течение следующего года"
+
+#: lib/nosilence_web/error_messages.ex:29
+#, elixir-autogen, elixir-format
+msgid "must be on or after the first day"
+msgstr "должно быть не раньше первого дня"
+
+#: lib/nosilence_web/error_messages.ex:30
+#, elixir-autogen, elixir-format
+msgid "you must be 18 or older"
+msgstr "вам должно быть 18 лет или больше"

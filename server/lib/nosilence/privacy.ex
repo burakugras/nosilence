@@ -10,6 +10,7 @@ defmodule Nosilence.Privacy do
   be deleted too. Traffic records are kept for their legal retention period.
   """
 
+  use Gettext, backend: NosilenceWeb.Gettext
   alias Nosilence.{Accounts, Communities, Events, Messaging, Repo, TrafficLog, Voice}
   alias Nosilence.Accounts.User
 
@@ -107,7 +108,11 @@ defmodule Nosilence.Privacy do
     %{
       exported_at: DateTime.utc_now(:second),
       about:
-        "Your Nosilence data. Voice is end-to-end encrypted and never stored, so there is none here.",
+        Gettext.with_locale(NosilenceWeb.Gettext, user.locale || "en", fn ->
+          gettext(
+            "Your Nosilence data. Voice is end-to-end encrypted and never stored, so there is none here."
+          )
+        end),
       account: Accounts.export_account(user),
       profile: %{
         picture: Nosilence.Profiles.avatar_export(user),

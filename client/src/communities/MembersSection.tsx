@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
+import { roleLabel } from './roles'
 import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useState } from 'react'
 import { listMembers, removeMember, setRole, type Member, type Role } from '../api/communities'
@@ -138,7 +139,7 @@ export function MembersSection({
                 )}
               </span>
             </span>
-            <span className={`role-tag role-${m.role}`}>{m.role}</span>
+            <span className={`role-tag role-${m.role}`}>{roleLabel(m.role)}</span>
             <span className="member-actions">
               {currentUserId && m.user_id !== currentUserId && (
                 <>

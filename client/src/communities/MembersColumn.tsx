@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
+import { roleLabel } from './roles'
 import { CallIdentityWarnings } from '../keys/VerifyViews'
 import { useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
@@ -79,7 +80,7 @@ export function MembersColumn() {
             <span className="name">{m.display_name}</span>
             {text && <span className="status-text">{text}</span>}
           </span>
-          {m.role !== 'member' && <span className="badge">{m.role}</span>}
+          {m.role !== 'member' && <span className="badge">{roleLabel(m.role)}</span>}
           {canModerate && isTimedOut(m) && (
             <span className="timed-out" title={t('communities.timedOut')}>
               <Icon name="clock" />
@@ -235,7 +236,7 @@ export function MemberCard({
         person={person}
         status={status}
         statusText={statusText}
-        badge={member.role !== 'member' && <span className="badge">{member.role}</span>}
+        badge={member.role !== 'member' && <span className="badge">{roleLabel(member.role)}</span>}
       />
       {canModerate && isTimedOut(member) && member.timed_out_until && (
         <p className="card-status timed-out-note">

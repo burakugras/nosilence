@@ -8,6 +8,7 @@ defmodule NosilenceWeb.UserAuth do
   be JSON (`require_json/2`), which a cross-site form cannot send; together
   this blocks cross-site request forgery without a separate CSRF token.
   """
+  use Gettext, backend: NosilenceWeb.Gettext
   import Plug.Conn
   import Phoenix.Controller, only: [json: 2]
 
@@ -177,15 +178,21 @@ defmodule NosilenceWeb.UserAuth do
   def require_authenticated(conn, _opts) do
     conn
     |> put_status(:unauthorized)
-    |> json(%{error: "not signed in"})
+    |> json(%{error: gettext("not signed in")})
     |> halt()
   end
 
   @doc "Rejects state-changing requests that are not JSON (forms, plain text)."
   def require_json(%{method: method} = conn, _opts) when method in ~w(POST PUT PATCH DELETE) do
     case get_req_header(conn, "content-type") do
-      ["application/json" <> _] -> conn
-      _ -> conn |> put_status(:unsupported_media_type) |> json(%{error: "send JSON"}) |> halt()
+      ["application/json" <> _] ->
+        conn
+
+      _ ->
+        conn
+        |> put_status(:unsupported_media_type)
+        |> json(%{error: gettext("send JSON")})
+        |> halt()
     end
   end
 

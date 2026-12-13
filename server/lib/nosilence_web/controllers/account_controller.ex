@@ -82,6 +82,8 @@ defmodule NosilenceWeb.AccountController do
   def reset_password(conn, _params), do: invalid_link(conn)
 
   defp invalid_link(conn) do
-    conn |> put_status(:unprocessable_entity) |> json(%{error: "link is invalid or has expired"})
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: gettext("link is invalid or has expired")})
   end
 end

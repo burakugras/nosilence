@@ -59,7 +59,7 @@ export default {
     const own = A.getByRole("dialog", { name: t.a.user.display_name });
     await own.waitFor({ timeout: 5_000 });
     t.expect(
-      (await own.textContent()).includes("owner"),
+      (await own.textContent()).toLowerCase().includes("owner"),
       "a mention opens the card, with the member's role",
     );
     await A.keyboard.press("Escape");

@@ -1,6 +1,6 @@
 # ADR 0084: The app in four languages
 
-- Status: accepted (first part: the foundation)
+- Status: accepted
 - Date: 2026-12-13
 
 ## Context
@@ -45,30 +45,52 @@ written by Claude (he reviews the Turkish).
     upper-case correctly (Turkish dotted İ).
 - **Dates and times** follow the language (`en-GB`, `de-DE`, `tr-TR`,
   `ru-RU`), still on the 24-hour clock.
-- **Not following the device yet.** While the screens are translated area by
-  area, a device without a choice stays in English (`FOLLOW_DEVICE = false`), so
-  nobody lands on half English, half their own language. The last part turns
-  it on: then a device without a choice follows its own language, and an
-  account without one takes it.
+- **Following the device.** A device without a choice follows its own
+  language (`navigator.languages`, the first of the four it lists, else
+  English), and an account without a language takes the one in use.
 - **Tests** read English: the end-to-end browser is fixed to `en-US`, whatever
   the machine's language.
 
-### This part translates
+### How the words are used
 
-The foundation, Settings > Language, the settings window's frame and
-Appearance, the sign-in and sign-up screens with Google, and the form checks
-shared by the whole app.
+- Components call `useTranslation()`; modules outside React import `t` from
+  `client/src/i18n`.
+- Tables kept at module level (durations, categories, skin tones, error
+  texts) use getters or word ids, so they read the language at render time,
+  not at load time.
+- Counts use i18next plurals (`_one`, `_other`; Russian also `_few`, `_many`).
+  Any plural form may leave out `{{count}}`.
+- Sentences with a link or bold part use `<Trans>` with named tags.
+- Effects that must not run again when the language changes (loading
+  messages, starting a recording) use the module `t`.
+- **Never translated:** the crypto domain-separation labels
+  (`nosilence … v1|…`), key names in shortcuts (Ctrl, Alt, Enter, Esc), CSS
+  values and the brand name.
+- `client/scripts/i18n-scan.mjs` lists text in the code that is not yet a
+  word; what it still lists are SVG paths, CSS values and the labels above.
 
-### Next parts
+### The server
 
-The other settings sections and the account pages (two-step verification,
-password reset); messages and conversations; communities and moderation;
-voice and video; Home, events and notifications; the server's emails and
-errors. Then devices follow their own language.
+- The server's words use Gettext (`priv/gettext`, domains `default` and
+  `errors`). The app sends its language in `Accept-Language`;
+  `NosilenceWeb.Plugs.Locale` takes the first of the four from it, else the
+  account's language, else English.
+- Changeset messages are translated when the answer is written
+  (`NosilenceWeb.ChangesetJSON`), with their plural for `%{count}`. Our own
+  messages are listed in `NosilenceWeb.ErrorMessages` so `mix gettext.extract`
+  finds them.
+- Emails go out in the account's language, whatever the request's.
+- A new community's starting categories and channels are named in the
+  owner's language ("Metin kanalları", `#genel`).
+- A 429 also carries `reason`, the refusal without "Try again in …", so the
+  app can show its live countdown in any language.
+- A test checks that every language has every message with the same
+  `%{bindings}`.
 
 ## Consequences
 
-- New screens write their words in all four languages, or the build fails.
+- New screens write their words in all four languages, or the build fails;
+  new server messages need a line in each `.po` file, or a test fails.
 - German and Russian are written by Claude; a native speaker's check is in the
   Deferred list.
 - The display font (Bricolage Grotesque) has no Cyrillic letters, so Russian

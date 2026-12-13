@@ -62,7 +62,7 @@ defmodule NosilenceWeb.ProfileControllerTest do
 
     huge = Base.encode64(:binary.copy("A", 300 * 1024))
 
-    assert %{"error" => "the picture is larger than 256 KB"} =
+    assert %{"error" => "The picture is larger than 256 KB."} =
              authed(ctx.owner) |> put(~p"/api/me/avatar", %{image: huge}) |> json_response(413)
   end
 

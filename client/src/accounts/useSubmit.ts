@@ -30,7 +30,7 @@ export function useSubmit() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.retryAfter) wait.start(error.retryAfter)
-        setMessage(error.retryAfter ? withoutWait(error.message) : error.message)
+        setMessage(error.retryAfter ? (error.reason ?? withoutWait(error.message)) : error.message)
         setStatus(error.status)
         setErrors(
           Object.fromEntries(

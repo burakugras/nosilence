@@ -139,7 +139,9 @@ defmodule NosilenceWeb.GoogleAuthController do
         UserAuth.sign_in(conn, user, true)
 
       :error ->
-        conn |> put_status(:unprocessable_entity) |> json(%{error: "sign-in expired, try again"})
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: gettext("sign-in expired, try again")})
     end
   end
 
@@ -194,20 +196,26 @@ defmodule NosilenceWeb.GoogleAuthController do
   end
 
   defp expired(conn),
-    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "sign-in expired, try again"})
+    do:
+      conn
+      |> put_status(:unprocessable_entity)
+      |> json(%{error: gettext("sign-in expired, try again")})
 
   @doc "What the complete-signup page shows: the email and name Google gave us."
   def pending(conn, _params) do
     case pending_identity(conn) do
-      {conn, %{email: email, name: name}} -> json(conn, %{email: email, name: name})
-      {conn, nil} -> conn |> put_status(:not_found) |> json(%{error: "no pending Google sign-up"})
+      {conn, %{email: email, name: name}} ->
+        json(conn, %{email: email, name: name})
+
+      {conn, nil} ->
+        conn |> put_status(:not_found) |> json(%{error: gettext("no pending Google sign-up")})
     end
   end
 
   def complete(conn, params) do
     case pending_identity(conn) do
       {conn, nil} ->
-        conn |> put_status(:not_found) |> json(%{error: "no pending Google sign-up"})
+        conn |> put_status(:not_found) |> json(%{error: gettext("no pending Google sign-up")})
 
       {conn, identity} ->
         case Accounts.register_google_user(identity, params) do

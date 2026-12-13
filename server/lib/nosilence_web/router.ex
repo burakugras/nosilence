@@ -8,6 +8,7 @@ defmodule NosilenceWeb.Router do
     plug :accepts, ["json"]
     plug :require_json
     plug :fetch_current_user
+    plug NosilenceWeb.Plugs.Locale
   end
 
   pipeline :authenticated do

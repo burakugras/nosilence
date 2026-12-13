@@ -82,9 +82,8 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const choose = page.getByRole("heading", { name: "Choose a username" });
   await Promise.race([
-    page
-      .getByRole("navigation", { name: "Communities" })
-      .waitFor({ timeout: 20_000 }),
+    // By class, not label: an account may speak another language (ADR 0084).
+    page.locator("nav.community-nav").waitFor({ timeout: 20_000 }),
     choose.waitFor({ timeout: 20_000 }),
   ]);
   const session = (await ctx.cookies()).find(

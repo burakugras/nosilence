@@ -62,8 +62,10 @@ defmodule NosilenceWeb.RateLimitControllerTest do
 
     conn = authed.() |> post(~p"/api/channels/#{ch.id}/messages", sealed_body(ch.id, "one more"))
 
-    assert %{"error" => "You are sending messages too fast. Try again in 30 seconds."} =
-             json_response(conn, 429)
+    assert %{
+             "error" => "You are sending messages too fast. Try again in 30 seconds.",
+             "reason" => "You are sending messages too fast."
+           } = json_response(conn, 429)
 
     assert get_resp_header(conn, "retry-after") == ["30"]
   end
