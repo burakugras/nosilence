@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * "Create or join" (ADR 0057): a window like the quick switcher's. One field:
  * a name makes a new community, an invite link (or code) opens that invite.
@@ -19,6 +20,7 @@ export function CreateOrJoin() {
 }
 
 function CreateJoinPanel() {
+  const { t } = useTranslation()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -56,7 +58,7 @@ function CreateJoinPanel() {
       close()
       navigate(`/c/${created.id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create it. Try again.')
+      setError(e instanceof Error ? e.message : t('communities.couldNotCreateItTry'))
       setBusy(false)
     }
   }
@@ -72,7 +74,7 @@ function CreateJoinPanel() {
         className="switcher create-join"
         role="dialog"
         aria-modal="true"
-        aria-label="Create or join a community"
+        aria-label={t('communities.createOrJoinACommunity')}
       >
         <div className="switcher-field">
           <Icon name={token ? 'invite' : 'plus'} />
@@ -80,8 +82,8 @@ function CreateJoinPanel() {
             ref={input}
             value={typed}
             maxLength={300}
-            aria-label="A name for a new community, or an invite link"
-            placeholder="Name a new community, or paste an invite link"
+            aria-label={t('communities.aNameForANew')}
+            placeholder={t('communities.nameANewCommunityOr')}
             onChange={(e) => {
               setTyped(e.target.value)
               setError(undefined)
@@ -98,7 +100,7 @@ function CreateJoinPanel() {
           />
         </div>
         {name ? (
-          <ul className="switcher-list" aria-label="What Enter does">
+          <ul className="switcher-list" aria-label={t('communities.whatEnterDoes')}>
             <li aria-selected="true" onClick={() => void go()}>
               {token ? (
                 <span className="switcher-icon">
@@ -108,10 +110,16 @@ function CreateJoinPanel() {
                 <CommunityMark id={name} />
               )}
               <span className="switcher-name">
-                {token ? 'Open this invite' : busy ? 'Creating…' : `Create “${name}”`}
+                {token
+                  ? t('communities.openThisInvite')
+                  : busy
+                    ? t('communities.creating')
+                    : t('communities.create', { name })}
               </span>
               <span className="switcher-detail">
-                {token ? 'See the community, then join' : 'A new community, with you as its owner'}
+                {token
+                  ? t('communities.seeTheCommunityThenJoin')
+                  : t('communities.aNewCommunityWithYou')}
               </span>
             </li>
           </ul>
@@ -120,13 +128,15 @@ function CreateJoinPanel() {
             <p>
               <Icon name="plus" />
               <span>
-                <strong>Create</strong>: type a name for your community.
+                <strong>{t('communities.create2')}</strong>
+                {t('communities.typeANameForYour')}
               </span>
             </p>
             <p>
               <Icon name="invite" />
               <span>
-                <strong>Join</strong>: paste the invite link you were sent.
+                <strong>{t('communities.join')}</strong>
+                {t('communities.pasteTheInviteLinkYou')}
               </span>
             </p>
           </div>
@@ -138,10 +148,10 @@ function CreateJoinPanel() {
         )}
         <p className="switcher-hints" aria-hidden="true">
           <span>
-            <kbd>Enter</kbd> {token ? 'open the invite' : 'create'}
+            <kbd>Enter</kbd> {token ? t('communities.openTheInvite') : t('communities.createHint')}
           </span>
           <span>
-            <kbd>Esc</kbd> close
+            <kbd>Esc</kbd> {t('communities.close')}
           </span>
         </p>
       </div>

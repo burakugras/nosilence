@@ -572,7 +572,7 @@ describe('a community', () => {
         message: { ...message('m77777', 'hey @me'), channel_id: T2, mentions: ['u1'] },
       }),
     )
-    expect(screen.getByRole('link', { name: '#news, 1 mentions, 5 unread' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '#news, 1 mention, 5 unread' })).toBeInTheDocument()
   })
 
   it('opens the text channel in the address', async () => {

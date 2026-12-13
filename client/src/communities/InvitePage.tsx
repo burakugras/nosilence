@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { isDesktop } from '../platform'
 import { desktopInviteLink } from './inviteLink'
 import { useEffect, useState } from 'react'
@@ -12,6 +13,7 @@ import { refreshCommunities } from './communityList'
 
 /** Opened from an invite link: /invite?token=... (signed-in users only). */
 export function InvitePage({ token }: { token: string | null }) {
+  const { t } = useTranslation()
   // Without a token there is nothing to check: start in the invalid state.
   const [community, setCommunity] = useState<InvitePreview | null | undefined>(
     token ? undefined : null,
@@ -35,7 +37,7 @@ export function InvitePage({ token }: { token: string | null }) {
       await refreshCommunities()
       navigate(`/c/${joined.id}`, { replace: true })
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Could not join.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotJoin'))
       setBusy(false)
     }
   }
@@ -43,15 +45,15 @@ export function InvitePage({ token }: { token: string | null }) {
   if (community === undefined)
     return (
       <section className="invite-page">
-        <p role="status">Checking the invite…</p>
+        <p role="status">{t('communities.checkingTheInvite')}</p>
       </section>
     )
   if (community === null) {
     return (
       <section className="invite-page">
-        <h2>Invite</h2>
-        <p role="alert">This invite is invalid, has expired or has been used up.</p>
-        <Link to="/">Back to your communities</Link>
+        <h2>{t('communities.invite')}</h2>
+        <p role="alert">{t('communities.thisInviteIsInvalidHas')}</p>
+        <Link to="/">{t('communities.backToYourCommunities')}</Link>
       </section>
     )
   }
@@ -62,15 +64,16 @@ export function InvitePage({ token }: { token: string | null }) {
       <InviteCard community={community}>
         <div className="invite-actions">
           <button type="button" disabled={busy} onClick={() => void accept()}>
-            {busy ? 'Joining…' : `Join ${community.name}`}
+            {busy ? t('communities.joining') : t('communities.join2', { name: community.name })}
           </button>
-          <Link to="/">Not now</Link>
+          <Link to="/">{t('communities.notNow')}</Link>
         </div>
       </InviteCard>
       {/* The desktop app opens the same invite, and asks again (ADR 0018). */}
       {!isDesktop && token && (
         <p className="muted">
-          Have the desktop app? <a href={desktopInviteLink(token)}>Open this invite there</a>.
+          {t('communities.haveTheDesktopApp')}
+          <a href={desktopInviteLink(token)}>{t('communities.openThisInviteThere')}</a>.
         </p>
       )}
       <FormMessage text={message} />

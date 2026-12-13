@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import {
   createCategory,
@@ -25,6 +26,7 @@ type Dragged = { kind: 'channel' | 'category'; id: string }
  * Each change saves the whole order at once.
  */
 export function ChannelsSection() {
+  const { t } = useTranslation()
   const { community, categories, channels, reload } = useCommunity()
   const [message, setMessage] = useState<string>()
   // The order just chosen, shown until the server's comes back (new lists).
@@ -53,7 +55,7 @@ export function ChannelsSection() {
     void run(async () => {
       await setLayout(community.id, layoutOf(next))
       reload()
-    }, 'Could not save the order.')
+    }, t('communities.couldNotSaveTheOrder'))
   }
 
   // --- Buttons: up and down within a group, a category to move into. ---
@@ -108,52 +110,43 @@ export function ChannelsSection() {
   // --- Categories and channels. ---
 
   function renameChannelPrompt(channel: Channel) {
-    const name = window.prompt('New channel name', channel.name)?.trim()
+    const name = window.prompt(t('communities.newChannelName'), channel.name)?.trim()
     if (!name || name === channel.name) return
-    void run(() => renameChannel(channel.id, name), 'Could not rename the channel.')
+    void run(() => renameChannel(channel.id, name), t('communities.couldNotRenameTheChannel'))
   }
 
   function removeChannel(channel: Channel) {
     // A voice channel's chat goes with it too (ADR 0037).
-    if (
-      !window.confirm(
-        `Delete the channel "${channel.name}" and all its messages? This cannot be undone.`,
-      )
-    )
-      return
-    void run(() => deleteChannel(channel.id), 'Could not delete the channel.')
+    if (!window.confirm(t('communities.deleteTheChannelAndAll', { name: channel.name }))) return
+    void run(() => deleteChannel(channel.id), t('communities.couldNotDeleteTheChannel'))
   }
 
   function renameCategoryPrompt(id: string, current: string) {
-    const name = window.prompt('New category name', current)?.trim()
+    const name = window.prompt(t('communities.newCategoryName'), current)?.trim()
     if (!name || name === current) return
-    void run(() => renameCategory(id, name), 'Could not rename the category.')
+    void run(() => renameCategory(id, name), t('communities.couldNotRenameTheCategory'))
   }
 
   function removeCategory(id: string, name: string) {
-    if (!window.confirm(`Delete the category "${name}"? Its channels stay, without a category.`))
-      return
-    void run(() => deleteCategory(id), 'Could not delete the category.')
+    if (!window.confirm(t('communities.deleteTheCategoryItsChannels', { name }))) return
+    void run(() => deleteCategory(id), t('communities.couldNotDeleteTheCategory'))
   }
 
   function addCategory(event: FormEvent) {
     event.preventDefault()
     const name = newCategory.trim()
-    if (!name) return setMessage('Type a name for the category.')
+    if (!name) return setMessage(t('communities.typeANameForThe'))
     void run(async () => {
       await createCategory(community.id, name)
       setNewCategory('')
       reload()
-    }, 'Could not add the category.')
+    }, t('communities.couldNotAddTheCategory'))
   }
 
   return (
     <>
-      <h2>Channels</h2>
-      <p className="muted">
-        Drag channels and categories to change the order, or use the buttons. A category holds text
-        and voice channels; channels without one come first.
-      </p>
+      <h2>{t('communities.channels2')}</h2>
+      <p className="muted">{t('communities.dragChannelsAndCategoriesTo')}</p>
       <FormMessage text={message} />
       <div className="channel-layout">
         {list.map((group) => {
@@ -164,7 +157,7 @@ export function ChannelsSection() {
             <section
               key={key}
               className={over === `end-${key}` ? 'layout-group drop-here' : 'layout-group'}
-              aria-label={cat ? cat.name : 'Without a category'}
+              aria-label={cat ? cat.name : t('communities.withoutACategory')}
               {...dropProps(`end-${key}`, 'channel', (d) =>
                 save(moveChannel(list, d.id, cat?.id ?? null)),
               )}
@@ -187,7 +180,7 @@ export function ChannelsSection() {
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`Move category ${cat.name} up`}
+                      aria-label={t('communities.moveCategoryUp', { name: cat.name })}
                       disabled={at === 0}
                       onClick={() => stepCategory(cat.id, -1)}
                     >
@@ -196,7 +189,7 @@ export function ChannelsSection() {
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`Move category ${cat.name} down`}
+                      aria-label={t('communities.moveCategoryDown', { name: cat.name })}
                       disabled={at === named.length - 1}
                       onClick={() => stepCategory(cat.id, 1)}
                     >
@@ -207,21 +200,23 @@ export function ChannelsSection() {
                       className="secondary"
                       onClick={() => renameCategoryPrompt(cat.id, cat.name)}
                     >
-                      Rename
+                      {t('communities.rename')}
                     </button>
                     <button
                       type="button"
                       className="quiet-danger"
                       onClick={() => removeCategory(cat.id, cat.name)}
                     >
-                      Delete
+                      {t('communities.delete2')}
                     </button>
                   </span>
                 </div>
               ) : (
-                <div className="layout-category loose">Without a category</div>
+                <div className="layout-category loose">{t('communities.withoutACategory')}</div>
               )}
-              {group.channels.length === 0 && <p className="muted layout-empty">No channels</p>}
+              {group.channels.length === 0 && (
+                <p className="muted layout-empty">{t('communities.noChannels')}</p>
+              )}
               {group.channels.map((c, i) => (
                 <div
                   key={c.id}
@@ -239,11 +234,11 @@ export function ChannelsSection() {
                   </span>
                   <span className="actions">
                     <select
-                      aria-label={`Category of ${c.name}`}
+                      aria-label={t('communities.categoryOf', { name: c.name })}
                       value={cat?.id ?? ''}
                       onChange={(e) => save(moveChannel(list, c.id, e.target.value || null))}
                     >
-                      <option value="">No category</option>
+                      <option value="">{t('communities.noCategory')}</option>
                       {named.map((g) => (
                         <option key={g.category!.id} value={g.category!.id}>
                           {g.category!.name}
@@ -253,7 +248,7 @@ export function ChannelsSection() {
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`Move ${c.name} up`}
+                      aria-label={t('communities.moveUp', { name: c.name })}
                       disabled={i === 0}
                       onClick={() => step(group, c, -1)}
                     >
@@ -262,7 +257,7 @@ export function ChannelsSection() {
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`Move ${c.name} down`}
+                      aria-label={t('communities.moveDown', { name: c.name })}
                       disabled={i === group.channels.length - 1}
                       onClick={() => step(group, c, 1)}
                     >
@@ -273,10 +268,10 @@ export function ChannelsSection() {
                       className="secondary"
                       onClick={() => renameChannelPrompt(c)}
                     >
-                      Rename
+                      {t('communities.rename')}
                     </button>
                     <button type="button" className="quiet-danger" onClick={() => removeChannel(c)}>
-                      Delete
+                      {t('communities.delete2')}
                     </button>
                   </span>
                 </div>
@@ -289,23 +284,27 @@ export function ChannelsSection() {
             className={over === 'cat-end' ? 'layout-end drop-before' : 'layout-end'}
             {...dropProps('cat-end', 'category', (d) => save(moveCategory(list, d.id)))}
           >
-            Move to the end
+            {t('communities.moveToTheEnd')}
           </div>
         )}
       </div>
 
-      <h3>New category</h3>
-      <form className="field-inline" onSubmit={addCategory} aria-label="New category">
+      <h3>{t('communities.newCategory')}</h3>
+      <form
+        className="field-inline"
+        onSubmit={addCategory}
+        aria-label={t('communities.newCategory')}
+      >
         <input
-          aria-label="New category name"
+          aria-label={t('communities.newCategoryName')}
           maxLength={32}
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
         />
-        <button type="submit">Add category</button>
+        <button type="submit">{t('communities.addCategory')}</button>
       </form>
 
-      <h3>New channel</h3>
+      <h3>{t('communities.newChannel')}</h3>
       <CreateChannelForm communityId={community.id} categories={categories} onCreated={reload} />
     </>
   )

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * The top of a channel's history (ADR 0074): what the channel is, that its
  * messages are end-to-end encrypted, and for moderators a way to invite
@@ -12,6 +13,7 @@ import { Icon } from '../ui/Icon'
 import { useCommunity } from './communityContext'
 
 export function ChannelStart({ channel }: { channel: Channel }) {
+  const { t } = useTranslation()
   const { community, canModerate } = useCommunity()
   const [a, b] = markColors(community.id, community.color)
   const voice = channel.kind === 'voice'
@@ -25,14 +27,18 @@ export function ChannelStart({ channel }: { channel: Channel }) {
       >
         <Icon name={voice ? 'speaker' : 'hash'} />
       </span>
-      <h2>{voice ? `${channel.name}'s chat` : `Welcome to #${channel.name}`}</h2>
+      <h2>
+        {voice
+          ? t('communities.sChat', { name: channel.name })
+          : t('communities.welcomeTo', { name: channel.name })}
+      </h2>
       <p>
         {voice
-          ? `Write here while you talk, or when nobody is in the room.`
-          : `This is the start of #${channel.name} in ${community.name}.`}
+          ? t('communities.writeHereWhileYouTalk')
+          : t('communities.thisIsTheStartOf', { name: channel.name, name2: community.name })}
       </p>
       <p className="start-note">
-        <Icon name="lock" /> Messages here are end-to-end encrypted.
+        <Icon name="lock" /> {t('communities.messagesHereAreEndTo')}
       </p>
       {canModerate && !voice && (
         <button
@@ -40,7 +46,7 @@ export function ChannelStart({ channel }: { channel: Channel }) {
           className="secondary"
           onClick={() => openCommunitySettings(community.id, 'invites')}
         >
-          <Icon name="invite" /> Invite people
+          <Icon name="invite" /> {t('communities.invitePeople')}
         </button>
       )}
     </div>

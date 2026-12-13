@@ -2,6 +2,7 @@
 /** The app's words in English (ADR 0084): the source the others follow. */
 import auth from './auth'
 import common from './common'
+import communities from './communities'
 import home from './home'
 import inbox from './inbox'
 import layout from './layout'
@@ -15,6 +16,7 @@ import validation from './validation'
 const en = {
   auth,
   common,
+  communities,
   home,
   inbox,
   layout,

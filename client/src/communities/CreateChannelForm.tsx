@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { useSubmit } from '../accounts/useSubmit'
 import { createChannel, type Category, type ChannelKind } from '../api/communities'
@@ -15,6 +16,7 @@ export function CreateChannelForm({
   categories?: Category[]
   onCreated: () => void
 }) {
+  const { t } = useTranslation()
   const [category, setCategory] = useState('auto')
   const [name, setName] = useState('')
   const [kind, setKind] = useState<ChannelKind>('text')
@@ -42,36 +44,41 @@ export function CreateChannelForm({
   }
 
   return (
-    <form className="stack-form" onSubmit={submit} noValidate aria-label="New channel">
-      <label htmlFor="channel-kind">Channel type</label>
+    <form
+      className="stack-form"
+      onSubmit={submit}
+      noValidate
+      aria-label={t('communities.newChannel')}
+    >
+      <label htmlFor="channel-kind">{t('communities.channelType')}</label>
       <select
         id="channel-kind"
         value={kind}
         onChange={(e) => setKind(e.target.value as ChannelKind)}
       >
-        <option value="text">Text</option>
-        <option value="voice">Voice</option>
+        <option value="text">{t('communities.text')}</option>
+        <option value="voice">{t('communities.voice')}</option>
       </select>
       {categories.length > 0 && (
         <>
-          <label htmlFor="channel-category">Category</label>
+          <label htmlFor="channel-category">{t('communities.category')}</label>
           <select
             id="channel-category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="auto">With the other {kind} channels</option>
+            <option value="auto">{t('communities.withTheOtherChannels', { kind })}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-            <option value="none">No category</option>
+            <option value="none">{t('communities.noCategory')}</option>
           </select>
         </>
       )}
       <Field
-        label="New channel name"
+        label={t('communities.newChannelName')}
         maxLength={64}
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -79,7 +86,7 @@ export function CreateChannelForm({
       />
       {kind === 'voice' && (
         <Field
-          label="Capacity (2-8 people)"
+          label={t('communities.capacity28People')}
           type="number"
           min={2}
           max={8}
@@ -89,7 +96,7 @@ export function CreateChannelForm({
         />
       )}
       <button type="submit" disabled={busy}>
-        {busy ? 'Adding…' : 'Add channel'}
+        {busy ? t('communities.adding') : t('communities.addChannel')}
       </button>
       <FormMessage text={message} />
     </form>

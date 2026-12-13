@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { useId, useState, type FormEvent } from 'react'
 import type { Channel } from '../../api/communities'
 import type { CommunityEvent, EventFields, Repeat } from '../../api/events'
@@ -38,6 +39,7 @@ export function EventForm({
   onSave: (fields: EventFields) => Promise<void>
   onCancel: () => void
 }) {
+  const { t } = useTranslation()
   const live = event?.status === 'live'
   const start0 = event ? new Date(event.starts_at) : nextHour()
   const [title, setTitle] = useState(event?.title ?? '')
@@ -60,14 +62,14 @@ export function EventForm({
   const id = useId()
 
   function problem(): string | EventFields {
-    if (!title.trim()) return 'Give the event a title.'
-    if (where === 'voice' && !channelId) return 'Choose a voice channel.'
-    if (where === 'elsewhere' && !location.trim()) return 'Write where it is.'
+    if (!title.trim()) return t('communities.giveTheEventATitle')
+    if (where === 'voice' && !channelId) return t('communities.chooseAVoiceChannel')
+    if (where === 'elsewhere' && !location.trim()) return t('communities.writeWhereItIs')
     const start = live && event ? new Date(event.starts_at) : moment(date, startTime)
-    if (!start) return 'Choose the day and the start time.'
-    if (!live && start.getTime() < Date.now() - 60_000) return 'The start is in the past.'
+    if (!start) return t('communities.chooseTheDayAndThe')
+    if (!live && start.getTime() < Date.now() - 60_000) return t('communities.theStartIsInThe')
     const end = endTime ? endAfter(start, endTime) : undefined
-    if (repeat && until && until < dateField(start)) return 'The last day is before the first.'
+    if (repeat && until && until < dateField(start)) return t('communities.theLastDayIsBefore')
     return {
       title: title.trim(),
       description: description.trim() || null,
@@ -92,12 +94,15 @@ export function EventForm({
     } catch (error) {
       setMessage(
         error instanceof ApiError
-          ? (error.field('starts_at') && `The start ${error.field('starts_at')}.`) ||
-              (error.field('ends_at') && `The end ${error.field('ends_at')}.`) ||
-              (error.field('repeat_until') && `The last day ${error.field('repeat_until')}.`) ||
+          ? (error.field('starts_at') &&
+              t('communities.startError', { error: error.field('starts_at') })) ||
+              (error.field('ends_at') &&
+                t('communities.endError', { error: error.field('ends_at') })) ||
+              (error.field('repeat_until') &&
+                t('communities.lastDayError', { error: error.field('repeat_until') })) ||
               error.field('location') ||
               error.message
-          : 'Could not save the event.',
+          : t('communities.couldNotSaveTheEvent'),
       )
       setSaving(false)
     }
@@ -115,21 +120,21 @@ export function EventForm({
       {/* What, where, when and details (ADR 0082). */}
       <section className="event-section" aria-labelledby={`${id}-what`}>
         <h3 className="event-section-title" id={`${id}-what`}>
-          What
+          {t('communities.what')}
         </h3>
         <label>
-          Title
+          {t('communities.title')}
           <input
             value={title}
             maxLength={MAX_TITLE}
-            placeholder="Game night"
+            placeholder={t('communities.gameNight')}
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
       </section>
       <section className="event-section" aria-labelledby={`${id}-where`}>
         <h3 className="event-section-title" id={`${id}-where`}>
-          Where
+          {t('communities.where')}
         </h3>
         <div className="event-where-cards" role="radiogroup" aria-labelledby={`${id}-where`}>
           <label
@@ -144,15 +149,15 @@ export function EventForm({
               name="event-where"
               checked={where === 'voice'}
               disabled={voiceChannels.length === 0}
-              aria-label="In a voice channel"
+              aria-label={t('communities.inAVoiceChannel')}
               aria-describedby={`${id}-voice-hint`}
               onChange={() => setWhere('voice')}
             />
             <Icon name="speaker" />
             <span className="level-text">
-              <span className="level-label">In a voice channel</span>
+              <span className="level-label">{t('communities.inAVoiceChannel')}</span>
               <span className="level-hint" id={`${id}-voice-hint`}>
-                Joined from the event
+                {t('communities.joinedFromTheEvent')}
               </span>
             </span>
           </label>
@@ -161,22 +166,22 @@ export function EventForm({
               type="radio"
               name="event-where"
               checked={where === 'elsewhere'}
-              aria-label="Somewhere else"
+              aria-label={t('communities.somewhereElse')}
               aria-describedby={`${id}-else-hint`}
               onChange={() => setWhere('elsewhere')}
             />
             <Icon name="place" />
             <span className="level-text">
-              <span className="level-label">Somewhere else</span>
+              <span className="level-label">{t('communities.somewhereElse')}</span>
               <span className="level-hint" id={`${id}-else-hint`}>
-                A place or a link
+                {t('communities.aPlaceOrALink')}
               </span>
             </span>
           </label>
         </div>
         {where === 'voice' ? (
           <select
-            aria-label="Voice channel"
+            aria-label={t('communities.voiceChannel')}
             value={channelId}
             onChange={(e) => setChannelId(e.target.value)}
           >
@@ -188,21 +193,21 @@ export function EventForm({
           </select>
         ) : (
           <input
-            aria-label="Place"
+            aria-label={t('communities.place')}
             value={location}
             maxLength={MAX_LOCATION}
-            placeholder="Café Moda, or a link"
+            placeholder={t('communities.cafModaOrALink')}
             onChange={(e) => setLocation(e.target.value)}
           />
         )}
       </section>
       <section className="event-section" aria-labelledby={`${id}-when`}>
         <h3 className="event-section-title" id={`${id}-when`}>
-          When
+          {t('communities.when')}
         </h3>
         <div className="event-times">
           <label>
-            Day
+            {t('communities.day')}
             <input
               type="date"
               value={date}
@@ -211,7 +216,7 @@ export function EventForm({
             />
           </label>
           <label>
-            Starts
+            {t('communities.starts')}
             <input
               type="time"
               value={startTime}
@@ -220,15 +225,15 @@ export function EventForm({
             />
           </label>
           <label>
-            Ends (optional)
+            {t('communities.endsOptional')}
             <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </label>
         </div>
         <div className="event-times">
           <label className="event-repeat-choice">
-            Repeats
+            {t('communities.repeats')}
             <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat | '')}>
-              <option value="">Does not repeat</option>
+              <option value="">{t('communities.doesNotRepeat')}</option>
               {repeatChoices(shownStart, zone).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -238,7 +243,7 @@ export function EventForm({
           </label>
           {repeat && (
             <label>
-              Last day (optional)
+              {t('communities.lastDayOptional')}
               <input
                 type="date"
                 value={until}
@@ -254,37 +259,41 @@ export function EventForm({
             {summary && <strong>{summary}</strong>}
             <span className="muted">
               {live
-                ? 'It has started: its start stays.'
+                ? t('communities.itHasStartedItsStart')
                 : repeat
-                  ? 'Each time starts by itself; when one ends, the next is planned.'
+                  ? t('communities.eachTimeStartsByItself')
                   : endTime
-                    ? 'It starts by itself.'
-                    : 'Without an end it ends three hours after it starts. It starts by itself.'}
+                    ? t('communities.itStartsByItself')
+                    : t('communities.withoutAnEndItEnds')}
             </span>
           </span>
         </div>
       </section>
       <section className="event-section" aria-labelledby={`${id}-details`}>
         <h3 className="event-section-title" id={`${id}-details`}>
-          Details
+          {t('communities.details')}
         </h3>
         <label>
-          Description (optional)
+          {t('communities.descriptionOptional')}
           <textarea
             rows={3}
             value={description}
             maxLength={MAX_DESCRIPTION}
-            placeholder="What to bring, who it is for…"
+            placeholder={t('communities.whatToBringWhoIt')}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
       </section>
       <div className="dialog-actions">
         <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
+          {t('communities.cancel')}
         </button>
         <button type="submit" disabled={saving}>
-          {saving ? 'Saving…' : event ? 'Save' : 'Create event'}
+          {saving
+            ? t('communities.saving')
+            : event
+              ? t('communities.save')
+              : t('communities.createEvent')}
         </button>
       </div>
       <FormMessage text={message} reserve={false} />

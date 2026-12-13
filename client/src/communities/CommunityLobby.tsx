@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 /**
  * A community's lobby (ADR 0055): what opens when no channel is picked. A
  * band of shapes in the community's colours with its name; over it, the room
@@ -22,6 +23,7 @@ import { useCommunityEvents } from './events/eventsStore'
 import { useJoinVoice } from './useJoinVoice'
 
 export function CommunityLobby({ header }: { header: ReactNode }) {
+  const { t } = useTranslation()
   const view = useCommunity()
   const { community, channels, presence, members, unread, mentions, live } = view
   const { call, joining, message, joinChannel } = useJoinVoice(community)
@@ -47,36 +49,42 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
           <div className="lobby-name">
             <CommunityMark id={community.id} color={community.color} size="large" />
             <div>
-              <span className="lobby-label">Community</span>
+              <span className="lobby-label">{t('communities.community')}</span>
               <h1>{community.name}</h1>
               <p>
                 {members.length} {members.length === 1 ? 'member' : 'members'} ·{' '}
-                {talking ? `${talking} in voice` : 'nobody in voice'}
+                {talking ? t('communities.inVoice', { talking }) : t('communities.nobodyInVoice')}
               </p>
             </div>
           </div>
         </div>
 
         {busiest && (
-          <section className="lobby-live" aria-label={here.length ? 'Live now' : 'Voice'}>
+          <section
+            className="lobby-live"
+            aria-label={here.length ? t('communities.liveNow') : t('communities.voice')}
+          >
             <div className="lobby-live-top">
               {here.length > 0 ? (
                 <span className="lobby-pill live">
                   <span className="dot" aria-hidden="true" />
-                  Live
+                  {t('communities.live')}
                 </span>
               ) : (
-                <span className="lobby-pill">Quiet</span>
+                <span className="lobby-pill">{t('communities.quiet')}</span>
               )}
               <h2>{busiest.name}</h2>
               <span className="muted">
                 {here.length
-                  ? `${here.length} ${here.length === 1 ? 'person' : 'people'} here`
-                  : 'Nobody is here yet. Start the talk.'}
+                  ? t('communities.peopleHere', { count: here.length })
+                  : t('communities.nobodyIsHereYetStart')}
               </span>
             </div>
             <div className="lobby-live-bottom">
-              <ul className="lobby-people" aria-label={`Talking in ${busiest.name} now`}>
+              <ul
+                className="lobby-people"
+                aria-label={t('communities.talkingInNow', { name: busiest.name })}
+              >
                 {here.map((p) => (
                   <li key={p.id} className={speaking.includes(p.id) ? 'speaking' : undefined}>
                     <Avatar id={p.id} name={p.display_name} avatar={p.avatar} size="small" />
@@ -85,10 +93,10 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                 ))}
               </ul>
               <Link to={`/c/${community.id}/${busiest.id}`} className="lobby-open">
-                Open room
+                {t('communities.openRoom')}
               </Link>
               {call?.channel.id === busiest.id ? (
-                <span className="lobby-pill">You are here</span>
+                <span className="lobby-pill">{t('communities.youAreHere')}</span>
               ) : (
                 <button
                   type="button"
@@ -96,7 +104,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                   disabled={joining !== undefined}
                   onClick={() => void joinChannel(busiest)}
                 >
-                  {joining === busiest.id ? 'Joining…' : 'Join room'}
+                  {joining === busiest.id ? t('communities.joining') : t('communities.joinRoom')}
                 </button>
               )}
             </div>
@@ -106,7 +114,8 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
 
         <section className="lobby-list" aria-labelledby="lobby-rooms">
           <h2 id="lobby-rooms" className="lobby-label">
-            Rooms and channels <span className="lobby-count">{channels.length}</span>
+            {t('communities.roomsAndChannels')}
+            <span className="lobby-count">{channels.length}</span>
           </h2>
           <ul>
             {voice.map((c) => {
@@ -117,20 +126,22 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                   <Link to={`/c/${community.id}/${c.id}`} className="lobby-row-name">
                     {c.name}
                     <span className="muted">
-                      {n ? `● Live · ${n} talking` : `Voice · ${c.capacity} seats`}
+                      {n
+                        ? t('communities.liveTalking', { n })
+                        : t('communities.voiceSeats', { capacity: c.capacity })}
                     </span>
                   </Link>
                   {call?.channel.id === c.id ? (
-                    <span className="lobby-tag">In call</span>
+                    <span className="lobby-tag">{t('communities.inCall')}</span>
                   ) : (
                     <button
                       type="button"
                       className="lobby-tag action"
-                      aria-label={`Join ${c.name} from the lobby`}
+                      aria-label={t('communities.joinFromTheLobby', { name: c.name })}
                       disabled={joining !== undefined}
                       onClick={() => void joinChannel(c)}
                     >
-                      Join
+                      {t('communities.join')}
                     </button>
                   )}
                 </li>
@@ -146,13 +157,13 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                     {c.name}
                     <span className="muted">
                       {mentioned
-                        ? `${mentioned} ${mentioned === 1 ? 'mention' : 'mentions'}`
+                        ? t('communities.mentions', { count: mentioned })
                         : count
-                          ? `${count} unread`
-                          : 'Text'}
+                          ? t('communities.unread', { count })
+                          : t('communities.text')}
                     </span>
                   </Link>
-                  <span className="lobby-tag">Text</span>
+                  <span className="lobby-tag">{t('communities.text')}</span>
                 </li>
               )
             })}
@@ -162,10 +173,12 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                 <span className="lobby-row-name">
                   {e.title}
                   <span className="muted">
-                    {e.status === 'live' ? 'Happening now' : whenText(e.starts_at, e.ends_at)}
+                    {e.status === 'live'
+                      ? t('communities.happeningNow')
+                      : whenText(e.starts_at, e.ends_at)}
                   </span>
                 </span>
-                <span className="lobby-tag">Event</span>
+                <span className="lobby-tag">{t('communities.event')}</span>
               </li>
             ))}
           </ul>

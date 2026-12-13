@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../ui/EmptyState'
 import { useState } from 'react'
 import type { Channel, Member } from '../../api/communities'
@@ -48,6 +49,7 @@ export function EventsDialog({
   onChanged: () => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>({ view: 'list' })
   const [message, setMessage] = useState<string>()
   const voiceChannels = channels.filter((c) => c.kind === 'voice')
@@ -58,13 +60,16 @@ export function EventsDialog({
       await action()
       onChanged()
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Something went wrong. Try again.')
+      setMessage(e instanceof ApiError ? e.message : t('communities.somethingWentWrongTryAgain'))
     }
   }
 
   if (mode.view !== 'list')
     return (
-      <Dialog title={mode.view === 'new' ? 'New event' : 'Edit event'} onClose={onClose}>
+      <Dialog
+        title={mode.view === 'new' ? t('communities.newEvent') : t('communities.editEvent')}
+        onClose={onClose}
+      >
         <EventForm
           event={mode.view === 'edit' ? mode.event : undefined}
           voiceChannels={voiceChannels}
@@ -91,24 +96,24 @@ export function EventsDialog({
       onClick={() => setMode({ view: 'new' })}
       disabled={events.length >= 50}
     >
-      <Icon name="plus" /> New event
+      <Icon name="plus" /> {t('communities.newEvent')}
     </button>
   )
   return (
-    <Dialog title="Events" onClose={onClose}>
+    <Dialog title={t('communities.events')} onClose={onClose}>
       <div className="events-dialog">
         {/* Empty, the button follows the message, centred (ADR 0077). */}
         {canManage && ordered.length > 0 && newEvent}
         {ordered.length === 0 ? (
           <EmptyState className="small">
             <p className="muted events-empty">
-              No events planned.
-              {canManage ? ' Plan one so people can make time for it.' : ''}
+              {t('communities.noEventsPlanned')}
+              {canManage ? t('communities.planOneSoPeopleCan') : ''}
             </p>
             {canManage && newEvent}
           </EmptyState>
         ) : (
-          <ul className="event-cards" aria-label="Events">
+          <ul className="event-cards" aria-label={t('communities.events')}>
             {ordered.map((e) => (
               <EventCard
                 key={e.id}
@@ -127,7 +132,8 @@ export function EventsDialog({
                 onEnd={() => void act(() => endEvent(e.id))}
                 onSkip={() => void act(() => skipEvent(e.id))}
                 onDelete={() => {
-                  if (window.confirm(`Delete "${e.title}"?`)) void act(() => deleteEvent(e.id))
+                  if (window.confirm(t('communities.delete', { title: e.title })))
+                    void act(() => deleteEvent(e.id))
                 }}
               />
             ))}
@@ -166,6 +172,7 @@ function EventCard({
   onSkip: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation()
   const repeats = repeatText(event)
   const live = event.status === 'live'
   const mine = event.interested.includes(currentUserId)
@@ -175,20 +182,28 @@ function EventCard({
   const who =
     names.length <= 3
       ? names.join(', ')
-      : `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+      : t('communities.namesAndMore', {
+          names: names.slice(0, 3).join(', '),
+          count: names.length - 3,
+        })
   return (
     <li className={live ? 'event-card live' : 'event-card'} aria-label={event.title}>
       <p className="event-when">
         {live ? (
           <span className="event-now">
             <span className="event-dot" aria-hidden="true" />
-            Happening now
+            {t('communities.happeningNow')}
           </span>
         ) : (
           <Icon name="calendar" />
         )}
         {!live && whenText(event.starts_at, event.ends_at)}
-        {live && <span className="muted"> · until {formatTime(event.end_at)}</span>}
+        {live && (
+          <span className="muted">
+            {' '}
+            {t('communities.until', { value: formatTime(event.end_at) })}
+          </span>
+        )}
       </p>
       <h3 className="event-title">{event.title}</h3>
       {repeats && (
@@ -201,7 +216,7 @@ function EventCard({
         {event.channel_id ? (
           <>
             <Icon name="speaker" />
-            {channel?.name ?? 'A voice channel'}
+            {channel?.name ?? t('communities.aVoiceChannel')}
           </>
         ) : event.location ? (
           <>
@@ -209,19 +224,21 @@ function EventCard({
             {event.location}
           </>
         ) : (
-          <span className="muted">No place: its voice channel was deleted</span>
+          <span className="muted">{t('communities.noPlaceItsVoiceChannel')}</span>
         )}
       </p>
       {event.description && <p className="event-description">{event.description}</p>}
       <div className="event-footer">
         <span className="event-interested" title={names.join(', ') || undefined}>
           <Icon name="star" />
-          {names.length === 0 ? 'No one interested yet' : `${names.length} interested: ${who}`}
+          {names.length === 0
+            ? t('communities.noOneInterestedYet')
+            : `${names.length} interested: ${who}`}
         </span>
         <span className="event-actions">
           {live && channel && (
             <button type="button" className="event-join" onClick={() => onJoin(channel)}>
-              Join
+              {t('communities.join')}
             </button>
           )}
           <button
@@ -230,31 +247,31 @@ function EventCard({
             aria-pressed={mine}
             onClick={() => onInterest(!mine)}
           >
-            {mine ? 'Interested' : "I'm interested"}
+            {mine ? t('communities.interested') : t('communities.iMInterested')}
           </button>
         </span>
       </div>
       {canManage && (
         <div className="event-manage">
           <button type="button" className="link-button" onClick={onEdit}>
-            Edit
+            {t('communities.edit')}
           </button>
           {live ? (
             <button type="button" className="link-button" onClick={onEnd}>
-              {repeats ? 'End this time' : 'End event'}
+              {repeats ? t('communities.endThisTime') : t('communities.endEvent')}
             </button>
           ) : (
             <button type="button" className="link-button" onClick={onStart}>
-              Start now
+              {t('communities.startNow')}
             </button>
           )}
           {repeats && !live && (
             <button type="button" className="link-button" onClick={onSkip}>
-              Skip this time
+              {t('communities.skipThisTime')}
             </button>
           )}
           <button type="button" className="link-button danger-link" onClick={onDelete}>
-            Delete
+            {t('communities.delete2')}
           </button>
         </div>
       )}

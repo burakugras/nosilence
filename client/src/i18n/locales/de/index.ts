@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Messages } from '../en'
+import communities from './communities'
 import notifications from './notifications'
 import switcher from './switcher'
 import inbox from './inbox'
@@ -14,6 +15,7 @@ import validation from './validation'
 
 export default {
   auth,
+  communities,
   common,
   home,
   inbox,
