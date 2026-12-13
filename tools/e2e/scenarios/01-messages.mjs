@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Send, see it live, edit, reply, delete (ADR 0008, 0019).
 import { APP } from "../lib/api.mjs";
+import { messageAction } from "../lib/ui.mjs";
 
 export default {
   name: "messages",
@@ -21,8 +22,7 @@ export default {
       "li:not(.has-reply)",
       { hasText: text },
     );
-    await mine.hover();
-    await mine.getByRole("button", { name: "Edit message" }).click();
+    await messageAction(mine, "Edit message");
     const box = mine.getByRole("textbox");
     await box.fill(`${text} (changed)`);
     await box.press("Enter");
@@ -32,8 +32,7 @@ export default {
       .waitFor({ timeout: 10_000 });
 
     // B replies; A sees the quote of the original.
-    await onB.hover();
-    await onB.getByRole("button", { name: "Reply" }).click();
+    await messageAction(onB, "Reply");
     const answer = `answer from B ${Date.now()}`;
     const bComposer = B.getByRole("textbox", { name: /^Message / });
     await bComposer.fill(answer);
@@ -49,8 +48,7 @@ export default {
     );
 
     // A deletes the original; it disappears for B.
-    await mine.hover();
-    await mine.getByRole("button", { name: "Delete message" }).click();
+    await messageAction(mine, "Delete message");
     await t.until(
       async () =>
         (await B.getByRole("list", { name: "Messages" })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A community's colour (ADR 0072): the owner picks it in the settings; every
 // member's rail mark, channel column stripe and lobby band take it at once.
-import { APP } from "../lib/api.mjs";
+import { APP, call } from "../lib/api.mjs";
 
 const MINT = ["rgb(158, 224, 210)", "rgb(255, 143, 177)"];
 
@@ -23,8 +23,13 @@ export default {
   async run(t) {
     const { A, B } = t;
     const id = t.community.id;
+    // Always from Sky: the colour its id picks could already be Mint.
+    await call(`/api/communities/${id}`, {
+      method: "PATCH",
+      cookie: t.a.cookie,
+      body: { color: "sky" },
+    });
     for (const p of [A, B]) await p.goto(APP + t.channelUrl());
-    const before = await railMark(B, id);
 
     await A.locator(".community-header .community-name").click();
     await A.getByRole("dialog", { name: `${t.community.name} menu` })
@@ -36,8 +41,10 @@ export default {
         (await picker.getByRole("radio", { checked: true }).count()) === 1,
       "the owner sees eight colours, the current one chosen",
     );
-    if (JSON.stringify(before) === JSON.stringify(MINT))
-      await picker.locator("label", { hasText: "Sky" }).click();
+    t.expect(
+      await picker.getByRole("radio", { name: "Sky" }).isChecked(),
+      "the current colour is chosen",
+    );
     await picker.locator("label", { hasText: "Mint" }).click();
 
     // B, without reloading: the rail mark and the channel column's stripe.

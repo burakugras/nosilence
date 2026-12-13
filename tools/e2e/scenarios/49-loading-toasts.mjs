@@ -4,7 +4,7 @@
 // say so in a toast at the bottom, which goes by itself.
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { setLook } from "../lib/a11y.mjs";
-import { say } from "../lib/ui.mjs";
+import { messageAction, say } from "../lib/ui.mjs";
 
 const slow = (page, pattern) =>
   page.route(pattern, async (route) => {
@@ -55,8 +55,7 @@ export default {
       hasText: `toast me ${tag}`,
     });
     await row.waitFor({ timeout: 15_000 });
-    await row.hover();
-    await row.getByRole("button", { name: "Pin message" }).click();
+    await messageAction(row, "Pin message");
     const pinned = A.locator(".toast", { hasText: "Pinned" });
     await pinned.waitFor({ timeout: 5_000 });
     t.expect(true, "pinning says Pinned");
@@ -64,8 +63,7 @@ export default {
     // (a click's focus no longer keeps the toolbar, ADR 0076).
     await A.locator(".pinned-bar").waitFor({ timeout: 5_000 });
     await A.waitForTimeout(300);
-    await row.hover();
-    await row.getByRole("button", { name: "Save message" }).click();
+    await messageAction(row, "Save message");
     await A.locator(".toast", { hasText: "Saved" }).waitFor({ timeout: 5_000 });
     t.expect(true, "saving says Saved");
     await A.screenshot({ path: `${t.results}/toasts.png` });

@@ -8,6 +8,7 @@
 // saved list.
 import { deflateSync, crc32 } from "node:zlib";
 import { APP, freshCommunity } from "../lib/api.mjs";
+import { messageAction } from "../lib/ui.mjs";
 
 /** A small PNG, one colour. */
 function png(w, h) {
@@ -62,8 +63,7 @@ export default {
     await itemB.locator("img").waitFor({ timeout: 15_000 });
 
     // B saves it.
-    await itemB.hover();
-    await itemB.getByRole("button", { name: "Save message" }).click();
+    await messageAction(itemB, "Save message");
     await itemB
       .getByRole("button", { name: "Remove from saved" })
       .waitFor({ timeout: 10_000 });
@@ -99,8 +99,7 @@ export default {
 
     // B forwards it with a note to the conversation with A and the voice chat.
     const itemB2 = messages(B).locator("li", { hasText: text });
-    await itemB2.hover();
-    await itemB2.getByRole("button", { name: "Forward message" }).click();
+    await messageAction(itemB2, "Forward message");
     const dialog = B.getByRole("dialog", { name: "Forward message" });
     await dialog.getByText("1 file").waitFor({ timeout: 10_000 });
     await dialog
@@ -159,8 +158,7 @@ export default {
     // A deletes the original: it leaves B's saved list.
     await A.goto(APP + t.channelUrl(c));
     const original = messages(A).locator("li", { hasText: text }).first();
-    await original.hover();
-    await original.getByRole("button", { name: "Delete message" }).click();
+    await messageAction(original, "Delete message");
     await messages(A)
       .locator("li", { hasText: text })
       .waitFor({ state: "detached", timeout: 10_000 });
