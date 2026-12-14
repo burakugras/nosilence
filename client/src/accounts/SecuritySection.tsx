@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useTranslation } from 'react-i18next'
+import { deviceLabel } from './deviceLabel'
 import { toast } from '../ui/toasts'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
@@ -410,7 +411,7 @@ function Devices() {
               <Icon name={s.device?.startsWith('Nosilence app') ? 'monitor' : 'screen'} />
               <div className="session-text">
                 <span className="session-device">
-                  {s.device ?? t('accounts.unknownDevice')}
+                  {deviceLabel(s.device) ?? t('accounts.unknownDevice')}
                   {s.current && <span className="session-current">{t('accounts.thisDevice')}</span>}
                 </span>
                 <span className="muted">
@@ -423,7 +424,7 @@ function Devices() {
                   type="button"
                   className="secondary"
                   aria-label={t('accounts.signOutDevice', {
-                    device: s.device ?? t('accounts.unknownDeviceLower'),
+                    device: deviceLabel(s.device) ?? t('accounts.unknownDeviceLower'),
                   })}
                   onClick={() => void act(() => signOutSession(s.id))}
                 >

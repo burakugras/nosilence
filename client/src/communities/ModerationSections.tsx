@@ -53,7 +53,9 @@ export function BansSection({ communityId }: { communityId: string }) {
   return (
     <>
       <p className="muted">{t('communities.bannedPeopleCannotJoinAgain')}</p>
-      <FormMessage text={notice?.text} kind={notice?.kind} />
+      {/* Only when there is something to say: an empty slot here stood between
+          the text and the list (ADR 0091). */}
+      <FormMessage reserve={false} text={notice?.text} kind={notice?.kind} />
       {bans === undefined ? (
         <Skeleton kind="people" rows={3} />
       ) : bans.length === 0 ? (

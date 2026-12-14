@@ -109,7 +109,7 @@ export default {
   inVoice: '{{talking}} im Sprachkanal',
   nobodyInVoice: 'niemand im Sprachkanal',
   liveNow: 'Jetzt live',
-  voice: 'Sprache',
+  voice: 'Sprachkanal',
   live: 'Live',
   quiet: 'Ruhig',
   nobodyIsHereYetStart: 'Noch niemand da. Fang das Gespräch an.',
@@ -119,7 +119,7 @@ export default {
   joinRoom: 'Raum betreten',
   roomsAndChannels: 'Räume und Kanäle',
   liveTalking: '● Live · {{n}} sprechen',
-  voiceSeats: 'Sprache · {{capacity}} Plätze',
+  voiceSeats: 'Sprachkanal · {{capacity}} Plätze',
   inCall: 'Im Anruf',
   joinFromTheLobby: '{{name}} aus der Lobby betreten',
   unread: '{{count}} ungelesen',
@@ -576,7 +576,7 @@ export default {
   colour: 'Farbe',
   itsMarkLobbyChannelList:
     'Ihr Zeichen, die Lobby, die Kanalliste und die Tische im Sprachraum, für alle Mitglieder.',
-  channelCounts: '{{text}} Text, {{voice}} Sprache',
+  channelCounts: 'Textkanäle: {{text}}, Sprachkanäle: {{voice}}',
   offeredOwnership:
     'Dir wird das Eigentum an <strong>{{name}}</strong> angeboten. Bitte antworte bis {{deadline}}; danach wird die nächste Person gefragt.',
   offeredTo:
