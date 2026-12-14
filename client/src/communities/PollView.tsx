@@ -80,9 +80,7 @@ export function PollView({
         ))}
       </div>
       <p className="poll-footer muted">
-        <span>
-          {votes.voters} {votes.voters === 1 ? 'vote' : 'votes'}
-        </span>
+        <span>{t('communities.voteCount', { count: votes.voters })}</span>
         <span aria-hidden="true">·</span>
         <span>{timeLeft(poll, now)}</span>
         {voted && !ended && canVote && (

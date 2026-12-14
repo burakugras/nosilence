@@ -148,7 +148,7 @@ async function prepare(file: File) {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h)
   bitmap.close()
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) throw new Error('This picture cannot be used.')
+  if (!blob) throw new Error(t('communities.pictureCannotBeUsed'))
   return { blob, width: w, height: h, animated: false }
 }
 
@@ -162,13 +162,13 @@ export async function addSticker(communityId: string, picture: File, name: strin
   try {
     prepared = await prepare(picture)
   } catch {
-    throw new Error('This file is not a picture that can be used.')
+    throw new Error(t('communities.notAPicture'))
   }
   if (prepared.blob.size > MAX_STICKER_BYTES)
     throw new Error(
       prepared.animated
-        ? 'A moving sticker can be at most 512 KB.'
-        : 'This picture is too detailed; try a simpler one.',
+        ? t('communities.movingStickerTooBig')
+        : t('communities.pictureTooDetailed'),
     )
   const plain = await prepared.blob.arrayBuffer()
   const { cipher, key, iv } = await encrypt(plain)

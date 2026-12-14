@@ -38,4 +38,6 @@ export default {
   effect_crickets: 'Сверчки',
   effect_whoosh: 'Вжух',
   effect_suspense: 'Дун-дун-дун',
+  soundTooShort: 'Этот звук беззвучный или слишком короткий.',
+  notASound: 'Этот файл не является подходящим звуком.',
 }

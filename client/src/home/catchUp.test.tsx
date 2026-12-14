@@ -105,6 +105,11 @@ const api = vi.hoisted(() => ({
   markRead: vi.fn(() => Promise.resolve()),
 }))
 vi.mock('../api/places', () => ({ listPlaces: () => Promise.resolve(places) }))
+vi.mock('../api/communities', async (original) => ({
+  ...(await original<typeof import('../api/communities')>()),
+  listMembers: () =>
+    Promise.resolve([{ user_id: 'u1', display_name: 'Burak', username: 'burak', role: 'owner' }]),
+}))
 vi.mock('../api/events', () => ({ listUpcomingEvents: () => Promise.resolve([]) }))
 vi.mock('../api/social', () => ({
   listFriends: () => Promise.resolve({ friends: [], incoming: [], outgoing: [], blocked: [] }),
@@ -116,6 +121,7 @@ vi.mock('../keys/sealedMessages', () => {
         {
           id: `${id}-last`,
           text: id === 't2' ? '@burak lead the second phase?' : 'see you tonight',
+          mentions: id === 't2' ? ['u1'] : undefined,
           author: { id: 'u3', display_name: 'Mert' },
           inserted_at: '2026-12-10T10:00:00Z',
         },
@@ -168,6 +174,17 @@ describe('what friends are doing (ADR 0056)', () => {
   })
 })
 
+describe('mentions in plain text (ADR 0089)', () => {
+  it('writes known usernames as display names, leaving others and look-alikes', async () => {
+    const { namesForMentions } = await import('../communities/mentions')
+    const people = [{ username: 'burak', display_name: 'Burak U' }]
+    expect(namesForMentions('@burak and @BURAK, mail burak@x.io, @burakk', people)).toBe(
+      '@Burak U and @Burak U, mail burak@x.io, @burakk',
+    )
+    expect(namesForMentions('@nobody here', [])).toBe('@nobody here')
+  })
+})
+
 describe('the Catch up page', () => {
   it('shows each place with its newest message, and marks one read', async () => {
     const { CatchUp } = await import('./CatchUp')
@@ -176,7 +193,8 @@ describe('the Catch up page', () => {
     const list = screen.getByRole('list', { name: 'What is new' })
     const plans = within(list).getAllByRole('listitem')[0]
     expect(plans).toHaveTextContent('# plans')
-    expect(await within(plans).findByText('@burak lead the second phase?')).toBeInTheDocument()
+    // The mention by the person's name, as in the channel (ADR 0089).
+    expect(await within(plans).findByText('@Burak lead the second phase?')).toBeInTheDocument()
 
     await act(async () =>
       fireEvent.click(within(plans).getByRole('button', { name: 'Mark # plans read' })),

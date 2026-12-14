@@ -102,3 +102,25 @@ export function splitMentions(
   if (last < text.length) parts.push({ text: text.slice(last), mention: false })
   return parts
 }
+
+/**
+ * The text with each known @username written as the person's display name,
+ * for places that show a message as plain text (Catch up, ADR 0089), as the
+ * message itself shows it (ADR 0068).
+ */
+export function namesForMentions(
+  text: string,
+  people: { username?: string | null; display_name: string }[],
+) {
+  const labels = new Map(
+    people.filter((p) => p.username).map((p) => [p.username!.toLowerCase(), p.display_name]),
+  )
+  if (labels.size === 0) return text
+  return splitMentions(text, [...labels.keys()], null)
+    .map((part) =>
+      part.mention
+        ? `@${labels.get(part.text.slice(1).toLowerCase()) ?? part.text.slice(1)}`
+        : part.text,
+    )
+    .join('')
+}

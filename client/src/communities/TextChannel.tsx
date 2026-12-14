@@ -2110,7 +2110,12 @@ function MessageSticker({ id }: { id: string }) {
 /** A message in one line: its text, or what it holds. */
 function previewOf(m: { text?: string | null; sticker?: unknown; voice?: unknown }) {
   return (
-    plainText(m.text ?? '') || (m.sticker ? 'Sticker' : m.voice ? 'Voice message' : 'Attachment')
+    plainText(m.text ?? '') ||
+    (m.sticker
+      ? translate('communities.sticker')
+      : m.voice
+        ? translate('communities.voiceMessage2')
+        : translate('communities.attachment'))
   ).replace(/\s+/g, ' ')
 }
 

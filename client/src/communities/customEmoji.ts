@@ -113,7 +113,7 @@ async function draw(file: File): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(bitmap, (SIDE - w) / 2, (SIDE - h) / 2, w, h)
   bitmap.close()
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) throw new Error('This picture cannot be used.')
+  if (!blob) throw new Error(t('communities.pictureCannotBeUsed'))
   return blob
 }
 
@@ -127,9 +127,9 @@ export async function addCustomEmoji(communityId: string, picture: File, name: s
   try {
     png = await draw(picture)
   } catch {
-    throw new Error('This file is not a picture that can be used.')
+    throw new Error(t('communities.notAPicture'))
   }
-  if (png.size > MAX_BYTES) throw new Error('This picture is too detailed; try a simpler one.')
+  if (png.size > MAX_BYTES) throw new Error(t('communities.pictureTooDetailed'))
   const plain = await png.arrayBuffer()
   const { cipher, key, iv } = await encrypt(plain)
   const { id, upload_url } = await createEmojiUpload(communityId, cipher.byteLength)

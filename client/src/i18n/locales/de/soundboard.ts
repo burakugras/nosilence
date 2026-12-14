@@ -38,4 +38,6 @@ export default {
   effect_crickets: 'Grillen',
   effect_whoosh: 'Wusch',
   effect_suspense: 'Dun dun dun',
+  soundTooShort: 'Dieser Ton ist stumm oder zu kurz.',
+  notASound: 'Diese Datei ist kein verwendbarer Ton.',
 }

@@ -629,4 +629,10 @@ export default {
   youInList: 'sen',
   interestedWho_one: '{{count}} kişi ilgileniyor: {{who}}',
   interestedWho_other: '{{count}} kişi ilgileniyor: {{who}}',
+  voteCount_one: '{{count}} oy',
+  voteCount_other: '{{count}} oy',
+  pictureCannotBeUsed: 'Bu resim kullanılamıyor.',
+  notAPicture: 'Bu dosya kullanılabilecek bir resim değil.',
+  pictureTooDetailed: 'Bu resim çok ayrıntılı; daha sade bir tane dene.',
+  movingStickerTooBig: 'Hareketli bir çıkartma en fazla 512 KB olabilir.',
 }
