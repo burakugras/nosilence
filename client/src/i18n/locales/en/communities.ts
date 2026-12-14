@@ -623,4 +623,9 @@ export default {
   linkCopied: 'Copied',
   invitesShownOnce:
     'Each link is shown only once, when it is made. To share again, create a new one.',
+  memberCount_one: '{{count}} member',
+  memberCount_other: '{{count}} members',
+  youInList: 'you',
+  interestedWho_one: '{{count}} interested: {{who}}',
+  interestedWho_other: '{{count}} interested: {{who}}',
 }

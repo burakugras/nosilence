@@ -55,6 +55,13 @@ vi.mock('../api/communities', () => ({
 const renamed: string[] = []
 let disconnectError: ApiError | undefined
 
+// The community's events, for the lobby.
+let lobbyEvents: unknown[] = []
+vi.mock('../api/events', async (original) => ({
+  ...(await original<typeof import('../api/events')>()),
+  listEvents: () => Promise.resolve(lobbyEvents),
+}))
+
 let joinError: ApiError | undefined
 vi.mock('../api/voice', () => ({
   requestChannelJoin: () =>
@@ -199,6 +206,38 @@ describe('a community', () => {
     expect(screen.getByRole('link', { name: 'Lobby' })).toHaveAttribute('aria-current', 'page')
     // No channel is open: no message box.
     expect(screen.queryByRole('textbox', { name: /^Message / })).toBeNull()
+    // The members counted in the language's words (ADR 0088).
+    expect(screen.getByText(/2 members/)).toBeInTheDocument()
+  })
+
+  it('a live event in a voice channel is joined from its lobby row (ADR 0088)', async () => {
+    lobbyEvents = [
+      {
+        id: 'e1',
+        community_id: C,
+        title: 'Game night',
+        description: null,
+        channel_id: VOICE,
+        location: null,
+        starts_at: '2026-11-19T10:00:00Z',
+        ends_at: null,
+        end_at: '2026-11-19T12:00:00Z',
+        status: 'live',
+        interested: [],
+        created_by: 'u1',
+        recurrence: null,
+      },
+    ]
+    try {
+      renderCommunity(`/c/${C}`)
+      const rooms = (await screen.findByRole('heading', { name: /Rooms and channels/ }))
+        .parentElement!
+      const join = await within(rooms).findByRole('button', { name: 'Join Game night in General' })
+      fireEvent.click(join)
+      await vi.waitFor(() => expect(join).toBeDisabled())
+    } finally {
+      lobbyEvents = []
+    }
   })
 
   it('the owner runs it from the menu: settings with channels, members, invites, ownership', async () => {

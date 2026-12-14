@@ -4,20 +4,32 @@
  * again after a reconnect and whenever they change (`events_changed`).
  */
 import { useCallback, useEffect, useState } from 'react'
+import { keep, recall } from '../../data/memoryCache'
 import { listEvents, type CommunityEvent } from '../../api/events'
 import type { CommunityLive } from '../../gateway/useCommunityLive'
+
+const NONE: CommunityEvent[] = []
 
 export function useCommunityEvents(
   communityId: string,
   live: Pick<CommunityLive, 'generation' | 'subscribe'>,
   load = listEvents,
 ) {
-  const [events, setEvents] = useState<CommunityEvent[]>([])
+  // The last list seen for this community shows at once on a return, and the
+  // fresh one replaces it (ADR 0080, 0088): no row arriving a moment later.
+  const [loaded, setLoaded] = useState<{ id: string; list: CommunityEvent[] }>()
+  const events =
+    loaded?.id === communityId
+      ? loaded.list
+      : (recall<CommunityEvent[]>(`events:${communityId}`) ?? NONE)
 
   const reload = useCallback(() => {
     let current = true
     load(communityId)
-      .then((list) => current && setEvents(list))
+      .then((list) => {
+        keep(`events:${communityId}`, list)
+        if (current) setLoaded({ id: communityId, list })
+      })
       .catch(() => {})
     return () => {
       current = false

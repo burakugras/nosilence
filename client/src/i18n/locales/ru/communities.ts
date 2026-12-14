@@ -671,4 +671,13 @@ export default {
   linkCopied: 'Скопировано',
   invitesShownOnce:
     'Каждая ссылка показывается только один раз, при создании. Чтобы поделиться снова, создайте новую.',
+  memberCount_one: '{{count}} участник',
+  memberCount_few: '{{count}} участника',
+  memberCount_many: '{{count}} участников',
+  memberCount_other: '{{count}} участников',
+  youInList: 'вы',
+  interestedWho_one: 'Интересуются ({{count}}): {{who}}',
+  interestedWho_few: 'Интересуются ({{count}}): {{who}}',
+  interestedWho_many: 'Интересуются ({{count}}): {{who}}',
+  interestedWho_other: 'Интересуются ({{count}}): {{who}}',
 }
