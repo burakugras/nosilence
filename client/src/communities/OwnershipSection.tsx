@@ -18,6 +18,7 @@ import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { choosable } from './roles'
 import { formatDateTime } from '../ui/dates'
+import { useKeptState } from '../data/useKeptState'
 
 const when = (iso: string) => formatDateTime(iso)
 
@@ -46,7 +47,7 @@ export function OwnershipSection(props: Props) {
   const { community, myRole, currentUserId, members, refreshKey, onBecameOwner, part } = props
   const notices = part !== 'handover'
   const handover = part !== 'notices'
-  const [state, setState] = useState<TransferState>()
+  const [state, setState] = useKeptState<TransferState>(`transfer:${community.id}`)
   const transfer = state?.transfer
   const [offer, setOffer] = useState<OwnershipOffer>()
   const [message, setMessage] = useState<string>()
@@ -58,7 +59,7 @@ export function OwnershipSection(props: Props) {
     listOffers()
       .then((offers) => setOffer(offers.find((o) => o.community.id === community.id)))
       .catch(() => setOffer(undefined))
-  }, [community.id])
+  }, [community.id, setState])
 
   useEffect(load, [load, refreshKey])
 

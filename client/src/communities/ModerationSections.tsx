@@ -11,6 +11,7 @@ import { listBans, moderationLog, unban, type Ban, type LogEntry } from '../api/
 import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
 import { confirmAction } from '../ui/confirm'
+import { useKeptState } from '../data/useKeptState'
 
 const who = (p: { display_name: string | null; username: string | null }) =>
   p.display_name
@@ -22,14 +23,14 @@ const who = (p: { display_name: string | null; username: string | null }) =>
 /** The community's bans, with unbanning (ADR 0034). */
 export function BansSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const [bans, setBans] = useState<Ban[]>()
+  const [bans, setBans] = useKeptState<Ban[]>(`bans:${communityId}`)
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
 
   const load = useCallback(() => {
     listBans(communityId)
       .then(setBans)
       .catch(() => setNotice({ text: t('communities.couldNotLoadTheBans'), kind: 'error' }))
-  }, [communityId, t])
+  }, [communityId, t, setBans])
   useEffect(load, [load])
 
   async function lift(b: Ban) {
@@ -148,14 +149,16 @@ function sentence(e: LogEntry) {
 /** Who removed, banned or timed out whom, and reviewed reports, for moderators and the owner (ADR 0034, 0053). */
 export function ModerationLogSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const [log, setLog] = useState<{ entries: LogEntry[]; kept_days: number }>()
+  const [log, setLog] = useKeptState<{ entries: LogEntry[]; kept_days: number }>(
+    `moderation-log:${communityId}`,
+  )
   const [error, setError] = useState<string>()
 
   useEffect(() => {
     moderationLog(communityId)
       .then(setLog)
       .catch(() => setError(t('communities.couldNotLoadTheLog')))
-  }, [communityId, t])
+  }, [communityId, t, setLog])
 
   return (
     <>

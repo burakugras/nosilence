@@ -9475,9 +9475,18 @@ button.lobby-tag.action {
 
 /* ---- Loading shapes and toasts (ADR 0070) ------------------------------ */
 
+/* A load quicker than a quarter second shows nothing rather than a flash of
+   grey blocks (ADR 0100); a slower one fades them in. */
 .skeleton-items {
   display: grid;
   gap: var(--space-4);
+  animation: skeleton-appear 0.15s ease-out 0.25s both;
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .skeleton.messages {

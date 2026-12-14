@@ -9,6 +9,7 @@ import { useUserEvents } from '../gateway/userLive'
 import { Link } from '../components/Link'
 import { Icon } from '../ui/Icon'
 import { shownName } from '../communities/channelName'
+import { useKeptState } from '../data/useKeptState'
 
 /** Checked again this often, so "Now" and the times stay right. */
 const REFRESH_MS = 60_000
@@ -24,7 +25,7 @@ export function UpcomingEvents({
   load?: typeof listUpcomingEvents
 }) {
   const { t } = useTranslation()
-  const [events, setEvents] = useState<UpcomingEvent[]>()
+  const [events, setEvents] = useKeptState<UpcomingEvent[]>('upcoming-events')
   const [failed, setFailed] = useState(false)
 
   const reload = useCallback(() => {
@@ -34,7 +35,7 @@ export function UpcomingEvents({
         setFailed(false)
       })
       .catch(() => setFailed(true))
-  }, [load])
+  }, [load, setEvents])
 
   useEffect(() => {
     reload()

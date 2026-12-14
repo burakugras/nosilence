@@ -126,6 +126,17 @@ describe('moderation (ADR 0034)', () => {
     expect(isTimedOut({ timed_out_until: until })).toBe(false)
   })
 
+  it('coming back to the bans shows them at once, with no loading shape', async () => {
+    const first = render(<BansSection communityId="c1" />)
+    await screen.findByRole('list', { name: 'Bans' })
+    first.unmount()
+
+    render(<BansSection communityId="c1" />)
+    expect(screen.getByRole('list', { name: 'Bans' })).toHaveTextContent('Cem (@cem)')
+    expect(screen.queryByRole('status')).toBeNull()
+    await act(async () => {})
+  })
+
   it('bans can be lifted; the log reads as sentences', async () => {
     render(<BansSection communityId="c1" />)
     const list = await screen.findByRole('list', { name: 'Bans' })

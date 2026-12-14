@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
 import { useCallback, useEffect, useState } from 'react'
+import { useKeptState } from '../data/useKeptState'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
 import { listInbox, setInboxGroupChats, type InboxFilter, type InboxItem } from '../api/inbox'
@@ -67,7 +68,7 @@ export function InboxPanel({
   const [filter, setFilter] = useState<InboxFilter>('all')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [groupChats, setGroupChatsShown] = useState<boolean>()
-  const [items, setItems] = useState<Shown[]>()
+  const [items, setItems] = useKeptState<Shown[]>(`inbox:${currentUserId}:${filter}:${unreadOnly}`)
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
@@ -97,7 +98,7 @@ export function InboxPanel({
     return () => {
       live = false
     }
-  }, [page, version])
+  }, [page, version, setItems])
 
   async function more() {
     if (!next) return

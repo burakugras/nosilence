@@ -24,6 +24,7 @@ import { formatDate, formatDateTime } from '../ui/dates'
 import { useUserEvents } from '../gateway/userLive'
 import { seenText } from './seenText'
 import { Icon } from '../ui/Icon'
+import { useKeptState } from '../data/useKeptState'
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
 
@@ -47,7 +48,7 @@ type Step =
 
 function TwoFactor() {
   const { t } = useTranslation()
-  const [status, setStatus] = useState<TwoFactorStatus>()
+  const [status, setStatus] = useKeptState<TwoFactorStatus>('two-step')
   const [step, setStep] = useState<Step>({ kind: 'idle' })
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -56,7 +57,7 @@ function TwoFactor() {
     twoFactorStatus()
       .then(setStatus)
       .catch((e) => setError(message(e, t('accounts.couldNotLoadTwoStep'))))
-  }, [t])
+  }, [t, setStatus])
   // A request to turn it off started or went, here or on another device (ADR 0062).
   useUserEvents((event, payload) => {
     if (event === 'two_factor_recovery')
@@ -377,7 +378,7 @@ function ConfirmWithCode({
 
 function Devices() {
   const { t } = useTranslation()
-  const [sessions, setSessions] = useState<Session[]>()
+  const [sessions, setSessions] = useKeptState<Session[]>('devices')
   const [error, setError] = useState<string>()
 
   const load = useCallback(() => {
@@ -385,7 +386,7 @@ function Devices() {
       // This device first, then the most recently used.
       .then((list) => setSessions([...list].sort((a, b) => Number(b.current) - Number(a.current))))
       .catch((e) => setError(message(e, t('accounts.couldNotLoadYourDevices'))))
-  }, [t])
+  }, [t, setSessions])
   useEffect(load, [load])
 
   async function act(run: () => Promise<unknown>) {

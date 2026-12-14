@@ -18,6 +18,7 @@ import { outranks } from './roles'
 import { isTimedOut } from './timeouts'
 import { fold } from '../switcher/match'
 import { confirmAction } from '../ui/confirm'
+import { useKeptState } from '../data/useKeptState'
 
 export function MembersSection({
   communityId,
@@ -40,7 +41,7 @@ export function MembersSection({
   onLoaded?: (members: Member[]) => void
 }) {
   const { t } = useTranslation()
-  const [members, setMembers] = useState<Member[]>()
+  const [members, setMembers] = useKeptState<Member[]>(`members:${communityId}`)
   const [message, setMessage] = useState<string>()
   const [query, setQuery] = useState('')
   // Timing out or banning someone (ADR 0034), next to their row.
@@ -57,7 +58,7 @@ export function MembersSection({
         onLoaded?.(list)
       })
       .catch(() => setMessage(t('communities.couldNotLoadMembers')))
-  }, [communityId, onLoaded, t])
+  }, [communityId, onLoaded, t, setMembers])
 
   useEffect(load, [load, refreshKey])
 
