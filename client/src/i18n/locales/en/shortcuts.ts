@@ -25,4 +25,8 @@ export default {
   messageTools: "The message's tools",
   backToBox: 'Back to the message box',
   group_inMessages: 'On a message',
+  group_inLists: 'In the channel and member lists',
+  listMove: 'Move between rows',
+  listEnds: 'First or last row',
+  listInside: "Between a row's buttons",
 }

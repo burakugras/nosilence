@@ -25,4 +25,8 @@ export default {
   messageTools: 'Werkzeuge der Nachricht',
   backToBox: 'Zurück zum Nachrichtenfeld',
   group_inMessages: 'Auf einer Nachricht',
+  group_inLists: 'In Kanal- und Mitgliederlisten',
+  listMove: 'Zwischen Zeilen wechseln',
+  listEnds: 'Erste oder letzte Zeile',
+  listInside: 'Zwischen den Schaltflächen einer Zeile',
 }

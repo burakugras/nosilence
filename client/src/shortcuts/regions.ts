@@ -26,6 +26,8 @@ export function focusRegion(region: HTMLElement) {
   const target =
     (region.matches(FOCUSABLE) ? region : null) ??
     region.querySelector<HTMLElement>('[data-message-id][tabindex="0"]') ??
+    // A side list's one stop (ADR 0090).
+    region.querySelector<HTMLElement>('[data-list-keys] [tabindex="0"]') ??
     [...region.querySelectorAll<HTMLElement>('[aria-current="page"]')].find(
       (el) => el.matches(FOCUSABLE) && shown(el),
     ) ??

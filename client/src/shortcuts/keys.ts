@@ -44,7 +44,13 @@ export const KEYS = {
   previousRegion: { key: 'F6', shift: true },
 } satisfies Record<string, Keys>
 
-const NAMES: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc' }
+const NAMES: Record<string, string> = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  Escape: 'Esc',
+}
 
 /** A window is open over the page: moving around would change what is under it. */
 export const modalOpen = () => !!document.querySelector('[aria-modal="true"]')
@@ -109,6 +115,14 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
       { label: t('shortcuts.messageEdit'), keys: [{ key: 'e' }] },
       { label: t('shortcuts.messageTools'), keys: [{ key: 'Enter' }] },
       { label: t('shortcuts.backToBox'), keys: [{ key: 'Escape' }] },
+    ],
+  },
+  {
+    title: t('shortcuts.group_inLists'),
+    items: [
+      { label: t('shortcuts.listMove'), keys: [{ key: 'ArrowUp' }, { key: 'ArrowDown' }] },
+      { label: t('shortcuts.listEnds'), keys: [{ key: 'Home' }, { key: 'End' }] },
+      { label: t('shortcuts.listInside'), keys: [{ key: 'ArrowLeft' }, { key: 'ArrowRight' }] },
     ],
   },
   {

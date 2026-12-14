@@ -1407,6 +1407,13 @@ button.side-header:hover {
   color: var(--text);
 }
 
+/* Reached with the arrows now (ADR 0090): a ring inside the row like the
+   channels', not a pill cut by the list's edge. */
+.category-toggle:focus-visible {
+  border-radius: var(--radius-s);
+  outline-offset: -2px;
+}
+
 .category-toggle svg {
   width: 12px;
   height: 12px;

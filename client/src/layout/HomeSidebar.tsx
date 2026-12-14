@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useRef } from 'react'
+import { useListKeys } from '../ui/listKeys'
 import { useScrollEdges } from '../ui/scrollEdges'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
@@ -21,6 +22,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
   const requests = useFriendRequests()
   const sideList = useRef<HTMLElement>(null)
   useScrollEdges(sideList)
+  useListKeys(sideList)
   return (
     <>
       <div className="side-header switcher-header">

@@ -25,4 +25,8 @@ export default {
   messageTools: 'Инструменты сообщения',
   backToBox: 'Вернуться к полю ввода',
   group_inMessages: 'На сообщении',
+  group_inLists: 'В списках каналов и участников',
+  listMove: 'Переход между строками',
+  listEnds: 'Первая или последняя строка',
+  listInside: 'Между кнопками строки',
 }
