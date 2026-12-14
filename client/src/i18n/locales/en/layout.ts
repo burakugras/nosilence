@@ -99,4 +99,6 @@ export default {
   statusHint_dnd: 'No notifications',
   statusHint_invisible: 'You appear offline',
   skipToContent: 'Skip to content',
+  youAreOffline: 'You are offline. Waiting for the connection…',
+  reconnecting: 'Reconnecting…',
 }

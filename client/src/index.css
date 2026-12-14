@@ -9593,6 +9593,59 @@ button.lobby-tag.action {
   }
 }
 
+/* The server out of reach (ADR 0101): a calm pill at the top of the main
+   panel, over the page, so nothing moves; a slow warning dot says it is still trying. */
+/* Inside the main panel, just under its header, over the page. */
+.connection-notice-slot {
+  position: absolute;
+  top: calc(var(--header-height) + var(--space-2));
+  left: 50%;
+  z-index: var(--z-toast);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.connection-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 2px var(--space-3) 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-m);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.connection-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.connection-notice.offline .connection-dot {
+  background: var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .connection-notice {
+    animation: skeleton-appear 0.15s ease-out;
+  }
+
+  .connection-dot {
+    animation: connection-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes connection-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* Bottom centre, above the composer (its own height plus a gap), so a toast
    covers neither the composer nor a header's buttons. */
 .toaster {

@@ -5,6 +5,7 @@ import { ApiError } from '../api/http'
 import { socketUrl } from '../platform'
 import { statusOf, type PresenceMeta } from '../presence/status'
 import { rememberAvatars } from '../ui/avatars'
+import { forgetConnection, noteSocket } from './connection'
 import type { ConnectCommunity, OnlineMember, OpenVoiceTopic } from './types'
 
 // Retry quickly at first so a short network drop recovers within the 3 s target.
@@ -37,6 +38,10 @@ async function acquireSocket(): Promise<Socket> {
   })
   socket = s
   s.onError(() => void refreshTicket())
+  // Shown as "Reconnecting…" (ADR 0101); not when this socket was let go.
+  s.onOpen(() => noteSocket(true))
+  s.onError(() => socket === s && noteSocket(false))
+  s.onClose(() => socket === s && noteSocket(false))
   await refreshTicket()
   s.connect()
   return s
@@ -45,8 +50,10 @@ async function acquireSocket(): Promise<Socket> {
 function releaseSocket() {
   users -= 1
   if (users === 0 && socket) {
-    socket.disconnect()
+    const s = socket
     socket = undefined
+    s.disconnect()
+    forgetConnection()
   }
 }
 

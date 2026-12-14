@@ -639,7 +639,7 @@ export default {
   color_sage: 'Salbei',
   color_peach: 'Pfirsich',
   offeredOwnershipOpen:
-    'Dir wird das Eigentum an <link>{{name}}</link> angeboten. Öffne sie, um zu antworten.',
+    'Dir wird das Eigentum an <go>{{name}}</go> angeboten. Öffne sie, um zu antworten.',
   typedAsHint: 'In Nachrichten als :{{name}}: geschrieben. Buchstaben a-z, Ziffern und _.',
   messageKeysHint:
     'Die Pfeiltasten nach oben und unten wechseln zwischen Nachrichten. R antwortet, E bearbeitet deine eigene, Enter öffnet die Werkzeuge einer Nachricht, Escape führt zurück zum Nachrichtenfeld.',

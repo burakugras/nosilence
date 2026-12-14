@@ -106,7 +106,7 @@ export default {
     'Merhaba {{name}}! Arkadaşların seni kullanıcı adınla bulur, örneğin <kbd>{{example}}</kbd>. Görünen adın olduğu gibi kalır.',
   groupStart: 'Grubun başlangıcı: {{names}}.',
   groupNeedsTwo:
-    "Bir grup için en az iki arkadaş gerekir. Arkadaşları <link>Arkadaşlar</link> sayfasından ekle; tek kişi için adının yanındaki Mesaj'ı kullan.",
+    "Bir grup için en az iki arkadaş gerekir. Arkadaşları <go>Arkadaşlar</go> sayfasından ekle; tek kişi için adının yanındaki Mesaj'ı kullan.",
   groupPeople_one: 'Grup: {{count}} kişi',
   groupPeople_other: 'Grup: {{count}} kişi',
 }

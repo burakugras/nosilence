@@ -61,6 +61,6 @@ describe('request', () => {
     const fetchFn = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     const error = (await request('/api/me', { fetchFn }).catch((e: unknown) => e)) as ApiError
     expect(error.status).toBe(0)
-    expect(error.message).toMatch(/Cannot reach/)
+    expect(error.message).toMatch(/Could not connect/)
   })
 })

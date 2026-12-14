@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
+import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createGroup } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -46,9 +47,15 @@ export function MessagesPage() {
   if (friends === undefined) return <Skeleton kind="people" rows={4} />
   if (friends.length < 2)
     return (
-      <p className="muted">
-        <Trans i18nKey="social.groupNeedsTwo" components={{ link: <Link to="/">{null}</Link> }} />
-      </p>
+      // The app's empty state, and the link leads to Friends (ADR 0101).
+      <EmptyState>
+        <p className="muted">
+          <Trans
+            i18nKey="social.groupNeedsTwo"
+            components={{ go: <Link to="/friends">{null}</Link> }}
+          />
+        </p>
+      </EmptyState>
     )
 
   const byId = new Map(friends.map((f) => [f.id, f]))

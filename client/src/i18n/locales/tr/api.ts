@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
-  cannotReachTheServerIs: 'Sunucuya ulaşılamıyor. Çalışıyor mu?',
+  couldNotConnect: 'Bağlanılamadı. Bağlantını kontrol edip yeniden dene.',
   serverError: 'Sunucu hatası {{status}}.',
   googleSignInFailedPlease: 'Google ile giriş başarısız. Lütfen yeniden dene.',
   pleaseCheckTheForm: 'Lütfen formu kontrol et.',

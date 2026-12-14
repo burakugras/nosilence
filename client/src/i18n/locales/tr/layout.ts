@@ -100,4 +100,6 @@ export default {
   statusHint_dnd: 'Bildirim yok',
   statusHint_invisible: 'Çevrimdışı görünürsün',
   skipToContent: 'İçeriğe geç',
+  youAreOffline: 'Çevrimdışısın. Bağlantı bekleniyor…',
+  reconnecting: 'Yeniden bağlanılıyor…',
 }
