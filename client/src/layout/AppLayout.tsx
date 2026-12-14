@@ -34,6 +34,7 @@ import { MembersColumn } from '../communities/MembersColumn'
 import { CreateOrJoin } from '../communities/CreateOrJoin'
 import { OwnershipOffers } from '../communities/OwnershipOffers'
 import { TwoFactorRecoveryNotice } from '../accounts/TwoFactorRecoveryNotice'
+import { ConnectionNotice } from './ConnectionNotice'
 import { Link } from '../components/Link'
 import { EmptyState } from '../ui/EmptyState'
 import { useOpenDialog } from '../settings/settingsDialog'
@@ -242,6 +243,7 @@ export function AppLayout({
         <UserPanel user={user} />
       </aside>
       <main className="main" id="main" data-region="main">
+        <ConnectionNotice />
         {/* A watched screen (ADR 0026): above the page, the chat stays below. */}
         <div className="stream-slot" ref={setStreamSlot} />
         {!isDesktop && <NotificationPrompt />}

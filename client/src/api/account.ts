@@ -31,7 +31,7 @@ export async function downloadMyData() {
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   }).catch(() => {
-    throw new ApiError(t('api.cannotReachTheServerIs'), 0)
+    throw new ApiError(t('api.couldNotConnect'), 0)
   })
   if (!response.ok)
     throw new ApiError(t('api.serverError', { status: response.status }), response.status)

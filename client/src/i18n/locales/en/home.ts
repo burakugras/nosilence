@@ -77,4 +77,7 @@ export default {
   sharingIn: 'Sharing their screen in {{channel}}',
   whoTalking_one: '<strong>{{who}}</strong> is talking.',
   whoTalking_other: '<strong>{{who}}</strong> are talking.',
+  welcome: 'Welcome, {{name}}',
+  hereIsWhereToStart: 'Here is where to start.',
+  addFriendsToSee: 'Add friends to see what they are up to.',
 }

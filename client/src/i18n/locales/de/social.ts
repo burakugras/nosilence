@@ -107,7 +107,7 @@ export default {
     'Hallo {{name}}! Freunde finden dich über deinen Benutzernamen, zum Beispiel <kbd>{{example}}</kbd>. Dein Anzeigename bleibt, wie er ist.',
   groupStart: 'Der Anfang der Gruppe mit {{names}}.',
   groupNeedsTwo:
-    'Für eine Gruppe brauchst du mindestens zwei Freunde. Füge Freunde auf der Seite <link>Freunde</link> hinzu; für eine einzelne Person nutze Nachricht neben ihrem Namen.',
+    'Für eine Gruppe brauchst du mindestens zwei Freunde. Füge Freunde auf der Seite <go>Freunde</go> hinzu; für eine einzelne Person nutze Nachricht neben ihrem Namen.',
   groupPeople_one: 'Gruppe: {{count}} Person',
   groupPeople_other: 'Gruppe: {{count}} Personen',
 }

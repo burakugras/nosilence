@@ -93,4 +93,7 @@ export default {
   whoTalking_other: '<strong>{{who}}</strong> говорят.',
   whoTalking_few: '<strong>{{who}}</strong> говорят.',
   whoTalking_many: '<strong>{{who}}</strong> говорят.',
+  welcome: 'Добро пожаловать, {{name}}',
+  hereIsWhereToStart: 'Вот с чего можно начать.',
+  addFriendsToSee: 'Добавьте друзей, чтобы видеть, чем они заняты.',
 }

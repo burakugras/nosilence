@@ -632,7 +632,7 @@ export default {
   color_rose: 'Rose',
   color_sage: 'Sage',
   color_peach: 'Peach',
-  offeredOwnershipOpen: 'You are offered ownership of <link>{{name}}</link>. Open it to answer.',
+  offeredOwnershipOpen: 'You are offered ownership of <go>{{name}}</go>. Open it to answer.',
   typedAsHint: 'Typed as :{{name}}: in messages. Letters a-z, digits and _.',
   messageKeysHint:
     "Up and down arrows move between messages. R replies, E edits your own, Enter opens a message's tools, Escape goes back to the message box.",

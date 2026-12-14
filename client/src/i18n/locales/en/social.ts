@@ -106,7 +106,7 @@ export default {
     'Hi {{name}}! Friends find you by your username, for example <kbd>{{example}}</kbd>. Your display name stays as it is.',
   groupStart: 'This is the start of the group, with {{names}}.',
   groupNeedsTwo:
-    'A group needs at least two friends. Add friends on the <link>Friends</link> page; for one person, use Message next to their name.',
+    'A group needs at least two friends. Add friends on the <go>Friends</go> page; for one person, use Message next to their name.',
   groupPeople_one: 'Group: {{count}} person',
   groupPeople_other: 'Group: {{count}} people',
 }

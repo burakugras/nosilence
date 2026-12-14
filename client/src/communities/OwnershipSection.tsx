@@ -119,7 +119,9 @@ export function OwnershipSection(props: Props) {
           onChanged={load}
         />
       )}
-      <FormMessage text={message} />
+      {/* Above a channel (`notices`) there is no slot kept: it put an empty
+          band over every channel's header (ADR 0101). */}
+      <FormMessage text={message} reserve={handover} />
     </>
   )
 }

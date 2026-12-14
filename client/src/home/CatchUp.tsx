@@ -231,14 +231,27 @@ export function CatchUp({
   }
 
   const doing = friendsDoing(friends ?? [], presence, activity)
+  // A new account (ADR 0101): no community, friend or conversation yet. It
+  // is welcomed, not welcomed back, and shown where to start.
+  const fresh =
+    !!places &&
+    places.communities.length === 0 &&
+    friends?.length === 0 &&
+    conversations?.length === 0
 
   return (
     <div className="catch-up">
       <div className="catch-up-band">
         <PatternBand tiled />
         <div className="catch-up-welcome">
-          <h2>{t('home.welcomeBack', { name })}</h2>
-          <p>{places ? summary(groups, awayFor()) : t('home.lookingAtWhatIsNew')}</p>
+          <h2>{fresh ? t('home.welcome', { name }) : t('home.welcomeBack', { name })}</h2>
+          <p>
+            {fresh
+              ? t('home.hereIsWhereToStart')
+              : places
+                ? summary(groups, awayFor())
+                : t('home.lookingAtWhatIsNew')}
+          </p>
         </div>
       </div>
       <div className="catch-up-main">
@@ -271,11 +284,14 @@ export function CatchUp({
           !error && <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
         ) : shown.length === 0 ? (
           <>
-            <EmptyState>
-              <p>
-                {filter === 'all' ? t('home.youAreAllCaughtUp') : t('home.nothingHereRightNow')}
-              </p>
-            </EmptyState>
+            {/* New: the welcome already says where to start; no "caught up". */}
+            {!(fresh && filter === 'all') && (
+              <EmptyState>
+                <p>
+                  {filter === 'all' ? t('home.youAreAllCaughtUp') : t('home.nothingHereRightNow')}
+                </p>
+              </EmptyState>
+            )}
             {filter === 'all' && <Ideas />}
           </>
         ) : (
@@ -353,7 +369,9 @@ export function CatchUp({
         <section className="catch-up-panel">
           <h2>{t('home.activity')}</h2>
           {doing.length === 0 ? (
-            <p className="muted">{t('home.noneOfYourFriendsIs')}</p>
+            <p className="muted">
+              {friends?.length === 0 ? t('home.addFriendsToSee') : t('home.noneOfYourFriendsIs')}
+            </p>
           ) : (
             <ul className="catch-up-friends">
               {doing.map((d) => (

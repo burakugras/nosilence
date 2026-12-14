@@ -118,6 +118,7 @@ import {
 import { keep, recall } from '../data/memoryCache'
 import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
 import { confirmAction } from '../ui/confirm'
+import { useConnectionBack } from '../gateway/connection'
 
 /** Wait this long after typing stops before making a link's preview. */
 const PREVIEW_AFTER_MS = 700
@@ -558,6 +559,20 @@ export function TextChannel({
   }
 
   // When everything new has been seen, the "New" line goes after a while.
+  // How many unseen messages are out of sight: the "new messages" button is
+  // only for those (ADR 0101). The ones on screen at opening stay tinted for
+  // a moment but need no button.
+  const [unseenOut, setUnseenOut] = useState(0)
+  // Measured right after the list is drawn, before the button would show.
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!el) return
+    const count = () => setUnseenOut(unseenIds.filter((id) => !inSight(el, id)).length)
+    count()
+    el.addEventListener('scroll', count, { passive: true })
+    return () => el.removeEventListener('scroll', count)
+  }, [unseenIds, messages])
+
   const allSeen = unseenIds.length === 0
   useEffect(() => {
     if (!allSeen || !firstUnseenId) return
@@ -1396,6 +1411,9 @@ export function TextChannel({
     }
   }
 
+  // Back online (ADR 0101): "Could not connect" no longer holds.
+  useConnectionBack(() => setMessage((m) => (m === t('api.couldNotConnect') ? undefined : m)))
+
   const problem =
     wait.secondsLeft > 0
       ? t('communities.youCanSendAgainIn', { waitReason, value: formatWait(wait.secondsLeft) })
@@ -1689,7 +1707,7 @@ export function TextChannel({
               ↓
             </button>
           )}
-          {!history?.hasNewer && unseenIds.length > 0 && (
+          {!history?.hasNewer && unseenIds.length > 0 && unseenOut > 0 && (
             <button type="button" className="new-messages" onClick={jumpToFirstUnseen}>
               {moreAbove
                 ? t('communities.newMessagesMore', { count: unseenIds.length })

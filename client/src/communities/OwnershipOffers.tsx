@@ -21,7 +21,8 @@ export function OwnershipOffers() {
           <Trans
             i18nKey="communities.offeredOwnershipOpen"
             values={{ name: o.community.name }}
-            components={{ link: <Link to={`/c/${o.community.id}`}>{null}</Link> }}
+            // Not `link`: that is an empty HTML tag, so the words would fall outside.
+            components={{ go: <Link to={`/c/${o.community.id}`}>{null}</Link> }}
           />
         </p>
       ))}

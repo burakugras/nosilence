@@ -101,4 +101,6 @@ export default {
   statusHint_dnd: 'Без уведомлений',
   statusHint_invisible: 'Вы кажетесь не в сети',
   skipToContent: 'Перейти к содержимому',
+  youAreOffline: 'Нет сети. Ждём подключения…',
+  reconnecting: 'Переподключение…',
 }

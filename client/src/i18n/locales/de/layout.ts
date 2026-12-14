@@ -98,4 +98,6 @@ export default {
   statusHint_dnd: 'Keine Benachrichtigungen',
   statusHint_invisible: 'Du erscheinst offline',
   skipToContent: 'Zum Inhalt springen',
+  youAreOffline: 'Du bist offline. Warte auf die Verbindung…',
+  reconnecting: 'Verbindung wird wiederhergestellt…',
 }

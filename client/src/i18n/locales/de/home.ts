@@ -78,4 +78,7 @@ export default {
   sharingIn: 'Teilt den Bildschirm in {{channel}}',
   whoTalking_one: '<strong>{{who}}</strong> spricht.',
   whoTalking_other: '<strong>{{who}}</strong> sprechen.',
+  welcome: 'Willkommen, {{name}}',
+  hereIsWhereToStart: 'Hier kannst du anfangen.',
+  addFriendsToSee: 'Füge Freunde hinzu, um zu sehen, was sie machen.',
 }

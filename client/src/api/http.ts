@@ -109,7 +109,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       body: body === undefined ? (method === 'GET' ? undefined : '{}') : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(t('api.cannotReachTheServerIs'), 0)
+    throw new ApiError(t('api.couldNotConnect'), 0)
   }
 
   if (response.status === 204) return undefined as T

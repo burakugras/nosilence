@@ -77,4 +77,7 @@ export default {
   sharingIn: 'Ekran paylaşıyor: {{channel}}',
   whoTalking_one: '<strong>{{who}}</strong> konuşuyor.',
   whoTalking_other: '<strong>{{who}}</strong> konuşuyor.',
+  welcome: 'Hoş geldin, {{name}}',
+  hereIsWhereToStart: 'Buradan başlayabilirsin.',
+  addFriendsToSee: 'Arkadaş ekle, ne yaptıklarını burada gör.',
 }
