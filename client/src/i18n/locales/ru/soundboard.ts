@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  soundsShowHere: 'Добавленные звуки появятся здесь.',
   giveTheSoundAName: 'Дайте звуку название.',
   useAtMostCharacters: 'Не больше {{MAXNAME}} символов.',
   pickOneEmojiForIt: 'Выберите для него эмодзи.',

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
@@ -68,6 +69,7 @@ export function EmojiSection({ communityId }: { communityId: string }) {
             accept="image/png,image/jpeg,image/gif,image/webp"
             file={file}
             inputRef={picker}
+            preview="picture"
             onPick={(picked) => {
               // The name follows the file until the user writes one.
               if (picked && (!name || (file && name === emojiName(file.name))))
@@ -96,14 +98,17 @@ export function EmojiSection({ communityId }: { communityId: string }) {
       {full && <FormMessage text={t('communities.aCommunityCanHaveAt', { max })} />}
       {!loaded ? (
         <Skeleton kind="lines" rows={3} />
+      ) : list.length === 0 ? (
+        // An empty list says where added ones go (ADR 0095).
+        <EmptyState className="compact">
+          <p>{t('communities.emojiShowHere')}</p>
+        </EmptyState>
       ) : (
-        list.length > 0 && (
-          <ul className="plain-list emoji-list" aria-label={t('communities.communityEmoji')}>
-            {list.map((e) => (
-              <EmojiRow key={e.id} communityId={communityId} emoji={e} others={list} />
-            ))}
-          </ul>
-        )
+        <ul className="plain-list emoji-list" aria-label={t('communities.communityEmoji')}>
+          {list.map((e) => (
+            <EmojiRow key={e.id} communityId={communityId} emoji={e} others={list} />
+          ))}
+        </ul>
       )}
     </>
   )

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
@@ -59,7 +60,9 @@ export function BansSection({ communityId }: { communityId: string }) {
       {bans === undefined ? (
         <Skeleton kind="people" rows={3} />
       ) : bans.length === 0 ? (
-        <p className="muted">{t('communities.nobodyIsBanned')}</p>
+        <EmptyState className="compact">
+          <p>{t('communities.nobodyIsBanned')}</p>
+        </EmptyState>
       ) : (
         <ul className="plain-list moderation-list" aria-label={t('communities.bans')}>
           {bans.map((b) => (
@@ -162,7 +165,9 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
       {log === undefined ? (
         !error && <Skeleton kind="lines" rows={4} />
       ) : log.entries.length === 0 ? (
-        <p className="muted">{t('communities.nothingYet')}</p>
+        <EmptyState className="compact">
+          <p>{t('communities.nothingYet')}</p>
+        </EmptyState>
       ) : (
         <ul className="plain-list moderation-list" aria-label={t('communities.moderationLog')}>
           {log.entries.map((e) => (

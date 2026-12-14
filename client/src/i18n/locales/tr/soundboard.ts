@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  soundsShowHere: 'Eklediğin sesler burada görünür.',
   giveTheSoundAName: 'Sese bir ad ver.',
   useAtMostCharacters: 'En fazla {{MAXNAME}} karakter kullan.',
   pickOneEmojiForIt: 'Onun için bir emoji seç.',
