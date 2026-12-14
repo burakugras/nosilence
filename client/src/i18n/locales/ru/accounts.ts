@@ -105,6 +105,8 @@ export default {
   whereYourAccountIsSigned:
     'Где сейчас выполнен вход в ваш аккаунт. Выйдите на любом незнакомом устройстве.',
   unknownDevice: 'Неизвестное устройство',
+  desktopApp: 'Приложение Nosilence',
+  deviceOn: '{{app}} на {{os}}',
   thisDevice: 'Это устройство',
   signedIn: 'Вход {{value}}',
   signOutAllOtherDevices: 'Выйти на всех других устройствах',

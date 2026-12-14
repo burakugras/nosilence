@@ -3,7 +3,7 @@ export default {
   keyboardShortcuts: 'Tastenkürzel',
   group_moving: 'Navigation',
   group_messages: 'Nachrichten',
-  group_voice: 'Sprache',
+  group_voice: 'Sprachkanal',
   group_list: 'Diese Liste',
   quickSwitcher: 'Schnellwechsel',
   channel: 'Vorheriger oder nächster Kanal',

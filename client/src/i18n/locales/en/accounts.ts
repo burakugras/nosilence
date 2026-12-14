@@ -105,6 +105,8 @@ export default {
   whereYourAccountIsSigned:
     'Where your account is signed in now. Sign out any device you do not recognize.',
   unknownDevice: 'Unknown device',
+  desktopApp: 'Nosilence app',
+  deviceOn: '{{app}} on {{os}}',
   thisDevice: 'This device',
   signedIn: 'Signed in {{value}}',
   signOutAllOtherDevices: 'Sign out all other devices',

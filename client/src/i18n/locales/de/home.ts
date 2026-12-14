@@ -53,7 +53,7 @@ export default {
   filter_all: 'Alle',
   filter_mentions: 'Erwähnungen',
   filter_messages: 'Nachrichten',
-  filter_voice: 'Sprache',
+  filter_voice: 'Sprachkanäle',
   filter_events: 'Events',
   channelChat: 'Chat von {{name}}',
   newMessages_one: '{{count}} neue Nachricht',

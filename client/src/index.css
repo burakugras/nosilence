@@ -805,9 +805,16 @@ kbd {
 
 .inline-form {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   margin: var(--space-2) 0;
+}
+
+/* Longer languages (ADR 0091): the button goes under the field, its words on
+   one line, rather than breaking inside the pill. */
+.inline-form > button {
+  white-space: nowrap;
 }
 
 .voice-settings fieldset {
@@ -2563,6 +2570,12 @@ button.mention:hover {
   margin: 0;
 }
 
+/* A form right under the page title starts at the title's gap, not with its
+   first heading's own margin on top (ADR 0091). */
+.settings section > h2 + .stack-form > h3:first-child {
+  margin-top: 0;
+}
+
 .settings .close {
   position: absolute;
   top: var(--space-4);
@@ -3466,6 +3479,8 @@ button.mention:hover {
     grid-column: 1;
     grid-row: auto;
     max-width: 420px;
+    /* Under the form now: apart from its button (ADR 0091). */
+    margin-top: var(--space-4);
   }
 }
 
@@ -8141,8 +8156,17 @@ button.lobby-tag.action {
   gap: var(--space-3);
 }
 
-.tone-cards {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+/* One row while the names fit, then onto a second (ADR 0091): "Фиолетовый"
+   ran out of a fixed fifth of the row. */
+.tone-cards:not(.community-colors) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tone-cards:not(.community-colors) > .tone-card {
+  flex: 1 1 auto;
+  /* A colour alone on the second row does not stretch across it. */
+  max-width: calc((100% - 2 * var(--space-3)) / 3);
 }
 
 .theme-card,
@@ -8271,13 +8295,22 @@ button.lobby-tag.action {
 }
 
 /* ---- Members and roles: a table (ADR 0055) ------------------------------ */
-.member-table-head,
+/* One grid for the head and every row (subgrid), so the actions column is as
+   wide as the widest row's, in any language, and the columns still line up
+   (ADR 0091; it was a fixed 340px). */
+.member-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px max-content;
+  column-gap: var(--space-3);
+}
+
+.member-grid > .member-table-head,
+.member-grid > .member-table,
 .member-table > li.member-row {
   display: grid;
-  /* Fixed, not auto: each row is its own grid, and the columns must line up. */
-  grid-template-columns: minmax(0, 1fr) 96px 340px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-3);
 }
 
 .member-table-head {
@@ -8404,6 +8437,7 @@ button.lobby-tag.action {
 
 .member-pill {
   padding: 5px var(--space-3);
+  white-space: nowrap;
   font-size: var(--text-s);
   background: transparent;
   color: var(--text);

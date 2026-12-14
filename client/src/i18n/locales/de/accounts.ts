@@ -105,6 +105,8 @@ export default {
   whereYourAccountIsSigned:
     'Wo dein Konto gerade angemeldet ist. Melde jedes Gerät ab, das du nicht kennst.',
   unknownDevice: 'Unbekanntes Gerät',
+  desktopApp: 'Nosilence-App',
+  deviceOn: '{{app}} unter {{os}}',
   thisDevice: 'Dieses Gerät',
   signedIn: 'Angemeldet {{value}}',
   signOutAllOtherDevices: 'Alle anderen Geräte abmelden',

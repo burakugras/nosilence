@@ -105,6 +105,8 @@ export default {
   whereYourAccountIsSigned:
     'Hesabının şu an açık olduğu yerler. Tanımadığın her cihazın oturumunu kapat.',
   unknownDevice: 'Bilinmeyen cihaz',
+  desktopApp: 'Nosilence uygulaması',
+  deviceOn: '{{os}} üzerinde {{app}}',
   thisDevice: 'Bu cihaz',
   signedIn: 'Giriş: {{value}}',
   signOutAllOtherDevices: 'Diğer tüm cihazlarda çıkış yap',
