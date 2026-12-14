@@ -630,4 +630,9 @@ export default {
   linkCopied: 'Kopiert',
   invitesShownOnce:
     'Jeder Link wird nur einmal angezeigt, wenn er erstellt wird. Um erneut zu teilen, erstelle einen neuen.',
+  memberCount_one: '{{count}} Mitglied',
+  memberCount_other: '{{count}} Mitglieder',
+  youInList: 'du',
+  interestedWho_one: '{{count}} interessiert: {{who}}',
+  interestedWho_other: '{{count}} interessiert: {{who}}',
 }

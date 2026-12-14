@@ -176,9 +176,14 @@ function EventCard({
   const repeats = repeatText(event)
   const live = event.status === 'live'
   const mine = event.interested.includes(currentUserId)
-  const names = event.interested
-    .map((id) => members.find((m) => m.user_id === id)?.display_name)
-    .filter((n): n is string => !!n)
+  // The user first, as "you" (ADR 0088), then the others by name.
+  const names = [
+    ...(mine ? [t('communities.youInList')] : []),
+    ...event.interested
+      .filter((id) => id !== currentUserId)
+      .map((id) => members.find((m) => m.user_id === id)?.display_name)
+      .filter((n): n is string => !!n),
+  ]
   const who =
     names.length <= 3
       ? names.join(', ')
@@ -233,7 +238,7 @@ function EventCard({
           <Icon name="star" />
           {names.length === 0
             ? t('communities.noOneInterestedYet')
-            : `${names.length} interested: ${who}`}
+            : t('communities.interestedWho', { count: names.length, who })}
         </span>
         <span className="event-actions">
           {live && channel && (
@@ -253,24 +258,30 @@ function EventCard({
       </div>
       {canManage && (
         <div className="event-manage">
-          <button type="button" className="link-button" onClick={onEdit}>
-            {t('communities.edit')}
-          </button>
+          {/* Starting or ending first and filled: the step the moderator
+              takes on the day. The rest quieter, deleting last (ADR 0088). */}
           {live ? (
-            <button type="button" className="link-button" onClick={onEnd}>
+            <button type="button" className="event-manage-main" onClick={onEnd}>
+              <Icon name="stop" />
               {repeats ? t('communities.endThisTime') : t('communities.endEvent')}
             </button>
           ) : (
-            <button type="button" className="link-button" onClick={onStart}>
+            <button type="button" className="event-manage-main" onClick={onStart}>
+              <Icon name="play" />
               {t('communities.startNow')}
             </button>
           )}
+          <button type="button" className="secondary" onClick={onEdit}>
+            <Icon name="edit" />
+            {t('communities.edit')}
+          </button>
           {repeats && !live && (
-            <button type="button" className="link-button" onClick={onSkip}>
+            <button type="button" className="secondary" onClick={onSkip}>
               {t('communities.skipThisTime')}
             </button>
           )}
-          <button type="button" className="link-button danger-link" onClick={onDelete}>
+          <button type="button" className="quiet-danger event-delete" onClick={onDelete}>
+            <Icon name="trash" />
             {t('communities.delete2')}
           </button>
         </div>

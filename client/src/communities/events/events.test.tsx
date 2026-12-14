@@ -113,7 +113,8 @@ describe('the events dialog', () => {
     )
     const cards = screen.getAllByRole('listitem')
     expect(cards[0]).toHaveTextContent('Happening now')
-    expect(cards[0]).toHaveTextContent('2 interested: Burak, Ayşe')
+    // The user is "you", first (ADR 0088).
+    expect(cards[0]).toHaveTextContent('2 interested: you, Ayşe')
     expect(within(cards[0]).getByRole('button', { name: 'Interested' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -275,6 +276,27 @@ describe('keeping the list current', () => {
     expect(load).toHaveBeenCalledTimes(2)
     rerender({ generation: 1 })
     expect(load).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows the last list at once on a return, then the fresh one (ADR 0088)', async () => {
+    const subscribe = () => () => {}
+    const first = renderHook(() =>
+      useCommunityEvents('c9', { generation: 0, subscribe }, async () => [event()]),
+    )
+    await vi.waitFor(() => expect(first.result.current.events).toHaveLength(1))
+    first.unmount()
+    let resolve!: (list: ReturnType<typeof event>[]) => void
+    const slow = () => new Promise<ReturnType<typeof event>[]>((r) => (resolve = r))
+    const again = renderHook(() => useCommunityEvents('c9', { generation: 0, subscribe }, slow))
+    // Before the server answers, the kept list.
+    expect(again.result.current.events).toHaveLength(1)
+    await act(async () => resolve([]))
+    expect(again.result.current.events).toHaveLength(0)
+    // Another community never shows this one's list.
+    const other = renderHook(() =>
+      useCommunityEvents('c10', { generation: 0, subscribe }, () => new Promise(() => {})),
+    )
+    expect(other.result.current.events).toHaveLength(0)
   })
 })
 

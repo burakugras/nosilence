@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { SwitcherButton } from '../switcher/SwitcherButton'
 import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { useScrollEdges } from '../ui/scrollEdges'
 import { deleteCommunity, disconnectVoice, leaveCommunity, type Channel } from '../api/communities'
 import { ApiError } from '../api/http'
 import { requestChannelJoin } from '../api/voice'
@@ -44,6 +45,8 @@ export function CommunitySidebar({
 }) {
   const { t } = useTranslation()
   const view = useCommunity()
+  const sideList = useRef<HTMLElement>(null)
+  useScrollEdges(sideList)
   const {
     community,
     categories,
@@ -306,6 +309,7 @@ export function CommunitySidebar({
       {menuAnchor && <CommunityMenu anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
 
       <nav
+        ref={sideList}
         className="side-list"
         aria-label={t('communities.channels', { name: community.name })}
         data-region="side"

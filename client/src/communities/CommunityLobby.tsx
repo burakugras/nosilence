@@ -39,6 +39,25 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
   const here = busiest ? inRoom(busiest) : []
   const talking = people.filter((p) => p.voice_channel_id).length
   const upcoming = events.slice(0, 3)
+  // A live event in a voice channel is joined from its row, as a room is
+  // (ADR 0088); otherwise the row says what it is.
+  const eventTag = (event: (typeof events)[number]) => {
+    const room = event.status === 'live' ? voice.find((c) => c.id === event.channel_id) : undefined
+    if (!room) return <span className="lobby-tag">{t('communities.event')}</span>
+    if (call?.channel.id === room.id)
+      return <span className="lobby-tag">{t('communities.inCall')}</span>
+    return (
+      <button
+        type="button"
+        className="lobby-tag action"
+        aria-label={t('communities.joinIn', { title: event.title, name: room.name })}
+        disabled={joining !== undefined}
+        onClick={() => void joinChannel(room)}
+      >
+        {t('communities.join')}
+      </button>
+    )
+  }
 
   return (
     <>
@@ -52,7 +71,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
               <span className="lobby-label">{t('communities.community')}</span>
               <h1>{community.name}</h1>
               <p>
-                {members.length} {members.length === 1 ? 'member' : 'members'} ·{' '}
+                {t('communities.memberCount', { count: members.length })} ·{' '}
                 {talking ? t('communities.inVoice', { talking }) : t('communities.nobodyInVoice')}
               </p>
             </div>
@@ -178,7 +197,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                       : whenText(e.starts_at, e.ends_at)}
                   </span>
                 </span>
-                <span className="lobby-tag">{t('communities.event')}</span>
+                {eventTag(e)}
               </li>
             ))}
           </ul>

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
+import { useRef } from 'react'
+import { useScrollEdges } from '../ui/scrollEdges'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { typingText, useTyping } from '../typing/typingStore'
@@ -17,12 +19,14 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
   const presence = useFriendsPresence()
   const conversations = useConversations()
   const requests = useFriendRequests()
+  const sideList = useRef<HTMLElement>(null)
+  useScrollEdges(sideList)
   return (
     <>
       <div className="side-header switcher-header">
         <SwitcherButton />
       </div>
-      <nav className="side-list" aria-label={t('layout.home')} data-region="side">
+      <nav ref={sideList} className="side-list" aria-label={t('layout.home')} data-region="side">
         <Link to="/" className="side-item" aria-current={path === '/' ? 'page' : undefined}>
           <Icon name="home" />
           <span className="name">{t('layout.catchUp')}</span>

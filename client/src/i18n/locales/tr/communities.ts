@@ -624,4 +624,9 @@ export default {
   linkCopied: 'Kopyalandı',
   invitesShownOnce:
     'Her bağlantı yalnız oluşturulduğunda bir kez gösterilir. Yeniden paylaşmak için yenisini oluştur.',
+  memberCount_one: '{{count}} üye',
+  memberCount_other: '{{count}} üye',
+  youInList: 'sen',
+  interestedWho_one: '{{count}} kişi ilgileniyor: {{who}}',
+  interestedWho_other: '{{count}} kişi ilgileniyor: {{who}}',
 }
