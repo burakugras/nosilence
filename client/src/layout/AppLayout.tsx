@@ -26,6 +26,7 @@ import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
 import { CommunityProvider } from '../communities/CommunityProvider'
+import { InviteDialog } from '../communities/InviteDialog'
 import { CommunitySettingsDialog } from '../communities/CommunitySettingsDialog'
 import { CommunitySidebar } from '../communities/CommunitySidebar'
 import { InvitePage } from '../communities/InvitePage'
@@ -299,6 +300,7 @@ export function AppLayout({
         {dialog?.kind === 'community' && dialog.communityId === community[1] && (
           <CommunitySettingsDialog section={dialog.section} />
         )}
+        {dialog?.kind === 'invite' && dialog.communityId === community[1] && <InviteDialog />}
       </CommunityProvider>
     )
   }

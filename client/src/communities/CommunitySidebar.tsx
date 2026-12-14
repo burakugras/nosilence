@@ -12,7 +12,7 @@ import { requestChannelJoin } from '../api/voice'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { navigate } from '../router'
-import { openCommunitySettings } from '../settings/settingsDialog'
+import { openCommunitySettings, openInvite } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
 import { communityVars } from '../ui/colors'
 import { Icon } from '../ui/Icon'
@@ -448,7 +448,13 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
       className="menu"
     >
       {canModerate && (
-        <button type="button" onClick={() => open('invites')}>
+        <button
+          type="button"
+          onClick={() => {
+            onClose()
+            openInvite(community.id)
+          }}
+        >
           <Icon name="invite" /> {t('communities.invitePeople')}
         </button>
       )}

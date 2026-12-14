@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
  */
 import type { CSSProperties } from 'react'
 import type { Channel } from '../api/communities'
-import { openCommunitySettings } from '../settings/settingsDialog'
+import { openInvite } from '../settings/settingsDialog'
 import { markColors } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { useCommunity } from './communityContext'
@@ -41,11 +41,7 @@ export function ChannelStart({ channel }: { channel: Channel }) {
         <Icon name="lock" /> {t('communities.messagesHereAreEndTo')}
       </p>
       {canModerate && !voice && (
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => openCommunitySettings(community.id, 'invites')}
-        >
+        <button type="button" className="secondary" onClick={() => openInvite(community.id)}>
           <Icon name="invite" /> {t('communities.invitePeople')}
         </button>
       )}

@@ -2343,9 +2343,14 @@ button.voice-person:focus-visible {
   margin: 0 var(--space-4) var(--space-2);
 }
 
+/* An edited message's field grows with its text (ADR 0099): no grip in its
+   corner. Without field-sizing it keeps its two rows and scrolls. */
 .edit-box textarea {
   width: 100%;
-  resize: vertical;
+  min-height: 3.2em;
+  max-height: 240px;
+  resize: none;
+  field-sizing: content;
 }
 
 .group-details {
@@ -2427,11 +2432,15 @@ button.voice-person:focus-visible {
   color: var(--accent-text);
 }
 
+/* A menu's removing actions read like the others and turn red only when
+   pointed at or focused (ADR 0099, as the rows of ADR 0095): a person's
+   card no longer shows a wall of red. */
 .menu .danger-item {
-  color: var(--danger);
+  color: var(--text);
 }
 
-.menu .danger-item:hover {
+.menu .danger-item:hover,
+.menu .danger-item:focus-visible {
   background: var(--danger);
   color: var(--on-color);
 }
@@ -2986,6 +2995,52 @@ button.mention:hover {
 
 .invite-link-row button {
   flex: none;
+}
+
+/* The quick invite (ADR 0099): the link and Copy, its terms in a line, the
+   choices folded under "Change", the full list one link away. */
+.invite-dialog {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.invite-dialog p {
+  margin: 0;
+}
+
+.invite-terms {
+  min-height: 1.5em;
+  font-size: var(--text-s);
+}
+
+.invite-change {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.invite-change label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+}
+
+.invite-change button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  /* Raised off the panel's own hover tint, so it reads as a button. */
+  background: var(--bg-main);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.invite-foot {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-s);
 }
 
 .invite-note {

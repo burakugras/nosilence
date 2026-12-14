@@ -18,6 +18,8 @@ export type UserSettingsSection =
 export type OpenDialog =
   | { kind: 'user'; section: UserSettingsSection }
   | { kind: 'community'; communityId: string; section: string }
+  /** The quick invite (ADR 0099): a ready link to copy. */
+  | { kind: 'invite'; communityId: string }
   | null
 
 let open: OpenDialog = null
@@ -33,6 +35,8 @@ export const openUserSettings = (section: UserSettingsSection = 'voice') =>
 
 export const openCommunitySettings = (communityId: string, section = 'overview') =>
   set({ kind: 'community', communityId, section })
+
+export const openInvite = (communityId: string) => set({ kind: 'invite', communityId })
 
 export const closeDialog = () => set(null)
 
