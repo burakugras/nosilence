@@ -62,6 +62,7 @@ export default {
   now: 'Сейчас',
   joinIn: 'Присоединиться к {{title}} в {{name}}',
   eventsPlanned: 'События, запланировано: {{length}}',
+  yesterdayDay: 'Вчера',
   today: 'Сегодня',
   tomorrow: 'Завтра',
   everyDay: 'Каждый день',

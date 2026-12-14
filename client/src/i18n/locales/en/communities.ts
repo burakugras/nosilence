@@ -60,6 +60,7 @@ export default {
   now: 'Now',
   joinIn: 'Join {{title}} in {{name}}',
   eventsPlanned: 'Events, {{length}} planned',
+  yesterdayDay: 'Yesterday',
   today: 'Today',
   tomorrow: 'Tomorrow',
   everyDay: 'Every day',

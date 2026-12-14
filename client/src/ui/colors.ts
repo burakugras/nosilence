@@ -77,3 +77,24 @@ export function communityColor(id: string, chosen?: string | null): CommunityCol
 
 export const markColors = (id: string, chosen?: string | null): readonly [string, string] =>
   COMMUNITY_COLORS[communityColor(id, chosen)]
+
+/** A community's two colours as CSS variables, for the parts drawn in them. */
+export function communityVars(id: string, chosen?: string | null) {
+  const [a, b] = markColors(id, chosen)
+  return { '--community-a': a, '--community-b': b } as Record<string, string>
+}
+
+/**
+ * The pattern band in some people's own colours (ADR 0093), as CSS variables:
+ * four people give one colour each; fewer give two each (their picture's
+ * ground and accent). With nobody, the theme's colours stay.
+ */
+export function patternColours(ids: string[]): Record<string, string> | undefined {
+  if (ids.length === 0) return undefined
+  const figures = ids.slice(0, 4).map(figureFor)
+  const colours =
+    figures.length === 4 ? figures.map((f) => f.bg) : figures.flatMap((f) => [f.bg, f.accent])
+  return Object.fromEntries(
+    [0, 1, 2, 3].map((i) => [`--pattern-${i + 1}`, colours[i % colours.length]]),
+  )
+}

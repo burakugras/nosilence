@@ -383,6 +383,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Thin scroll bars in the theme's colours, not the system's grey ones (ADR 0093). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
 h1,
 h2,
 h3 {
@@ -1723,6 +1729,20 @@ button.voice-person:focus-visible {
   align-items: center;
   gap: var(--space-1);
   flex: none;
+  position: relative;
+}
+
+/* The person's own colours, in a thin strip along the panel's foot (ADR 0093). */
+.user-panel::after {
+  content: '';
+  position: absolute;
+  left: var(--radius-l);
+  right: var(--radius-l);
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, var(--you-a) 0 50%, var(--you-b) 50% 100%);
+  pointer-events: none;
 }
 
 .user-panel .who {
@@ -1778,6 +1798,7 @@ button.voice-person:focus-visible {
 
 .main-header h1 {
   font-size: var(--text-l);
+  font-weight: 800;
   margin: 0;
   display: flex;
   align-items: center;
@@ -1834,6 +1855,37 @@ button.voice-person:focus-visible {
   padding: var(--space-3) 0;
   flex: 1;
   overflow-y: auto;
+}
+
+/* The line at the start of each day, with the day in small capitals on it (ADR 0093). */
+.messages li.day-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-1);
+  padding: 0 var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.messages li.day-divider:first-child {
+  margin-top: 0;
+}
+
+.messages li.day-divider::before,
+.messages li.day-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.messages li.day-divider:hover {
+  box-shadow: none;
 }
 
 .messages li {
@@ -2180,6 +2232,40 @@ button.voice-person:focus-visible {
 
 .composer:focus-within {
   border-color: var(--accent);
+}
+
+/* Nothing to send yet: the button stays, quieter: the accent's soft tint,
+   in the text colour, so it stays readable (ADR 0093). */
+.composer button[type='submit'].nothing-yet:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* In a community's channels, its own colour: the frame around the composer
+   while typing, and the mark before the channel's name (ADR 0093). On the
+   light theme the pastel colours are taken darker and stronger, same hue,
+   to stay readable (4.5:1 or more on white); without relative colours, a mix
+   with the text colour does it. */
+.channel-split {
+  --community-ink: var(--community-a, var(--accent));
+}
+
+:root[data-theme='light'] .channel-split {
+  --community-ink: color-mix(in oklab, var(--community-a, var(--accent)) 45%, var(--text));
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='light'] .channel-split {
+    --community-ink: oklch(from var(--community-a, var(--accent)) 0.55 calc(c * 1.6) h);
+  }
+}
+
+.channel-split .composer:focus-within {
+  border-color: var(--community-ink);
+}
+
+.channel-split .main-header h1 > .icon:first-child {
+  color: var(--community-ink);
 }
 
 .composer-hint {
@@ -3433,9 +3519,20 @@ button.mention:hover {
   grid-column: 1;
 }
 
+/* On top, the page's one band, in the friends' colours (ADR 0093). */
+.friends-band {
+  position: relative;
+  height: 72px;
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--bg-main);
+}
+
 .friends-share {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 2 / span 2;
   align-self: start;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -9621,6 +9718,12 @@ button.lobby-tag.action {
   border-bottom: 1px solid var(--border);
 }
 
+/* The day's line under it separates them: no second line. */
+.messages li.messages-start:has(+ .day-divider) {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
 .messages li.messages-start:hover {
   box-shadow: none;
 }
@@ -9726,6 +9829,19 @@ button.lobby-tag.action {
 /* The people of the conversation, overlapping a little in a group. */
 .start-faces {
   display: flex;
+}
+
+/* A band in the other person's colours, the faces over its lower edge (ADR 0093). */
+.conversation-start .start-band {
+  display: block;
+  justify-self: stretch;
+  width: 100%;
+  height: 72px;
+  border-radius: var(--radius-l);
+}
+
+.conversation-start .start-band + .start-faces {
+  margin: -44px 0 0 var(--space-4);
 }
 
 .start-faces .avatar.large {

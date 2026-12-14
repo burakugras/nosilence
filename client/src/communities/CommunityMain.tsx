@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
+import { communityVars } from '../ui/colors'
 import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
@@ -151,7 +152,11 @@ export function CommunityMain({
       )}
       {card && <CardFor {...card} onClose={() => setCard(null)} />}
       {channel ? (
-        <div className="channel-split">
+        <div
+          className="channel-split"
+          // The community's colours mark its channels (ADR 0093).
+          style={communityVars(view.community.id, view.community.color)}
+        >
           <TextChannel
             key={channel.id}
             channel={channel}

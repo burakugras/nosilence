@@ -60,6 +60,7 @@ export default {
   now: 'Şimdi',
   joinIn: '{{name}} içinde {{title}} etkinliğine katıl',
   eventsPlanned: 'Etkinlikler, {{length}} planlı',
+  yesterdayDay: 'Dün',
   today: 'Bugün',
   tomorrow: 'Yarın',
   everyDay: 'Her gün',

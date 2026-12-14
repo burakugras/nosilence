@@ -61,6 +61,7 @@ export default {
   now: 'Jetzt',
   joinIn: '{{title}} in {{name}} beitreten',
   eventsPlanned: 'Events, {{length}} geplant',
+  yesterdayDay: 'Gestern',
   today: 'Heute',
   tomorrow: 'Morgen',
   everyDay: 'Jeden Tag',

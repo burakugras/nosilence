@@ -11,6 +11,7 @@ import { useBlocked } from '../social/friendsStore'
 import { flushSync } from 'react-dom'
 import { keepTabStop, onMessageKey, setTabStop } from './messageKeys'
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -78,7 +79,7 @@ import {
   type AttachmentMeta,
 } from '../attachments/files'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
-import { when } from './when'
+import { dayLabel, dayOf, when } from './when'
 import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
 import { MessageText } from './MessageText'
 import type { CardPerson } from '../social/PersonCard'
@@ -1610,12 +1611,15 @@ export function TextChannel({
             )}
             {messages.map((m, i) => {
               const prev = messages[i - 1]
+              // A thin line with the day starts each calendar day (ADR 0093).
+              const newDay = !prev || dayOf(prev.inserted_at) !== dayOf(m.inserted_at)
               // A reply always shows its header, under the quote of the original.
               const grouped =
                 !!prev &&
                 !m.reply_to &&
                 // A thread's first reply starts under its first message.
                 prev.id !== thread &&
+                !newDay &&
                 prev.author?.id === m.author?.id &&
                 m.id !== firstUnseenId &&
                 new Date(m.inserted_at).getTime() - new Date(prev.inserted_at).getTime() < GROUP_MS
@@ -1625,33 +1629,41 @@ export function TextChannel({
                 !blocked.has(m.author?.id ?? '') &&
                 (!!m.mention || (m.mentions ?? []).includes(currentUserId))
               return (
-                <MessageRow
-                  key={m.id}
-                  m={m}
-                  grouped={grouped}
-                  mentionsMe={mentionsMe}
-                  firstUnseen={m.id === firstUnseenId}
-                  arrived={liveIds.current.has(m.id)}
-                  unseen={unseenSet.has(m.id)}
-                  threadRoot={m.id === thread}
-                  threadOpen={m.id === openThreadId}
-                  saved={!!savedKind && isSaved(savedKind, m.id)}
-                  editing={editingId === m.id}
-                  isHidden={hidden(m)}
-                  today={today}
-                  currentUserId={currentUserId}
-                  usernames={usernames}
-                  wordFilter={wordFilter}
-                  canPin={canPin}
-                  canDeleteAny={canDeleteAny}
-                  canSave={!!savedKind}
-                  canForward={!!source}
-                  canReport={!!onReport}
-                  canOpenPerson={!!onOpenPerson}
-                  hasThreads={!!threads}
-                  closed={!!closed}
-                  actions={rowActions}
-                />
+                <Fragment key={m.id}>
+                  {newDay && (
+                    // A list item of its own (a list may hold only those),
+                    // read out as the day; not a message, so no message id.
+                    <li className="day-divider">
+                      <span>{dayLabel(m.inserted_at)}</span>
+                    </li>
+                  )}
+                  <MessageRow
+                    m={m}
+                    grouped={grouped}
+                    mentionsMe={mentionsMe}
+                    firstUnseen={m.id === firstUnseenId}
+                    arrived={liveIds.current.has(m.id)}
+                    unseen={unseenSet.has(m.id)}
+                    threadRoot={m.id === thread}
+                    threadOpen={m.id === openThreadId}
+                    saved={!!savedKind && isSaved(savedKind, m.id)}
+                    editing={editingId === m.id}
+                    isHidden={hidden(m)}
+                    today={today}
+                    currentUserId={currentUserId}
+                    usernames={usernames}
+                    wordFilter={wordFilter}
+                    canPin={canPin}
+                    canDeleteAny={canDeleteAny}
+                    canSave={!!savedKind}
+                    canForward={!!source}
+                    canReport={!!onReport}
+                    canOpenPerson={!!onOpenPerson}
+                    hasThreads={!!threads}
+                    closed={!!closed}
+                    actions={rowActions}
+                  />
+                </Fragment>
               )
             })}
             {history?.hasNewer && (
@@ -1969,7 +1981,12 @@ export function TextChannel({
                   onKeyDown={onKeyDown}
                   onBlur={() => setTyping(null)}
                 />
-                <button type="submit" disabled={sending || waiting}>
+                <button
+                  type="submit"
+                  disabled={sending || waiting}
+                  // Dim until there is something to send (ADR 0093).
+                  className={!text.trim() && files.length === 0 ? 'nothing-yet' : undefined}
+                >
                   {uploading ?? t('communities.send')}
                 </button>
               </form>
