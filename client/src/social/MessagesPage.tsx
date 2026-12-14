@@ -10,6 +10,7 @@ import { Link } from '../components/Link'
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { useKeptState } from '../data/useKeptState'
 
 const MAX_OTHERS = 9
 
@@ -19,7 +20,7 @@ const MAX_OTHERS = 9
  */
 export function MessagesPage() {
   const { t } = useTranslation()
-  const [friends, setFriends] = useState<Person[]>()
+  const [friends, setFriends] = useKeptState<Person[]>('group-friends')
   const [chosen, setChosen] = useState<string[]>([])
   const [name, setName] = useState('')
   const [filter, setFilter] = useState('')
@@ -29,7 +30,7 @@ export function MessagesPage() {
     listFriends()
       .then((l) => setFriends(l.friends))
       .catch(() => setFriends([]))
-  }, [])
+  }, [setFriends])
 
   async function create(event: FormEvent) {
     event.preventDefault()

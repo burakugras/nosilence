@@ -14,6 +14,7 @@ import { navigate } from '../router'
 import { formatDateTime } from '../ui/dates'
 import { categoryLabel } from './categories'
 import { confirmAction } from '../ui/confirm'
+import { useKeptState } from '../data/useKeptState'
 
 /** Reports about the same message or member, shown and settled together. */
 type Group = { key: string; first: Report; reports: Report[] }
@@ -50,7 +51,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
   const { t } = useTranslation()
   const { community, channels, members, myRole } = useCommunity()
   const [status, setStatus] = useState<'open' | 'closed'>('open')
-  const [reports, setReports] = useState<Report[]>()
+  const [reports, setReports] = useKeptState<Report[]>(`reports:${community.id}:${status}`)
   const [opened, setOpened] = useState<Record<string, Opened>>({})
   const asked = useRef(new Set<string>())
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
@@ -64,7 +65,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
     list(community.id, status)
       .then(setReports)
       .catch(() => setNotice({ text: t('reports.couldNotLoadTheReports'), kind: 'error' }))
-  }, [community.id, status, list, t])
+  }, [community.id, status, list, t, setReports])
   useEffect(load, [load])
 
   // Each reported message, opened with the community's key.

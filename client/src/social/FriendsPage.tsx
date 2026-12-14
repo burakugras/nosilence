@@ -27,6 +27,7 @@ import { Field, FormMessage } from '../components/Field'
 import { useUserEvents } from '../gateway/userLive'
 import { navigate } from '../router'
 import { confirmAction } from '../ui/confirm'
+import { useKeptState } from '../data/useKeptState'
 
 type Tab = 'online' | 'all' | 'pending' | 'blocked'
 
@@ -37,7 +38,7 @@ type Tab = 'online' | 'all' | 'pending' | 'blocked'
  */
 export function FriendsPage({ username: own }: { username?: string | null }) {
   const { t } = useTranslation()
-  const [list, setList] = useState<FriendsList>()
+  const [list, setList] = useKeptState<FriendsList>('friends')
   const [username, setUsername] = useState('')
   // One line for the last result, kept until the next one replaces it.
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
@@ -47,7 +48,7 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
     listFriends()
       .then(setList)
       .catch(() => setError(t('social.couldNotLoadYourFriends')))
-  }, [t])
+  }, [t, setList])
   useEffect(load, [load])
   useUserEvents((event) => {
     if (event === 'friends_changed' || event === 'joined') load()

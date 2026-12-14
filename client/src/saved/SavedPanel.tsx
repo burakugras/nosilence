@@ -17,6 +17,7 @@ import { conversationTitle, conversationsNow } from '../social/conversationsStor
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { setSavedOpen, toggleSaved, useSavedVersion } from './savedStore'
+import { useKeptState } from '../data/useKeptState'
 
 type Shown = { entry: string; kind: SavedKind; message: Message; place: string; href: string }
 
@@ -54,7 +55,7 @@ async function shown(e: SavedEntry, currentUserId: string): Promise<Shown> {
 export function SavedPanel({ currentUserId }: { currentUserId: string }) {
   const { t } = useTranslation()
   const version = useSavedVersion()
-  const [items, setItems] = useState<Shown[]>()
+  const [items, setItems] = useKeptState<Shown[]>(`saved:${currentUserId}`)
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
@@ -73,7 +74,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
     return () => {
       live = false
     }
-  }, [version, currentUserId])
+  }, [version, currentUserId, setItems])
 
   async function more() {
     if (!next) return

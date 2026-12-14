@@ -7,6 +7,7 @@ import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
 import { LIFETIMES, USES } from './inviteChoices'
+import { useKeptState } from '../data/useKeptState'
 
 /** Owner only: time-limited, use-limited invite links. */
 /** "1 of 5 uses", or "3 uses" without a limit. */
@@ -15,7 +16,8 @@ const uses = (n: number, max: number | null) =>
 
 export function InvitesSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const [invites, setInvites] = useState<Invite[]>([])
+  const [kept, setInvites] = useKeptState<Invite[]>(`invites:${communityId}`)
+  const invites = kept ?? []
   const [hours, setHours] = useState(168)
   const [maxUses, setMaxUses] = useState<number | null>(5)
   const [link, setLink] = useState<string>()
@@ -26,7 +28,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
     listInvites(communityId)
       .then(setInvites)
       .catch(() => setMessage(t('communities.couldNotLoadInvites')))
-  }, [communityId, t])
+  }, [communityId, t, setInvites])
 
   useEffect(load, [load])
 
