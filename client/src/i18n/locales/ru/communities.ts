@@ -487,6 +487,8 @@ export default {
   andOthers_many: '{{names}} и ещё {{count}}',
   andOthers_other: '{{names}} и ещё {{count}}',
   overview: 'Обзор',
+  findAMember: 'Найти участника',
+  noMemberMatches: 'Нет участников по запросу «{{text}}».',
   membersAndRoles: 'Участники и роли',
   reports2: 'Жалобы ({{waiting}})',
   autoModeration: 'Автомодерация',

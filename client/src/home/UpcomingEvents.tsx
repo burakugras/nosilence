@@ -8,6 +8,7 @@ import { repeatText, whenText } from '../communities/events/eventTime'
 import { useUserEvents } from '../gateway/userLive'
 import { Link } from '../components/Link'
 import { Icon } from '../ui/Icon'
+import { shownName } from '../communities/channelName'
 
 /** Checked again this often, so "Now" and the times stay right. */
 const REFRESH_MS = 60_000
@@ -61,7 +62,7 @@ export function UpcomingEvents({
         <ul className="upcoming-list" aria-label={t('home.upcomingEvents')}>
           {events.map((e) => {
             const live = e.status === 'live'
-            const place = e.channel_name ?? e.location
+            const place = e.channel_name ? shownName(e.channel_name) : e.location
             return (
               <li key={e.id}>
                 <Link to={`/c/${e.community_id}`} className={live ? 'upcoming live' : 'upcoming'}>

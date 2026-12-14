@@ -20,6 +20,13 @@ vi.mock('./api/communities', () => ({
   listOffers: () => Promise.resolve([]),
 }))
 
+const startOver = vi.hoisted(() => vi.fn())
+vi.mock('./accounts/startOver', () => ({ startOver }))
+vi.mock('./api/accounts', async (original) => ({
+  ...(await original<typeof import('./api/accounts')>()),
+  signOut: () => Promise.resolve(),
+}))
+
 const user = { id: 'u1', email: 'burak@example.com', display_name: 'Burak', username: 'burak' }
 
 describe('App', () => {
@@ -76,6 +83,16 @@ describe('App', () => {
     expect(within(settings).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     fireEvent.click(within(settings).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  })
+
+  it('signing out starts the app afresh, so the next account opens at its own home (ADR 0096)', async () => {
+    startOver.mockClear()
+    render(<App loadUser={() => Promise.resolve(user)} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }))
+    const settings = screen.getByRole('dialog', { name: 'Settings' })
+    fireEvent.click(within(settings).getByRole('button', { name: 'Account' }))
+    fireEvent.click(within(settings).getByRole('button', { name: 'Sign out' }))
+    await vi.waitFor(() => expect(startOver).toHaveBeenCalledWith('/login'))
   })
 
   it('opens the register page from its link', async () => {

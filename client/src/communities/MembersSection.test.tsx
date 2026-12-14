@@ -48,6 +48,28 @@ describe('MembersSection', () => {
     expect(within(await row('Burak')).queryByRole('button')).toBeNull()
   })
 
+  it('finds members by name, accents and case aside (ADR 0096)', async () => {
+    render(<MembersSection communityId="c1" myRole="owner" online={new Set()} refreshKey={0} />)
+    const list = () => screen.getByRole('list', { name: 'Members' })
+    await screen.findByText('Cem')
+    const search = screen.getByRole('searchbox', { name: 'Find a member' })
+
+    fireEvent.change(search, { target: { value: 'ays' } })
+    expect(
+      within(list())
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([expect.stringContaining('Ayşe')])
+    expect(screen.getByRole('heading', { name: 'Members (3)' })).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'zeynep' } })
+    expect(screen.queryByRole('list', { name: 'Members' })).toBeNull()
+    expect(screen.getByText('No member matches “zeynep”.')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: '' } })
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3)
+  })
+
   it('a moderator removes only members and cannot change roles', async () => {
     render(<MembersSection communityId="c1" myRole="moderator" online={new Set()} refreshKey={0} />)
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { useRef, useState } from 'react'
 import type { Sticker } from '../communities/stickers'
+import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { StickerImage } from '../ui/StickerImage'
 import { GifImage } from './GifImage'
@@ -58,7 +59,7 @@ export function GifPicker({
   if (!onSticker) return <FavoriteGifs onPick={onPick} />
   return (
     <div className="gif-picker">
-      <div className="column-tabs" role="tablist" aria-label={t('gifs.gifsAndStickers')}>
+      <div className="column-tabs even" role="tablist" aria-label={t('gifs.gifsAndStickers')}>
         <button
           type="button"
           role="tab"
@@ -96,7 +97,11 @@ function StickerGrid({
   const { t } = useTranslation()
   const [pointed, setPointed] = useState<string>()
   if (stickers.length === 0)
-    return <p className="muted gif-picker-empty">{t('gifs.thisCommunityHasNoStickers')}</p>
+    return (
+      <EmptyState className="compact gif-picker-empty">
+        <p>{t('gifs.thisCommunityHasNoStickers')}</p>
+      </EmptyState>
+    )
   return (
     <ul className="sticker-grid" aria-label={t('gifs.stickers')}>
       {stickers.map((s) => (
@@ -162,7 +167,9 @@ function FavoriteGifs({ onPick }: { onPick: (gif: FavoriteGif) => void }) {
         {note ?? ''}
       </p>
       {all.length === 0 ? (
-        <p className="muted gif-picker-empty">{t('gifs.noFavoriteGifsYetStar')}</p>
+        <EmptyState className="compact gif-picker-empty">
+          <p>{t('gifs.noFavoriteGifsYetStar')}</p>
+        </EmptyState>
       ) : (
         <ul className="gif-grid" aria-label={t('gifs.favoriteGifs')}>
           {all.map((f) => {

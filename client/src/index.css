@@ -4975,6 +4975,11 @@ button.live-pill:hover {
   box-shadow: var(--shadow);
 }
 
+/* Two tabs of the same weight (the GIF picker's, ADR 0096): equal halves. */
+.column-tabs.even {
+  grid-template-columns: 1fr 1fr;
+}
+
 .column-tabs .icon {
   flex: none;
   width: 14px;
@@ -6104,10 +6109,12 @@ input[type='range'] {
   font-size: var(--text-s);
 }
 
-.gif-picker-empty {
+/* Nothing to pick yet (ADR 0096): the framed empty state fills the space the
+   grid will take, its words in the middle. */
+.empty-state.gif-picker-empty {
   flex: 1;
-  margin: var(--space-3) 0;
-  font-size: var(--text-s);
+  align-content: center;
+  margin: 0;
 }
 
 .gif-grid {
@@ -8520,6 +8527,23 @@ button.lobby-tag.action {
 /* One grid for the head and every row (subgrid), so the actions column is as
    wide as the widest row's, in any language, and the columns still line up
    (ADR 0091; it was a fixed 340px). */
+/* The members' heading, the search at its end (ADR 0096). */
+.members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.members-head h3 {
+  margin: 0;
+}
+
+.member-search {
+  width: 220px;
+  max-width: 50%;
+}
+
 .member-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px max-content;

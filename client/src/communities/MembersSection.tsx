@@ -10,11 +10,13 @@ import { requestFriend } from '../api/social'
 import { navigate } from '../router'
 import { FormMessage } from '../components/Field'
 import { Avatar } from '../ui/Avatar'
+import { EmptyState } from '../ui/EmptyState'
 import { timeOut } from '../api/moderation'
 import { formatDateTime } from '../ui/dates'
 import { ModerationPopover } from './ModerationPopover'
 import { outranks } from './roles'
 import { isTimedOut } from './timeouts'
+import { fold } from '../switcher/match'
 
 export function MembersSection({
   communityId,
@@ -39,6 +41,7 @@ export function MembersSection({
   const { t } = useTranslation()
   const [members, setMembers] = useState<Member[]>()
   const [message, setMessage] = useState<string>()
+  const [query, setQuery] = useState('')
   // Timing out or banning someone (ADR 0034), next to their row.
   const [moderating, setModerating] = useState<{
     kind: 'timeout' | 'ban'
@@ -103,142 +106,166 @@ export function MembersSection({
   const changeRole = (m: Member, role: 'moderator' | 'member') =>
     void act(() => setRole(communityId, m.user_id, role), t('communities.couldNotChangeTheRole'))
 
+  // Members by name or username, accents and case aside (ADR 0096).
+  const wanted = fold(query.trim())
+  const shown = wanted
+    ? members?.filter((m) => fold(`${m.display_name} ${m.username ?? ''}`).includes(wanted))
+    : members
+
   return (
     <>
-      <h3>
-        {t('communities.members')}
-        {members ? ` (${members.length})` : ''}
-      </h3>
-      <div className="member-grid">
-        <div className="member-table-head" aria-hidden="true">
-          <span>{t('communities.role_member')}</span>
-          <span>{t('communities.role')}</span>
-          <span />
-        </div>
-        <ul className="plain-list member-table" aria-label={t('communities.members')}>
-          {members?.map((m) => (
-            <li key={m.user_id} className="member-row">
-              <span className="member-name">
-                <Avatar
-                  id={m.user_id}
-                  name={m.display_name}
-                  size="small"
-                  avatar={m.avatar}
-                  status={online.has(m.user_id) ? 'online' : 'offline'}
-                />
-                <span className="visually-hidden">
-                  {online.has(m.user_id) ? 'online' : 'offline'}
+      <div className="members-head">
+        <h3>
+          {t('communities.members')}
+          {members ? ` (${members.length})` : ''}
+        </h3>
+        <input
+          type="search"
+          className="member-search"
+          aria-label={t('communities.findAMember')}
+          placeholder={t('communities.findAMember')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      {members && shown?.length === 0 ? (
+        <EmptyState className="compact">
+          <p>{t('communities.noMemberMatches', { text: query.trim() })}</p>
+        </EmptyState>
+      ) : (
+        <div className="member-grid">
+          <div className="member-table-head" aria-hidden="true">
+            <span>{t('communities.role_member')}</span>
+            <span>{t('communities.role')}</span>
+            <span />
+          </div>
+          <ul className="plain-list member-table" aria-label={t('communities.members')}>
+            {shown?.map((m) => (
+              <li key={m.user_id} className="member-row">
+                <span className="member-name">
+                  <Avatar
+                    id={m.user_id}
+                    name={m.display_name}
+                    size="small"
+                    avatar={m.avatar}
+                    status={online.has(m.user_id) ? 'online' : 'offline'}
+                  />
+                  <span className="visually-hidden">
+                    {online.has(m.user_id) ? 'online' : 'offline'}
+                  </span>
+                  <span className="member-who">
+                    <strong>{m.display_name}</strong>
+                    {isTimedOut(m) && m.timed_out_until ? (
+                      <span className="timed-out-until">
+                        {t('communities.timedOutUntil', {
+                          value: formatDateTime(m.timed_out_until),
+                        })}
+                      </span>
+                    ) : (
+                      m.username && <span className="muted">@{m.username}</span>
+                    )}
+                  </span>
                 </span>
-                <span className="member-who">
-                  <strong>{m.display_name}</strong>
-                  {isTimedOut(m) && m.timed_out_until ? (
-                    <span className="timed-out-until">
-                      {t('communities.timedOutUntil', { value: formatDateTime(m.timed_out_until) })}
-                    </span>
-                  ) : (
-                    m.username && <span className="muted">@{m.username}</span>
-                  )}
-                </span>
-              </span>
-              <span className={`role-tag role-${m.role}`}>{roleLabel(m.role)}</span>
-              <span className="member-actions">
-                {currentUserId && m.user_id !== currentUserId && (
-                  <>
-                    <button
-                      type="button"
-                      className="member-action"
-                      aria-label={t('communities.message')}
-                      title={t('communities.message')}
-                      onClick={() => openMessages(m)}
-                    >
-                      <Icon name="chat" />
-                    </button>
-                    <button
-                      type="button"
-                      className="member-action"
-                      aria-label={t('communities.addFriend')}
-                      title={t('communities.addFriend')}
-                      onClick={() => befriend(m)}
-                    >
-                      <Icon name="invite" />
-                    </button>
-                  </>
-                )}
-                {myRole === 'owner' && m.role === 'member' && (
-                  <button
-                    type="button"
-                    className="member-pill"
-                    onClick={() => changeRole(m, 'moderator')}
-                  >
-                    {t('communities.makeModerator')}
-                  </button>
-                )}
-                {myRole === 'owner' && m.role === 'moderator' && (
-                  <button
-                    type="button"
-                    className="member-pill"
-                    onClick={() => changeRole(m, 'member')}
-                  >
-                    {t('communities.removeModerator')}
-                  </button>
-                )}
-                {outranks(myRole, m.role) && (
-                  <span className="member-danger">
-                    {isTimedOut(m) ? (
+                <span className={`role-tag role-${m.role}`}>{roleLabel(m.role)}</span>
+                <span className="member-actions">
+                  {currentUserId && m.user_id !== currentUserId && (
+                    <>
                       <button
                         type="button"
-                        className="member-action on"
-                        aria-label={t('communities.removeTimeout')}
-                        title={t('communities.removeTimeout')}
-                        onClick={() =>
-                          void act(
-                            () => timeOut(communityId, m.user_id, 0).then(() => undefined),
-                            t('communities.couldNotRemoveTheTimeout'),
-                          )
-                        }
+                        className="member-action"
+                        aria-label={t('communities.message')}
+                        title={t('communities.message')}
+                        onClick={() => openMessages(m)}
                       >
-                        <Icon name="clock" />
+                        <Icon name="chat" />
                       </button>
-                    ) : (
+                      <button
+                        type="button"
+                        className="member-action"
+                        aria-label={t('communities.addFriend')}
+                        title={t('communities.addFriend')}
+                        onClick={() => befriend(m)}
+                      >
+                        <Icon name="invite" />
+                      </button>
+                    </>
+                  )}
+                  {myRole === 'owner' && m.role === 'member' && (
+                    <button
+                      type="button"
+                      className="member-pill"
+                      onClick={() => changeRole(m, 'moderator')}
+                    >
+                      {t('communities.makeModerator')}
+                    </button>
+                  )}
+                  {myRole === 'owner' && m.role === 'moderator' && (
+                    <button
+                      type="button"
+                      className="member-pill"
+                      onClick={() => changeRole(m, 'member')}
+                    >
+                      {t('communities.removeModerator')}
+                    </button>
+                  )}
+                  {outranks(myRole, m.role) && (
+                    <span className="member-danger">
+                      {isTimedOut(m) ? (
+                        <button
+                          type="button"
+                          className="member-action on"
+                          aria-label={t('communities.removeTimeout')}
+                          title={t('communities.removeTimeout')}
+                          onClick={() =>
+                            void act(
+                              () => timeOut(communityId, m.user_id, 0).then(() => undefined),
+                              t('communities.couldNotRemoveTheTimeout'),
+                            )
+                          }
+                        >
+                          <Icon name="clock" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="member-action danger"
+                          aria-label={t('communities.timeOut2')}
+                          title={t('communities.timeOut2')}
+                          onClick={(e) =>
+                            setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
+                          }
+                        >
+                          <Icon name="clock" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="member-action danger"
-                        aria-label={t('communities.timeOut2')}
-                        title={t('communities.timeOut2')}
+                        aria-label={t('communities.remove2')}
+                        title={t('communities.removeFromTheCommunity')}
+                        onClick={() => remove(m)}
+                      >
+                        <Icon name="user-minus" />
+                      </button>
+                      <button
+                        type="button"
+                        className="member-action danger"
+                        aria-label={t('communities.ban2')}
+                        title={t('communities.ban2')}
                         onClick={(e) =>
-                          setModerating({ kind: 'timeout', member: m, anchor: e.currentTarget })
+                          setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
                         }
                       >
-                        <Icon name="clock" />
+                        <Icon name="ban" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="member-action danger"
-                      aria-label={t('communities.remove2')}
-                      title={t('communities.removeFromTheCommunity')}
-                      onClick={() => remove(m)}
-                    >
-                      <Icon name="user-minus" />
-                    </button>
-                    <button
-                      type="button"
-                      className="member-action danger"
-                      aria-label={t('communities.ban2')}
-                      title={t('communities.ban2')}
-                      onClick={(e) =>
-                        setModerating({ kind: 'ban', member: m, anchor: e.currentTarget })
-                      }
-                    >
-                      <Icon name="ban" />
-                    </button>
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {/* One line for the last result: an error, or a request sent. */}
       <FormMessage text={message ?? sent} kind={message ? 'error' : 'info'} />
       {moderating && (

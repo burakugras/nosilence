@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { shownName } from '../communities/channelName'
 import { request } from './http'
 import { rememberNames } from '../communities/names'
 
@@ -64,10 +65,19 @@ export const createCommunity = async (name: string) =>
     })
   ).community
 
-export const getCommunity = (id: string) =>
-  request<{ community: CommunitySummary; categories?: Category[]; channels: Channel[] }>(
-    `/api/communities/${id}`,
-  )
+/** A community, its starting names in the reader's language (ADR 0096). */
+export const getCommunity = async (id: string) => {
+  const found = await request<{
+    community: CommunitySummary
+    categories?: Category[]
+    channels: Channel[]
+  }>(`/api/communities/${id}`)
+  return {
+    ...found,
+    categories: found.categories?.map((c) => ({ ...c, name: shownName(c.name) })),
+    channels: found.channels.map((ch) => ({ ...ch, name: shownName(ch.name) })),
+  }
+}
 
 /** Turns sound effects in the community's calls on or off (owner only, ADR 0052). */
 export const setSoundEffects = (id: string, on: boolean) =>
