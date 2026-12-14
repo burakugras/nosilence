@@ -6,6 +6,7 @@
 // picture (a new file), say where they came from, and A, who is in that
 // community, opens the original from the copy. A deleted message leaves the
 // saved list.
+import { confirmIn } from "../lib/confirm.mjs";
 import { deflateSync, crc32 } from "node:zlib";
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { messageAction } from "../lib/ui.mjs";
@@ -159,6 +160,7 @@ export default {
     await A.goto(APP + t.channelUrl(c));
     const original = messages(A).locator("li", { hasText: text }).first();
     await messageAction(original, "Delete message");
+    await confirmIn(A, "Delete");
     await messages(A)
       .locator("li", { hasText: text })
       .waitFor({ state: "detached", timeout: 10_000 });

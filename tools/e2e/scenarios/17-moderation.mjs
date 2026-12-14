@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A moderator times a member out (reading only), lifts it, then bans them with
 // their recent messages; the ban keeps them out until it is lifted (ADR 0034).
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, api, call, freshCommunity } from "../lib/api.mjs";
 import { say } from "../lib/ui.mjs";
 
@@ -103,6 +104,7 @@ export default {
       .getByRole("list", { name: "Bans" })
       .getByRole("button", { name: "Unban" })
       .click();
+    await confirmIn(A, "Unban");
     await settings.getByText("E2E B is unbanned.").waitFor({ timeout: 10_000 });
     await A.keyboard.press("Escape");
     const again = await api("/api/invites/accept", {

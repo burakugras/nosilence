@@ -2851,6 +2851,33 @@ button.mention:hover {
   padding: 0;
 }
 
+/* While a name is edited, the row's other tools wait (ADR 0097). */
+.layout-category .actions[hidden],
+.channel-row .actions[hidden] {
+  display: none;
+}
+
+/* A name edited in place (ADR 0097): the field, a check and a cross. */
+.name-editor {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+  font-size: var(--text-m);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.name-editor input {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  height: 32px;
+}
+
 .row-tool svg {
   width: 16px;
   height: 16px;
@@ -2867,6 +2894,10 @@ button.mention:hover {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+}
+
+.channel-row .channel-name:has(.name-editor) {
+  flex: 1;
 }
 
 .channel-row .channel-name svg {
@@ -5567,6 +5598,18 @@ input[type='range'] {
 .small-dialog > header h2 {
   margin: 0;
   font-size: var(--text-l);
+}
+
+/* The app's "are you sure?" (ADR 0097): the question, then its two buttons. */
+.confirm-dialog {
+  width: min(400px, 94vw);
+  padding: var(--space-5);
+}
+
+.confirm-text {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-m);
+  line-height: 1.5;
 }
 
 .small-dialog .stack-form {

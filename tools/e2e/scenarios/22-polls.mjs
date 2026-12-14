@@ -3,6 +3,7 @@
 // and changes the vote; A sees the counts move and who voted; the voting
 // rules hold (one answer); A ends it early and no one can vote after that.
 // The same in a direct conversation.
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, freshCommunity } from "../lib/api.mjs";
 
 async function makePoll(page, question, options, { multiple = false } = {}) {
@@ -75,8 +76,8 @@ export default {
     );
 
     // A ends it; B can no longer vote, the leader is marked.
-    // The runner accepts the confirmation.
     await pollA.getByRole("button", { name: "End poll" }).click();
+    await confirmIn(A, "End poll");
     await pollB.getByText("Ended").waitFor({ timeout: 10_000 });
     t.expect(
       (await pollB.getByRole("radio", { name: /^Saturday/ }).isDisabled()) &&

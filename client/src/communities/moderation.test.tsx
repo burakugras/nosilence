@@ -58,6 +58,12 @@ vi.mock('../api/moderation', () => ({
 
 const cem: Member = { user_id: 'u3', display_name: 'Cem', username: 'cem', role: 'member' }
 
+/** Says yes in the app's confirm dialog (ADR 0097). */
+const confirmWith = async (action: string) =>
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: action }),
+  )
+
 describe('moderation (ADR 0034)', () => {
   afterEach(() => {
     calls.length = 0
@@ -121,12 +127,12 @@ describe('moderation (ADR 0034)', () => {
   })
 
   it('bans can be lifted; the log reads as sentences', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<BansSection communityId="c1" />)
     const list = await screen.findByRole('list', { name: 'Bans' })
     expect(list).toHaveTextContent('Cem (@cem)')
     expect(list).toHaveTextContent('by Mod · spam')
     fireEvent.click(within(list).getByRole('button', { name: 'Unban' }))
+    await confirmWith('Unban')
     expect(await screen.findByText('Cem is unbanned.')).toBeInTheDocument()
     expect(calls).toEqual([['unban', 'c1', 'u3']])
 

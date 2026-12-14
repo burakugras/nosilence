@@ -28,6 +28,7 @@ import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
 import { ReportsSection } from '../reports/ReportsSection'
 import { useOpenReports } from '../reports/reportCount'
+import { confirmAction } from '../ui/confirm'
 
 /**
  * Everything about running a community, out of the way of the chat (ADR
@@ -176,10 +177,11 @@ function Overview() {
   const [error, setError] = useState<string>()
 
   async function leaveOrDelete() {
-    const sure = window.confirm(
+    const sure = await confirmAction(
       isOwner
         ? t('communities.deleteForEveryoneThisCannot', { name: community.name })
         : t('communities.leaveYouWillNeedA', { name: community.name }),
+      isOwner ? t('communities.deleteCommunity') : t('communities.leaveCommunity'),
     )
     if (!sure) return
     try {

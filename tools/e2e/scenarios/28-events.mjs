@@ -4,6 +4,7 @@
 // owner starts it early: the member's channel column shows it now with Join,
 // which joins the channel; the owner ends it and it goes. A place written
 // out instead of a channel, and deleting.
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, freshCommunity } from "../lib/api.mjs";
 
 const dialog = (page) => page.getByRole("dialog", { name: "Events" });
@@ -96,6 +97,7 @@ export default {
     const picnic = dialog(A).getByRole("listitem", { name: `Picnic ${tag}` });
     await picnic.getByText("Maçka Park").waitFor({ timeout: 10_000 });
     await picnic.getByRole("button", { name: "Delete" }).click();
+    await confirmIn(A, "Delete");
     await picnic.waitFor({ state: "detached", timeout: 10_000 });
     await B.getByRole("button", { name: "Events", exact: true }).waitFor({
       timeout: 10_000,

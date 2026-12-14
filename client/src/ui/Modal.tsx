@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon, type IconName } from './Icon'
+import { useOpenQuestion, type Question } from './confirm'
 
 export type ModalSection = {
   id: string
@@ -115,6 +116,55 @@ export function Dialog({
           </button>
         </header>
         {children}
+      </div>
+    </div>
+  )
+}
+
+/** Shows the app's confirm dialog while a question is open (ADR 0097); mounted once. */
+export function ConfirmHost() {
+  const question = useOpenQuestion()
+  return question ? <ConfirmDialog key={question.text} question={question} /> : null
+}
+
+/**
+ * The app's own "are you sure?" (ADR 0097): the question, Cancel and the
+ * action in words. Cancel takes the focus, so Enter alone does no harm.
+ */
+function ConfirmDialog({ question }: { question: Question }) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLDivElement>(null)
+  const no = () => question.answer(false)
+  useTrappedFocus(ref, no, '.confirm-cancel')
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) no()
+      }}
+    >
+      <div
+        ref={ref}
+        className="modal small-dialog confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-text"
+      >
+        <p id="confirm-text" className="confirm-text">
+          {question.text}
+        </p>
+        <div className="dialog-actions">
+          <button type="button" className="secondary confirm-cancel" onClick={no}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className={question.danger ? 'danger' : undefined}
+            onClick={() => question.answer(true)}
+          >
+            {question.action}
+          </button>
+        </div>
       </div>
     </div>
   )

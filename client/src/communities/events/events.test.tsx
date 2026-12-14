@@ -62,6 +62,12 @@ function dialog(events: CommunityEvent[], canManage: boolean, onJoin = vi.fn()) 
 
 afterEach(() => vi.clearAllMocks())
 
+/** Says yes in the app's confirm dialog (ADR 0097). */
+const confirmWith = async (action: string) =>
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: action }),
+  )
+
 describe('event times (ADR 0045)', () => {
   it('reads the form in local time; an end earlier than the start is the next day', () => {
     const start = moment('2026-12-06', '21:00')!
@@ -164,7 +170,6 @@ describe('the events dialog', () => {
   })
 
   it('a moderator starts, ends and deletes', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     dialog([event(), event({ id: 'e2', title: 'Live one', status: 'live' })], true)
     const [live, planned] = screen.getAllByRole('listitem')
     await act(async () =>
@@ -174,6 +179,7 @@ describe('the events dialog', () => {
     await act(async () => fireEvent.click(within(live).getByRole('button', { name: 'End event' })))
     expect(api.endEvent).toHaveBeenCalledWith('e2')
     await act(async () => fireEvent.click(within(planned).getByRole('button', { name: 'Delete' })))
+    await act(() => confirmWith('Delete'))
     expect(api.deleteEvent).toHaveBeenCalledWith('e1')
   })
 })

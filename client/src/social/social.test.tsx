@@ -91,10 +91,15 @@ vi.mock('../api/conversations', async (original) => ({
   },
 }))
 
+/** Says yes in the app's confirm dialog (ADR 0097). */
+const confirmWith = async (action: string) =>
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: action }),
+  )
+
 describe('social pages', () => {
   beforeEach(() => {
     calls.length = 0
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   it('a username is checked before it is sent', async () => {
@@ -141,6 +146,7 @@ describe('social pages', () => {
     // Removing and blocking are in the row's menu (ADR 0075).
     fireEvent.click(within(list).getByRole('button', { name: 'More for Ayşe' }))
     fireEvent.click(screen.getByRole('button', { name: 'Block' }))
+    await confirmWith('Block')
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
 
     fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }))

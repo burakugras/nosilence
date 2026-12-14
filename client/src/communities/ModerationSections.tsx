@@ -10,6 +10,7 @@ import { ApiError } from '../api/http'
 import { listBans, moderationLog, unban, type Ban, type LogEntry } from '../api/moderation'
 import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
+import { confirmAction } from '../ui/confirm'
 
 const who = (p: { display_name: string | null; username: string | null }) =>
   p.display_name
@@ -32,10 +33,8 @@ export function BansSection({ communityId }: { communityId: string }) {
   useEffect(load, [load])
 
   async function lift(b: Ban) {
-    if (
-      !window.confirm(t('communities.unbanTheyCanJoinAgain', { displayName: b.user.display_name }))
-    )
-      return
+    const text = t('communities.unbanTheyCanJoinAgain', { displayName: b.user.display_name })
+    if (!(await confirmAction(text, t('ui.unbanIt'), { danger: false }))) return
     try {
       await unban(communityId, b.user.id)
       setNotice({

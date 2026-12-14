@@ -13,6 +13,7 @@ import { openSealed } from '../keys/sealedMessages'
 import { navigate } from '../router'
 import { formatDateTime } from '../ui/dates'
 import { categoryLabel } from './categories'
+import { confirmAction } from '../ui/confirm'
 
 /** Reports about the same message or member, shown and settled together. */
 type Group = { key: string; first: Report; reports: Report[] }
@@ -233,11 +234,11 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                       <button
                         type="button"
                         className="quiet-danger"
-                        onClick={() =>
-                          window.confirm(
-                            t('reports.deleteThisMessageBy', { value: name(r.target) }),
-                          ) && void settle(g, 'deleted')
-                        }
+                        onClick={async () => {
+                          const text = t('reports.deleteThisMessageBy', { value: name(r.target) })
+                          if (await confirmAction(text, t('reports.deleteMessage')))
+                            void settle(g, 'deleted')
+                        }}
                       >
                         {t('reports.deleteMessage')}
                       </button>

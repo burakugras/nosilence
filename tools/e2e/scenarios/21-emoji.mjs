@@ -3,6 +3,7 @@
 // settings; a member finds it with ":" in the composer and sees it in
 // messages and reactions; the emoji button puts a toned emoji at the caret;
 // deleting the emoji takes its reactions away.
+import { confirmIn } from "../lib/confirm.mjs";
 import { deflateSync } from "node:zlib";
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { messageAction, say } from "../lib/ui.mjs";
@@ -143,8 +144,8 @@ export default {
       .getByRole("button", { name: "Community settings" })
       .click();
     await settings.getByRole("button", { name: "Emoji", exact: true }).click();
-    // The runner accepts the "Delete :e2e_star:?" confirmation.
     await listed.getByRole("button", { name: "Delete" }).click();
+    await confirmIn(A, "Delete");
     await settings.getByText("0 of 50 emoji").waitFor({ timeout: 10_000 });
     await reactionB.waitFor({ state: "detached", timeout: 10_000 });
     await messagesOf(B)

@@ -32,6 +32,7 @@ import { refreshCommunities } from './communityList'
 import { EventsEntry } from './events/EventsEntry'
 import { outranks } from './roles'
 import { useJoinVoice } from './useJoinVoice'
+import { confirmAction } from '../ui/confirm'
 
 /**
  * A community's channel column (ADR 0016): its name with a menu, then its
@@ -417,10 +418,11 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
     )
 
   async function leaveOrDelete() {
-    const sure = window.confirm(
+    const sure = await confirmAction(
       isOwner
         ? t('communities.deleteForEveryoneThisCannot', { name: community.name })
         : t('communities.leaveYouWillNeedA', { name: community.name }),
+      isOwner ? t('communities.deleteCommunity') : t('communities.leaveCommunity'),
     )
     if (!sure) return
     try {

@@ -17,6 +17,7 @@ import {
   type Sticker,
 } from './stickers'
 import { FilePick } from '../ui/FilePick'
+import { confirmAction } from '../ui/confirm'
 
 const failed = (e: unknown, fallback: string) =>
   e instanceof ApiError || e instanceof Error ? e.message : fallback
@@ -142,8 +143,8 @@ function StickerRow({ communityId, sticker }: { communityId: string; sticker: St
   }
 
   async function remove() {
-    if (!window.confirm(t('communities.deleteTheStickerMessagesWith', { name: sticker.name })))
-      return
+    const text = t('communities.deleteTheStickerMessagesWith', { name: sticker.name })
+    if (!(await confirmAction(text, t('ui.deleteIt')))) return
     try {
       await removeSticker(communityId, sticker)
     } catch (e) {

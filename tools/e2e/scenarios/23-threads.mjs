@@ -5,6 +5,7 @@
 // both ways; the header lists the channel's threads; stopping following ends
 // the count; search opens a reply in its thread; deleting the first message
 // keeps the thread.
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { messageAction, say } from "../lib/ui.mjs";
 
@@ -109,8 +110,8 @@ export default {
     await panelOf(A).getByRole("button", { name: "Close the thread" }).click();
 
     // A deletes the first message: the thread stays, emptied of it.
-    // The runner accepts the confirmation.
     await messageAction(rootA, "Delete message");
+    await confirmIn(A, "Delete");
     const shellB = messages(B).locator("li.deleted");
     await shellB
       .getByText("This message was deleted. Its thread stays.")

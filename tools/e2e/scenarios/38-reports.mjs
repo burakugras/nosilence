@@ -4,6 +4,7 @@
 // Reports, reads the reported message (opened from its sealed copy on A's
 // device), deletes it (B sees it go), closes the member report, and finds both
 // under Closed and in the moderation log.
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, account, call } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
 import { messageAction, say } from "../lib/ui.mjs";
@@ -98,6 +99,7 @@ export default {
 
       // Delete the message: gone for B too; the report closes.
       await messageCard.getByRole("button", { name: "Delete message" }).click();
+      await confirmIn(A, "Delete message");
       await settings
         .getByText("Message deleted. The reporters are told it was reviewed.")
         .waitFor();

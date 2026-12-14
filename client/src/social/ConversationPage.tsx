@@ -45,6 +45,7 @@ import type { PollEvent } from '../communities/polls'
 import { conversationTitle, refreshSoon, useConversations } from './conversationsStore'
 import { ConversationStart } from './ConversationStart'
 import { PersonCard, type CardPerson } from './PersonCard'
+import { confirmAction } from '../ui/confirm'
 
 const MAX_GROUP = 10
 
@@ -356,8 +357,8 @@ function GroupDetails({
       <button
         type="button"
         className="link-button"
-        onClick={() =>
-          window.confirm(t('social.leaveThisGroup')) &&
+        onClick={async () =>
+          (await confirmAction(t('social.leaveThisGroup'), t('social.leaveGroup'))) &&
           void act(async () => {
             await removeMember(conversation.id, currentUserId)
             navigate('/messages')

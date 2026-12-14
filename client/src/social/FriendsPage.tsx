@@ -26,6 +26,7 @@ import {
 import { Field, FormMessage } from '../components/Field'
 import { useUserEvents } from '../gateway/userLive'
 import { navigate } from '../router'
+import { confirmAction } from '../ui/confirm'
 
 type Tab = 'online' | 'all' | 'pending' | 'blocked'
 
@@ -390,13 +391,10 @@ function FriendMenu({
         >
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               close()
-              if (
-                window.confirm(
-                  t('social.removeFromYourFriends', { displayName: person.display_name }),
-                )
-              )
+              const text = t('social.removeFromYourFriends', { displayName: person.display_name })
+              if (await confirmAction(text, t('social.removeFriend')))
                 void act(() => removeFriend(person.id))
             }}
           >
@@ -405,12 +403,10 @@ function FriendMenu({
           <button
             type="button"
             className="danger-item"
-            onClick={() => {
+            onClick={async () => {
               close()
-              if (
-                window.confirm(t('social.blockYouWillNotGet', { displayName: person.display_name }))
-              )
-                void act(() => blockUser(person.id))
+              const text = t('social.blockYouWillNotGet', { displayName: person.display_name })
+              if (await confirmAction(text, t('ui.blockIt'))) void act(() => blockUser(person.id))
             }}
           >
             {t('social.block')}

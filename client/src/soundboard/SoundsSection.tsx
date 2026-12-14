@@ -17,6 +17,7 @@ import {
 } from './communitySounds'
 import { playBuffer } from './effects'
 import { FilePick } from '../ui/FilePick'
+import { confirmAction } from '../ui/confirm'
 
 const failed = (e: unknown, fallback: string) =>
   e instanceof ApiError || e instanceof Error ? e.message : fallback
@@ -133,7 +134,8 @@ function SoundRow({ communityId, sound }: { communityId: string; sound: Communit
   const [message, setMessage] = useState<string>()
 
   async function remove() {
-    if (!window.confirm(t('soundboard.deleteTheSound', { name: sound.name }))) return
+    const text = t('soundboard.deleteTheSound', { name: sound.name })
+    if (!(await confirmAction(text, t('ui.deleteIt')))) return
     try {
       await removeCommunitySound(communityId, sound)
     } catch (e) {
