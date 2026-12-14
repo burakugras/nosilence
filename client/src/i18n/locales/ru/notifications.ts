@@ -28,6 +28,7 @@ export default {
   newReportIn: 'Новая жалоба в {{communityName}}',
   aMemberReportedSomethingTo: 'Участник сообщил модераторам о нарушении.',
   thisBrowserCannotShowNotifications: 'Этот браузер не может показывать уведомления.',
+  browserBlocksThem: 'Браузер блокирует уведомления Nosilence',
   notificationsAreBlockedForThis:
     'Уведомления для этого сайта заблокированы. Разрешите их в настройках сайта в браузере (значок рядом с адресной строкой).',
   allowNotificationsInThisBrowser: 'Разрешить уведомления в этом браузере',

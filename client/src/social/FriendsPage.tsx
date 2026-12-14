@@ -373,7 +373,7 @@ function FriendMenu({
     <>
       <button
         type="button"
-        className="icon-button"
+        className="icon-button friend-more"
         aria-label={t('social.moreFor', { displayName: person.display_name })}
         title={t('social.more')}
         aria-haspopup="menu"

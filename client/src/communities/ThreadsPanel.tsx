@@ -4,6 +4,7 @@ import { Skeleton } from '../ui/Skeleton'
 import type { Message } from '../api/messages'
 import { Avatar } from '../ui/Avatar'
 import { agoText, repliesText, threadTitle } from './threads'
+import { EmptyState } from '../ui/EmptyState'
 
 /**
  * A channel's threads (ADR 0040), the latest reply first: each with its
@@ -26,7 +27,9 @@ export function ThreadsPanel({
       ) : threads === 'error' ? (
         <p className="muted">{t('communities.couldNotLoadTheThreads')}</p>
       ) : threads.length === 0 ? (
-        <p className="muted">{t('communities.noThreadsYetStartOne')}</p>
+        <EmptyState className="small">
+          <p>{t('communities.noThreadsYetStartOne')}</p>
+        </EmptyState>
       ) : (
         <ol>
           {threads.map((m) => {

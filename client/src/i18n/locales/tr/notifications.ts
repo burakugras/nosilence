@@ -27,6 +27,7 @@ export default {
   newReportIn: 'Yeni şikâyet: {{communityName}}',
   aMemberReportedSomethingTo: 'Bir üye moderatörlere bir şey bildirdi.',
   thisBrowserCannotShowNotifications: 'Bu tarayıcı bildirim gösteremiyor.',
+  browserBlocksThem: 'Tarayıcın Nosilence bildirimlerini engelliyor',
   notificationsAreBlockedForThis:
     'Bu site için bildirimler engelli. Tarayıcının site ayarlarından izin ver (adres çubuğunun yanındaki simge).',
   allowNotificationsInThisBrowser: 'Bu tarayıcıda bildirimlere izin ver',

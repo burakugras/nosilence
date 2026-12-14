@@ -40,6 +40,9 @@ export const communitySource =
     const filters = (query.match(FILTERS) ?? []).join(' ')
     const place = { kind: 'community' as const, id: communityId }
     const tokens = terms.length > 0 ? await searchTokens(place, terms) : {}
+    // No key to fingerprint the words with (nothing sealed here yet): nothing
+    // can match, so there is nothing to ask the server (ADR 0098).
+    if (terms.length > 0 && Object.keys(tokens).length === 0) return { hits: [], hasMore: false }
     const page = await searchCommunity(communityId, filters, tokens, before)
     const opened = await Promise.all(page.results.map((m) => openMessage(place, m)))
     return {

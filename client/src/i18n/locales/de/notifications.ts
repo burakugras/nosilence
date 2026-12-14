@@ -28,6 +28,7 @@ export default {
   newReportIn: 'Neue Meldung in {{communityName}}',
   aMemberReportedSomethingTo: 'Ein Mitglied hat den Moderatoren etwas gemeldet.',
   thisBrowserCannotShowNotifications: 'Dieser Browser kann keine Benachrichtigungen anzeigen.',
+  browserBlocksThem: 'Dein Browser blockiert Benachrichtigungen von Nosilence',
   notificationsAreBlockedForThis:
     'Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Website-Einstellungen des Browsers (das Symbol neben der Adressleiste).',
   allowNotificationsInThisBrowser: 'Benachrichtigungen in diesem Browser erlauben',

@@ -143,4 +143,6 @@ export function SearchPanel({
 const count = (n: number, more: boolean) =>
   more ? t('search.resultsMore', { count: n }) : t('search.results', { count: n })
 
-const message = (e: unknown) => (e instanceof ApiError ? e.message : t('search.couldNotSearch'))
+// A refused query (422) names a field ("invalid q"), not words for people.
+const message = (e: unknown) =>
+  e instanceof ApiError && e.status !== 422 ? e.message : t('search.couldNotSearch')
