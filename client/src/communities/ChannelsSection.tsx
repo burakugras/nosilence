@@ -12,7 +12,7 @@ import {
 } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
-import { Icon } from '../ui/Icon'
+import { Icon, type IconName } from '../ui/Icon'
 import { groups, layoutOf, moveCategory, moveChannel, type Group } from './channelLayout'
 import { useCommunity } from './communityContext'
 import { CreateChannelForm } from './CreateChannelForm'
@@ -151,6 +151,10 @@ export function ChannelsSection() {
       <div className="channel-layout">
         {list.map((group) => {
           const cat = group.category
+          // The group without a category shows only with channels in it; while
+          // a channel is dragged, an empty one waits at the end instead (below),
+          // so nothing moves under the pointer.
+          if (!cat && group.channels.length === 0) return null
           const key = cat?.id ?? 'none'
           const at = cat ? named.indexOf(group) : -1
           return (
@@ -195,20 +199,17 @@ export function ChannelsSection() {
                     >
                       ↓
                     </button>
-                    <button
-                      type="button"
-                      className="secondary"
+                    <RowTool
+                      icon="edit"
+                      label={t('communities.renameNamed', { name: cat.name })}
                       onClick={() => renameCategoryPrompt(cat.id, cat.name)}
-                    >
-                      {t('communities.rename')}
-                    </button>
-                    <button
-                      type="button"
-                      className="quiet-danger"
+                    />
+                    <RowTool
+                      icon="trash"
+                      danger
+                      label={t('communities.deleteNamed', { name: cat.name })}
                       onClick={() => removeCategory(cat.id, cat.name)}
-                    >
-                      {t('communities.delete2')}
-                    </button>
+                    />
                   </span>
                 </div>
               ) : (
@@ -263,22 +264,31 @@ export function ChannelsSection() {
                     >
                       ↓
                     </button>
-                    <button
-                      type="button"
-                      className="secondary"
+                    <RowTool
+                      icon="edit"
+                      label={t('communities.renameNamed', { name: c.name })}
                       onClick={() => renameChannelPrompt(c)}
-                    >
-                      {t('communities.rename')}
-                    </button>
-                    <button type="button" className="quiet-danger" onClick={() => removeChannel(c)}>
-                      {t('communities.delete2')}
-                    </button>
+                    />
+                    <RowTool
+                      icon="trash"
+                      danger
+                      label={t('communities.deleteNamed', { name: c.name })}
+                      onClick={() => removeChannel(c)}
+                    />
                   </span>
                 </div>
               ))}
             </section>
           )
         })}
+        {dragged?.kind === 'channel' && !list.some((g) => !g.category && g.channels.length > 0) && (
+          <div
+            className={over === 'loose-end' ? 'layout-end drop-before' : 'layout-end'}
+            {...dropProps('loose-end', 'channel', (d) => save(moveChannel(list, d.id, null)))}
+          >
+            {t('communities.dropToTakeOut')}
+          </div>
+        )}
         {dragged?.kind === 'category' && (
           <div
             className={over === 'cat-end' ? 'layout-end drop-before' : 'layout-end'}
@@ -307,5 +317,33 @@ export function ChannelsSection() {
       <h3>{t('communities.newChannel')}</h3>
       <CreateChannelForm communityId={community.id} categories={categories} onCreated={reload} />
     </>
+  )
+}
+
+/**
+ * Rename or delete on a row (ADR 0095): a small icon button, named for the
+ * row it acts on; a delete turns red only when pointed at or focused.
+ */
+function RowTool({
+  icon,
+  label,
+  danger,
+  onClick,
+}: {
+  icon: IconName
+  label: string
+  danger?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={danger ? 'icon-button row-tool danger' : 'icon-button row-tool'}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
   )
 }

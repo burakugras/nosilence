@@ -222,23 +222,42 @@ function HandOverPicker({
   if (members.length === 0)
     return <span className="muted">{t('accounts.noOtherMembersItWill')}</span>
 
+  // What happens, in words, under the choices (ADR 0095).
+  const chosen = picks
+    .filter(Boolean)
+    .map((id) => members.find((m) => m.user_id === id)?.display_name)
+    .filter((n): n is string => !!n)
+
   return (
-    <span className="hand-over-picks">
-      {picks.map((value, i) => (
-        <select
-          key={i}
-          aria-label={t('accounts.choiceForThisCommunity', { value: i + 1 })}
-          value={value}
-          onChange={(e) => onChange(picks.map((v, j) => (j === i ? e.target.value : v)))}
-        >
-          <option value="">{i === 0 ? t('accounts.deleteIt') : '—'}</option>
-          {choosable(members, picks, i).map((m) => (
-            <option key={m.user_id} value={m.user_id}>
-              {m.display_name}
-            </option>
-          ))}
-        </select>
-      ))}
+    <span className="hand-over-choice">
+      <span className="hand-over-picks">
+        {picks.map((value, i) => (
+          <label key={i} className="hand-over-pick">
+            <span className="hand-over-label" aria-hidden="true">
+              {t('accounts.choiceShort', { value: i + 1 })}
+            </span>
+            <select
+              aria-label={t('accounts.choiceForThisCommunity', { value: i + 1 })}
+              value={value}
+              onChange={(e) => onChange(picks.map((v, j) => (j === i ? e.target.value : v)))}
+            >
+              <option value="">
+                {i === 0 ? t('accounts.nobodyDeleteIt') : t('accounts.nobody')}
+              </option>
+              {choosable(members, picks, i).map((m) => (
+                <option key={m.user_id} value={m.user_id}>
+                  {m.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </span>
+      <span className="hand-over-outcome">
+        {chosen.length === 0
+          ? t('accounts.outcomeDeleted')
+          : t('accounts.outcomeOffered', { names: chosen.join(' → ') })}
+      </span>
     </span>
   )
 }

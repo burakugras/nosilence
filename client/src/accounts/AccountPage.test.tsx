@@ -78,6 +78,8 @@ describe('AccountPage', () => {
     // Cem is already the first choice.
     expect(within(second).queryByRole('option', { name: 'Cem' })).toBeNull()
     fireEvent.change(second, { target: { value: 'u2' } })
+    // The choices say what will happen (ADR 0095).
+    expect(screen.getByText('Offered in this order: Cem → Ayşe.')).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Type your email to confirm'), {
       target: { value: 'burak@example.com' },

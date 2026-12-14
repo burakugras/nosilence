@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  soundsShowHere: 'Sounds you add show here.',
   giveTheSoundAName: 'Give the sound a name.',
   useAtMostCharacters: 'Use at most {{MAXNAME}} characters.',
   pickOneEmojiForIt: 'Pick one emoji for it.',

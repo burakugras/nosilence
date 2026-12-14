@@ -26,5 +26,8 @@ export default {
   group_symbols: 'Semboller',
   group_flags: 'Bayraklar',
   chooseFile: 'Dosya seç',
+  chosenPicture: 'Seçilen resim',
+  playTheSound: 'Sesi çal',
+  stopTheSound: 'Durdur',
   noFileChosen: 'Dosya seçilmedi',
 }

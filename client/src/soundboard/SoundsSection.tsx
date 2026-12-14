@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { useRef, useState, type FormEvent } from 'react'
@@ -81,6 +82,7 @@ export function SoundsSection({ communityId }: { communityId: string }) {
             accept="audio/*"
             file={file}
             inputRef={picker}
+            preview="sound"
             onPick={(picked) => {
               // The name follows the file until the user writes one.
               if (picked && (!name || (file && name === nameOf(file)))) setName(nameOf(picked))
@@ -110,14 +112,17 @@ export function SoundsSection({ communityId }: { communityId: string }) {
       {full && <FormMessage text={t('soundboard.aCommunityCanHaveAt', { max })} />}
       {!loaded ? (
         <Skeleton kind="lines" rows={3} />
+      ) : list.length === 0 ? (
+        // An empty list says where added ones go (ADR 0095).
+        <EmptyState className="compact">
+          <p>{t('soundboard.soundsShowHere')}</p>
+        </EmptyState>
       ) : (
-        list.length > 0 && (
-          <ul className="plain-list sound-list" aria-label={t('soundboard.communitySounds')}>
-            {list.map((s) => (
-              <SoundRow key={s.id} communityId={communityId} sound={s} />
-            ))}
-          </ul>
-        )
+        <ul className="plain-list sound-list" aria-label={t('soundboard.communitySounds')}>
+          {list.map((s) => (
+            <SoundRow key={s.id} communityId={communityId} sound={s} />
+          ))}
+        </ul>
       )}
     </>
   )

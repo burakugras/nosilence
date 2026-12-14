@@ -26,5 +26,8 @@ export default {
   group_symbols: 'Symbols',
   group_flags: 'Flags',
   chooseFile: 'Choose a file',
+  chosenPicture: 'The chosen picture',
+  playTheSound: 'Play the sound',
+  stopTheSound: 'Stop',
   noFileChosen: 'No file chosen',
 }
