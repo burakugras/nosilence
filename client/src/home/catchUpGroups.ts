@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { currentLanguage, t } from '../i18n'
 import { DATE_LOCALES } from '../i18n/languages'
+import { shownName } from '../communities/channelName'
 /**
  * Catch up (ADR 0056): what happened while the user was away, as groups, one
  * per place: mentions first, then direct messages, friends talking in voice,
@@ -107,7 +108,7 @@ export function catchUpGroups(input: {
     key: `voice:${v.channel_id}`,
     filter: 'voice',
     tag: t('home.live'),
-    title: v.channel_name,
+    title: shownName(v.channel_name),
     meta: `${v.community_name} · ${t('home.peopleTalking', { count: v.people.length })}`,
     href: `/c/${v.community_id}/${v.channel_id}`,
     mark: { community: v.community_id },
@@ -128,7 +129,7 @@ export function catchUpGroups(input: {
       filter: 'events',
       tag: t('home.event'),
       title: e.title,
-      meta: `${e.community_name}${e.channel_name ? ` · ${e.channel_name}` : ''}`,
+      meta: `${e.community_name}${e.channel_name ? ` · ${shownName(e.channel_name)}` : ''}`,
       href: `/c/${e.community_id}`,
       mark: { community: e.community_id },
       note:
@@ -231,8 +232,8 @@ export function friendsDoing(
       rows.push({
         ...base,
         what: voice.live
-          ? t('home.sharingIn', { channel: voice.channel_name })
-          : t('home.talkingIn', { channel: voice.channel_name }),
+          ? t('home.sharingIn', { channel: shownName(voice.channel_name) })
+          : t('home.talkingIn', { channel: shownName(voice.channel_name) }),
         where: voice.community_name,
         href: `/c/${voice.community_id}/${voice.channel_id}`,
       })

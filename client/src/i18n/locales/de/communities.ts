@@ -455,6 +455,8 @@ export default {
   andOthers_one: '{{names}} und {{count}} weitere Person',
   andOthers_other: '{{names}} und {{count}} weitere',
   overview: 'Übersicht',
+  findAMember: 'Mitglied finden',
+  noMemberMatches: 'Kein Mitglied passt zu „{{text}}“.',
   membersAndRoles: 'Mitglieder und Rollen',
   reports2: 'Meldungen ({{waiting}})',
   autoModeration: 'Automatische Moderation',

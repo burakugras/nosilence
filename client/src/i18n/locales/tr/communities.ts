@@ -453,6 +453,8 @@ export default {
   andOthers_one: '{{names}} ve {{count}} kişi daha',
   andOthers_other: '{{names}} ve {{count}} kişi daha',
   overview: 'Genel bakış',
+  findAMember: 'Üye bul',
+  noMemberMatches: '“{{text}}” ile eşleşen üye yok.',
   membersAndRoles: 'Üyeler ve roller',
   reports2: 'Şikâyetler ({{waiting}})',
   autoModeration: 'Otomatik moderasyon',

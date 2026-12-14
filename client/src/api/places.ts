@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { shownName } from '../communities/channelName'
 import { request } from './http'
 
 export type PlaceChannel = {
@@ -15,5 +16,8 @@ export type Places = {
   channels: PlaceChannel[]
 }
 
-/** Every channel in the user's communities, with unread counts (ADR 0051). */
-export const listPlaces = () => request<Places>('/api/places')
+/** Every channel in the user's communities, with unread counts (ADR 0051); starting names in the reader's language (ADR 0096). */
+export const listPlaces = async () => {
+  const places = await request<Places>('/api/places')
+  return { ...places, channels: places.channels.map((ch) => ({ ...ch, name: shownName(ch.name) })) }
+}

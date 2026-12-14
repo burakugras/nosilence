@@ -19,6 +19,7 @@ import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignu
 import { ConfirmPage } from './accounts/ConfirmPage'
 import { setPendingDesktopSignup, usePendingDesktopSignup } from './accounts/desktopSignup'
 import { LoginPage } from './accounts/LoginPage'
+import { startOver } from './accounts/startOver'
 import { TwoFactorPage } from './accounts/TwoFactorPage'
 import { usePendingTwoFactor } from './accounts/twoFactorStep'
 import { ForgotPasswordPage, ResetPasswordPage } from './accounts/PasswordResetPages'
@@ -156,7 +157,8 @@ export default function App({ loadUser = currentUser }: Props) {
     forgetKeyrings()
     forgetKept()
     setUser(null)
-    navigate('/login', { replace: true })
+    // A fresh start: the next account begins at its own home (ADR 0096).
+    startOver('/login')
   }
 
   // Links from emails work whether or not the user is signed in.

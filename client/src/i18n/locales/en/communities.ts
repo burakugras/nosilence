@@ -453,6 +453,8 @@ export default {
   andOthers_one: '{{names}} and {{count}} other',
   andOthers_other: '{{names}} and {{count}} others',
   overview: 'Overview',
+  findAMember: 'Find a member',
+  noMemberMatches: 'No member matches “{{text}}”.',
   membersAndRoles: 'Members and roles',
   reports2: 'Reports ({{waiting}})',
   autoModeration: 'Auto moderation',
