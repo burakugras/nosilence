@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { ariaKeys, KEYS, withKeys } from '../shortcuts/keys'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import type { StatusChoice, User } from '../api/accounts'
 import { ApiError } from '../api/http'
 import { saveStatus } from '../api/profile'
@@ -10,6 +10,7 @@ import { setMyProfile, useMyProfile } from '../presence/myProfile'
 import { endOf, liveStatusText, type Ending, type Status } from '../presence/status'
 import { openUserSettings } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
+import { figureFor } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { toggleDeafen, toggleMute, useControls } from '../voice/callState'
@@ -31,8 +32,11 @@ export function UserPanel({ user }: { user: User }) {
   const profile = useMyProfile()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const text = liveStatusText(profile.status_text, profile.status_expires_at)
+  // A thin strip in the person's own colours, the ones their picture uses (ADR 0093).
+  const figure = figureFor(user.id)
+  const colours = { '--you-a': figure.fg, '--you-b': figure.accent } as CSSProperties
   return (
-    <div className="user-panel" aria-label={t('layout.you')}>
+    <div className="user-panel" aria-label={t('layout.you')} style={colours}>
       <button
         type="button"
         className="who-button"

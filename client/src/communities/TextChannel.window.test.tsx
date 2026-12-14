@@ -55,20 +55,23 @@ vi.mock('../api/messages', () => ({
 }))
 
 // jsdom has no layout: every list item is 100 px high, one under another.
+// The lines between days (ADR 0093) take no room here.
+const rowsOf = (list: Element) => list.querySelectorAll(':scope > li:not(.day-divider)')
+
 beforeAll(() => {
   const define = (name: string, get: (this: HTMLElement) => number) =>
     Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get })
   define('offsetTop', function () {
-    return this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) * 100 : 0
+    return this.tagName === 'LI' ? [...rowsOf(this.parentElement!)].indexOf(this) * 100 : 0
   })
   define('offsetHeight', function () {
-    return this.tagName === 'LI' ? 100 : 0
+    return this.tagName === 'LI' && !this.classList.contains('day-divider') ? 100 : 0
   })
   define('clientHeight', function () {
     return this.tagName === 'OL' ? 100 : 0
   })
   define('scrollHeight', function () {
-    return this.tagName === 'OL' ? this.querySelectorAll(':scope > li').length * 100 : 0
+    return this.tagName === 'OL' ? rowsOf(this).length * 100 : 0
   })
 })
 

@@ -7,6 +7,8 @@ import { useFriendsPresence } from '../presence/friendsPresence'
 import { liveStatusText, statusLabel } from '../presence/status'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { PatternBand } from '../ui/PatternBand'
+import { patternColours } from '../ui/colors'
 import { Popover } from '../ui/Popover'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { openDirect } from '../api/conversations'
@@ -79,6 +81,13 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
 
   return (
     <section className="friends-page">
+      <div
+        className="friends-band"
+        aria-hidden="true"
+        style={patternColours((list?.friends ?? []).map((f) => f.id))}
+      >
+        <PatternBand tiled />
+      </div>
       <form className="stack-form" onSubmit={add} noValidate aria-label={t('social.addAFriend2')}>
         <Field
           label={t('social.addAFriendByUsername')}

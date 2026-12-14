@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
  * or a group's people, and that only they can read it.
  */
 import type { ConversationSummary } from '../api/conversations'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, FigureBand } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 
 export function ConversationStart({
@@ -23,6 +23,8 @@ export function ConversationStart({
   const other = others[0]
   return (
     <div className="conversation-start">
+      {/* The other person's colours (a group's own), the faces over its edge (ADR 0093). */}
+      <FigureBand id={direct && other ? other.id : conversation.id} className="start-band" />
       <span className={direct ? 'start-faces one' : 'start-faces'} aria-hidden="true">
         {others.slice(0, 4).map((m) => (
           <Avatar key={m.id} id={m.id} name={m.display_name} avatar={m.avatar} size="large" />
