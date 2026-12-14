@@ -16,6 +16,8 @@ export function NotificationSettingsSection() {
   const { t } = useTranslation()
   const settings = useNotificationSettings()
   const [permission, setPermission] = useState(webNotificationPermission)
+  // The browser said no (ADR 0098): nothing can show, so the switch says so.
+  const blocked = !isDesktop && permission === 'denied'
 
   return (
     <section aria-label={t('notifications.notifications')} className="stack-form">
@@ -23,8 +25,11 @@ export function NotificationSettingsSection() {
       {!isDesktop && permission === 'unsupported' && (
         <p className="muted">{t('notifications.thisBrowserCannotShowNotifications')}</p>
       )}
-      {!isDesktop && permission === 'denied' && (
-        <p className="form-info">{t('notifications.notificationsAreBlockedForThis')}</p>
+      {blocked && (
+        <div className="banner inline notifications-blocked" role="status">
+          <strong>{t('notifications.browserBlocksThem')}</strong>
+          <p>{t('notifications.notificationsAreBlockedForThis')}</p>
+        </div>
       )}
       {!isDesktop && permission === 'default' && (
         <p>
@@ -44,7 +49,8 @@ export function NotificationSettingsSection() {
         <ToggleRow
           label={t('notifications.notifyMe')}
           hint={t('notifications.notifyMeHint')}
-          checked={settings.enabled}
+          checked={settings.enabled && !blocked}
+          disabled={blocked}
           onChange={(on) => updateNotificationSettings({ enabled: on })}
         />
         <ToggleRow
@@ -53,7 +59,7 @@ export function NotificationSettingsSection() {
             isDesktop ? t('notifications.showTextHintWindows') : t('notifications.showTextHint')
           }
           checked={settings.preview}
-          disabled={!settings.enabled}
+          disabled={!settings.enabled || blocked}
           onChange={(on) => updateNotificationSettings({ preview: on })}
         />
       </div>

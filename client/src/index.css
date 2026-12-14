@@ -556,6 +556,19 @@ kbd {
   color: var(--on-color);
 }
 
+/* A friend's other actions (ADR 0098): a quiet button beside Message, not
+   a faint mark. */
+.friend-more {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.friend-more:hover,
+.friend-more[aria-expanded='true'] {
+  background: var(--bg-active);
+  color: var(--accent);
+}
+
 .quiet-danger {
   background: none;
   color: var(--danger);
@@ -803,7 +816,7 @@ kbd {
 }
 
 .file-pick-row:hover .file-pick-button {
-  background: var(--bg-active, var(--bg-hover));
+  background: var(--bg-active);
 }
 
 .file-pick-row > input[type='file']:focus-visible + .file-pick-button {
@@ -919,6 +932,19 @@ kbd {
 /* Inside a card or a settings section: lined up with the text around it. */
 .banner.inline {
   margin: 0 0 var(--space-3);
+}
+
+/* Notifications the browser blocks (ADR 0098): the warning colour, the
+   title above how to allow them. */
+.notifications-blocked {
+  display: grid;
+  gap: var(--space-1);
+  border-left-color: var(--warning);
+}
+
+.notifications-blocked p {
+  margin: 0;
+  color: var(--text-muted);
 }
 
 /* ---- Signed out (ADR 0055): the form, and the band beside it ---------- */

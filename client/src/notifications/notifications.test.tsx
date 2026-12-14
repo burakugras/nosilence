@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MessageNotice } from '../gateway/types'
 import { NotificationSettingsSection } from './NotificationSettingsSection'
 import {
@@ -54,5 +54,21 @@ describe('message notifications', () => {
 
     resetNotificationSettingsForTests()
     expect(getNotificationSettings()).toEqual({ enabled: false, preview: true })
+  })
+
+  describe('when the browser blocks them (ADR 0098)', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('says so up front, and the switch is off and cannot be turned on', () => {
+      vi.stubGlobal('Notification', { permission: 'denied' })
+      render(<NotificationSettingsSection />)
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Your browser blocks notifications from Nosilence',
+      )
+      const notify = screen.getByRole('checkbox', { name: /Notify me of new messages/ })
+      expect(notify).not.toBeChecked()
+      expect(notify).toBeDisabled()
+      expect(screen.getByRole('checkbox', { name: /Show the message text/ })).toBeDisabled()
+    })
   })
 })

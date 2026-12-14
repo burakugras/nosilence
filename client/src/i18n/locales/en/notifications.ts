@@ -27,6 +27,7 @@ export default {
   newReportIn: 'New report in {{communityName}}',
   aMemberReportedSomethingTo: 'A member reported something to the moderators.',
   thisBrowserCannotShowNotifications: 'This browser cannot show notifications.',
+  browserBlocksThem: 'Your browser blocks notifications from Nosilence',
   notificationsAreBlockedForThis:
     "Notifications are blocked for this site. Allow them in the browser's site settings (the icon next to the address).",
   allowNotificationsInThisBrowser: 'Allow notifications in this browser',
