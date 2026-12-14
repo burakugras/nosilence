@@ -635,4 +635,10 @@ export default {
   youInList: 'du',
   interestedWho_one: '{{count}} interessiert: {{who}}',
   interestedWho_other: '{{count}} interessiert: {{who}}',
+  voteCount_one: '{{count}} Stimme',
+  voteCount_other: '{{count}} Stimmen',
+  pictureCannotBeUsed: 'Dieses Bild kann nicht verwendet werden.',
+  notAPicture: 'Diese Datei ist kein verwendbares Bild.',
+  pictureTooDetailed: 'Dieses Bild ist zu detailreich; versuche ein einfacheres.',
+  movingStickerTooBig: 'Ein bewegter Sticker darf höchstens 512 KB groß sein.',
 }

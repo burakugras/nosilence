@@ -38,4 +38,6 @@ export default {
   effect_crickets: 'Crickets',
   effect_whoosh: 'Whoosh',
   effect_suspense: 'Dun dun dun',
+  soundTooShort: 'This sound is silent or too short.',
+  notASound: 'This file is not a sound that can be used.',
 }

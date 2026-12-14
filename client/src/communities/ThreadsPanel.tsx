@@ -43,7 +43,7 @@ export function ThreadsPanel({
                 >
                   <Avatar
                     id={m.author?.id ?? 'deleted'}
-                    name={m.author?.display_name ?? 'Deleted user'}
+                    name={m.author?.display_name ?? t('communities.deletedUser')}
                     size="small"
                     avatar={m.author?.avatar}
                   />

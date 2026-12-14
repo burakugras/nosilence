@@ -38,4 +38,6 @@ export default {
   effect_crickets: 'Cırcır böcekleri',
   effect_whoosh: 'Vın',
   effect_suspense: 'Dan dan daaan',
+  soundTooShort: 'Bu ses sessiz ya da çok kısa.',
+  notASound: 'Bu dosya kullanılabilecek bir ses değil.',
 }

@@ -628,4 +628,10 @@ export default {
   youInList: 'you',
   interestedWho_one: '{{count}} interested: {{who}}',
   interestedWho_other: '{{count}} interested: {{who}}',
+  voteCount_one: '{{count}} vote',
+  voteCount_other: '{{count}} votes',
+  pictureCannotBeUsed: 'This picture cannot be used.',
+  notAPicture: 'This file is not a picture that can be used.',
+  pictureTooDetailed: 'This picture is too detailed; try a simpler one.',
+  movingStickerTooBig: 'A moving sticker can be at most 512 KB.',
 }

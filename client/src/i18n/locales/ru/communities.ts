@@ -680,4 +680,12 @@ export default {
   interestedWho_few: 'Интересуются ({{count}}): {{who}}',
   interestedWho_many: 'Интересуются ({{count}}): {{who}}',
   interestedWho_other: 'Интересуются ({{count}}): {{who}}',
+  voteCount_one: '{{count}} голос',
+  voteCount_few: '{{count}} голоса',
+  voteCount_many: '{{count}} голосов',
+  voteCount_other: '{{count}} голосов',
+  pictureCannotBeUsed: 'Это изображение нельзя использовать.',
+  notAPicture: 'Этот файл не является подходящим изображением.',
+  pictureTooDetailed: 'Изображение слишком детальное; попробуйте попроще.',
+  movingStickerTooBig: 'Анимированный стикер может весить не больше 512 КБ.',
 }

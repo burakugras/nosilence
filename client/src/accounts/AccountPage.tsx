@@ -146,7 +146,7 @@ function DeleteAccount({ user, onDeleted }: Props) {
                 <span>
                   {c.name}{' '}
                   <span className="muted">
-                    ({c.member_count} {c.member_count === 1 ? 'member' : 'members'})
+                    ({t('communities.memberCount', { count: c.member_count })})
                   </span>
                 </span>
                 <HandOverPicker

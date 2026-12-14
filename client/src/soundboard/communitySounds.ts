@@ -20,7 +20,7 @@ import {
 import { encrypt, open as openFile, putInStore, type AttachmentMeta } from '../attachments/files'
 import { openSealed, sealMessage } from '../keys/sealedMessages'
 import { decodeForPlaying } from './effects'
-import { toWav } from './wav'
+import { SoundTooShort, toWav } from './wav'
 
 export type CommunitySound = { id: string; name: string; emoji: string; file: AttachmentMeta }
 
@@ -149,11 +149,7 @@ export async function addCommunitySound(
   try {
     made = await toWav(audio)
   } catch (e) {
-    throw new Error(
-      e instanceof Error && e.message.startsWith('This sound')
-        ? e.message
-        : 'This file is not a sound that can be used.',
-    )
+    throw new Error(e instanceof SoundTooShort ? e.message : t('soundboard.notASound'))
   }
   const { cipher, key, iv } = await encrypt(made.wav)
   const { id, upload_url } = await createSoundUpload(communityId, cipher.byteLength)

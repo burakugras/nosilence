@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '../i18n'
+
 /**
  * A community sound as the app keeps it (ADR 0052, part 2): mono, 24 kHz,
  * 16-bit WAV, at most 5 s, the silence at the start cut, at an even loudness.
@@ -78,6 +80,9 @@ export async function toWav(file: Blob): Promise<{ wav: ArrayBuffer; seconds: nu
   source.start()
   const mono = (await render.startRendering()).getChannelData(0)
   const samples = level(trim(mono))
-  if (samples.length < RATE * 0.05) throw new Error('This sound is silent or too short.')
+  if (samples.length < RATE * 0.05) throw new SoundTooShort(t('soundboard.soundTooShort'))
   return { wav: encodeWav(samples), seconds: samples.length / RATE }
 }
+
+/** A sound with nothing to hear: its message is shown as it is. */
+export class SoundTooShort extends Error {}
