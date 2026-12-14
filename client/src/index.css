@@ -2056,6 +2056,12 @@ button.voice-person:focus-visible {
   display: flex;
 }
 
+/* While a message is edited its box is the tool: the bar sat over the box's
+   corner (ADR 0092). */
+.messages li.editing .message-actions {
+  display: none;
+}
+
 .message-action {
   display: grid;
   place-items: center;
@@ -3169,14 +3175,16 @@ button.mention:hover {
   margin-top: var(--space-1);
 }
 
+/* Someone else's reaction is a button too (ADR 0092): a tinted pill with a
+   visible edge, not the list's own colour, which hid it in both themes. */
 .reaction {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: var(--bg-raised);
+  background: var(--bg-hover);
   color: var(--text);
   font-size: var(--text-s);
   font-weight: 600;

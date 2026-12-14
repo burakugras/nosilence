@@ -97,7 +97,15 @@ export default {
     await results.getByRole("status").filter({ hasText: "1 result" }).waitFor({ timeout: 10_000 });
     await results.locator(".search-hit").first().click();
     await panelOf(A).getByText(`Bring snacks ${tag}`).waitFor({ timeout: 10_000 });
-    await A.getByRole("button", { name: "Close search" }).click();
+    // One panel on the right (ADR 0092): the thread took the results' place.
+    await results.waitFor({ state: "detached", timeout: 5_000 });
+
+    // The inbox hides the thread while it is open; closing it brings it back.
+    const inbox = A.getByRole("button", { name: /^Inbox/ }).first();
+    await inbox.click();
+    await panelOf(A).waitFor({ state: "detached", timeout: 5_000 });
+    await inbox.click();
+    await panelOf(A).getByText(`Bring snacks ${tag}`).waitFor({ timeout: 5_000 });
     await panelOf(A).getByRole("button", { name: "Close the thread" }).click();
 
     // A deletes the first message: the thread stays, emptied of it.
