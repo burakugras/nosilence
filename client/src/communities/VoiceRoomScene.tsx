@@ -18,6 +18,9 @@ import { VoiceCards } from '../voice/VoiceCards'
 import { useCommunity } from './communityContext'
 import { useJoinVoice } from './useJoinVoice'
 
+/** At most this many empty seats are drawn; the label gives the number. */
+const SEATS_SHOWN = 8
+
 export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const { t } = useTranslation()
   const { community, live, currentUserId } = useCommunity()
@@ -62,9 +65,20 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
               />
             ) : (
               <div className="room-empty">
-                <span className="room-empty-icon" aria-hidden="true">
-                  <Icon name="speaker" />
+                {/* The room's empty seats in the community's colours (ADR 0094). */}
+                <span className="room-seats" aria-hidden="true">
+                  {Array.from(
+                    { length: Math.min(channel.capacity ?? SEATS_SHOWN, SEATS_SHOWN) },
+                    (_, i) => (
+                      <span key={i} className={i % 2 ? 'seat b' : 'seat a'} />
+                    ),
+                  )}
                 </span>
+                {channel.capacity != null && (
+                  <span className="room-seats-label">
+                    {t('communities.emptySeats', { count: channel.capacity })}
+                  </span>
+                )}
                 <p>{t('communities.itSQuietHereJoin')}</p>
               </div>
             )}

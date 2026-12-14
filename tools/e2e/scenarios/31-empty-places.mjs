@@ -33,9 +33,11 @@ export default {
       await A.goto(APP + t.channelUrl(t.community, channel));
       const empty = A.locator(".text-channel .messages-start-only");
       await empty.waitFor({ timeout: 10_000 });
+      // The start says where the user is; no second "No messages yet" (ADR 0094).
+      const words = await empty.textContent();
       t.expect(
-        (await empty.textContent()).includes("No messages yet"),
-        "the channel says it has no messages yet",
+        words.includes("This is the start") && !words.includes("No messages yet"),
+        `the channel's start stands alone: ${words}`,
       );
       const tile = await empty
         .locator(".start-mark")

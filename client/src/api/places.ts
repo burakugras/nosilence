@@ -11,7 +11,7 @@ export type PlaceChannel = {
 }
 
 export type Places = {
-  communities: { id: string; name: string }[]
+  communities: { id: string; name: string; color?: string | null }[]
   channels: PlaceChannel[]
 }
 

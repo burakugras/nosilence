@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
-export type ModalSection = { id: string; label: string; danger?: boolean }
+export type ModalSection = {
+  id: string
+  label: string
+  danger?: boolean
+  /** A small mark before the name, to find a section in a long list (ADR 0094). */
+  icon?: IconName
+}
 
 /**
  * A large settings window with its sections listed on the left (user settings,
@@ -48,6 +54,7 @@ export function SettingsModal({
                 aria-current={s.id === current ? 'page' : undefined}
                 onClick={() => onSection(s.id)}
               >
+                {s.icon && <Icon name={s.icon} />}
                 {s.label}
               </button>
             ))}

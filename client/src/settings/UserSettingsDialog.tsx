@@ -38,6 +38,21 @@ const TONE_SWATCHES: Record<Tone, string[]> = {
   peach: ['#c23b5e', '#ffb38a', '#f7a6c0', '#b8d8f0'],
   graphite: ['#005fb8', '#569cd6', '#4ec9b0', '#c586c0'],
 }
+/** Each section's mark in the list (ADR 0094). */
+const SECTION_ICONS: Record<string, IconName> = {
+  profile: 'smile',
+  voice: 'mic',
+  notifications: 'bell',
+  privacy: 'at',
+  identity: 'shield',
+  appearance: 'sun',
+  language: 'chat',
+  shortcuts: 'keyboard',
+  security: 'lock',
+  account: 'gear',
+  about: 'star',
+}
+
 export function UserSettingsDialog({
   section,
   user,
@@ -66,7 +81,11 @@ export function UserSettingsDialog({
     'account',
     ...(isDesktop ? (['about'] as const) : []),
   ] as const
-  const sections: ModalSection[] = ids.map((id) => ({ id, label: t(`settings.sections.${id}`) }))
+  const sections: ModalSection[] = ids.map((id) => ({
+    id,
+    label: t(`settings.sections.${id}`),
+    icon: SECTION_ICONS[id],
+  }))
   const current = sections.some((s) => s.id === section) ? section : 'voice'
 
   return (

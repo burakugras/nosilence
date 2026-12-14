@@ -250,6 +250,8 @@ export default {
   shareYourScreen: 'Deinen Bildschirm teilen',
   leaveTheRoom: 'Raum verlassen',
   leave: 'Verlassen',
+  emptySeats_one: '{{count}} freier Platz',
+  emptySeats_other: '{{count}} freie Plätze',
   peopleHere_one: '{{count}} Person hier',
   peopleHere_other: '{{count}} Personen hier',
   mentions_one: '{{count}} Erwähnung',

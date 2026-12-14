@@ -12,7 +12,7 @@ export function CommunityMark({
 }: {
   id: string
   color?: string | null
-  size?: 'medium' | 'large'
+  size?: 'small' | 'medium' | 'large'
 }) {
   const [a, b] = markColors(id, color)
   return (

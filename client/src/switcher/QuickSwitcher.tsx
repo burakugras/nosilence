@@ -4,11 +4,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openDirect } from '../api/conversations'
 import { listPlaces, type Places } from '../api/places'
 import { listFriends, type Person } from '../api/social'
-import { initials } from '../communities/communityList'
-import { navigate } from '../router'
+import { navigate, useLocation } from '../router'
 import { useConversations } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
-import { colorFor } from '../ui/colors'
+import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
 import { buildPlaces, rankPlaces, type Ranked } from './places'
 import { recentPlaces } from './recent'
@@ -40,12 +39,10 @@ function PlaceIcon({ place }: { place: Ranked }) {
       </span>
     )
   if (place.kind === 'community')
+    // Its own mark, as on the rail (ADR 0094).
     return (
-      <span
-        className="switcher-badge"
-        style={{ background: colorFor(place.communityId ?? place.key) }}
-      >
-        {initials(place.name)}
+      <span className="switcher-icon">
+        <CommunityMark id={place.communityId ?? place.key} color={place.color} />
       </span>
     )
   const icon = place.kind === 'voice' ? 'speaker' : place.kind === 'group' ? 'people' : 'hash'
@@ -89,7 +86,12 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
     () => buildPlaces(places, conversations, friends, currentUserId),
     [places, conversations, friends, currentUserId],
   )
-  const rows = useMemo(() => rankPlaces(all, typed, recent), [all, typed, recent])
+  // The community open now: its channels come first (ADR 0094).
+  const here = useLocation().path.match(/^\/c\/([^/]+)/)?.[1]
+  const rows = useMemo(
+    () => rankPlaces(all, typed, recent, undefined, here),
+    [all, typed, recent, here],
+  )
   const current = Math.min(active, Math.max(rows.length - 1, 0))
   const empty = !typed.trim() || typed.trim() === '#' || typed.trim() === '@'
 
@@ -179,6 +181,10 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
               <span className="switcher-name">
                 <Highlighted name={place.name} hits={place.hits} />
               </span>
+              {place.detail && place.communityId && (
+                // Which community, at a glance: its mark before its name (ADR 0094).
+                <CommunityMark id={place.communityId} color={place.color} size="small" />
+              )}
               {place.detail && <span className="switcher-detail">{place.detail}</span>}
               <span className="visually-hidden">, {t(`switcher.kind_${place.kind}`)}</span>
               {place.mentions > 0 && place.kind !== 'community' ? (

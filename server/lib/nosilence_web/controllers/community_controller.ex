@@ -51,7 +51,11 @@ defmodule NosilenceWeb.CommunityController do
     mentions = Nosilence.Messaging.mention_counts(user, ids)
 
     json(conn, %{
-      communities: Enum.map(communities, &%{id: &1.community.id, name: &1.community.name}),
+      communities:
+        Enum.map(
+          communities,
+          &%{id: &1.community.id, name: &1.community.name, color: &1.community.color}
+        ),
       channels:
         Enum.map(channels, fn ch ->
           %{

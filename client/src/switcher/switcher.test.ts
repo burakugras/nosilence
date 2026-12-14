@@ -96,4 +96,26 @@ describe('places', () => {
     ).toEqual(['gaming', 'general'])
     expect(rankPlaces(all, 'g', ['/c/c1/ch1'])[0].name).toBe('general')
   })
+
+  it('the community open now comes first among equal names (ADR 0094)', () => {
+    const two = buildPlaces(
+      {
+        communities: [
+          { id: 'c1', name: 'Oyun gecesi', color: 'sun' },
+          { id: 'c2', name: 'Kitap kulübü' },
+        ],
+        channels: [
+          { id: 'a', name: 'general', kind: 'text', community_id: 'c1', unread: 0, mentions: 0 },
+          { id: 'b', name: 'general', kind: 'text', community_id: 'c2', unread: 0, mentions: 0 },
+        ],
+      },
+      [],
+      [],
+      me,
+    )
+    expect(two[2]).toMatchObject({ detail: 'Oyun gecesi', color: 'sun' })
+    const first = (here?: string) => rankPlaces(two, 'general', [], 20, here)[0].detail
+    expect(first('c2')).toBe('Kitap kulübü')
+    expect(first('c1')).toBe('Oyun gecesi')
+  })
 })

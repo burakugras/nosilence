@@ -22,6 +22,8 @@ export type Place = {
   /** Someone to show a picture of (direct conversations and friends). */
   person?: Person
   communityId?: string
+  /** The community's chosen colour, for its mark (ADR 0072, 0094). */
+  color?: string | null
 }
 
 export type Ranked = Place & { hits: number[] }
@@ -34,6 +36,7 @@ export function buildPlaces(
 ): Place[] {
   const out: Place[] = []
   const names = new Map(places?.communities.map((c) => [c.id, c.name]))
+  const colors = new Map(places?.communities.map((c) => [c.id, c.color]))
   for (const c of places?.communities ?? []) {
     const own = places?.channels.filter((ch) => ch.community_id === c.id) ?? []
     out.push({
@@ -43,6 +46,7 @@ export function buildPlaces(
       unread: own.reduce((n, ch) => n + ch.unread, 0),
       mentions: own.reduce((n, ch) => n + ch.mentions, 0),
       communityId: c.id,
+      color: c.color,
     })
   }
   for (const ch of places?.channels ?? [])
@@ -54,6 +58,7 @@ export function buildPlaces(
       unread: ch.unread,
       mentions: ch.mentions,
       communityId: ch.community_id,
+      color: colors.get(ch.community_id),
     })
   const talkedTo = new Set<string>()
   for (const c of conversations ?? []) {
@@ -82,15 +87,24 @@ export function buildPlaces(
   return out
 }
 
+/** What being in the community open now adds: more than a recent visit. */
+const HERE = 45
+
 const CHANNELS = new Set<Place['kind']>(['text', 'voice'])
 const PEOPLE = new Set<Place['kind']>(['direct', 'group', 'friend'])
 
 /**
  * The rows to show for what was typed. Nothing typed: unread places (mentions
  * first), then recent ones. Otherwise the best matches; recent and unread
- * places win a tie.
+ * places, and those in the community open now (`here`, ADR 0094), win a tie.
  */
-export function rankPlaces(all: Place[], typed: string, recent: string[], limit = 20): Ranked[] {
+export function rankPlaces(
+  all: Place[],
+  typed: string,
+  recent: string[],
+  limit = 20,
+  here?: string,
+): Ranked[] {
   let query = typed.trimStart()
   let pool = all
   if (query.startsWith('#')) {
@@ -126,7 +140,11 @@ export function rankPlaces(all: Place[], typed: string, recent: string[], limit 
       ranked.push({
         ...p,
         hits: m.hits,
-        score: m.score + since(p.key) + (p.mentions > 0 ? 10 : p.unread > 0 ? 5 : 0),
+        score:
+          m.score +
+          since(p.key) +
+          (p.mentions > 0 ? 10 : p.unread > 0 ? 5 : 0) +
+          (here && p.communityId === here ? HERE : 0),
       })
   }
   return ranked
