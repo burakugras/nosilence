@@ -6,23 +6,7 @@ import { createInvite, listInvites, revokeInvite, type Invite } from '../api/com
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
-
-const LIFETIMES = [1, 24, 168, 720].map((hours) => ({
-  hours,
-  // Getters: the words follow the language at the time they are shown.
-  get label() {
-    return hours < 24
-      ? t('communities.lifetimeHours', { count: hours })
-      : t('communities.lifetimeDays', { count: hours / 24 })
-  },
-}))
-
-const USES = [1, 5, 25, null].map((value) => ({
-  value,
-  get label() {
-    return value ? t('communities.usesCount', { count: value }) : t('communities.noLimit')
-  },
-}))
+import { LIFETIMES, USES } from './inviteChoices'
 
 /** Owner only: time-limited, use-limited invite links. */
 /** "1 of 5 uses", or "3 uses" without a limit. */

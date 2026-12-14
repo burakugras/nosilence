@@ -149,6 +149,8 @@ function StatusMenu({
   return (
     <Popover
       anchor={anchor}
+      around={anchor.closest<HTMLElement>('.user-panel')}
+      align="box"
       side="above"
       label={t('layout.yourStatus')}
       className="status-menu"

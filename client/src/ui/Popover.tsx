@@ -9,6 +9,7 @@ export function Popover({
   anchor,
   around,
   side = 'below',
+  align = 'anchor',
   label,
   onClose,
   className,
@@ -18,6 +19,8 @@ export function Popover({
   /** The box to sit above or below, when not the anchor itself (the whole composer). */
   around?: HTMLElement | null
   side?: 'below' | 'above' | 'left'
+  /** Lined up with the anchor's left edge, or the box's (the user panel, ADR 0099). */
+  align?: 'anchor' | 'box'
   label: string
   onClose: () => void
   className?: string
@@ -36,7 +39,7 @@ export function Popover({
       const box = (around ?? anchor).getBoundingClientRect()
       const w = el.offsetWidth
       const h = el.offsetHeight
-      let left = side === 'left' ? r.left - w - 8 : r.left
+      let left = side === 'left' ? r.left - w - 8 : align === 'box' ? box.left : r.left
       let top = side === 'left' ? r.top : side === 'above' ? box.top - h - 6 : box.bottom + 6
       // No room below but room above: open upwards rather than cover the anchor.
       if (side === 'below' && top + h > window.innerHeight - 8 && box.top - h - 6 >= 8)
@@ -52,7 +55,7 @@ export function Popover({
     const watch = new ResizeObserver(place)
     watch.observe(el)
     return () => watch.disconnect()
-  }, [anchor, around, side])
+  }, [anchor, around, side, align])
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
