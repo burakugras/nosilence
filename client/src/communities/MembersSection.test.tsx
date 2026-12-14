@@ -32,10 +32,15 @@ vi.mock('../api/conversations', () => ({ openDirect: () => Promise.resolve('d1')
 const row = async (name: string) =>
   (await screen.findByText(name, { exact: false })).closest('li') as HTMLElement
 
+/** Says yes in the app's confirm dialog (ADR 0097). */
+const confirmWith = async (action: string) =>
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: action }),
+  )
+
 describe('MembersSection', () => {
   beforeEach(() => {
     calls.length = 0
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   it('the owner promotes, demotes and removes', async () => {
@@ -44,6 +49,7 @@ describe('MembersSection', () => {
     fireEvent.click(within(await row('Cem')).getByRole('button', { name: 'Make moderator' }))
     fireEvent.click(within(await row('Ayşe')).getByRole('button', { name: 'Remove moderator' }))
     fireEvent.click(within(await row('Ayşe')).getByRole('button', { name: 'Remove' }))
+    await confirmWith('Remove')
     await vi.waitFor(() => expect(calls).toEqual(['u3:moderator', 'u2:member', 'remove:u2']))
     expect(within(await row('Burak')).queryByRole('button')).toBeNull()
   })

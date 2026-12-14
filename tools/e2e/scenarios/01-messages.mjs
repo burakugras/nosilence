@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Send, see it live, edit, reply, delete (ADR 0008, 0019).
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP } from "../lib/api.mjs";
 import { messageAction } from "../lib/ui.mjs";
 
@@ -49,6 +50,7 @@ export default {
 
     // A deletes the original; it disappears for B.
     await messageAction(mine, "Delete message");
+    await confirmIn(A, "Delete");
     await t.until(
       async () =>
         (await B.getByRole("list", { name: "Messages" })

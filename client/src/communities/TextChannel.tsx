@@ -117,6 +117,7 @@ import {
 } from '../links/preview'
 import { keep, recall } from '../data/memoryCache'
 import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
+import { confirmAction } from '../ui/confirm'
 
 /** Wait this long after typing stops before making a link's preview. */
 const PREVIEW_AFTER_MS = 700
@@ -1348,7 +1349,7 @@ export function TextChannel({
   }
 
   async function finishPoll(m: Message) {
-    if (!window.confirm(t('communities.endThisPollNowNo'))) return
+    if (!(await confirmAction(t('communities.endThisPollNowNo'), t('communities.endPoll')))) return
     try {
       await api.endPoll(m.id)
     } catch (e) {
@@ -1490,7 +1491,7 @@ export function TextChannel({
   }
 
   async function remove(m: Message) {
-    if (!window.confirm(t('communities.deleteThisMessage'))) return
+    if (!(await confirmAction(t('communities.deleteThisMessage'), t('ui.deleteIt')))) return
     try {
       await api.remove(m.id)
       update((ms) => ms.filter((c) => c.id !== m.id))

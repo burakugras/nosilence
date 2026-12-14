@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { createElement } from 'react'
+import { afterEach, beforeEach } from 'vitest'
 import { forgetKept } from './data/memoryCache'
+import { ConfirmHost } from './ui/Modal'
+import { dropQuestion } from './ui/confirm'
 // The app's words (ADR 0084): English in every test.
 import './i18n'
 
+// The app's confirm dialog (ADR 0097), as main.tsx mounts it (not in the
+// node environment, which has no page).
+beforeEach(() => {
+  if (typeof document !== 'undefined') render(createElement(ConfirmHost))
+})
+
 afterEach(() => {
+  dropQuestion()
   cleanup()
   // A kept invite (ADR 0077) must not open in the next test.
   sessionStorage.clear()

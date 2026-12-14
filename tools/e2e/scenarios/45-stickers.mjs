@@ -2,6 +2,7 @@
 // Community stickers (ADR 0065): the owner adds one in the settings; a member
 // sends it from the GIF picker's Stickers tab, as a message of its own, and
 // everyone sees it drawn large; once deleted, the message says so.
+import { confirmIn } from "../lib/confirm.mjs";
 import { deflateSync } from "node:zlib";
 import { APP, freshCommunity } from "../lib/api.mjs";
 
@@ -110,11 +111,11 @@ export default {
 
     // A deletes the sticker: B's message says it was removed.
     const again = await openSettings();
-    // The runner accepts the confirmation.
     await again
       .getByRole("list", { name: "Community stickers" })
       .getByRole("button", { name: "Delete" })
       .click();
+    await confirmIn(A, "Delete");
     await again.getByText("0 of 30 stickers").waitFor({ timeout: 10_000 });
     await A.keyboard.press("Escape");
     await messagesOf(B).getByText("Sticker removed").waitFor({ timeout: 10_000 });

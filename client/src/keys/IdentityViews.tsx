@@ -12,6 +12,7 @@ import {
   startPairing,
   usePairing,
 } from './pairing'
+import { confirmAction } from '../ui/confirm'
 
 /** Seven emoji, with their names to read aloud. */
 export function PairingEmoji({ emoji }: { emoji: number[] }) {
@@ -45,7 +46,7 @@ export function IdentitySection() {
   const [busy, setBusy] = useState(false)
 
   async function startOver() {
-    if (!window.confirm(t('keys.startOverWithANew'))) return
+    if (!(await confirmAction(t('keys.startOverWithANew'), t('accounts.startOver')))) return
     setBusy(true)
     setError(undefined)
     try {

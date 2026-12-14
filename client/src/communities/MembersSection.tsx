@@ -17,6 +17,7 @@ import { ModerationPopover } from './ModerationPopover'
 import { outranks } from './roles'
 import { isTimedOut } from './timeouts'
 import { fold } from '../switcher/match'
+import { confirmAction } from '../ui/confirm'
 
 export function MembersSection({
   communityId,
@@ -99,9 +100,11 @@ export function MembersSection({
       )
     }, t('communities.couldNotSendAFriend'))
 
-  const remove = (m: Member) =>
-    window.confirm(t('communities.removeFromThisCommunity', { displayName: m.display_name })) &&
+  const remove = async (m: Member) => {
+    const text = t('communities.removeFromThisCommunity', { displayName: m.display_name })
+    if (!(await confirmAction(text, t('ui.removeIt')))) return
     void act(() => removeMember(communityId, m.user_id), t('communities.couldNotRemoveTheMember'))
+  }
 
   const changeRole = (m: Member, role: 'moderator' | 'member') =>
     void act(() => setRole(communityId, m.user_id, role), t('communities.couldNotChangeTheRole'))

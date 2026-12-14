@@ -37,10 +37,15 @@ const user = {
   key_salt: 'c2FsdA==',
 }
 
+/** Says yes in the app's confirm dialog (ADR 0097). */
+const confirmWith = async (action: string) =>
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: action }),
+  )
+
 describe('AccountPage', () => {
   beforeEach(() => {
     deleted.length = 0
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   it('warns about owned communities and keeps messages unless asked', async () => {
@@ -56,6 +61,7 @@ describe('AccountPage', () => {
     })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await confirmWith('Delete account')
 
     await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled())
     expect(deleted).toEqual([
@@ -86,6 +92,7 @@ describe('AccountPage', () => {
     })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await confirmWith('Delete account')
 
     await vi.waitFor(() => expect(deleted).toHaveLength(1))
     expect(deleted[0]).toMatchObject({ hand_over: { c1: ['u3', 'u2'] } })

@@ -74,7 +74,11 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
   watch(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${who.key}: ${e.message}`));
-  page.on("dialog", (d) => void d.accept());
+  // The app asks in its own dialog (ADR 0097): a browser one is a mistake.
+  page.on("dialog", (d) => {
+    errors.push(`${who.key}: a browser dialog: ${d.message()}`);
+    void d.dismiss();
+  });
 
   await page.goto(`${APP}/login`);
   await page.getByLabel("Email").fill(who.email);

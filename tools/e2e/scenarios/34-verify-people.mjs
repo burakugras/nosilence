@@ -3,6 +3,7 @@
 // channel; A verifies B from B's card, B accepts, both see the same emoji
 // and say they match. A shield shows beside each. Then B starts over with a
 // new identity and rejoins: A sees a yellow warning, and the call goes on.
+import { confirmIn } from "../lib/confirm.mjs";
 import { call } from "../lib/api.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
@@ -36,6 +37,7 @@ async function startOver(page, settings) {
   await settings
     .getByRole("button", { name: "Start over with a new identity" })
     .click();
+  await confirmIn(page, "Start over");
   await page.waitForFunction(
     (old) =>
       fetch("/api/me/identity")

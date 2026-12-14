@@ -26,6 +26,7 @@ import { isTimedOut } from './timeouts'
 import { formatDateTime } from '../ui/dates'
 import { timeOut } from '../api/moderation'
 import { outranks } from './roles'
+import { confirmAction } from '../ui/confirm'
 
 /**
  * The right column (ADR 0016): members online and offline, with their roles.
@@ -327,11 +328,13 @@ export function MemberCard({
               <button
                 type="button"
                 className="danger-item"
-                onClick={() =>
-                  window.confirm(
-                    t('communities.removeFromThisCommunity', { displayName: member.display_name }),
-                  ) && void act(() => removeMember(community.id, member.user_id))
-                }
+                onClick={async () => {
+                  const text = t('communities.removeFromThisCommunity', {
+                    displayName: member.display_name,
+                  })
+                  if (await confirmAction(text, t('ui.removeIt')))
+                    void act(() => removeMember(community.id, member.user_id))
+                }}
               >
                 {t('communities.removeFromCommunity')}
               </button>
@@ -348,15 +351,16 @@ export function MemberCard({
             <button
               type="button"
               className="danger-item"
-              onClick={() =>
-                window.confirm(
-                  t('communities.blockYouWillNotGet', { displayName: member.display_name }),
-                ) &&
-                void act(
-                  () => blockUser(member.user_id),
-                  t('communities.isBlocked', { displayName: member.display_name }),
-                )
-              }
+              onClick={async () => {
+                const text = t('communities.blockYouWillNotGet', {
+                  displayName: member.display_name,
+                })
+                if (await confirmAction(text, t('ui.blockIt')))
+                  void act(
+                    () => blockUser(member.user_id),
+                    t('communities.isBlocked', { displayName: member.display_name }),
+                  )
+              }}
             >
               {t('communities.block')}
             </button>

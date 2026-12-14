@@ -17,6 +17,7 @@ import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { useCardActions } from './cardActions'
 import { useFriendship } from './friendsStore'
+import { confirmAction } from '../ui/confirm'
 
 /** Who a card is about: the fields every list of people has. */
 export type CardPerson = {
@@ -161,15 +162,14 @@ export function PersonCard({
             <button
               type="button"
               className="danger-item"
-              onClick={() =>
-                window.confirm(
-                  t('social.blockYouWillNotGet', { displayName: person.display_name }),
-                ) &&
-                void act(
-                  () => blockUser(person.id),
-                  t('social.isBlocked', { displayName: person.display_name }),
-                )
-              }
+              onClick={async () => {
+                const text = t('social.blockYouWillNotGet', { displayName: person.display_name })
+                if (await confirmAction(text, t('ui.blockIt')))
+                  void act(
+                    () => blockUser(person.id),
+                    t('social.isBlocked', { displayName: person.display_name }),
+                  )
+              }}
             >
               <Icon name="ban" /> {t('social.block')}
             </button>

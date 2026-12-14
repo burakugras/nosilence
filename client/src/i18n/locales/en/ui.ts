@@ -30,4 +30,8 @@ export default {
   playTheSound: 'Play the sound',
   stopTheSound: 'Stop',
   noFileChosen: 'No file chosen',
+  deleteIt: 'Delete',
+  removeIt: 'Remove',
+  blockIt: 'Block',
+  unbanIt: 'Unban',
 }

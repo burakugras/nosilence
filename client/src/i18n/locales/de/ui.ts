@@ -30,4 +30,8 @@ export default {
   playTheSound: 'Ton abspielen',
   stopTheSound: 'Stopp',
   noFileChosen: 'Keine Datei gewählt',
+  deleteIt: 'Löschen',
+  removeIt: 'Entfernen',
+  blockIt: 'Blockieren',
+  unbanIt: 'Sperre aufheben',
 }

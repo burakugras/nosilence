@@ -14,6 +14,7 @@ import { listMembers, type Member } from '../api/communities'
 import { ApiError } from '../api/http'
 import { choosable } from '../communities/roles'
 import { Field, FormMessage } from '../components/Field'
+import { confirmAction } from '../ui/confirm'
 
 type Props = {
   user: User
@@ -96,7 +97,8 @@ function DeleteAccount({ user, onDeleted }: Props) {
       setErrors({ confirm_email: t('accounts.typeYourEmailAddressExactly') })
       return
     }
-    if (!window.confirm(t('accounts.deleteYourAccountForGood'))) return
+    if (!(await confirmAction(t('accounts.deleteYourAccountForGood'), t('accounts.deleteAccount'))))
+      return
 
     setBusy(true)
     try {

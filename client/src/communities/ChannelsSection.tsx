@@ -16,6 +16,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { groups, layoutOf, moveCategory, moveChannel, type Group } from './channelLayout'
 import { useCommunity } from './communityContext'
 import { CreateChannelForm } from './CreateChannelForm'
+import { confirmAction } from '../ui/confirm'
 
 /** What is being dragged. */
 type Dragged = { kind: 'channel' | 'category'; id: string }
@@ -34,6 +35,8 @@ export function ChannelsSection() {
   const [dragged, setDragged] = useState<Dragged>()
   const [over, setOver] = useState<string>()
   const [newCategory, setNewCategory] = useState('')
+  // The row being renamed in place (ADR 0097), its id.
+  const [renaming, setRenaming] = useState<string>()
 
   const current = draft && draft.from[0] === categories && draft.from[1] === channels
   const list = current ? draft.groups : groups(categories, channels)
@@ -75,7 +78,8 @@ export function ChannelsSection() {
   // --- Dragging. ---
 
   const dragProps = (d: Dragged) => ({
-    draggable: true,
+    // Not while a name is edited: the field's text is selected, not dragged.
+    draggable: renaming === undefined,
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.effectAllowed = 'move'
       e.dataTransfer.setData('text/plain', d.id)
@@ -109,26 +113,28 @@ export function ChannelsSection() {
 
   // --- Categories and channels. ---
 
-  function renameChannelPrompt(channel: Channel) {
-    const name = window.prompt(t('communities.newChannelName'), channel.name)?.trim()
+  function saveChannelName(channel: Channel, name: string) {
+    setRenaming(undefined)
     if (!name || name === channel.name) return
     void run(() => renameChannel(channel.id, name), t('communities.couldNotRenameTheChannel'))
   }
 
-  function removeChannel(channel: Channel) {
+  async function removeChannel(channel: Channel) {
     // A voice channel's chat goes with it too (ADR 0037).
-    if (!window.confirm(t('communities.deleteTheChannelAndAll', { name: channel.name }))) return
+    const text = t('communities.deleteTheChannelAndAll', { name: channel.name })
+    if (!(await confirmAction(text, t('ui.deleteIt')))) return
     void run(() => deleteChannel(channel.id), t('communities.couldNotDeleteTheChannel'))
   }
 
-  function renameCategoryPrompt(id: string, current: string) {
-    const name = window.prompt(t('communities.newCategoryName'), current)?.trim()
+  function saveCategoryName(id: string, current: string, name: string) {
+    setRenaming(undefined)
     if (!name || name === current) return
     void run(() => renameCategory(id, name), t('communities.couldNotRenameTheCategory'))
   }
 
-  function removeCategory(id: string, name: string) {
-    if (!window.confirm(t('communities.deleteTheCategoryItsChannels', { name }))) return
+  async function removeCategory(id: string, name: string) {
+    const text = t('communities.deleteTheCategoryItsChannels', { name })
+    if (!(await confirmAction(text, t('ui.deleteIt')))) return
     void run(() => deleteCategory(id), t('communities.couldNotDeleteTheCategory'))
   }
 
@@ -179,8 +185,18 @@ export function ChannelsSection() {
                   <span className="grip" aria-hidden="true">
                     ⋮⋮
                   </span>
-                  <strong>{cat.name}</strong>
-                  <span className="actions">
+                  {renaming === cat.id ? (
+                    <NameEditor
+                      label={t('communities.renameNamed', { name: cat.name })}
+                      initial={cat.name}
+                      maxLength={32}
+                      onSave={(name) => saveCategoryName(cat.id, cat.name, name)}
+                      onCancel={() => setRenaming(undefined)}
+                    />
+                  ) : (
+                    <strong>{cat.name}</strong>
+                  )}
+                  <span className="actions" hidden={renaming === cat.id}>
                     <button
                       type="button"
                       className="secondary"
@@ -202,7 +218,7 @@ export function ChannelsSection() {
                     <RowTool
                       icon="edit"
                       label={t('communities.renameNamed', { name: cat.name })}
-                      onClick={() => renameCategoryPrompt(cat.id, cat.name)}
+                      onClick={() => setRenaming(cat.id)}
                     />
                     <RowTool
                       icon="trash"
@@ -231,9 +247,20 @@ export function ChannelsSection() {
                     <span className="grip" aria-hidden="true">
                       ⋮⋮
                     </span>
-                    {c.kind === 'text' ? <Icon name="hash" /> : <Icon name="speaker" />} {c.name}
+                    {c.kind === 'text' ? <Icon name="hash" /> : <Icon name="speaker" />}{' '}
+                    {renaming === c.id ? (
+                      <NameEditor
+                        label={t('communities.renameNamed', { name: c.name })}
+                        initial={c.name}
+                        maxLength={64}
+                        onSave={(name) => saveChannelName(c, name)}
+                        onCancel={() => setRenaming(undefined)}
+                      />
+                    ) : (
+                      c.name
+                    )}
                   </span>
-                  <span className="actions">
+                  <span className="actions" hidden={renaming === c.id}>
                     <select
                       aria-label={t('communities.categoryOf', { name: c.name })}
                       value={cat?.id ?? ''}
@@ -267,7 +294,7 @@ export function ChannelsSection() {
                     <RowTool
                       icon="edit"
                       label={t('communities.renameNamed', { name: c.name })}
-                      onClick={() => renameChannelPrompt(c)}
+                      onClick={() => setRenaming(c.id)}
                     />
                     <RowTool
                       icon="trash"
@@ -317,6 +344,70 @@ export function ChannelsSection() {
       <h3>{t('communities.newChannel')}</h3>
       <CreateChannelForm communityId={community.id} categories={categories} onCreated={reload} />
     </>
+  )
+}
+
+/**
+ * A name edited in place (ADR 0097), not in the browser's prompt: Enter or
+ * the check saves, Escape or the cross puts the name back.
+ */
+function NameEditor({
+  label,
+  initial,
+  maxLength,
+  onSave,
+  onCancel,
+}: {
+  label: string
+  initial: string
+  maxLength: number
+  onSave: (name: string) => void
+  onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(initial)
+  return (
+    <form
+      className="name-editor"
+      aria-label={label}
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSave(name.trim())
+      }}
+    >
+      <input
+        aria-label={label}
+        maxLength={maxLength}
+        value={name}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return
+          // Only the edit ends, not the settings dialog around it.
+          e.stopPropagation()
+          e.nativeEvent.stopImmediatePropagation()
+          onCancel()
+        }}
+      />
+      <button
+        type="submit"
+        className="icon-button row-tool"
+        aria-label={t('communities.save')}
+        title={t('communities.save')}
+      >
+        <Icon name="check" />
+      </button>
+      <button
+        type="button"
+        className="icon-button row-tool"
+        aria-label={t('communities.cancel')}
+        title={t('communities.cancel')}
+        onClick={onCancel}
+      >
+        <Icon name="close" />
+      </button>
+    </form>
   )
 }
 

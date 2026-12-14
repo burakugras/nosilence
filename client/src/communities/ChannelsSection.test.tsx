@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ChannelsSection } from './ChannelsSection'
+
+const calls: string[] = []
+vi.mock('../api/communities', () => ({
+  createCategory: () => Promise.resolve(),
+  deleteCategory: (id: string) => Promise.resolve(calls.push(`delete-category:${id}`)),
+  deleteChannel: (id: string) => Promise.resolve(calls.push(`delete:${id}`)),
+  renameCategory: (id: string, name: string) =>
+    Promise.resolve(calls.push(`category:${id}:${name}`)),
+  renameChannel: (id: string, name: string) => Promise.resolve(calls.push(`channel:${id}:${name}`)),
+  setLayout: () => Promise.resolve(),
+}))
+vi.mock('./CreateChannelForm', () => ({ CreateChannelForm: () => null }))
+vi.mock('./communityContext', () => ({
+  useCommunity: () => ({
+    community: { id: 'k1', name: 'Agalar' },
+    categories: [{ id: 'g1', name: 'Oyun' }],
+    channels: [
+      { id: 'c1', name: 'oyun-sohbet', kind: 'text', capacity: null, category_id: 'g1' },
+      { id: 'c2', name: 'Oyun Odası', kind: 'voice', capacity: 8, category_id: 'g1' },
+    ],
+    reload: () => {},
+  }),
+}))
+
+describe('ChannelsSection (ADR 0097)', () => {
+  beforeEach(() => {
+    calls.length = 0
+  })
+
+  it('renames a channel in its row: Enter saves, no browser prompt', async () => {
+    const prompt = vi.spyOn(window, 'prompt')
+    render(<ChannelsSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rename oyun-sohbet' }))
+
+    const field = screen.getByRole('textbox', { name: 'Rename oyun-sohbet' })
+    expect(field).toHaveValue('oyun-sohbet')
+    expect(field).toHaveFocus()
+    // The row's other tools wait while the name is edited.
+    expect(screen.queryByRole('button', { name: 'Delete oyun-sohbet' })).toBeNull()
+
+    fireEvent.change(field, { target: { value: '  game-chat ' } })
+    fireEvent.submit(field)
+    await vi.waitFor(() => expect(calls).toEqual(['channel:c1:game-chat']))
+    expect(screen.queryByRole('textbox', { name: 'Rename oyun-sohbet' })).toBeNull()
+    expect(prompt).not.toHaveBeenCalled()
+  })
+
+  it("Escape puts a category's name back and saves nothing", () => {
+    render(<ChannelsSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Oyun' }))
+    const field = screen.getByRole('textbox', { name: 'Rename Oyun' })
+    fireEvent.change(field, { target: { value: 'Game' } })
+    fireEvent.keyDown(field, { key: 'Escape' })
+
+    expect(screen.queryByRole('textbox', { name: 'Rename Oyun' })).toBeNull()
+    expect(screen.getByText('Oyun', { selector: 'strong' })).toBeInTheDocument()
+    expect(calls).toEqual([])
+  })
+
+  it("a delete asks in the app's own dialog; Cancel keeps the channel", async () => {
+    render(<ChannelsSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Oyun Odası' }))
+    const dialog = await screen.findByRole('alertdialog', {
+      name: /Delete the channel "Oyun Odası"/,
+    })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Oyun Odası' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
+    )
+    await vi.waitFor(() => expect(calls).toEqual(['delete:c2']))
+  })
+})

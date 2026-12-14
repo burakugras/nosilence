@@ -2,6 +2,7 @@
 // Repeating events (ADR 0066): the owner plans a weekly event; the card says
 // how it repeats; skipping a time moves it a week on; a time that is started
 // and ended moves it on too, and the member stays interested.
+import { confirmIn } from "../lib/confirm.mjs";
 import { APP, freshCommunity } from "../lib/api.mjs";
 
 const dialog = (page) => page.getByRole("dialog", { name: "Events" });
@@ -57,8 +58,9 @@ export default {
     );
     await cardB.getByRole("button", { name: "Interested" }).waitFor({ timeout: 10_000 });
 
-    // Deleted (the runner accepts the confirmation): the series goes.
+    // Deleted (after the app's confirm): the series goes.
     await card.getByRole("button", { name: "Delete" }).click();
+    await confirmIn(A, "Delete");
     await card.waitFor({ state: "detached", timeout: 10_000 });
     await dialog(A).getByRole("button", { name: "Close" }).click();
   },

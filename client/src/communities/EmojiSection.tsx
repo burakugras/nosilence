@@ -16,6 +16,7 @@ import {
   type CustomEmoji,
 } from './customEmoji'
 import { FilePick } from '../ui/FilePick'
+import { confirmAction } from '../ui/confirm'
 
 const failed = (e: unknown, fallback: string) =>
   e instanceof ApiError || e instanceof Error ? e.message : fallback
@@ -143,7 +144,8 @@ function EmojiRow({
   }
 
   async function remove() {
-    if (!window.confirm(t('communities.deleteReactionsWithItGo', { name: emoji.name }))) return
+    const text = t('communities.deleteReactionsWithItGo', { name: emoji.name })
+    if (!(await confirmAction(text, t('ui.deleteIt')))) return
     try {
       await removeCustomEmoji(communityId, emoji)
     } catch (e) {

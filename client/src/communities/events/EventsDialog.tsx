@@ -20,6 +20,7 @@ import { formatTime } from '../../ui/dates'
 import { Dialog } from '../../ui/Modal'
 import { EventForm } from './EventForm'
 import { repeatText, whenText } from './eventTime'
+import { confirmAction } from '../../ui/confirm'
 
 type Mode = { view: 'list' } | { view: 'new' } | { view: 'edit'; event: CommunityEvent }
 
@@ -131,8 +132,13 @@ export function EventsDialog({
                 onStart={() => void act(() => startEvent(e.id))}
                 onEnd={() => void act(() => endEvent(e.id))}
                 onSkip={() => void act(() => skipEvent(e.id))}
-                onDelete={() => {
-                  if (window.confirm(t('communities.delete', { title: e.title })))
+                onDelete={async () => {
+                  if (
+                    await confirmAction(
+                      t('communities.delete', { title: e.title }),
+                      t('ui.deleteIt'),
+                    )
+                  )
                     void act(() => deleteEvent(e.id))
                 }}
               />

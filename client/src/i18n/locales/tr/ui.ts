@@ -30,4 +30,8 @@ export default {
   playTheSound: 'Sesi çal',
   stopTheSound: 'Durdur',
   noFileChosen: 'Dosya seçilmedi',
+  deleteIt: 'Sil',
+  removeIt: 'Çıkar',
+  blockIt: 'Engelle',
+  unbanIt: 'Yasağı kaldır',
 }

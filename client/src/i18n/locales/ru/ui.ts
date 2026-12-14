@@ -30,4 +30,8 @@ export default {
   playTheSound: 'Прослушать звук',
   stopTheSound: 'Стоп',
   noFileChosen: 'Файл не выбран',
+  deleteIt: 'Удалить',
+  removeIt: 'Исключить',
+  blockIt: 'Заблокировать',
+  unbanIt: 'Снять бан',
 }
