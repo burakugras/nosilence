@@ -155,6 +155,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | GIF search (KLIPY): its terms forbid searching through our server and storing its GIFs without written approval; Burak asks KLIPY (developers@klipy.com). If approved, a search tab in the GIF picker, GIFs sent as encrypted files (ADR 0042) | GIFs (2026-12-03) | When KLIPY answers |
 | Background blur for the camera: runs a segmentation model on the sender's device for every frame (CPU and GPU cost); the camera works without it (ADR 0044) | Camera (2026-12-03) | When Burak decides |
 | Attachments in production: an S3 service, its endpoint and keys (`STORAGE_*`), CORS for the apps' origins, and the desktop CSP (ADR 0027) | Attachments (2026-11-30) | Phase 12 |
-| Arrow keys in the channel and member lists (they work with Tab today; ADR 0086 covers messages and areas) | Keyboard paths (2026-12-14) | Next accessibility pass |
 | German and Russian checked by a native speaker: Claude wrote them; Turkish is checked by Burak (ADR 0084) | Languages (2026-12-13) | Before Phase 12 |
 | A display font with Cyrillic letters for Russian headings: Bricolage Grotesque has none, so they fall back to the system's sans-serif (ADR 0084) | Languages (2026-12-13) | When the translation is complete |

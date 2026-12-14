@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { roleLabel } from './roles'
 import { CallIdentityWarnings } from '../keys/VerifyViews'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { disconnectVoice, removeMember, setRole, type Member } from '../api/communities'
 import { openDirect } from '../api/conversations'
 import { blockUser } from '../api/social'
@@ -14,6 +14,7 @@ import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { useListKeys } from '../ui/listKeys'
 import { Skeleton } from '../ui/Skeleton'
 import { useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
@@ -44,6 +45,9 @@ export function MembersColumn() {
     openChannelId,
   } = useCommunity()
   const [card, setCard] = useState<{ member: Member; anchor: HTMLElement } | null>(null)
+  // One stop for Tab, arrows inside (ADR 0090); the tabs are one row.
+  const column = useRef<HTMLElement>(null)
+  useListKeys(column, membersReady)
   // The user's call in this community (ADR 0026): its people as cards, in a tab.
   const call = useCall()
   const { speaking } = useCallState()
@@ -104,9 +108,19 @@ export function MembersColumn() {
 
   const showVoice = !!callHere && tab === 'voice'
   return (
-    <aside className="members" aria-label={t('communities.members')} data-region="members">
+    <aside
+      ref={column}
+      className="members"
+      aria-label={t('communities.members')}
+      data-region="members"
+    >
       {callHere && (
-        <div className="column-tabs" role="tablist" aria-label={t('communities.rightColumn')}>
+        <div
+          className="column-tabs"
+          role="tablist"
+          aria-label={t('communities.rightColumn')}
+          data-keys-row
+        >
           <button
             type="button"
             role="tab"

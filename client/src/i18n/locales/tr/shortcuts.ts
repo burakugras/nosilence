@@ -25,4 +25,8 @@ export default {
   messageTools: 'Mesajın araçları',
   backToBox: 'Yazma kutusuna dön',
   group_inMessages: 'Bir mesajdayken',
+  group_inLists: 'Kanal ve üye listelerinde',
+  listMove: 'Satırlar arasında gezin',
+  listEnds: 'İlk veya son satır',
+  listInside: 'Satırın düğmeleri arasında',
 }

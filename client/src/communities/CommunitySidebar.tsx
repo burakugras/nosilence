@@ -4,6 +4,7 @@ import { SwitcherButton } from '../switcher/SwitcherButton'
 import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import { useRef, useState, type CSSProperties } from 'react'
+import { useListKeys } from '../ui/listKeys'
 import { useScrollEdges } from '../ui/scrollEdges'
 import { deleteCommunity, disconnectVoice, leaveCommunity, type Channel } from '../api/communities'
 import { ApiError } from '../api/http'
@@ -47,6 +48,8 @@ export function CommunitySidebar({
   const view = useCommunity()
   const sideList = useRef<HTMLElement>(null)
   useScrollEdges(sideList)
+  // One stop for Tab, arrows inside (ADR 0090).
+  useListKeys(sideList)
   const {
     community,
     categories,
@@ -89,7 +92,7 @@ export function CommunitySidebar({
     const level = channelLevel(community.id, c.id)
     const muted = level === 'none'
     return (
-      <li key={c.id} className="channel-entry">
+      <li key={c.id} className="channel-entry" data-keys-row>
         <Link
           to={`/c/${community.id}/${c.id}`}
           className={['side-item', count > 0 && !muted && 'unread', muted && 'muted']
@@ -142,7 +145,7 @@ export function CommunitySidebar({
     const shownCount = mentioned > 0 ? mentioned : muted ? 0 : count
     return (
       <li key={c.id} className="voice-entry">
-        <div className="voice-line">
+        <div className="voice-line" data-keys-row>
           <button
             type="button"
             // In the call: green and "Connected", not the grey of the open
@@ -213,7 +216,11 @@ export function CommunitySidebar({
         {inside.length > 0 && (
           <ul className="voice-people" aria-label={t('communities.in', { name: c.name })}>
             {inside.map((m) => (
-              <li key={m.id} className={speaking.includes(m.id) ? 'speaking' : undefined}>
+              <li
+                key={m.id}
+                className={speaking.includes(m.id) ? 'speaking' : undefined}
+                data-keys-row
+              >
                 <VoicePerson
                   person={m}
                   me={m.id === currentUserId}

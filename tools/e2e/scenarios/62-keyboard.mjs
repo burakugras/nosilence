@@ -78,5 +78,60 @@ export default {
     );
     await A.keyboard.press("Escape");
     await A.screenshot({ path: `${t.results}/keyboard-page.png` });
+
+    // The side list (ADR 0090): one Tab stop, on the open channel; the
+    // arrows move between rows and to a channel's bell.
+    const side = A.locator('nav[data-region="side"]');
+    const inSide = () =>
+      A.evaluate(() => {
+        const el = document.activeElement;
+        return {
+          side: !!el?.closest('[data-region="side"]'),
+          current: el?.getAttribute("aria-current") === "page",
+          label: el?.getAttribute("aria-label") ?? el?.textContent ?? "",
+        };
+      });
+    t.expect(
+      (await side.locator('[tabindex="0"]').count()) === 1,
+      "the side list has one Tab stop",
+    );
+    await side.locator('a[aria-current="page"]').focus();
+    await A.keyboard.press("ArrowRight");
+    const bell = await inSide();
+    t.expect(
+      bell.side && bell.label.startsWith("Notifications for"),
+      `Right reaches the channel's bell: ${bell.label}`,
+    );
+    await A.keyboard.press("ArrowLeft");
+    await A.keyboard.press("Home");
+    const top = await inSide();
+    t.expect(top.side && top.label.includes("Lobby"), `Home reaches the lobby: ${top.label}`);
+    await A.keyboard.press("ArrowDown");
+    t.expect((await inSide()).side, "Down stays in the side list");
+    await A.keyboard.press("Tab");
+    t.expect(!(await inSide()).side, "Tab leaves the side list at once");
+    await A.keyboard.press("Shift+Tab");
+    t.expect(
+      !(await inSide()).label.includes("Lobby") && (await inSide()).side,
+      "Shift+Tab comes back to the row last in use",
+    );
+
+    // The members: F6 lands on one, Down moves to the next.
+    const members = A.locator('aside[data-region="members"]');
+    if (await members.isVisible()) {
+      const names = members.locator("button.member");
+      if ((await names.count()) > 1) {
+        await names.first().focus();
+        await A.keyboard.press("ArrowDown");
+        t.expect(
+          await names.nth(1).evaluate((el) => el === document.activeElement),
+          "Down moves to the next member",
+        );
+        t.expect(
+          (await members.locator('[tabindex="0"]').count()) === 1,
+          "the members column has one Tab stop",
+        );
+      }
+    }
   },
 };
