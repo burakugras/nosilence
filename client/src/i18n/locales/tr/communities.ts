@@ -248,6 +248,8 @@ export default {
   shareYourScreen: 'Ekranını paylaş',
   leaveTheRoom: 'Odadan çık',
   leave: 'Ayrıl',
+  emptySeats_one: '{{count}} boş koltuk',
+  emptySeats_other: '{{count}} boş koltuk',
   peopleHere_one: 'Burada {{count}} kişi var',
   peopleHere_other: 'Burada {{count}} kişi var',
   mentions_one: '{{count}} bahsetme',

@@ -249,6 +249,8 @@ export default {
   shareYourScreen: 'Share your screen',
   leaveTheRoom: 'Leave the room',
   leave: 'Leave',
+  emptySeats_one: '{{count}} empty seat',
+  emptySeats_other: '{{count}} empty seats',
   peopleHere_one: '{{count}} person here',
   peopleHere_other: '{{count}} people here',
   mentions_one: '{{count}} mention',

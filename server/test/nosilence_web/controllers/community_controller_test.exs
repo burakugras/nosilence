@@ -101,7 +101,7 @@ defmodule NosilenceWeb.CommunityControllerTest do
       })
 
     assert %{
-             "communities" => [%{"id" => ^id, "name" => "Ekip"}],
+             "communities" => [%{"id" => ^id, "name" => "Ekip", "color" => nil}],
              "channels" => [
                %{"id" => ^text_id, "kind" => "text", "unread" => 1, "mentions" => 1},
                %{"id" => ^voice_id, "kind" => "voice", "community_id" => ^id, "unread" => 0}

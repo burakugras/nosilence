@@ -1575,10 +1575,9 @@ export function TextChannel({
         />
       ) : messages.length === 0 ? (
         intro ? (
-          <div className="messages-start-only">
-            {intro}
-            <p className="muted">{t('communities.noMessagesYetSayHello')}</p>
-          </div>
+          // The start says it all ("This is the start of #general"): no
+          // second "No messages yet" under it (ADR 0094).
+          <div className="messages-start-only">{intro}</div>
         ) : (
           <EmptyState className="empty">
             <p>{t('communities.noMessagesYetSayHello')}</p>

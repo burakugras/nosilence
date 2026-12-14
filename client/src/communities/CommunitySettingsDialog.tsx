@@ -41,25 +41,44 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
   const waiting = useOpenReports(community.id, canModerate)
 
   const sections: ModalSection[] = [
-    { id: 'overview', label: t('communities.overview') },
-    ...(isOwner ? [{ id: 'channels', label: t('communities.channels2') }] : []),
-    ...(canModerate ? [{ id: 'members', label: t('communities.membersAndRoles') }] : []),
+    { id: 'overview', icon: 'home' as const, label: t('communities.overview') },
+    ...(isOwner
+      ? [{ id: 'channels', icon: 'hash' as const, label: t('communities.channels2') }]
+      : []),
+    ...(canModerate
+      ? [{ id: 'members', icon: 'people' as const, label: t('communities.membersAndRoles') }]
+      : []),
     ...(canModerate
       ? [
           {
             id: 'reports',
+            icon: 'flag' as const,
             label: waiting > 0 ? t('communities.reports2', { waiting }) : t('communities.reports'),
           },
         ]
       : []),
-    ...(canModerate ? [{ id: 'automod', label: t('communities.autoModeration') }] : []),
-    ...(canModerate ? [{ id: 'emoji', label: t('communities.emoji') }] : []),
-    ...(canModerate ? [{ id: 'stickers', label: t('communities.stickers') }] : []),
-    ...(canModerate ? [{ id: 'sounds', label: t('communities.sounds') }] : []),
-    ...(canModerate ? [{ id: 'invites', label: t('communities.invites') }] : []),
-    ...(canModerate ? [{ id: 'bans', label: t('communities.bans') }] : []),
-    ...(canModerate ? [{ id: 'moderation-log', label: t('communities.moderationLog') }] : []),
-    ...(isOwner ? [{ id: 'ownership', label: t('communities.ownership') }] : []),
+    ...(canModerate
+      ? [{ id: 'automod', icon: 'shield' as const, label: t('communities.autoModeration') }]
+      : []),
+    ...(canModerate
+      ? [{ id: 'emoji', icon: 'smile' as const, label: t('communities.emoji') }]
+      : []),
+    ...(canModerate
+      ? [{ id: 'stickers', icon: 'star' as const, label: t('communities.stickers') }]
+      : []),
+    ...(canModerate
+      ? [{ id: 'sounds', icon: 'music' as const, label: t('communities.sounds') }]
+      : []),
+    ...(canModerate
+      ? [{ id: 'invites', icon: 'invite' as const, label: t('communities.invites') }]
+      : []),
+    ...(canModerate ? [{ id: 'bans', icon: 'ban' as const, label: t('communities.bans') }] : []),
+    ...(canModerate
+      ? [{ id: 'moderation-log', icon: 'clock' as const, label: t('communities.moderationLog') }]
+      : []),
+    ...(isOwner
+      ? [{ id: 'ownership', icon: 'crown' as const, label: t('communities.ownership') }]
+      : []),
   ]
   const current = sections.some((s) => s.id === section) ? section : 'overview'
 
