@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { CommunityLobby } from './CommunityLobby'
 import { useChannelShortcuts } from '../shortcuts/useChannelShortcuts'
 import { useWordFilter } from '../automod/wordFilter'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
@@ -20,6 +20,7 @@ import { PersonCard, type CardPerson } from '../social/PersonCard'
 import { useTimeoutNote } from './timeouts'
 import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
+import { closeRightPanels, useRightPanelOpen } from '../layout/rightPanel'
 import type { MessageSource } from '../forward/origin'
 import { ReportDialog, type ReportSubject } from '../reports/ReportDialog'
 
@@ -76,6 +77,12 @@ export function CommunityMain({
   }
   // Taken out of the address: the same link may open it again.
   if (!asked && answered) setAnswered(null)
+  // One panel on the right (ADR 0092): a thread opening closes search, Saved
+  // and the inbox; while one of them shows, the thread waits hidden.
+  useEffect(() => {
+    if (asked) closeRightPanels()
+  }, [asked])
+  const rightPanel = useRightPanelOpen(view.community.id)
   // Timed out (ADR 0034): reading only until it ends.
   const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
   const close = useCallback(() => setOpen(null), [])
@@ -94,7 +101,10 @@ export function CommunityMain({
   const threads: ThreadsControl | undefined = channelId
     ? {
         openId: thread?.rootId,
-        onOpen: (root) => setOpen({ channelId, rootId: root.id, first: root }),
+        onOpen: (root) => {
+          closeRightPanels()
+          setOpen({ channelId, rootId: root.id, first: root })
+        },
         list: () => threadsOf(communityId, channelId),
       }
     : undefined
@@ -174,7 +184,7 @@ export function CommunityMain({
             slowMode={view.canModerate ? 0 : (channel.slow_mode ?? 0)}
             wordFilter={wordFilter}
           />
-          {thread && (
+          {thread && !rightPanel && (
             <ThreadPanel
               key={thread.rootId}
               communityId={view.community.id}

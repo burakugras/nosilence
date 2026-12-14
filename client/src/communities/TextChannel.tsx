@@ -2359,6 +2359,7 @@ const MessageRow = memo(function MessageRow({
           m.pinned && 'pinned',
           threadRoot && 'thread-root',
           m.deleted && 'deleted',
+          editing && 'editing',
         ]
           .filter(Boolean)
           .join(' ') || undefined
