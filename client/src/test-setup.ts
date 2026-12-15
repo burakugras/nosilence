@@ -4,6 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach } from 'vitest'
 import { forgetKept } from './data/memoryCache'
+import { forgetSettingsSections } from './settings/settingsDialog'
 import { ConfirmHost } from './ui/Modal'
 import { dropQuestion } from './ui/confirm'
 // The app's words (ADR 0084): English in every test.
@@ -22,4 +23,6 @@ afterEach(() => {
   sessionStorage.clear()
   // Screens kept in memory (ADR 0080) start empty in every test.
   forgetKept()
+  // Settings open where a test left them only within that test (ADR 0103).
+  forgetSettingsSections()
 })

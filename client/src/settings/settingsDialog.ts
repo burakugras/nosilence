@@ -30,11 +30,33 @@ function set(next: OpenDialog) {
   listeners.forEach((l) => l())
 }
 
-export const openUserSettings = (section: UserSettingsSection = 'voice') =>
-  set({ kind: 'user', section })
+// The section last looked at, for this session (ADR 0103): the settings open
+// where they were left. The first time, Voice and video (the gear is next to
+// the microphone) and a community's Overview.
+let lastUser: UserSettingsSection = 'voice'
+const lastCommunity = new Map<string, string>()
 
-export const openCommunitySettings = (communityId: string, section = 'overview') =>
-  set({ kind: 'community', communityId, section })
+/** Opens the user's settings at `section`, or where they were last left. */
+export function openUserSettings(section?: UserSettingsSection) {
+  lastUser = section ?? lastUser
+  set({ kind: 'user', section: lastUser })
+}
+
+/**
+ * Opens a community's settings at `section`, or where they were last left,
+ * else at `first`.
+ */
+export function openCommunitySettings(communityId: string, section?: string, first = 'overview') {
+  const at = section ?? lastCommunity.get(communityId) ?? first
+  lastCommunity.set(communityId, at)
+  set({ kind: 'community', communityId, section: at })
+}
+
+/** Forgets where the settings were left (tests). */
+export function forgetSettingsSections() {
+  lastUser = 'voice'
+  lastCommunity.clear()
+}
 
 export const openInvite = (communityId: string) => set({ kind: 'invite', communityId })
 

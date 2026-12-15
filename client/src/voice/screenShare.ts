@@ -107,11 +107,31 @@ export function reportCallPeople(people: OnlineMember[]) {
 export const viewersOf = (people: OnlineMember[], id: string) =>
   people.filter((p) => p.id !== id && p.watching === id)
 
-/** The page's place for the stream (inside the main column). */
-export function setStreamSlot(el: HTMLElement | null) {
-  if (slot === el) return
-  slot = el
+/**
+ * Places for the stream (ADR 0103): each page puts one under its header, so
+ * the header stays on top; the main column's own, above everything, is the
+ * fallback. The latest page's place is used.
+ */
+const slots: { el: HTMLElement; fallback: boolean }[] = []
+
+function pickSlot() {
+  const next = slots.findLast((s) => !s.fallback)?.el ?? slots.findLast((s) => s.fallback)?.el
+  const chosen = next ?? null
+  if (slot === chosen) return
+  slot = chosen
   notify()
+}
+
+/** Adds a place for the stream; returns what takes it away again. */
+export function addStreamSlot(el: HTMLElement, fallback = false) {
+  const entry = { el, fallback }
+  slots.push(entry)
+  pickSlot()
+  return () => {
+    const i = slots.indexOf(entry)
+    if (i >= 0) slots.splice(i, 1)
+    pickSlot()
+  }
 }
 
 const subscribe = (l: () => void) => {

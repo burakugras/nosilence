@@ -133,5 +133,26 @@ export default {
         );
       }
     }
+
+    // Settings (ADR 0103): the sections are one Tab stop, the arrows move,
+    // Enter opens one; the window opens again where it was left.
+    await A.getByRole("button", { name: "Settings" }).click();
+    const settings = A.getByRole("dialog", { name: "Settings" });
+    const nav = settings.getByRole("navigation", { name: "Settings" });
+    t.expect(
+      (await nav.locator('[tabindex="0"]').count()) === 1,
+      "the settings sections have one Tab stop",
+    );
+    await A.keyboard.press("ArrowDown");
+    await A.keyboard.press("Enter");
+    const opened = await nav.locator('[aria-current="page"]').innerText();
+    t.expect(opened.trim() === "Notifications", `Down and Enter open the next section (${opened})`);
+    await A.keyboard.press("Escape");
+    await A.getByRole("button", { name: "Settings" }).click();
+    t.expect(
+      (await nav.locator('[aria-current="page"]').innerText()).trim() === "Notifications",
+      "the settings open where they were left",
+    );
+    await A.keyboard.press("Escape");
   },
 };

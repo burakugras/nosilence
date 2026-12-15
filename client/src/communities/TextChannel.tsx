@@ -119,6 +119,7 @@ import { keep, recall } from '../data/memoryCache'
 import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadReply } from './threads'
 import { confirmAction } from '../ui/confirm'
 import { useConnectionBack } from '../gateway/connection'
+import { StreamSlot } from '../voice/StreamSlot'
 
 /** Wait this long after typing stops before making a link's preview. */
 const PREVIEW_AFTER_MS = 700
@@ -1589,6 +1590,9 @@ export function TextChannel({
         )}
         {headerEnd}
       </header>
+      {/* A watched screen under the header, the chat below (ADR 0103); not
+          in a thread's panel beside the channel. */}
+      {!thread && <StreamSlot />}
       {notice}
       {Array.isArray(pins) && pins.length > 0 && (
         <PinnedBar pins={pins} onJump={(id) => void jumpTo(id)} />

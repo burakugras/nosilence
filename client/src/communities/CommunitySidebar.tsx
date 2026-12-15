@@ -435,9 +435,9 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
     }
   }
 
-  const open = (section: string) => {
+  const open = (section?: string, first?: string) => {
     onClose()
-    openCommunitySettings(community.id, section)
+    openCommunitySettings(community.id, section, first)
   }
 
   return (
@@ -459,7 +459,7 @@ function CommunityMenu({ anchor, onClose }: { anchor: HTMLElement; onClose: () =
         </button>
       )}
       {canModerate && (
-        <button type="button" onClick={() => open(isOwner ? 'overview' : 'members')}>
+        <button type="button" onClick={() => open(undefined, isOwner ? 'overview' : 'members')}>
           <Icon name="gear" /> {t('communities.communitySettings')}
         </button>
       )}
