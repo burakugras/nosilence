@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useState, type DragEvent, type FormEvent } from 'react'
+import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import {
   createCategory,
   deleteCategory,
@@ -35,6 +35,10 @@ export function ChannelsSection() {
   const [dragged, setDragged] = useState<Dragged>()
   const [over, setOver] = useState<string>()
   const [newCategory, setNewCategory] = useState('')
+  // An empty name is said under its field, which takes the focus.
+  const [categoryError, setCategoryError] = useState<string>()
+  const categoryInput = useRef<HTMLInputElement>(null)
+  const categoryErrorId = useId()
   // The row being renamed in place (ADR 0097), its id.
   const [renaming, setRenaming] = useState<string>()
 
@@ -141,7 +145,12 @@ export function ChannelsSection() {
   function addCategory(event: FormEvent) {
     event.preventDefault()
     const name = newCategory.trim()
-    if (!name) return setMessage(t('communities.typeANameForThe'))
+    if (!name) {
+      setCategoryError(t('communities.typeANameForThe'))
+      categoryInput.current?.focus()
+      return
+    }
+    setCategoryError(undefined)
     void run(async () => {
       await createCategory(community.id, name)
       setNewCategory('')
@@ -333,13 +342,24 @@ export function ChannelsSection() {
         aria-label={t('communities.newCategory')}
       >
         <input
+          ref={categoryInput}
           aria-label={t('communities.newCategoryName')}
+          aria-invalid={categoryError ? true : undefined}
+          aria-describedby={categoryError ? categoryErrorId : undefined}
           maxLength={32}
           value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value)}
+          onChange={(e) => {
+            setNewCategory(e.target.value)
+            setCategoryError(undefined)
+          }}
         />
         <button type="submit">{t('communities.addCategory')}</button>
       </form>
+      {categoryError && (
+        <p id={categoryErrorId} className="field-error" role="alert">
+          {categoryError}
+        </p>
+      )}
 
       <h3>{t('communities.newChannel')}</h3>
       <CreateChannelForm communityId={community.id} categories={categories} onCreated={reload} />

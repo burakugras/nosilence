@@ -6,6 +6,8 @@ export default {
   stickers: 'Stickers',
   thisCommunityHasNoStickers:
     'This community has no stickers yet. Its owner and moderators add them in its settings.',
+  noStickersYet: 'This community has no stickers yet.',
+  addStickers: 'Add stickers',
   send: 'Send {{name}}',
   couldNotAddTheGif: 'Could not add the GIF.',
   favoriteGifs: 'Favorite GIFs',

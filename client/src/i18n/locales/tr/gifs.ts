@@ -6,6 +6,8 @@ export default {
   stickers: 'Çıkartmalar',
   thisCommunityHasNoStickers:
     'Bu toplulukta henüz çıkartma yok. Sahibi ve moderatörleri ayarlardan ekleyebilir.',
+  noStickersYet: 'Bu toplulukta henüz çıkartma yok.',
+  addStickers: 'Çıkartma ekle',
   send: '{{name}} gönder',
   couldNotAddTheGif: 'GIF eklenemedi.',
   favoriteGifs: "Favori GIF'ler",

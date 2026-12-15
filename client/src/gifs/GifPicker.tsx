@@ -48,11 +48,14 @@ export function GifPicker({
   onPick,
   stickers,
   onSticker,
+  onAddStickers,
 }: {
   onPick: (gif: FavoriteGif) => void
   /** The community's stickers; with `onSticker`, shown in a tab of their own. */
   stickers?: Sticker[]
   onSticker?: (sticker: Sticker) => void
+  /** For those who can add stickers: opens where they are added. */
+  onAddStickers?: () => void
 }) {
   const { t } = useTranslation()
   const [tab, setTab] = useState<'gifs' | 'stickers'>('gifs')
@@ -80,7 +83,7 @@ export function GifPicker({
       {tab === 'gifs' ? (
         <FavoriteGifs onPick={onPick} />
       ) : (
-        <StickerGrid stickers={stickers ?? []} onPick={onSticker} />
+        <StickerGrid stickers={stickers ?? []} onPick={onSticker} onAdd={onAddStickers} />
       )}
     </div>
   )
@@ -90,16 +93,28 @@ export function GifPicker({
 function StickerGrid({
   stickers,
   onPick,
+  onAdd,
 }: {
   stickers: Sticker[]
   onPick: (sticker: Sticker) => void
+  onAdd?: () => void
 }) {
   const { t } = useTranslation()
   const [pointed, setPointed] = useState<string>()
   if (stickers.length === 0)
     return (
       <EmptyState className="compact gif-picker-empty">
-        <p>{t('gifs.thisCommunityHasNoStickers')}</p>
+        {onAdd ? (
+          <>
+            <p>{t('gifs.noStickersYet')}</p>
+            <button type="button" onClick={onAdd}>
+              <Icon name="plus" />
+              {t('gifs.addStickers')}
+            </button>
+          </>
+        ) : (
+          <p>{t('gifs.thisCommunityHasNoStickers')}</p>
+        )}
       </EmptyState>
     )
   return (

@@ -13,6 +13,7 @@ import { keepTabStop, onMessageKey, setTabStop } from './messageKeys'
 import {
   Fragment,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -71,13 +72,15 @@ import { navigate } from '../router'
 import { Attachments } from '../attachments/Attachments'
 import {
   fileProblem,
-  formatSize,
   MAX_FILES,
   isVoice,
   upload,
   uploadPrepared,
   type AttachmentMeta,
 } from '../attachments/files'
+import { PendingFiles } from './PendingFiles'
+import { CommunityContext } from './communityContext'
+import { openCommunitySettings } from '../settings/settingsDialog'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { dayLabel, dayOf, when } from './when'
 import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
@@ -309,6 +312,14 @@ export function TextChannel({
   // Stickers only where they belong: a community's channels (ADR 0065).
   const stickers = useStickerView()
   const canSticker = source?.kind === 'channel'
+  // Who can add stickers gets a way there from the empty tab (ADR 0104).
+  const view = useContext(CommunityContext)
+  const addStickers = view?.canModerate
+    ? () => {
+        setGifsAt(null)
+        openCommunitySettings(view.community.id, 'stickers')
+      }
+    : undefined
   const emojiGroups = useEmojiGroups(typing?.kind === 'emoji')
   const tone = useSkinTone()
   // Making a poll (ADR 0039).
@@ -1803,24 +1814,11 @@ export function TextChannel({
           </p>
         )}
         {files.length > 0 && !closed && (
-          <ul className="pending-files" aria-label={t('communities.filesToSend')}>
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`}>
-                <Icon name="file" />
-                <span className="name">{f.name}</span>
-                <span className="muted">{formatSize(f.size)}</span>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t('communities.remove', { name: f.name })}
-                  disabled={sending}
-                  onClick={() => setFiles((all) => all.filter((_, k) => k !== i))}
-                >
-                  <Icon name="close" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <PendingFiles
+            files={files}
+            disabled={sending}
+            onRemove={(i) => setFiles((all) => all.filter((_, k) => k !== i))}
+          />
         )}
         {linkDraft?.card && !closed && (
           <div className="link-draft">
@@ -2045,7 +2043,13 @@ export function TextChannel({
               >
                 <GifPicker
                   onPick={sendGif}
-                  {...(canSticker ? { stickers: stickers.list, onSticker: sendSticker } : {})}
+                  {...(canSticker
+                    ? {
+                        stickers: stickers.list,
+                        onSticker: sendSticker,
+                        onAddStickers: addStickers,
+                      }
+                    : {})}
                 />
               </Popover>
             )}

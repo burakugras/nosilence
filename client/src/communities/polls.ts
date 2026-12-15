@@ -84,13 +84,18 @@ export function applyPollEvent(m: Message, e: PollEvent, me: string): Message {
 export const share = (count: number, voters: number) =>
   voters > 0 ? Math.round((count / voters) * 100) : 0
 
-/** "Ends in 3 hours", "Ends in 12 minutes", "Ended". */
+/**
+ * "Ends in 3 hours", "Ends in 12 minutes", "Ended". Hours and days are the
+ * nearest whole one (ADR 0104): a day-long poll just made says "1 day", not
+ * "23 hours".
+ */
 export function timeLeft(poll: Poll, now = Date.now()) {
   if (pollEnded(poll, now)) return t('communities.ended')
   if (!poll.ends_at) return t('communities.noEndSet')
   const minutes = Math.max(1, Math.ceil((Date.parse(poll.ends_at) - now) / 60_000))
   if (minutes < 60) return t('communities.endsInMinutes', { count: minutes })
-  if (minutes < 24 * 60) return t('communities.endsInHours', { count: Math.floor(minutes / 60) })
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return t('communities.endsInHours', { count: hours })
   return t('communities.endsInDays', { count: Math.round(minutes / 1440) })
 }
 

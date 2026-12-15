@@ -3,6 +3,7 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Channel, Member } from '../../api/communities'
 import type { CommunityEvent } from '../../api/events'
+import { ApiError } from '../../api/http'
 import type { LiveEvent } from '../../gateway/types'
 import { eventNotification } from '../../notifications/notifications'
 import { EventsDialog } from './EventsDialog'
@@ -167,6 +168,34 @@ describe('the events dialog', () => {
       'c1',
       expect.objectContaining({ channel_id: null, location: 'Park' }),
     )
+  })
+
+  it('a problem shows under its field, which takes the focus (ADR 0104)', async () => {
+    dialog([], true)
+    fireEvent.click(screen.getByRole('button', { name: /New event/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    const title = screen.getByLabelText('Title')
+    const error = screen.getByRole('alert')
+    expect(error).toHaveTextContent('Give the event a title.')
+    expect(title).toHaveAttribute('aria-invalid', 'true')
+    expect(title).toHaveAccessibleDescription('Give the event a title.')
+    expect(title).toHaveFocus()
+    // Right under the title, not at the end of the form.
+    expect(title.closest('section')).toContainElement(error)
+    expect(api.createEvent).not.toHaveBeenCalled()
+
+    // What the server turns down is said under that field too.
+    api.createEvent.mockRejectedValueOnce(
+      new ApiError('Please check the form.', 422, { ends_at: ['must be after the start'] }),
+    )
+    fireEvent.change(title, { target: { value: 'Quiz' } })
+    fireEvent.change(screen.getByLabelText('Ends (optional)'), { target: { value: '23:30' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+    const end = screen.getByLabelText('Ends (optional)')
+    expect(screen.getByRole('alert')).toHaveTextContent('The end must be after the start.')
+    expect(end).toHaveAttribute('aria-invalid', 'true')
+    expect(end).toHaveFocus()
+    expect(title).not.toHaveAttribute('aria-invalid')
   })
 
   it('a moderator starts, ends and deletes', async () => {

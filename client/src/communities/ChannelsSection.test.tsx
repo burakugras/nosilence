@@ -49,6 +49,20 @@ describe('ChannelsSection (ADR 0097)', () => {
     expect(prompt).not.toHaveBeenCalled()
   })
 
+  it('an empty category name is said under its field, which takes the focus', () => {
+    render(<ChannelsSection />)
+    const name = screen.getByRole('textbox', { name: 'New category name' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a name for the category.')
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    expect(name).toHaveAccessibleDescription('Type a name for the category.')
+    expect(name).toHaveFocus()
+    // Typing takes the problem away.
+    fireEvent.change(name, { target: { value: 'Müzik' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(name).not.toHaveAttribute('aria-invalid')
+  })
+
   it("Escape puts a category's name back and saves nothing", () => {
     render(<ChannelsSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Rename Oyun' }))

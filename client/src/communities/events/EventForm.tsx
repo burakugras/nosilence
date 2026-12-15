@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Channel } from '../../api/communities'
 import type { CommunityEvent, EventFields, Repeat } from '../../api/events'
 import { ApiError } from '../../api/http'
@@ -28,6 +28,9 @@ const MAX_LOCATION = 100
  * A started event keeps its start. It may repeat (ADR 0066), on the clock of
  * the device's time zone (or the one it already follows), until a last day.
  */
+/** The fields a problem can belong to. */
+type Slot = 'title' | 'place' | 'start' | 'end' | 'until'
+
 export function EventForm({
   event,
   voiceChannels,
@@ -58,18 +61,44 @@ export function EventForm({
   // The choices name the weekday of the time being chosen.
   const shownStart = (live && event ? new Date(event.starts_at) : moment(date, startTime)) ?? start0
   const [message, setMessage] = useState<string>()
+  // A problem with one field shows under it, and the field takes the focus.
+  const [invalid, setInvalid] = useState<{ slot: Slot; text: string }>()
+  const fields = useRef<Partial<Record<Slot, HTMLElement | null>>>({})
   const [saving, setSaving] = useState(false)
   const id = useId()
+  const errorId = `${id}-error`
 
-  function problem(): string | EventFields {
-    if (!title.trim()) return t('communities.giveTheEventATitle')
-    if (where === 'voice' && !channelId) return t('communities.chooseAVoiceChannel')
-    if (where === 'elsewhere' && !location.trim()) return t('communities.writeWhereItIs')
+  useEffect(() => {
+    if (invalid) fields.current[invalid.slot]?.focus()
+  }, [invalid])
+
+  /** Props for the field `slot`: its element, and whether it is the wrong one. */
+  const field = (slot: Slot) => ({
+    ref: (el: HTMLElement | null) => {
+      fields.current[slot] = el
+    },
+    ...(invalid?.slot === slot ? { 'aria-invalid': true, 'aria-describedby': errorId } : {}),
+  })
+  const errorFor = (...slots: Slot[]) =>
+    invalid && slots.includes(invalid.slot) ? (
+      <p id={errorId} className="field-error" role="alert">
+        {invalid.text}
+      </p>
+    ) : null
+
+  function problem(): { slot: Slot; text: string } | EventFields {
+    const wrong = (slot: Slot, text: string) => ({ slot, text })
+    if (!title.trim()) return wrong('title', t('communities.giveTheEventATitle'))
+    if (where === 'voice' && !channelId) return wrong('place', t('communities.chooseAVoiceChannel'))
+    if (where === 'elsewhere' && !location.trim())
+      return wrong('place', t('communities.writeWhereItIs'))
     const start = live && event ? new Date(event.starts_at) : moment(date, startTime)
-    if (!start) return t('communities.chooseTheDayAndThe')
-    if (!live && start.getTime() < Date.now() - 60_000) return t('communities.theStartIsInThe')
+    if (!start) return wrong('start', t('communities.chooseTheDayAndThe'))
+    if (!live && start.getTime() < Date.now() - 60_000)
+      return wrong('start', t('communities.theStartIsInThe'))
     const end = endTime ? endAfter(start, endTime) : undefined
-    if (repeat && until && until < dateField(start)) return t('communities.theLastDayIsBefore')
+    if (repeat && until && until < dateField(start))
+      return wrong('until', t('communities.theLastDayIsBefore'))
     return {
       title: title.trim(),
       description: description.trim() || null,
@@ -85,27 +114,35 @@ export function EventForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const fields = problem()
-    if (typeof fields === 'string') return setMessage(fields)
-    setSaving(true)
+    const found = problem()
     setMessage(undefined)
+    if ('slot' in found) return setInvalid(found)
+    setInvalid(undefined)
+    setSaving(true)
     try {
-      await onSave(fields)
+      await onSave(found)
     } catch (error) {
-      setMessage(
-        error instanceof ApiError
-          ? (error.field('starts_at') &&
-              t('communities.startError', { error: error.field('starts_at') })) ||
-              (error.field('ends_at') &&
-                t('communities.endError', { error: error.field('ends_at') })) ||
-              (error.field('repeat_until') &&
-                t('communities.lastDayError', { error: error.field('repeat_until') })) ||
-              error.field('location') ||
-              error.message
-          : t('communities.couldNotSaveTheEvent'),
-      )
+      const at = error instanceof ApiError ? serverProblem(error) : undefined
+      if (at) setInvalid(at)
+      else
+        setMessage(
+          error instanceof ApiError ? error.message : t('communities.couldNotSaveTheEvent'),
+        )
       setSaving(false)
     }
+  }
+
+  /** A field the server turned down, said under that field. */
+  function serverProblem(error: ApiError): { slot: Slot; text: string } | undefined {
+    const starts = error.field('starts_at')
+    if (starts) return { slot: 'start', text: t('communities.startError', { error: starts }) }
+    const ends = error.field('ends_at')
+    if (ends) return { slot: 'end', text: t('communities.endError', { error: ends }) }
+    const last = error.field('repeat_until')
+    if (last) return { slot: 'until', text: t('communities.lastDayError', { error: last }) }
+    const place = error.field('location')
+    if (place) return { slot: 'place', text: place }
+    return undefined
   }
 
   // The chosen time in words, as the events list will say it.
@@ -125,12 +162,14 @@ export function EventForm({
         <label>
           {t('communities.title')}
           <input
+            {...field('title')}
             value={title}
             maxLength={MAX_TITLE}
             placeholder={t('communities.gameNight')}
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        {errorFor('title')}
       </section>
       <section className="event-section" aria-labelledby={`${id}-where`}>
         <h3 className="event-section-title" id={`${id}-where`}>
@@ -181,6 +220,7 @@ export function EventForm({
         </div>
         {where === 'voice' ? (
           <select
+            {...field('place')}
             aria-label={t('communities.voiceChannel')}
             value={channelId}
             onChange={(e) => setChannelId(e.target.value)}
@@ -193,6 +233,7 @@ export function EventForm({
           </select>
         ) : (
           <input
+            {...field('place')}
             aria-label={t('communities.place')}
             value={location}
             maxLength={MAX_LOCATION}
@@ -200,6 +241,7 @@ export function EventForm({
             onChange={(e) => setLocation(e.target.value)}
           />
         )}
+        {errorFor('place')}
       </section>
       <section className="event-section" aria-labelledby={`${id}-when`}>
         <h3 className="event-section-title" id={`${id}-when`}>
@@ -218,6 +260,7 @@ export function EventForm({
           <label>
             {t('communities.starts')}
             <input
+              {...field('start')}
               type="time"
               value={startTime}
               disabled={live}
@@ -226,9 +269,15 @@ export function EventForm({
           </label>
           <label>
             {t('communities.endsOptional')}
-            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            <input
+              {...field('end')}
+              type="time"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+            />
           </label>
         </div>
+        {errorFor('start', 'end')}
         <div className="event-times">
           <label className="event-repeat-choice">
             {t('communities.repeats')}
@@ -245,6 +294,7 @@ export function EventForm({
             <label>
               {t('communities.lastDayOptional')}
               <input
+                {...field('until')}
                 type="date"
                 value={until}
                 min={dateField(shownStart)}
@@ -253,6 +303,7 @@ export function EventForm({
             </label>
           )}
         </div>
+        {errorFor('until')}
         <div className="event-summary">
           <Icon name="calendar" />
           <span>
