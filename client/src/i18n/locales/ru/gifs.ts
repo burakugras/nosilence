@@ -6,6 +6,8 @@ export default {
   stickers: 'Стикеры',
   thisCommunityHasNoStickers:
     'В этом сообществе пока нет стикеров. Владелец и модераторы добавляют их в настройках.',
+  noStickersYet: 'В этом сообществе пока нет стикеров.',
+  addStickers: 'Добавить стикеры',
   send: 'Отправить {{name}}',
   couldNotAddTheGif: 'Не удалось добавить GIF.',
   favoriteGifs: 'Избранные GIF',

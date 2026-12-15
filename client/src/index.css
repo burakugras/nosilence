@@ -474,6 +474,19 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* A field with a problem says so in its frame too, focused or not (ADR 0104). */
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input[aria-invalid='true']:focus-visible,
+select[aria-invalid='true']:focus-visible,
+textarea[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
 /* A group of choices sits on a soft card, not a grey frame. */
 fieldset {
   border: 1px solid var(--border);
@@ -5510,6 +5523,20 @@ button.live-pill:hover {
   height: 16px;
 }
 
+/* A picture waiting to go shows small (ADR 0104); the size stays on one line. */
+.pending-files .pending-thumb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+
+.pending-files .size {
+  flex: none;
+  white-space: nowrap;
+}
+
 .pending-files .icon-button {
   width: 24px;
   height: 24px;
@@ -6239,6 +6266,18 @@ input[type='range'] {
   flex: 1;
   align-content: center;
   margin: 0;
+}
+
+/* The way to add stickers, for those who can (ADR 0104). */
+.gif-picker-empty button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.gif-picker-empty button .icon {
+  width: 16px;
+  height: 16px;
 }
 
 .gif-grid {

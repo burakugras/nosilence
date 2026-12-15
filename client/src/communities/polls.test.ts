@@ -71,6 +71,10 @@ describe('polls', () => {
     expect(timeLeft(poll({ ends_at: at(3 * 3600_000) }), NOW)).toBe('Ends in 3 hours')
     expect(timeLeft(poll({ ends_at: at(90_000) }), NOW)).toBe('Ends in 2 minutes')
     expect(timeLeft(poll({ ends_at: at(3 * 86_400_000) }), NOW)).toBe('Ends in 3 days')
+    // The nearest whole hour or day: a day-long poll just made is "1 day".
+    expect(timeLeft(poll({ ends_at: at(86_400_000 - 60_000) }), NOW)).toBe('Ends in 1 day')
+    expect(timeLeft(poll({ ends_at: at(2.6 * 3600_000) }), NOW)).toBe('Ends in 3 hours')
+    expect(timeLeft(poll({ ends_at: at(59.5 * 60_000) }), NOW)).toBe('Ends in 1 hour')
     expect(timeLeft(poll(), NOW)).toBe('No end set')
     expect(pollEnded(poll({ ends_at: at(-1) }), NOW)).toBe(true)
     expect(timeLeft(poll({ ended_at: at(-5) }), NOW)).toBe('Ended')

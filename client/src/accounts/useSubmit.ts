@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/http'
 import { formatWait, useCountdown, withoutWait } from '../components/useCountdown'
 import type { Errors } from '../validation'
@@ -8,6 +8,8 @@ import type { Errors } from '../validation'
 /**
  * Busy state and error handling shared by the account forms.
  * `run` validates locally first; server field errors are merged into `errors`.
+ * When a field is wrong, the first one marked so in the sending form takes the
+ * focus, so the person lands where the problem is.
  */
 export function useSubmit() {
   const { t } = useTranslation()
@@ -18,8 +20,15 @@ export function useSubmit() {
   const [status, setStatus] = useState<number>()
   // Rate limited: a live countdown, and no new attempt until it ends.
   const wait = useCountdown()
+  const form = useRef<HTMLFormElement | null>(null)
+
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [errors])
 
   async function run(localErrors: Errors, action: () => Promise<void>) {
+    form.current = document.activeElement?.closest('form') ?? null
     setErrors(localErrors)
     setMessage(undefined)
     setStatus(undefined)

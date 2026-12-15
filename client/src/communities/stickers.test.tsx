@@ -94,6 +94,21 @@ describe('community stickers (ADR 0065)', () => {
     expect(onSticker).toHaveBeenCalledWith(wave)
   })
 
+  it('an empty Stickers tab takes those who can add stickers there (ADR 0104)', () => {
+    const { unmount } = render(<GifPicker onPick={() => {}} stickers={[]} onSticker={() => {}} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }))
+    expect(screen.getByText(/Its owner and moderators add them/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add stickers' })).toBeNull()
+    unmount()
+
+    const onAdd = vi.fn()
+    render(<GifPicker onPick={() => {}} stickers={[]} onSticker={() => {}} onAddStickers={onAdd} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }))
+    expect(screen.getByText('This community has no stickers yet.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add stickers' }))
+    expect(onAdd).toHaveBeenCalled()
+  })
+
   it('sends a sticker as a message of its own and draws it large', async () => {
     const message = (over: Partial<Message>): Message => ({
       id: 'm1',
