@@ -9640,6 +9640,21 @@ button.lobby-tag.action {
   }
 }
 
+/* While the connection is lost (ADR 0102) nobody's status is known: the
+   dots go grey and the lists of who is around fade, until it is back and
+   the server sends the fresh list. */
+:root[data-connection='lost'] .avatar .presence,
+:root[data-connection='lost'] .presence-dot {
+  background: var(--text-faint);
+}
+
+:root[data-connection='lost'] .members,
+:root[data-connection='lost'] .catch-up-friends,
+:root[data-connection='lost'] .friend-rows {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
 @keyframes connection-pulse {
   50% {
     opacity: 0.35;

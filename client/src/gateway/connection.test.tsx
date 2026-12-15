@@ -31,6 +31,8 @@ describe('the connection notice (ADR 0101)', () => {
     act(() => noteSocket(false))
     act(() => vi.advanceTimersByTime(GRACE_MS))
     expect(screen.getByRole('status')).toHaveTextContent('Reconnecting…')
+    // The page is marked, so statuses show as unknown (ADR 0102).
+    expect(document.documentElement.dataset.connection).toBe('lost')
 
     act(() => noteOnline(false))
     act(() => vi.advanceTimersByTime(0))
@@ -41,6 +43,7 @@ describe('the connection notice (ADR 0101)', () => {
       noteSocket(true)
     })
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(document.documentElement.dataset.connection).toBeUndefined()
   })
 
   it('tells a screen when the connection is back', () => {

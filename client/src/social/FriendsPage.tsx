@@ -328,7 +328,7 @@ function People({
   return (
     <>
       <h3>{title}</h3>
-      <ul className="plain-list" aria-label={title}>
+      <ul className="plain-list friend-rows" aria-label={title}>
         {people.map((p) => {
           const live = withStatus ? presence.get(p.id) : undefined
           const status = withStatus ? (live?.status ?? 'offline') : undefined
