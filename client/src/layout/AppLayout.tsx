@@ -42,7 +42,7 @@ import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
-import { setStreamSlot } from '../voice/screenShare'
+import { StreamSlot } from '../voice/StreamSlot'
 import { SearchBox } from '../search/SearchBox'
 import { SearchPanel } from '../search/SearchPanel'
 import { useSearch } from '../search/searchStore'
@@ -245,7 +245,7 @@ export function AppLayout({
       <main className="main" id="main" data-region="main">
         <ConnectionNotice />
         {/* A watched screen (ADR 0026): above the page, the chat stays below. */}
-        <div className="stream-slot" ref={setStreamSlot} />
+        <StreamSlot fallback />
         {!isDesktop && <NotificationPrompt />}
         <TwoFactorRecoveryNotice />
         {main}
@@ -407,6 +407,7 @@ function Page({
         </h1>
         {headerEnd}
       </header>
+      <StreamSlot />
       <div className="main-scroll">
         <section aria-label={title} className={wide ? 'wide' : undefined}>
           {children}

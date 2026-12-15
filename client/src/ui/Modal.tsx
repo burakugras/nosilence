@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon, type IconName } from './Icon'
 import { useOpenQuestion, type Question } from './confirm'
+import { useListKeys } from './listKeys'
 
 export type ModalSection = {
   id: string
@@ -15,7 +16,8 @@ export type ModalSection = {
 /**
  * A large settings window with its sections listed on the left (user settings,
  * community settings). Escape, the close button or a click outside closes it;
- * Tab stays inside while it is open, and focus returns to where it was.
+ * Tab stays inside while it is open, and focus returns to where it was. The
+ * list of sections is one Tab stop, moved through with the arrow keys.
  */
 export function SettingsModal({
   title,
@@ -34,7 +36,11 @@ export function SettingsModal({
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
+  const nav = useRef<HTMLElement>(null)
   useTrappedFocus(ref, onClose, 'nav button[aria-current="page"]')
+  // One stop for Tab, ↑/↓ and Home/End between the sections, as in the side
+  // lists (ADR 0090, 0103); Enter opens one.
+  useListKeys(nav)
 
   return (
     <div
@@ -45,7 +51,7 @@ export function SettingsModal({
     >
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="settings">
-          <nav aria-label={title}>
+          <nav aria-label={title} ref={nav}>
             <p className="section-title">{title}</p>
             {sections.map((s) => (
               <button
