@@ -384,6 +384,9 @@ export function TextChannel({
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<string>()
   const { generation, subscribe } = live
+  // Back online after a drop the socket did not notice (ADR 0102): the
+  // latest page is asked for again, as after a reconnect.
+  const [backOnline, setBackOnline] = useState(0)
   const messages = history?.messages
   // Threads (ADR 0040): the channel's list of them, reloaded a moment after
   // something changes, and how many followed ones have unread replies.
@@ -744,7 +747,7 @@ export function TextChannel({
     return () => {
       active = false
     }
-  }, [api, channel.id, generation, kept, currentUserId, thread])
+  }, [api, channel.id, generation, backOnline, kept, currentUserId, thread])
 
   // The latest messages as they are now, for the next visit (ADR 0080). The
   // read position is the one saved when the channel closes.
@@ -774,7 +777,7 @@ export function TextChannel({
     return () => {
       active = false
     }
-  }, [api, channel.id, generation, pinsVersion])
+  }, [api, channel.id, generation, backOnline, pinsVersion])
 
   useEffect(
     () =>
@@ -1412,7 +1415,11 @@ export function TextChannel({
   }
 
   // Back online (ADR 0101): "Could not connect" no longer holds.
-  useConnectionBack(() => setMessage((m) => (m === t('api.couldNotConnect') ? undefined : m)))
+  useConnectionBack(() => {
+    const stale = [t('api.couldNotConnect'), t('communities.couldNotLoadMessages')]
+    setMessage((m) => (m && stale.includes(m) ? undefined : m))
+    setBackOnline((n) => n + 1)
+  })
 
   const problem =
     wait.secondsLeft > 0
