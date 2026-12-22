@@ -249,7 +249,8 @@ type WireMessage = Omit<Message, 'text' | 'reply_to'> &
  * `channel_id` is its channel, or its conversation (see `asMessage`).
  */
 export async function openMessage(place: Place, wire: WireMessage): Promise<Message> {
-  if (!wire.ciphertext) return wire as Message
+  // Nothing sealed: a call's line (ADR 0110), or a message from before sealing.
+  if (!wire.ciphertext) return { ...wire, text: (wire as Partial<Message>).text ?? '' } as Message
   const inside = await openInside(place, wire.channel_id, wire)
   const links = new Map((wire.attachments ?? []).map((a) => [a.id, a.url]))
   const { ciphertext: _c, key_version: _v, reply_to, ...rest } = wire

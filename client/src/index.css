@@ -10569,8 +10569,9 @@ fieldset.choice-cards > p {
 /* A call ringing for the user: top right, above everything but toasts. */
 .ring-cards {
   position: fixed;
-  /* Under the page header, so its search and buttons stay in reach. */
-  top: 64px;
+  /* Bottom right, above the composer (ADR 0111): the header, the members
+     list and Catch up's band stay in view. Toasts are in the middle. */
+  bottom: 116px;
   right: var(--space-4);
   z-index: var(--z-modal);
   display: grid;
@@ -10589,8 +10590,29 @@ fieldset.choice-cards > p {
   box-shadow: var(--shadow);
 }
 
-.ring-card .avatar {
+.ring-avatar {
+  position: relative;
   flex: none;
+}
+
+/* A group's call: a small people mark on the caller's picture (ADR 0111). */
+.ring-group-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--bg-raised);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.ring-group-mark .icon {
+  width: 12px;
+  height: 12px;
 }
 
 .ring-card-text {
@@ -10660,20 +10682,49 @@ fieldset.choice-cards > p {
   font-size: var(--text-s);
 }
 
-.call-line .icon {
+.call-line .icon,
+.call-icon .icon {
   color: var(--success);
 }
 
-.call-line.missed .icon {
+.call-line.missed .icon,
+.call-icon.missed .icon {
   color: var(--danger);
+}
+
+.call-icon {
+  display: inline-flex;
+  vertical-align: -2px;
 }
 
 /* A handset turned down: hanging up, or a call nobody took. */
 .ring-decline .icon,
-.call-line.missed .icon {
+.call-line.missed .icon,
+.call-icon.missed .icon {
   transform: rotate(135deg);
 }
 
 .call-line time {
   opacity: 0.8;
+}
+
+/* A call going on in a conversation, in the list (ADR 0111): green, with its count. */
+.call-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.call-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.call-mark + .unread-count {
+  margin-left: var(--space-1);
 }

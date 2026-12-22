@@ -136,4 +136,6 @@ export default {
   couldNotStartCall: 'Не удалось начать звонок.',
   theCall: 'Звонок',
   leaveCall: 'Выйти из звонка',
+  missedCall: 'Пропущенный звонок',
+  callingInGroup: 'Звонит в {{group}}',
 }

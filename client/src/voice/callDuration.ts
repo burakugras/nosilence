@@ -8,3 +8,25 @@ export function callDuration(seconds: number) {
   if (minutes < 60) return t('voice.minutes', { count: minutes })
   return t('voice.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
 }
+
+/**
+ * A call's line in words (ADR 0110), for the conversation, Catch up and the
+ * notification: who started it and how long, or that it was missed.
+ */
+export function callLineText(
+  message: {
+    call?: { duration_s: number; missed: boolean } | null
+    author: { id: string; display_name: string } | null
+  },
+  currentUserId: string,
+) {
+  const call = message.call!
+  const mine = message.author?.id === currentUserId
+  const name = message.author?.display_name ?? t('voice.someone')
+  if (call.missed)
+    return mine ? t('voice.nobodyAnsweredYourCall') : t('voice.missedCallFrom', { name })
+  const duration = callDuration(call.duration_s)
+  return mine
+    ? t('voice.youStartedACall', { duration })
+    : t('voice.startedACall', { name, duration })
+}

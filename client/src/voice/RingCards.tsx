@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Calls ringing for the user (ADR 0110), on every page: a card in the top
- * right corner for each, with the caller's picture and name, Accept and
+ * Calls ringing for the user (ADR 0110), on every page: a card in the bottom
+ * right corner for each (ADR 0111), with the caller's picture and name, Accept and
  * Decline. Accepting joins the call and opens its conversation; a ring ends by
  * itself when nobody answers in time, or when the user answers elsewhere.
  */
@@ -60,10 +60,17 @@ function RingCard({ ring }: { ring: Ring }) {
       role="alertdialog"
       aria-label={t('voice.callFrom', { name: caller })}
     >
-      <Avatar id={ring.caller_id} name={caller} size="large" avatar={callerMember?.avatar} />
+      <span className="ring-avatar">
+        <Avatar id={ring.caller_id} name={caller} size="large" avatar={callerMember?.avatar} />
+        {title && (
+          <span className="ring-group-mark" aria-hidden="true">
+            <Icon name="people" />
+          </span>
+        )}
+      </span>
       <div className="ring-card-text">
         <strong>{caller}</strong>
-        <span>{title ?? t('voice.incomingCall')}</span>
+        <span>{title ? t('voice.callingInGroup', { group: title }) : t('voice.incomingCall')}</span>
       </div>
       <div className="ring-card-actions">
         <button

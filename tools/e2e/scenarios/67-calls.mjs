@@ -27,6 +27,8 @@ export default {
     for (const page of [A, B])
       await scene(page).getByText("2 people in the call").waitFor({ timeout: 15_000 });
     t.expect((await card.count()) === 0, "the card goes once answered");
+    // The conversation list shows the call and its count (ADR 0111).
+    await A.getByRole("link", { name: /\. 2 people in the call$/ }).waitFor({ timeout: 10_000 });
     t.expect(
       await B.evaluate(() => window.__nosilenceRoom?.isE2EEEnabled),
       "the call is end-to-end encrypted",
@@ -50,7 +52,8 @@ export default {
       .waitFor({ timeout: 10_000 });
     t.expect((await scene(A).count()) === 0, "the call's place goes when it ends");
 
-    // A calls again; B declines from the conversation itself: missed.
+    // A calls again while B is elsewhere; B declines: missed.
+    await B.goto(APP + t.channelUrl());
     await A.getByRole("button", { name: "Start a call" }).click();
     const again = B.getByRole("alertdialog", { name: `Call from ${aName}` });
     await again.waitFor({ timeout: 10_000 });
@@ -58,6 +61,16 @@ export default {
     await scene(A).getByText("Nobody answered").waitFor({ timeout: 10_000 });
     await scene(A).getByRole("button", { name: "Leave the call" }).click();
     await messages(A).getByText("Nobody answered your call").last().waitFor({ timeout: 10_000 });
+    // Catch up says so, with Open rather than Reply (ADR 0111).
+    await B.goto(APP + "/");
+    const missed = B.locator(".catch-up-card", { hasText: `Missed call from ${aName}` });
+    await missed.waitFor({ timeout: 15_000 });
+    t.expect(
+      (await missed.getByRole("link", { name: "Open" }).count()) === 1 &&
+        (await missed.getByRole("link", { name: "Reply" }).count()) === 0,
+      "a missed call in Catch up opens the conversation, not a reply",
+    );
+    await B.goto(`${APP}/messages/${t.dm}`);
     await messages(B)
       .getByText(`Missed call from ${aName}`)
       .last()

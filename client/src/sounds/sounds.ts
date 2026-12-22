@@ -240,8 +240,11 @@ export function startSounds(userId: string): () => void {
           conversation_id: string
           author: { id: string } | null
           mentions?: string[]
+          call?: unknown
         }
         if (!m.author || m.author.id === userId || isBlocked(m.author.id)) return
+        // A call's line (ADR 0110) is no message: its ring already sounded.
+        if (m.call) return
         if (window.location.pathname === `/messages/${m.conversation_id}`) return
         const mentioned = (m.mentions ?? []).includes(userId)
         if (notifies(conversationLevel(m.conversation_id), mentioned))

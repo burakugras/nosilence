@@ -117,6 +117,8 @@ describe('interaction sounds (ADR 0020)', () => {
     const dm = { conversation_id: 'd', author: { id: 'a' }, mentions: [] as string[] }
     emitUserEventForTests('dm_created', dm)
     emitUserEventForTests('dm_created', { ...dm, author: { id: 'me' } })
+    // A call's line is no message: its ring already sounded (ADR 0111).
+    emitUserEventForTests('dm_created', { ...dm, call: { duration_s: 0, missed: true } })
     expect(played).toEqual(['message'])
 
     setLevelsForTests([{ type: 'conversation', id: 'd', level: 'mentions', until: null }])
