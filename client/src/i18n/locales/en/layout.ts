@@ -8,6 +8,9 @@ export default {
   members: 'Members',
   communityNotFound: 'Community not found',
   itDoesNotExistOr: 'It does not exist, or you are not a member any more.',
+  noLongerIn: 'You are no longer in {{name}}',
+  youWereRemovedFrom:
+    'You were removed from this community, or it was deleted. Its messages are no longer shown here.',
   backHome: 'Back home',
   newGroup: 'New group',
   invite: 'Invite',

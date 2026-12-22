@@ -31,7 +31,7 @@ export default {
 
     // B, live: reading only. The message box gives way to a note; voice refuses.
     await B.getByRole("note")
-      .filter({ hasText: /^You are timed out until / })
+      .filter({ hasText: /^You are timed out until (today|tomorrow) \d\d:\d\d\./ })
       .waitFor({ timeout: 10_000 });
     t.expect(
       (await B.getByRole("textbox", { name: /^Message / }).count()) === 0,
@@ -64,6 +64,15 @@ export default {
     await ban.getByLabel("Delete their messages").selectOption("1h");
     await ban.getByRole("button", { name: "Ban" }).click();
     await messagesA.locator("li", { hasText: spam }).waitFor({ state: "detached", timeout: 10_000 });
+
+    // B's page says so at once, and the community leaves B's list (ADR 0105).
+    await B.getByRole("heading", { name: `You are no longer in ${c.name}` }).waitFor({
+      timeout: 10_000,
+    });
+    await B.getByRole("navigation", { name: "Communities" })
+      .getByText(c.name, { exact: true })
+      .waitFor({ state: "detached", timeout: 5_000 });
+    t.expect(true, "the banned member is told, and the community leaves their list");
 
     // B is out, and an invite does not bring them back.
     const invite = await call(`/api/communities/${c.id}/invites`, {

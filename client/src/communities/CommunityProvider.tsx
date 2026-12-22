@@ -14,9 +14,9 @@ import {
 } from '../api/communities'
 import { useCommunityLive } from '../gateway/useCommunityLive'
 import { rememberAvatars } from '../ui/avatars'
-import { keep, recall } from '../data/memoryCache'
+import { forgetKeptKey, keep, recall } from '../data/memoryCache'
 import { CommunityContext, type CommunityView } from './communityContext'
-import { setCommunityUnread, setOpenChannel } from './communityList'
+import { dropCommunity, setCommunityUnread, setOpenChannel } from './communityList'
 import { latestOnly, STALE } from './latestOnly'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
 import { StickerContext } from './stickerContext'
@@ -38,7 +38,8 @@ const PRESENCE_WAIT_MS = 1500
 /**
  * Loads one community and keeps it live for its three columns. `null` while it
  * loads (`loading`) or when it does not exist or the user was removed
- * (`notFound`).
+ * (`notFound`, given the community's name when the user was removed from it
+ * while it was open, ADR 0105).
  */
 export function CommunityProvider({
   communityId,
@@ -53,7 +54,7 @@ export function CommunityProvider({
   channelId?: string
   currentUserId: string
   loading: ReactNode
-  notFound: ReactNode
+  notFound: (left?: string) => ReactNode
   children: ReactNode
 }) {
   // Back to a community seen before: it shows as it was at once, and loads
@@ -108,8 +109,16 @@ export function CommunityProvider({
       .finally(() => setMembersLoaded(true))
   }, [communityId, membersKey])
 
-  // Removed from the community, or it was deleted.
-  const onRemoved = useCallback(() => setData(null), [])
+  // Removed from the community, or it was deleted: it leaves the list at once,
+  // and the page says which community it was (ADR 0105).
+  const [left, setLeft] = useState<string>()
+  const name = data?.community.name
+  const onRemoved = useCallback(() => {
+    setLeft(name)
+    setData(null)
+    forgetKeptKey(`community:${communityId}`)
+    dropCommunity(communityId)
+  }, [name, communityId])
   const live = useCommunityLive(communityId, onRemoved)
   const { subscribe } = live
 
@@ -296,7 +305,7 @@ export function CommunityProvider({
   ])
 
   if (data === undefined) return <>{loading}</>
-  if (!view) return <>{notFound}</>
+  if (!view) return <>{notFound(left)}</>
   return (
     <CommunityContext.Provider value={view}>
       <CustomEmojiContext.Provider value={customEmoji}>

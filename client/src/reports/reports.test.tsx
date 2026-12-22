@@ -26,8 +26,14 @@ describe('ReportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     expect(await screen.findByText('Choose what is wrong.')).toBeTruthy()
     expect(message).not.toHaveBeenCalled()
+    // Said under the choices, which are marked; the first one has the focus.
+    const choices = screen.getByRole('radiogroup', { name: 'What is wrong' })
+    expect(choices).toHaveAttribute('aria-invalid', 'true')
+    expect(choices).toHaveAccessibleDescription('Choose what is wrong.')
+    expect(screen.getAllByRole('radio')[0]).toHaveFocus()
 
     fireEvent.click(screen.getByRole('radio', { name: /Harassment/ }))
+    expect(screen.queryByText('Choose what is wrong.')).toBeNull()
     fireEvent.change(screen.getByLabelText(/Note for the moderators/), {
       target: { value: '  keeps insulting  ' },
     })

@@ -621,12 +621,13 @@ describe('a community', () => {
     expect(screen.getByRole('link', { name: /^#news/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('a removed member sees "Community not found" at once', async () => {
+  it('a removed member is told at once which community they are no longer in', async () => {
     const { state } = renderCommunity()
     await screen.findByRole('button', { name: 'Ekip' })
 
     act(() => state.listener!.removed())
-    expect(screen.getByRole('heading', { name: 'Community not found' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'You are no longer in Ekip' })).toBeInTheDocument()
+    expect(screen.getByText(/You were removed from this community/)).toBeInTheDocument()
   })
 
   it('edits the user’s own message and shows others’ edits live', async () => {

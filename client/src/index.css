@@ -8775,6 +8775,7 @@ button.lobby-tag.action {
 }
 
 .member-who .timed-out-until {
+  margin-left: 0;
   color: var(--warning);
 }
 

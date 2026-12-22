@@ -9,6 +9,9 @@ export default {
   members: 'Üyeler',
   communityNotFound: 'Topluluk bulunamadı',
   itDoesNotExistOr: 'Böyle bir topluluk yok ya da artık üyesi değilsin.',
+  noLongerIn: 'Artık {{name}} topluluğunda değilsin',
+  youWereRemovedFrom:
+    'Bu topluluktan çıkarıldın ya da topluluk silindi. Mesajları artık burada görünmüyor.',
   backHome: 'Ana sayfaya dön',
   newGroup: 'Yeni grup',
   invite: 'Davet',

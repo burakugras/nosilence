@@ -280,14 +280,20 @@ export function AppLayout({
           <Skeleton kind="messages" />,
           'placeholder',
         )}
-        notFound={layout(
-          home,
-          <Page title={t('layout.communityNotFound')} icon="hash" menuButton={menuButton}>
-            <p>{t('layout.itDoesNotExistOr')}</p>
-            <Link to="/">{t('layout.backHome')}</Link>
-          </Page>,
-          false,
-        )}
+        notFound={(left) =>
+          layout(
+            home,
+            <Page
+              title={left ? t('layout.noLongerIn', { name: left }) : t('layout.communityNotFound')}
+              icon="hash"
+              menuButton={menuButton}
+            >
+              <p>{left ? t('layout.youWereRemovedFrom') : t('layout.itDoesNotExistOr')}</p>
+              <Link to="/">{t('layout.backHome')}</Link>
+            </Page>,
+            false,
+          )
+        }
       >
         {layout(
           <CommunitySidebar />,

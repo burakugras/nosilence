@@ -43,6 +43,17 @@ export function refreshCommunities(load = listCommunities, again = false): Promi
   return current
 }
 
+/**
+ * Takes a community off the list at once (the user was removed, or it was
+ * deleted, ADR 0105); the next load agrees.
+ */
+export function dropCommunity(communityId: string) {
+  if (list?.some((c) => c.id === communityId)) {
+    changes++
+    set(list.filter((c) => c.id !== communityId))
+  }
+}
+
 /** The text channel on screen; its messages do not add to the badge. */
 export function setOpenChannel(channelId: string | undefined) {
   openChannel = channelId

@@ -11,7 +11,7 @@ import { ModerationPopover } from '../communities/ModerationPopover'
 import { outranks } from '../communities/roles'
 import { openSealed } from '../keys/sealedMessages'
 import { navigate } from '../router'
-import { formatDateTime } from '../ui/dates'
+import { when } from '../communities/when'
 import { categoryLabel } from './categories'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
@@ -156,10 +156,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                   <span className="muted">
                     {r.kind === 'member'
                       ? t('reports.member')
-                      : [
-                          channel && `#${channel.name}`,
-                          m?.inserted_at && formatDateTime(m.inserted_at),
-                        ]
+                      : [channel && `#${channel.name}`, m?.inserted_at && when(m.inserted_at)]
                           .filter(Boolean)
                           .join(' · ')}
                   </span>
@@ -195,7 +192,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                           {x.category === 'word_filter'
                             ? t('reports.caughtBySApp', { value: name(x.reporter) })
                             : name(x.reporter)}{' '}
-                          · {formatDateTime(x.at)}
+                          · {when(x.at)}
                         </span>
                       </span>
                     </li>
@@ -205,7 +202,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                   <p className="muted report-done">
                     {done(r.resolution ?? 'dismissed')}
                     {r.resolved_by && t('reports.by', { resolvedBy: r.resolved_by })}
-                    {r.resolved_at && ` · ${formatDateTime(r.resolved_at)}`}
+                    {r.resolved_at && ` · ${when(r.resolved_at)}`}
                   </p>
                 ) : (
                   <div className="report-actions">
