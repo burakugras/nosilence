@@ -46,6 +46,9 @@ const PATHS = {
   stop: 'M6 6h12v12H6z',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   file: 'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8zM14 3v5h5',
+  fileText: 'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8zM14 3v5h5M9 13h6M9 17h6',
+  fileArchive:
+    'M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8zM14 3v5h5M11 5h1M11 8h1M11 11h1M10.5 14h2v3h-2z',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5',
   screen: 'M3 5h18v11H3zM8 21h8M12 16v5',
   camera:

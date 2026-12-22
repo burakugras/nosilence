@@ -9,6 +9,7 @@ import { t } from '../i18n'
  * open the file.
  */
 import { request } from '../api/http'
+import type { IconName } from '../ui/Icon'
 
 /** What a message keeps of a file (and the link the server adds). */
 export type AttachmentMeta = {
@@ -39,6 +40,30 @@ const MAX_SIDE = 2048
 const REENCODED = ['image/jpeg', 'image/png', 'image/webp']
 
 export const isImage = (type: string) => type.startsWith('image/')
+/** What kind of file it is, for its mark (ADR 0113): from its type, else its name. */
+export type FileKind = 'pdf' | 'text' | 'audio' | 'archive' | 'other'
+
+const ARCHIVES = ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz']
+const TEXTS = ['txt', 'md', 'csv', 'json', 'log', 'doc', 'docx', 'odt', 'rtf']
+
+export function fileKind({ type, name }: Pick<AttachmentMeta, 'type' | 'name'>): FileKind {
+  const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : ''
+  if (type === 'application/pdf' || ext === 'pdf') return 'pdf'
+  if (type.startsWith('audio/')) return 'audio'
+  if (ARCHIVES.includes(ext) || /zip|compressed|x-tar|x-7z|x-rar/.test(type)) return 'archive'
+  if (type.startsWith('text/') || TEXTS.includes(ext)) return 'text'
+  return 'other'
+}
+
+/** Each kind of file its own mark, in its own colour (`.file-kind`). */
+export const KIND_ICON: Record<FileKind, IconName> = {
+  pdf: 'fileText',
+  text: 'fileText',
+  audio: 'music',
+  archive: 'fileArchive',
+  other: 'file',
+}
+
 export const isVideo = (type: string) => ['video/mp4', 'video/webm'].includes(type)
 /** A recorded voice message (ADR 0046), not any sound file. */
 export const isVoice = (meta: Pick<AttachmentMeta, 'type' | 'peaks' | 'duration'>) =>

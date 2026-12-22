@@ -39,9 +39,14 @@ function looked() {
 
 export function applyInboxEvent(event: string) {
   if (event === 'joined') void refresh()
-  if (event === 'inbox_seen' && count !== 0) {
-    count = 0
-    notify()
+  // Looked at (here or on another device): cleared at once, then counted
+  // again, as the word may come after an item that is newer (ADR 0113).
+  if (event === 'inbox_seen') {
+    if (count !== 0) {
+      count = 0
+      notify()
+    }
+    void refresh()
   }
   // Group chats turned on or off: counted again, the list loads again.
   if (event === 'inbox_changed') {

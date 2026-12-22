@@ -5590,6 +5590,11 @@ button.live-pill:hover {
   height: 16px;
 }
 
+.pending-files .file-kind {
+  display: grid;
+  flex: none;
+}
+
 /* A picture waiting to go shows small (ADR 0104); the size stays on one line. */
 .pending-files .pending-thumb {
   flex: none;
@@ -5668,6 +5673,23 @@ button.live-pill:hover {
   height: 20px;
 }
 
+/* Each kind of file in its own colour (ADR 0113). */
+.file-kind[data-kind='pdf'] > .icon:first-child {
+  color: var(--danger);
+}
+
+.file-kind[data-kind='text'] > .icon:first-child {
+  color: var(--accent);
+}
+
+.file-kind[data-kind='audio'] > .icon:first-child {
+  color: var(--success-text);
+}
+
+.file-kind[data-kind='archive'] > .icon:first-child {
+  color: var(--warning);
+}
+
 .attachment-file .attachment-name {
   min-width: 0;
   overflow: hidden;
@@ -5686,31 +5708,168 @@ button.live-pill:hover {
   inset: 0;
   z-index: var(--z-viewer);
   display: grid;
-  place-items: center;
-  padding: var(--space-6);
-  background: var(--scrim-strong);
-  cursor: zoom-out;
+  grid-template-rows: auto 1fr;
+  /* Dark in both themes, as pictures are best seen (ADR 0113): the app
+     behind does not show through the name. */
+  background: rgb(10 9 18 / 92%);
 }
 
-.attachment-viewer img {
-  /* Always fits the window, whatever the picture's size. */
-  max-width: calc(100vw - 2 * var(--space-6));
-  max-height: calc(100vh - 2 * var(--space-6));
-  object-fit: contain;
+/* Name, place among the pictures, Save and Close (ADR 0113). */
+.attachment-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-color);
+}
+
+.attachment-viewer-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer-count {
+  flex: none;
+  opacity: 0.8;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
 }
 
 .attachment-viewer-save {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1-5);
+  margin-left: auto;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-s);
   background: var(--glass);
   color: var(--on-color);
   text-decoration: none;
+}
+
+.attachment-viewer-close,
+.attachment-viewer-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--on-color);
+}
+
+.attachment-viewer-save:hover,
+.attachment-viewer-close:hover,
+.attachment-viewer-step:hover {
+  background: color-mix(in srgb, var(--glass) 70%, #fff);
+}
+
+/* The picture, with room around it and for the side buttons. */
+.attachment-viewer-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 72px var(--space-6);
+}
+
+.attachment-viewer-stage img {
+  /* Always fits, whatever the picture's size. */
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-s);
+}
+
+.attachment-viewer-note {
+  color: var(--on-color);
+}
+
+.attachment-viewer-step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.attachment-viewer-step.previous {
+  left: var(--space-4);
+}
+
+.attachment-viewer-step.next {
+  right: var(--space-4);
+}
+
+.attachment-viewer-step.previous .icon {
+  transform: rotate(90deg);
+}
+
+.attachment-viewer-step.next .icon {
+  transform: rotate(-90deg);
+}
+
+/* Two to five pictures share one grid of even tiles (ADR 0113). */
+.attachment-grid {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 400px);
+  overflow: hidden;
+  border-radius: var(--radius-m);
+}
+
+.attachment-grid .attachment-picture,
+.attachment-grid .attachment-gif {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.attachment-grid .attachment-picture {
+  border: 0;
+  border-radius: 0;
+}
+
+.attachment-grid .attachment-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-grid.n2 {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 200px;
+}
+
+.attachment-grid.n3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 132px 132px;
+}
+
+.attachment-grid.n3 > :first-child {
+  grid-row: span 2;
+}
+
+.attachment-grid.n4 {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 160px;
+}
+
+.attachment-grid.n5 {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: 170px 120px;
+}
+
+.attachment-grid.n5 > :nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.attachment-grid.n5 > :nth-child(n + 3) {
+  grid-column: span 2;
 }
 
 /* A message whose community key has not reached the user yet (ADR 0030). */
@@ -10758,10 +10917,6 @@ fieldset.choice-cards > p {
 .call-line.missed .icon,
 .call-icon.missed .icon {
   transform: rotate(135deg);
-}
-
-.call-line time {
-  opacity: 0.8;
 }
 
 /* A call going on in a conversation, in the list (ADR 0111): green, with its count. */

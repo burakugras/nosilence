@@ -13,4 +13,8 @@ export default {
   isOver25Mb: '„{{name}}“ ist größer als 25 MB.',
   tooBig: 'Über 8 MB: zu groß zum Behalten.',
   notGif: 'Kein GIF.',
+  close: 'Schließen',
+  previous: 'Vorheriges Bild',
+  next: 'Nächstes Bild',
+  position: '{{n}} von {{count}}',
 }
