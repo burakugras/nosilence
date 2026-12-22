@@ -167,6 +167,33 @@ defmodule NosilenceWeb.ProfileControllerTest do
              |> json_response(200)
   end
 
+  test "a new display name: trimmed, kept, told to the communities (ADR 0106)", ctx do
+    NosilenceWeb.Endpoint.subscribe("community:" <> ctx.community.id)
+
+    assert %{"user" => %{"display_name" => "Burak"}} =
+             authed(ctx.member)
+             |> put(~p"/api/me/display_name", %{display_name: "  Burak  "})
+             |> json_response(200)
+
+    assert Nosilence.Repo.get!(Nosilence.Accounts.User, ctx.member.id).display_name == "Burak"
+    member_id = ctx.member.id
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      event: "member_updated",
+      payload: %{user_id: ^member_id}
+    }
+
+    for bad <- ["", "   ", String.duplicate("a", 200), "a\u200Bb"] do
+      assert %{"errors" => %{"display_name" => _}} =
+               authed(ctx.member)
+               |> put(~p"/api/me/display_name", %{display_name: bad})
+               |> json_response(422)
+    end
+
+    assert authed(ctx.member) |> put(~p"/api/me/display_name", %{}) |> json_response(422)
+    assert Nosilence.Repo.get!(Nosilence.Accounts.User, ctx.member.id).display_name == "Burak"
+  end
+
   test "the account's language: one of the four, kept and given back (ADR 0084)", ctx do
     assert %{"user" => %{"locale" => nil}} =
              authed(ctx.owner) |> get(~p"/api/me") |> json_response(200)

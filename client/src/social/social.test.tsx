@@ -136,7 +136,11 @@ describe('social pages', () => {
       target: { value: '@deniz' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
-    expect(await screen.findByText('Request sent.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Request sent to @deniz. It waits under Pending.'),
+    ).toBeInTheDocument()
+    // Pending shows, where the request is (ADR 0106).
+    expect(screen.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
 
     // Nobody is online: Online says so; All lists everyone.
     fireEvent.click(screen.getByRole('tab', { name: /^Online/ }))
@@ -151,6 +155,26 @@ describe('social pages', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }))
     expect(screen.getByText('Nobody is blocked.')).toBeInTheDocument()
+  })
+
+  it("the user's own username is said to be theirs, and nothing is sent (ADR 0106)", async () => {
+    render(<FriendsPage username="Burak" />)
+    await screen.findByRole('list', { name: 'Requests to you' })
+    fireEvent.change(screen.getByLabelText('Add a friend by username'), {
+      target: { value: '@burak' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('That is your own username.')
+    expect(calls).toEqual([])
+  })
+
+  it('a long username is set smaller in its card, a short one large (ADR 0106)', async () => {
+    const { unmount } = render(<FriendsPage username="ada" />)
+    expect(await screen.findByText('@ada')).toHaveClass('friends-share-name')
+    expect(screen.getByText('@ada')).not.toHaveClass('long')
+    unmount()
+    render(<FriendsPage username="e2e_tourdark_mxyhl25x" />)
+    expect(await screen.findByText('@e2e_tourdark_mxyhl25x')).toHaveClass('long')
   })
 
   it('a message line keeps its place: nothing below moves when a result shows', async () => {
@@ -169,7 +193,7 @@ describe('social pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     // The error stays until the result replaces it, in the same place.
     expect(await within(slot as HTMLElement).findByRole('status')).toHaveTextContent(
-      'Request sent.',
+      'Request sent to @deniz.',
     )
     expect(within(slot as HTMLElement).queryByRole('alert')).toBeNull()
   })

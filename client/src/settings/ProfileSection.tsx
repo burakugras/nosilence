@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import type { User } from '../api/accounts'
 import { ApiError } from '../api/http'
-import { removeAvatar, uploadAvatar } from '../api/profile'
-import { FormMessage } from '../components/Field'
+import { removeAvatar, saveDisplayName, uploadAvatar } from '../api/profile'
+import { useSubmit } from '../accounts/useSubmit'
+import { Field, FormMessage } from '../components/Field'
+import { collect, displayNameError, MAX_NAME } from '../validation'
 import { setMyProfile, useMyProfile } from '../presence/myProfile'
 import { Avatar, FigureBand } from '../ui/Avatar'
 import { drawCrop, placement, renderAvatar, type Crop } from '../ui/avatarImage'
@@ -14,7 +23,10 @@ const MAX_FILE = 20 * 1024 * 1024
 
 type Photo = { bitmap: ImageBitmap; crop: Crop }
 
-/** Profile picture (ADR 0017): choose a photo, place it in the circle, save. */
+/**
+ * Profile picture (ADR 0017): choose a photo, place it in the circle, save.
+ * The display name below it (ADR 0106).
+ */
 export function ProfileSection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const { t } = useTranslation()
   const profile = useMyProfile()
@@ -127,7 +139,56 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
         )}
       </div>
       <FormMessage text={error} />
+      <DisplayNameForm user={user} onChange={onChange} />
     </>
+  )
+}
+
+/** The name others see (ADR 0106); the @username is changed elsewhere. */
+function DisplayNameForm({ user, onChange }: { user: User; onChange: (user: User) => void }) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(user.display_name)
+  const [saved, setSaved] = useState(false)
+  const { busy, errors, message, run } = useSubmit()
+  const unchanged = name.trim() === user.display_name
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    setSaved(false)
+    void run(collect({ display_name: displayNameError(name) }), async () => {
+      const updated = await saveDisplayName(name.trim())
+      setMyProfile(updated)
+      onChange(updated)
+      setName(updated.display_name)
+      setSaved(true)
+    })
+  }
+
+  return (
+    <form className="stack-form display-name-form" onSubmit={submit} noValidate>
+      <h3>{t('settings.profile.displayName')}</h3>
+      <Field
+        label={t('settings.profile.theNameOthersSee')}
+        value={name}
+        maxLength={MAX_NAME}
+        autoComplete="nickname"
+        onChange={(e) => {
+          setName(e.target.value)
+          setSaved(false)
+        }}
+        error={errors.display_name}
+      />
+      <div className="row-buttons">
+        <button type="submit" disabled={busy || unchanged}>
+          {busy ? t('settings.profile.saving') : t('settings.profile.saveName')}
+        </button>
+      </div>
+      {/* One line for both: an error or the saved note, in the same place. */}
+      <FormMessage
+        text={message ?? (saved ? t('settings.profile.nameSaved') : undefined)}
+        kind={message ? 'error' : 'info'}
+      />
+    </form>
   )
 }
 

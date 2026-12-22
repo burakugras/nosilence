@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule NosilenceWeb.ProfileController do
-  @moduledoc "Profile picture and status (ADR 0017), and the language (ADR 0084)."
+  @moduledoc "Profile picture, status (ADR 0017), display name (ADR 0106) and language (ADR 0084)."
   use NosilenceWeb, :controller
 
   alias Nosilence.Profiles
@@ -24,6 +24,13 @@ defmodule NosilenceWeb.ProfileController do
   def remove_avatar(conn, _params) do
     {:ok, user} = Profiles.remove_avatar(conn.assigns.current_user)
     json(conn, %{user: UserJSON.user(user)})
+  end
+
+  @doc "Body: `{\"display_name\": \"…\"}` (ADR 0106)."
+  def set_display_name(conn, params) do
+    with {:ok, user} <-
+           Profiles.set_display_name(conn.assigns.current_user, params["display_name"]),
+         do: json(conn, %{user: UserJSON.user(user)})
   end
 
   def set_locale(conn, params) do

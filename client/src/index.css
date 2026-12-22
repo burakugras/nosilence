@@ -3795,6 +3795,14 @@ button.mention:hover {
   overflow-wrap: anywhere;
 }
 
+.friends-share-name.long {
+  font-size: var(--text-l);
+}
+
+.friends-share-name.longest {
+  font-size: var(--text-m);
+}
+
 /* The pictures overlap, as a small crowd. */
 .friends-share-faces {
   display: flex;
