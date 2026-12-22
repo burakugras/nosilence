@@ -78,6 +78,32 @@ export async function resetPassword(token: string, password: string) {
 }
 
 /**
+ * A new password from Settings (ADR 0107): both passwords go as login keys,
+ * the current one with the account's salt, the new one with a new salt. Other
+ * devices are signed out. The new vault key comes back for resealing the
+ * keys on this device.
+ */
+export async function changePassword(salt: string, current: string, next: string) {
+  const key_salt = await newSalt()
+  const [old, fresh] = await Promise.all([
+    passwordKeys(current, salt),
+    passwordKeys(next, key_salt),
+  ])
+  const reply = await request<{ signed_out: number }>('/api/account/password', {
+    method: 'PUT',
+    body: { current_password: old.login, password: fresh.login, key_salt },
+  })
+  return { signedOut: reply.signed_out, key_salt, vaultKey: fresh.vaultKey }
+}
+
+/** Whether a reset link still works, checked when its page opens (ADR 0107). */
+export const checkPasswordReset = (token: string) =>
+  request<{ status: string }>('/api/accounts/password-reset/check', {
+    method: 'POST',
+    body: { token },
+  })
+
+/**
  * With two-step verification on, signing in stops before the session (ADR
  * 0058). The desktop app holds the ticket for the second step; a web page has
  * it in an HttpOnly cookie, so `ticket` is absent there.

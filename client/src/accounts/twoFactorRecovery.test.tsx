@@ -189,7 +189,7 @@ describe('signed-in devices', () => {
       recovery_at: null,
     })
     await act(async () => {
-      render(<SecuritySection />)
+      render(<SecuritySection user={{ id: 'u1' } as never} onChange={() => {}} />)
     })
     expect(screen.getByRole('group', { name: 'Request to turn it off' })).toBeTruthy()
 

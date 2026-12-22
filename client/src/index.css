@@ -9352,8 +9352,17 @@ button.lobby-tag.action {
   max-width: 240px;
 }
 
-.security-setup label {
-  margin-bottom: calc(-1 * var(--space-2));
+/* The code field: label, input, then a line kept for its error (ADR 0107).
+   The label is set like every other form label. */
+.security-code {
+  display: grid;
+  grid-template-rows: auto auto minmax(1lh, auto);
+  gap: var(--space-1);
+}
+
+.security-code label {
+  font-size: var(--text-s);
+  color: var(--text-muted);
 }
 
 .security-steps {

@@ -295,6 +295,16 @@ defmodule Nosilence.Accounts do
     :ok
   end
 
+  @doc "Whether a reset link still works, without using it (ADR 0107)."
+  def reset_token_valid?(token) when is_binary(token) do
+    case UserToken.verify_query(token, "reset_password") do
+      {:ok, query} -> Repo.exists?(query)
+      _ -> false
+    end
+  end
+
+  def reset_token_valid?(_), do: false
+
   @doc """
   Sets a new password from a reset token and signs the user out everywhere:
   all sessions and reset links are deleted. Resetting also proves the user

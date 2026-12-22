@@ -142,6 +142,69 @@ defmodule NosilenceWeb.AccountSecurityControllerTest do
            |> json_response(409)
   end
 
+  describe "a new password (ADR 0107)" do
+    test "the current one must match; then other devices are signed out, this one stays" do
+      user = confirmed_user_fixture()
+      here = json_conn() |> sign_in(user)
+      token = here.resp_cookies[UserAuth.cookie_name()].value
+      other = Accounts.create_session(user, "Nosilence app on Windows")
+      salt = Base.encode64(:crypto.strong_rand_bytes(16))
+      new = "a brand new login key here"
+
+      assert %{"errors" => %{"current_password" => [_]}} =
+               authed(token)
+               |> put(~p"/api/account/password", %{
+                 current_password: "not it at all, no",
+                 password: new,
+                 key_salt: salt
+               })
+               |> json_response(422)
+
+      assert %{"errors" => %{"password" => [_]}} =
+               authed(token)
+               |> put(~p"/api/account/password", %{
+                 current_password: valid_password(),
+                 password: "short",
+                 key_salt: salt
+               })
+               |> json_response(422)
+
+      assert %{"signed_out" => 1} =
+               authed(token)
+               |> put(~p"/api/account/password", %{
+                 current_password: valid_password(),
+                 password: new,
+                 key_salt: salt
+               })
+               |> json_response(200)
+
+      assert Accounts.get_user_by_session(token)
+      refute Accounts.get_user_by_session(other)
+      assert {:ok, _} = Accounts.authenticate(user.email, new)
+      assert {:error, _} = Accounts.authenticate(user.email, valid_password())
+      assert Accounts.get_user(user.id).key_salt == Base.decode64!(salt)
+    end
+
+    test "an account without a password cannot set one this way; a bad request is refused" do
+      user = confirmed_user_fixture()
+      token = Accounts.create_session(user)
+
+      assert %{"error" => _} =
+               authed(token) |> put(~p"/api/account/password", %{}) |> json_response(422)
+
+      {:ok, _} = user |> Ecto.Changeset.change(hashed_password: nil) |> Nosilence.Repo.update()
+
+      assert %{"error" => _} =
+               authed(token)
+               |> put(~p"/api/account/password", %{
+                 current_password: "anything at all here",
+                 password: "a brand new login key here",
+                 key_salt: Base.encode64(:crypto.strong_rand_bytes(16))
+               })
+               |> json_response(422)
+    end
+  end
+
   describe "signed-in devices" do
     test "lists sessions, marks this one, signs others out" do
       user = confirmed_user_fixture()

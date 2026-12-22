@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useState, type FormEvent } from 'react'
-import { requestPasswordReset, resetPassword } from '../api/accounts'
+import { useEffect, useState, type FormEvent } from 'react'
+import { checkPasswordReset, requestPasswordReset, resetPassword } from '../api/accounts'
+import { ApiError } from '../api/http'
 import { Field, FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { collect, emailError, MIN_PASSWORD, passwordError } from '../validation'
@@ -54,7 +55,23 @@ export function ResetPasswordPage({ token }: { token: string | null }) {
   const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [done, setDone] = useState(false)
-  const { busy, errors, message, run } = useSubmit()
+  // The link is checked when the page opens (ADR 0107): a used or expired one
+  // says so at once. Offline, the form shows and sending tells.
+  const [link, setLink] = useState<'checking' | 'ok' | 'bad'>(token ? 'checking' : 'ok')
+  const { busy, errors, message, status, run } = useSubmit()
+
+  useEffect(() => {
+    if (!token) return
+    let live = true
+    checkPasswordReset(token)
+      .then(() => live && setLink('ok'))
+      .catch(
+        (e: unknown) => live && setLink(e instanceof ApiError && e.status === 422 ? 'bad' : 'ok'),
+      )
+    return () => {
+      live = false
+    }
+  }, [token])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -64,10 +81,20 @@ export function ResetPasswordPage({ token }: { token: string | null }) {
     })
   }
 
+  // Sending found it used or expired meanwhile: the same notice.
+  const bad = link === 'bad' || (status === 422 && !errors.password)
+
   return (
     <section>
       <h2>{t('accounts.chooseANewPassword')}</h2>
-      {done ? (
+      {bad && !done ? (
+        <>
+          <p role="alert">{t('accounts.thisLinkIsInvalidOr')}</p>
+          <p>
+            <Link to="/forgot-password">{t('accounts.askForANewLink')}</Link>
+          </p>
+        </>
+      ) : done ? (
         <p role="status">
           {t('accounts.passwordChangedYouWereSigned')}{' '}
           <Link to="/login">{t('accounts.signIn')}</Link>
@@ -82,7 +109,7 @@ export function ResetPasswordPage({ token }: { token: string | null }) {
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
           />
-          <button type="submit" disabled={busy || !token}>
+          <button type="submit" disabled={busy || !token || link === 'checking'}>
             {busy ? t('accounts.saving') : t('accounts.setNewPassword')}
           </button>
           <FormMessage text={token ? message : t('accounts.thisLinkIsMissingIts')} />

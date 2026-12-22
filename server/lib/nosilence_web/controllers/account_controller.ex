@@ -60,6 +60,21 @@ defmodule NosilenceWeb.AccountController do
     |> json(%{status: "if the account exists, an email is on its way"})
   end
 
+  @doc """
+  Checks a reset link when its page opens (ADR 0107), so a used or expired
+  one says so at once instead of after a new password is typed. Limited per
+  IP address like signing in, since it answers whether a token works.
+  """
+  def check_password_reset(conn, params) do
+    with :ok <- RateLimited.check(conn, sign_in_ip: RateLimited.ip(conn)) do
+      if Accounts.reset_token_valid?(params["token"]),
+        do: json(conn, %{status: "ok"}),
+        else: invalid_link(conn)
+    else
+      {:halted, conn} -> conn
+    end
+  end
+
   def reset_password(conn, %{"token" => token, "password" => password} = params)
       when is_binary(token) and is_binary(password) do
     case Accounts.reset_password(token, %{
@@ -84,6 +99,6 @@ defmodule NosilenceWeb.AccountController do
   defp invalid_link(conn) do
     conn
     |> put_status(:unprocessable_entity)
-    |> json(%{error: gettext("link is invalid or has expired")})
+    |> json(%{error: gettext("This link is invalid or has expired.")})
   end
 end
