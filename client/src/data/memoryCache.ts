@@ -22,6 +22,11 @@ export function keep<T>(key: string, value: T) {
   if (kept.size > KEPT) kept.delete(kept.keys().next().value!)
 }
 
+/** Forgets what was kept under `key` (a community the user is no longer in). */
+export function forgetKeptKey(key: string) {
+  kept.delete(key)
+}
+
 /** Forgets everything (signing out, tests). */
 export function forgetKept() {
   kept.clear()

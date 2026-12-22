@@ -23,7 +23,7 @@ import { useCommunity } from './communityContext'
 import { ModerationPopover } from './ModerationPopover'
 import { ReportDialog } from '../reports/ReportDialog'
 import { isTimedOut } from './timeouts'
-import { formatDateTime } from '../ui/dates'
+import { whenAhead } from './when'
 import { timeOut } from '../api/moderation'
 import { outranks } from './roles'
 import { confirmAction } from '../ui/confirm'
@@ -256,7 +256,7 @@ export function MemberCard({
       {canModerate && isTimedOut(member) && member.timed_out_until && (
         <p className="card-status timed-out-note">
           <Icon name="clock" />{' '}
-          {t('communities.timedOutUntil', { value: formatDateTime(member.timed_out_until) })}
+          {t('communities.timedOutUntil', { value: whenAhead(member.timed_out_until) })}
         </p>
       )}
       <div className="menu">

@@ -3,7 +3,7 @@ import { t } from '../i18n'
 /** Timeouts (ADR 0034): reading only until they end. */
 import { useEffect, useState } from 'react'
 import type { Member } from '../api/communities'
-import { formatDateTime } from '../ui/dates'
+import { whenAhead } from './when'
 
 /** The timeouts on offer, in seconds. */
 export const TIMEOUTS = (['60s', '5m', '10m', '1h', '1d', '1w'] as const).map((id, i) => ({
@@ -39,5 +39,5 @@ export function useTimeoutNote(me: Member | undefined): string | undefined {
     return () => window.clearTimeout(timer)
   }, [end])
   if (!until || end <= now) return undefined
-  return t('communities.youAreTimedOutUntil', { value: formatDateTime(until) })
+  return t('communities.youAreTimedOutUntil', { value: whenAhead(until) })
 }

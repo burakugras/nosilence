@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { reportMember, reportMessage, type ReportCategory } from '../api/reports'
 import { FormMessage } from '../components/Field'
@@ -35,6 +35,11 @@ export function ReportDialog({
   const [category, setCategory] = useState<ReportCategory>()
   const [note, setNote] = useState('')
   const [error, setError] = useState<string>()
+  // No category chosen: said under the choices, and the first one takes the
+  // focus (ADR 0105).
+  const [noCategory, setNoCategory] = useState(false)
+  const choices = useRef<HTMLDivElement>(null)
+  const choicesError = useId()
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const about =
@@ -45,7 +50,8 @@ export function ReportDialog({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!category) {
-      setError(t('reports.chooseWhatIsWrong'))
+      setNoCategory(true)
+      choices.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus()
       return
     }
     setBusy(true)
@@ -88,9 +94,12 @@ export function ReportDialog({
               : t('reports.reportIntroMember', { about, communityName })}
           </p>
           <div
+            ref={choices}
             className="level-cards report-categories"
             role="radiogroup"
             aria-label={t('reports.whatIsWrong')}
+            aria-invalid={noCategory ? true : undefined}
+            aria-describedby={noCategory ? choicesError : undefined}
           >
             {CATEGORIES.map((c) => (
               <label
@@ -102,7 +111,10 @@ export function ReportDialog({
                   name="category"
                   value={c.value}
                   checked={category === c.value}
-                  onChange={() => setCategory(c.value)}
+                  onChange={() => {
+                    setCategory(c.value)
+                    setNoCategory(false)
+                  }}
                 />
                 <span className="level-text">
                   <span className="level-label">{c.label}</span>
@@ -111,6 +123,11 @@ export function ReportDialog({
               </label>
             ))}
           </div>
+          {noCategory && (
+            <p id={choicesError} className="field-error" role="alert">
+              {t('reports.chooseWhatIsWrong')}
+            </p>
+          )}
           <label>
             {t('reports.noteForTheModeratorsOptional')}
             <textarea

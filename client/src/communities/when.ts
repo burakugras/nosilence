@@ -13,6 +13,20 @@ export function when(iso: string) {
   return formatDateTime(iso)
 }
 
+/**
+ * A time ahead, in a sentence (ADR 0105): "today 20:14", "tomorrow 09:00", or
+ * the date and time ("8 Jan 2027, 20:14"). For the end of a timeout.
+ */
+export function whenAhead(iso: string) {
+  const time = formatTime(iso)
+  const days = Math.round(
+    (new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000,
+  )
+  if (days === 0) return t('communities.todayAt', { time })
+  if (days === 1) return t('communities.tomorrowAt', { time })
+  return formatDateTime(iso)
+}
+
 /** The calendar day a message was sent on, in the device's time zone. */
 export const dayOf = (iso: string) => new Date(iso).toDateString()
 

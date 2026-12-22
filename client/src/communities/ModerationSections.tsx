@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { listBans, moderationLog, unban, type Ban, type LogEntry } from '../api/moderation'
 import { FormMessage } from '../components/Field'
-import { formatDateTime } from '../ui/dates'
+import { when, whenAhead } from './when'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
 
@@ -70,7 +70,7 @@ export function BansSection({ communityId }: { communityId: string }) {
               <span className="moderation-entry">
                 <span>{who(b.user)}</span>
                 <span className="muted">
-                  {formatDateTime(b.banned_at)}
+                  {when(b.banned_at)}
                   {b.banned_by && t('communities.by', { bannedBy: b.banned_by })}
                   {b.reason && ` · ${b.reason}`}
                 </span>
@@ -121,7 +121,7 @@ function sentence(e: LogEntry) {
         ? t('communities.timedOutUntilLog', {
             actor,
             target,
-            value: formatDateTime(e.details.until),
+            value: whenAhead(e.details.until),
           })
         : t('communities.timedOutLog', { actor, target })
     case 'end_timeout':
@@ -180,7 +180,7 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
               <span className="moderation-entry">
                 <span>{sentence(e)}</span>
                 <span className="log-meta">
-                  <span>{formatDateTime(e.at)}</span>
+                  <span>{when(e.at)}</span>
                   {e.reason && <span className="log-reason">{e.reason}</span>}
                 </span>
               </span>

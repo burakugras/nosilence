@@ -5,7 +5,7 @@ import type { Member } from '../api/communities'
 import { ApiError } from '../api/http'
 import { ban, timeOut, type DeleteMessages } from '../api/moderation'
 import { FormMessage } from '../components/Field'
-import { formatDateTime } from '../ui/dates'
+import { whenAhead } from './when'
 import { Popover } from '../ui/Popover'
 import { TIMEOUTS } from './timeouts'
 
@@ -53,7 +53,7 @@ export function ModerationPopover({
         onDone?.(
           t('communities.isTimedOutUntil', {
             name,
-            value: until ? formatDateTime(until) : t('communities.nowLower'),
+            value: until ? whenAhead(until) : t('communities.nowLower'),
           }),
         )
       }

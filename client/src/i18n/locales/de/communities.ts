@@ -411,6 +411,8 @@ export default {
   isAlreadyTaken: ':{{name}}: ist schon vergeben.',
   everyoneHere: 'Alle hier',
   everyoneOnline: 'Alle, die online sind',
+  todayAt: 'heute um {{time}}',
+  tomorrowAt: 'morgen um {{time}}',
   today2: 'Heute {{time}}',
   yesterday: 'Gestern {{time}}',
   spoilerSelectToShow: 'Spoiler, zum Anzeigen auswählen',

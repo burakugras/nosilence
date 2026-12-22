@@ -423,6 +423,8 @@ export default {
   isAlreadyTaken: ':{{name}}: уже занято.',
   everyoneHere: 'Все здесь',
   everyoneOnline: 'Все в сети',
+  todayAt: 'сегодня в {{time}}',
+  tomorrowAt: 'завтра в {{time}}',
   today2: 'Сегодня {{time}}',
   yesterday: 'Вчера {{time}}',
   spoilerSelectToShow: 'Спойлер, выберите, чтобы показать',

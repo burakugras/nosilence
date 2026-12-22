@@ -409,6 +409,8 @@ export default {
   isAlreadyTaken: ':{{name}}: is already taken.',
   everyoneHere: 'Everyone here',
   everyoneOnline: 'Everyone online',
+  todayAt: 'today {{time}}',
+  tomorrowAt: 'tomorrow {{time}}',
   today2: 'Today {{time}}',
   yesterday: 'Yesterday {{time}}',
   spoilerSelectToShow: 'Spoiler, select to show',

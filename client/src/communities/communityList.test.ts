@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CommunitySummary } from '../api/communities'
 import { emitUserEventForTests } from '../gateway/userLive'
-import { followCommunities, useCommunityList } from './communityList'
+import { dropCommunity, followCommunities, useCommunityList } from './communityList'
 
 /** A list load the test answers when it chooses. */
 function loads() {
@@ -45,6 +45,22 @@ describe('the rail list', () => {
     await act(async () => pending[1](named('Ekip')))
     expect(result.current?.[0].color).toBe('sky')
     await waitFor(() => expect(pending).toHaveLength(3))
+  })
+
+  it('a community the user was removed from leaves at once, and no older list brings it back', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    await act(async () => pending[0](named('Ekip')))
+    act(() => emitUserEventForTests('joined', {}))
+    act(() => dropCommunity('c1'))
+    expect(result.current).toEqual([])
+    // A load from before the removal is fetched again, not shown.
+    await act(async () => pending[1](named('Ekip')))
+    expect(result.current).toEqual([])
+    await waitFor(() => expect(pending).toHaveLength(3))
+    await act(async () => pending[2]([]))
+    expect(result.current).toEqual([])
   })
 
   it('shows only the newest of overlapping loads', async () => {

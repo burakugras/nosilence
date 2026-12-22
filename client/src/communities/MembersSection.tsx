@@ -12,7 +12,7 @@ import { FormMessage } from '../components/Field'
 import { Avatar } from '../ui/Avatar'
 import { EmptyState } from '../ui/EmptyState'
 import { timeOut } from '../api/moderation'
-import { formatDateTime } from '../ui/dates'
+import { whenAhead } from './when'
 import { ModerationPopover } from './ModerationPopover'
 import { outranks } from './roles'
 import { isTimedOut } from './timeouts'
@@ -162,7 +162,7 @@ export function MembersSection({
                     {isTimedOut(m) && m.timed_out_until ? (
                       <span className="timed-out-until">
                         {t('communities.timedOutUntil', {
-                          value: formatDateTime(m.timed_out_until),
+                          value: whenAhead(m.timed_out_until),
                         })}
                       </span>
                     ) : (
