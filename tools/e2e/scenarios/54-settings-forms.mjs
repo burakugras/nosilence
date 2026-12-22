@@ -33,24 +33,24 @@ export default {
     );
     await A.keyboard.press("Escape");
 
-    // A new group: cards, chips, Create only with two.
+    // A new group: cards, chips, and Create says why with too few (ADR 0109).
     await A.goto(APP + "/messages");
     const cards = A.locator(".group-friend");
     await cards.first().waitFor({ timeout: 10_000 });
     const create = A.getByRole("button", { name: "Create group" });
-    t.expect(await create.isDisabled(), "Create group waits for two friends");
+    await create.click();
+    const tooFew = A.getByRole("alert").filter({ hasText: "Choose at least two friends." });
+    await tooFew.waitFor({ timeout: 5_000 });
+    t.expect(true, "Create group with too few says why");
     await cards.nth(0).click();
     await cards.nth(1).click();
     const chips = A.getByRole("list", { name: "Chosen" }).getByRole("listitem");
     t.expect(
-      (await chips.count()) === 2 && (await create.isEnabled()),
-      "two chosen: two chips, and Create group",
+      (await chips.count()) === 2 && (await tooFew.count()) === 0,
+      "two chosen: two chips, and the message is gone",
     );
     await chips.first().getByRole("button").click();
-    t.expect(
-      (await chips.count()) === 1 && (await create.isDisabled()),
-      "a chip takes its friend out again",
-    );
+    t.expect((await chips.count()) === 1, "a chip takes its friend out again");
 
     // Settings: voice choices as cards, privacy as rows with a line.
     await A.goto(APP + t.channelUrl());

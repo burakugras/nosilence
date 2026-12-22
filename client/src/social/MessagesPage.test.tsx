@@ -35,18 +35,35 @@ describe('a new group', () => {
     render(<MessagesPage />)
     const ayse = await screen.findByRole('checkbox', { name: 'Ayşe @ayse' })
     const create = screen.getByRole('button', { name: 'Create group' })
-    expect(create).toBeDisabled()
     fireEvent.click(ayse)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Cem @cem' }))
     const chips = screen.getByRole('list', { name: 'Chosen' })
     expect(within(chips).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByText('Chosen 2 of 9')).toBeInTheDocument()
-    expect(create).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Take Ayşe out' }))
     expect(ayse).not.toBeChecked()
-    expect(create).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Deniz' }))
     fireEvent.click(create)
     await vi.waitFor(() => expect(created).toEqual([['u3', 'u4']]))
+  })
+
+  it('too few chosen is said under the friends, and the first one free takes the focus (ADR 0109)', async () => {
+    friends.list = FRIENDS
+    created.length = 0
+    render(<MessagesPage />)
+    const ayse = await screen.findByRole('checkbox', { name: 'Ayşe @ayse' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cem @cem' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create group' }))
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Choose at least two friends.')
+    expect(screen.getByRole('group', { name: 'Friends to choose' })).toHaveAttribute(
+      'aria-describedby',
+      alert.id,
+    )
+    expect(ayse).toHaveFocus()
+    expect(created).toEqual([])
+    // Choosing someone clears it.
+    fireEvent.click(ayse)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

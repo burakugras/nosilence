@@ -57,6 +57,17 @@ export default {
 
     await A.goto(`${APP}/messages/${group}`);
     await say(A, `grup ${word}`);
+    // The header counts the people; the panel shows them with pictures and
+    // names each Remove button (ADR 0109).
+    await A.getByText("3 people", { exact: true }).waitFor({ timeout: 10_000 });
+    await A.getByText("Group: 3 people").click();
+    const members = A.getByRole("list", { name: "Group members" });
+    t.expect((await members.locator("li .avatar").count()) === 3, "the group's people have pictures");
+    t.expect(
+      (await members.getByRole("button", { name: `Remove ${t.b.user.display_name}` }).count()) === 1,
+      "the creator's Remove button names who",
+    );
+    await A.getByText("Group: 3 people").click();
     for (const page of [B, C]) {
       await page.goto(`${APP}/messages/${group}`);
       await page

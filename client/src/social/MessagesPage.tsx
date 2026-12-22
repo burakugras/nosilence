@@ -2,7 +2,7 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createGroup } from '../api/conversations'
 import { ApiError } from '../api/http'
 import { listFriends, type Person } from '../api/social'
@@ -26,6 +26,10 @@ export function MessagesPage() {
   const [name, setName] = useState('')
   const [filter, setFilter] = useState('')
   const [error, setError] = useState<string>()
+  // Fewer than two chosen: said under the friends, the first takes the focus (ADR 0109).
+  const [tooFew, setTooFew] = useState(false)
+  const grid = useRef<HTMLDivElement>(null)
+  const tooFewId = useId()
 
   useEffect(() => {
     listFriends()
@@ -35,8 +39,12 @@ export function MessagesPage() {
 
   async function create(event: FormEvent) {
     event.preventDefault()
-    if (chosen.length < 2) return setError(t('social.chooseAtLeastTwoFriends'))
     setError(undefined)
+    if (chosen.length < 2) {
+      setTooFew(true)
+      grid.current?.querySelector<HTMLInputElement>('input:not(:checked)')?.focus()
+      return
+    }
     try {
       navigate(`/messages/${await createGroup(chosen, name)}`)
     } catch (e) {
@@ -63,8 +71,10 @@ export function MessagesPage() {
   const shown = words
     ? friends.filter((f) => `${f.display_name} ${f.username ?? ''}`.toLowerCase().includes(words))
     : friends
-  const toggle = (id: string, on: boolean) =>
+  const toggle = (id: string, on: boolean) => {
     setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))
+    setTooFew(false)
+  }
 
   // Friends as cards with their pictures; those chosen show above as chips
   // that take them out again (ADR 0075).
@@ -108,7 +118,13 @@ export function MessagesPage() {
           onChange={(e) => setFilter(e.target.value)}
         />
       )}
-      <div className="group-friends">
+      <div
+        className="group-friends"
+        ref={grid}
+        role="group"
+        aria-label={t('social.friendsToChoose')}
+        aria-describedby={tooFew ? tooFewId : undefined}
+      >
         {shown.map((f) => {
           const on = chosen.includes(f.id)
           return (
@@ -135,14 +151,17 @@ export function MessagesPage() {
         })}
         {shown.length === 0 && <p className="muted">{t('social.noFriendMatches')}</p>}
       </div>
+      {tooFew && (
+        <p id={tooFewId} className="field-error" role="alert">
+          {t('social.chooseAtLeastTwoFriends')}
+        </p>
+      )}
       <div className="group-create">
         <label className="stack-label">
           {t('social.groupNameOptional')}
           <input maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button type="submit" disabled={chosen.length < 2}>
-          {t('social.createGroup')}
-        </button>
+        <button type="submit">{t('social.createGroup')}</button>
       </div>
       <FormMessage text={error} />
     </form>
