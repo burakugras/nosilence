@@ -6,6 +6,15 @@ import { request } from './http'
 export const saveLocale = async (locale: string) =>
   (await request<{ user: User }>('/api/me/locale', { method: 'PUT', body: { locale } })).user
 
+/** A new display name (ADR 0106): shown to friends and in communities. */
+export const saveDisplayName = async (display_name: string) =>
+  (
+    await request<{ user: User }>('/api/me/display_name', {
+      method: 'PUT',
+      body: { display_name },
+    })
+  ).user
+
 /** Stores a new profile picture (a 256×256 WebP made by `ui/avatarImage.ts`). */
 export const uploadAvatar = async (webpBase64: string) =>
   (await request<{ user: User }>('/api/me/avatar', { method: 'PUT', body: { image: webpBase64 } }))

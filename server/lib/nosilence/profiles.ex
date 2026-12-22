@@ -18,6 +18,7 @@ defmodule Nosilence.Profiles do
   import Ecto.Query, only: [from: 2]
 
   alias Nosilence.Accounts.User
+  alias Nosilence.Communities.Membership
   alias Nosilence.{Events, Repo, Social}
   alias Nosilence.Profiles.{Avatar, Webp}
 
@@ -106,6 +107,31 @@ defmodule Nosilence.Profiles do
         {:error, :invalid_image}
     end
   end
+
+  @doc """
+  A new display name (ADR 0106). Others see it at once: the user's connections
+  update their presence, and each of the user's communities is told the member
+  changed, so its members list loads again. Messages carry the author's
+  current name when they are loaded.
+  """
+  def set_display_name(%User{} = user, name) when is_binary(name) do
+    changeset = User.display_name_changeset(user, %{display_name: name})
+
+    with :ok <- profile_allowed(user),
+         {:ok, user} <- Repo.update(changeset) do
+      announce(user)
+
+      for {community_id, role} <-
+            Repo.all(
+              from m in Membership, where: m.user_id == ^user.id, select: {m.community_id, m.role}
+            ),
+          do: Events.broadcast(community_id, "member_updated", %{user_id: user.id, role: role})
+
+      {:ok, user}
+    end
+  end
+
+  def set_display_name(_user, _name), do: {:error, {:invalid, "display_name"}}
 
   @doc "The account's language (ADR 0084): en, de, tr or ru."
   def set_locale(%User{} = user, locale) do

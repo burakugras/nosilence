@@ -43,6 +43,8 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
   // One line for the last result, kept until the next one replaces it.
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
   const setError = (text: string) => setNotice({ text, kind: 'error' })
+  // A request just sent: the tabs show Pending, where it is (ADR 0106).
+  const [show, setShow] = useState<{ tab: Tab; at: number }>()
 
   const load = useCallback(() => {
     listFriends()
@@ -69,12 +71,14 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
     event.preventDefault()
     const name = username.trim().replace(/^@/, '')
     if (!name) return setError(t('social.typeAUsername'))
+    if (own && name.toLowerCase() === own.toLowerCase())
+      return setError(t('social.thatIsYourOwnUsername'))
     void act(async () => {
       const result = await requestFriend({ username: name })
       setUsername('')
-      return result === 'accepted'
-        ? t('social.youAndAreNowFriends', { name })
-        : t('social.requestSent')
+      if (result === 'accepted') return t('social.youAndAreNowFriends', { name })
+      setShow({ tab: 'pending', at: Date.now() })
+      return t('social.requestSentTo', { name })
     })
   }
 
@@ -105,7 +109,7 @@ export function FriendsPage({ username: own }: { username?: string | null }) {
       {list === undefined ? (
         <Skeleton kind="people" rows={4} className="friends-loading" />
       ) : (
-        <FriendTabs list={list} act={act} message={message} />
+        <FriendTabs list={list} act={act} message={message} show={show} />
       )}
     </section>
   )
@@ -148,7 +152,15 @@ function ShareUsername({ username, friends }: { username: string; friends: Perso
         {copied ? t('social.copied') : t('social.copy')}
       </button>
       <h2 id="friends-share-title">{t('social.yourUsername')}</h2>
-      <p className="friends-share-name">@{username}</p>
+      {/* A long name is set smaller, so it stays on one line (ADR 0106). */}
+      <p
+        className={
+          'friends-share-name' +
+          (username.length > 22 ? ' longest' : username.length > 15 ? ' long' : '')
+        }
+      >
+        @{username}
+      </p>
     </aside>
   )
 }
@@ -157,15 +169,23 @@ function FriendTabs({
   list,
   act,
   message,
+  show,
 }: {
   list: FriendsList
   act: (action: () => Promise<unknown>) => Promise<void>
   message: (p: Person) => void
+  /** A tab to turn to, once per `at`. */
+  show?: { tab: Tab; at: number }
 }) {
   const { t } = useTranslation()
   const presence = useFriendsPresence()
   // Requests waiting: the page opens on them.
   const [tab, setTab] = useState<Tab>(() => (list.incoming.length > 0 ? 'pending' : 'online'))
+  const [shown, setShown] = useState(show?.at)
+  if (show && show.at !== shown) {
+    setShown(show.at)
+    setTab(show.tab)
+  }
   const online = list.friends.filter((p) => presence.has(p.id))
   const pending = list.incoming.length + list.outgoing.length
   const tabs: { id: Tab; label: string; count?: number; badge?: number }[] = [
@@ -305,7 +325,9 @@ function FriendTabs({
               )}
             </People>
           ) : (
-            <p className="muted">{t('social.nobodyIsBlocked')}</p>
+            <EmptyState>
+              <p className="muted">{t('social.nobodyIsBlocked')}</p>
+            </EmptyState>
           ))}
       </div>
     </>

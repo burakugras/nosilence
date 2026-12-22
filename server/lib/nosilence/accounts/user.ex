@@ -138,6 +138,13 @@ defmodule Nosilence.Accounts.User do
   def locales, do: @locales
 
   @doc "The account's language (ADR 0084)."
+  @doc "A new display name (ADR 0106): the same rules as at sign-up."
+  def display_name_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:display_name])
+    |> validate_display_name()
+  end
+
   def locale_changeset(user, attrs) do
     user
     |> cast(attrs, [:locale])
@@ -208,7 +215,7 @@ defmodule Nosilence.Accounts.User do
 
   defp validate_display_name(changeset) do
     changeset
-    |> update_change(:display_name, &String.trim/1)
+    |> update_change(:display_name, &(&1 && String.trim(&1)))
     |> validate_required([:display_name])
     |> validate_length(:display_name, max: @max_name)
     |> validate_format(:display_name, ~r/\A[^\p{Cc}\p{Cf}]*\z/u,

@@ -31,11 +31,24 @@ export default {
     const heading = B.getByRole("tablist", { name: "Friends" });
     await heading.waitFor();
     const headingAt = await top(heading);
+    // Their own username is said to be theirs (ADR 0106).
+    await B.getByLabel("Add a friend by username").fill(`@${t.b.user.username}`);
+    await B.getByRole("button", { name: "Send request" }).click();
+    await B.getByRole("alert")
+      .filter({ hasText: "That is your own username." })
+      .waitFor({ timeout: 5_000 });
     await B.getByLabel("Add a friend by username").fill(username);
     await B.getByRole("button", { name: "Send request" }).click();
     await B.getByRole("status")
-      .filter({ hasText: "Request sent." })
+      .filter({ hasText: `Request sent to @${username}.` })
       .waitFor({ timeout: 10_000 });
+    // ...and Pending shows, where the request waits.
+    t.expect(
+      (await heading
+        .getByRole("tab", { name: /^Pending/ })
+        .getAttribute("aria-selected")) === "true",
+      "Pending is shown after a request is sent",
+    );
     t.expect(
       (await top(heading)) === headingAt,
       `the friends tabs did not move (${headingAt})`,
