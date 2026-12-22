@@ -21,11 +21,14 @@ export default {
   filter_all: 'Все',
   filter_mentions: 'Упоминания',
   filter_replies: 'Ответы',
+  filter_calls: 'Пропущенные звонки',
   why_mention: 'Упомянул(а) вас',
   why_reply: 'Ответил(а) вам',
+  why_call: 'Пропущенный звонок',
   community: 'Сообщество',
   group: 'Группа',
   inGroupChat: '{{name}} · Групповой чат',
+  directMessage: 'Личное сообщение',
   files_one: '{{count}} файл',
   files_few: '{{count}} файла',
   files_many: '{{count}} файлов',
@@ -33,4 +36,6 @@ export default {
   emptyHint: 'Когда кто-то упомянет вас или ответит вам в ваших сообществах, это появится здесь.',
   emptyHintGroups:
     'Когда кто-то упомянет вас или ответит вам в ваших сообществах или групповых чатах, это появится здесь.',
+  emptyHintCalls:
+    'Когда вы пропустите звонок в личных сообщениях или групповом чате, он появится здесь.',
 }

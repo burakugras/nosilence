@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Calls ringing for the user (ADR 0110), on every page: a card in the bottom
- * right corner for each (ADR 0111), with the caller's picture and name, Accept and
- * Decline. Accepting joins the call and opens its conversation; a ring ends by
- * itself when nobody answers in time, or when the user answers elsewhere.
+ * Calls ringing for the user (ADR 0110), on every page: a card for each in the
+ * top right corner, under the header (ADR 0112), with the caller's picture and
+ * name, Accept and Decline. Accepting joins the call and opens its
+ * conversation; a ring ends by itself when nobody answers in time, or when the
+ * user answers elsewhere.
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

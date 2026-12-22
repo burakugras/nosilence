@@ -868,9 +868,11 @@ defmodule Nosilence.Social do
 
   @doc """
   The line a call leaves in its conversation (ADR 0110), told to its members
-  like a message. `author_id` started the call; `missed` when nobody joined.
+  like a message. `author_id` started the call; `missed` when nobody joined;
+  `joined_ids` were in it (ADR 0112): for the others it is a missed call in
+  their inbox.
   """
-  def record_call(conversation_id, author_id, duration_s, missed) do
+  def record_call(conversation_id, author_id, duration_s, missed, joined_ids \\ []) do
     if Repo.get(Conversation, conversation_id) do
       message =
         Repo.insert!(%ConversationMessage{
@@ -878,11 +880,12 @@ defmodule Nosilence.Social do
           author_id: author_id,
           content: <<>>,
           encryption: "call",
-          call: %{"duration_s" => duration_s, "missed" => missed}
+          call: %{"duration_s" => duration_s, "missed" => missed, "joined_ids" => joined_ids}
         })
         |> Repo.preload(:author)
 
       tell_members(conversation_id, "dm_created", to_payload(message))
+      Nosilence.Inbox.call_recorded(message)
       {:ok, message}
     end
   end

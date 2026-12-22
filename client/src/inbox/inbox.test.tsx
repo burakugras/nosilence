@@ -157,4 +157,48 @@ describe('the inbox panel', () => {
     expect(setGroupChats).toHaveBeenCalledWith(false)
     expect(toggle).not.toBeChecked()
   })
+
+  it('shows missed calls, with their own filter and hint (ADR 0112)', async () => {
+    const missed = {
+      place: 'direct',
+      kind: 'call',
+      conversation_id: 'd1',
+      conversation_name: null,
+      unread: true,
+      message: {
+        ...message({ text: '' }),
+        conversation_id: 'd1',
+        call: { duration_s: 0, missed: true },
+      },
+    } as InboxItem
+    const load = vi.fn(async ({ kind }: { kind?: string } = {}) => ({
+      items: kind === 'calls' || kind === 'all' ? [missed] : [],
+      next: null,
+      group_chats: true,
+    }))
+    render(<InboxPanel currentUserId="me" load={load} open={open} />)
+    const [only] = within(await screen.findByRole('list')).getAllByRole('listitem')
+    expect(only).toHaveTextContent('Direct message')
+    expect(only).toHaveTextContent('Deniz')
+    expect(only).toHaveTextContent('Missed call')
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Missed calls' })))
+    expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'calls' }))
+    expect(screen.getByRole('button', { name: 'Missed calls' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('says where missed calls show up when there are none', async () => {
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items: [], next: null, group_chats: true })}
+        open={open}
+      />,
+    )
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Missed calls' })))
+    expect(await screen.findByText(/When you miss a call/)).toBeInTheDocument()
+  })
 })

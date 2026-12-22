@@ -6,11 +6,13 @@ defmodule Nosilence.Inbox do
   user has not silenced the channel (in a thread, only for its followers).
   From the user's communities and, unless they turned it off, their group
   chats (direct conversations stay out). Not from people the user blocked,
-  nor their own. Newest first, 25 at a time.
+  nor their own. Newest first, 25 at a time. Calls in any of the user's
+  conversations that they were not in come too, as missed calls (`call`,
+  ADR 0112), whatever the group chats setting.
 
   Each item is the sealed message (the app opens it, ADR 0030) with where it
-  is (`place`: `channel` or `group`), why it is there (`mention`, `reply` or
-  `everyone`) and whether the user has read it there. The badge counts what
+  is (`place`: `channel`, `group` or `direct`), why it is there (`mention`,
+  `reply`, `everyone` or `call`) and whether the user has read it there. The badge counts what
   came since the user last looked (`inbox_seen_at`), up to 99.
   """
   import Ecto.Query
@@ -25,13 +27,13 @@ defmodule Nosilence.Inbox do
   @days 30
   @page 25
   @count_cap 99
-  @kinds ~w(all mentions replies)
+  @kinds ~w(all mentions replies calls)
 
   def page_size, do: @page
 
   @doc """
-  A page of the inbox: `params` may have `kind` (`all`, `mentions` or
-  `replies`), `unread` (`"true"` for unread only) and `before` (a message id,
+  A page of the inbox: `params` may have `kind` (`all`, `mentions`,
+  `replies` or `calls`), `unread` (`"true"` for unread only) and `before` (a message id,
   for the next page). `{:ok, %{items: [...], next: id | nil, group_chats: bool}}`.
   """
   def list(%User{id: user_id} = user, params \\ %{}) do
@@ -44,13 +46,16 @@ defmodule Nosilence.Inbox do
       take = &(&1 |> before(cursor) |> limit(^(@page + 1)) |> Repo.all())
 
       channels =
-        channel_items(user, kind)
-        |> then(&if unread?, do: unread_channels(&1), else: &1)
-        |> take.()
-        |> Enum.map(&{:channel, &1})
+        if kind == "calls",
+          do: [],
+          else:
+            channel_items(user, kind)
+            |> then(&if unread?, do: unread_channels(&1), else: &1)
+            |> take.()
+            |> Enum.map(&{:channel, &1})
 
       groups =
-        if groups?,
+        if groups? and kind != "calls",
           do:
             group_items(user, kind)
             |> then(&if unread?, do: unread_groups(&1), else: &1)
@@ -58,7 +63,18 @@ defmodule Nosilence.Inbox do
             |> Enum.map(&{:group, &1}),
           else: []
 
-      rows = channels |> Enum.concat(groups) |> Enum.sort_by(&order/1, :desc)
+      calls =
+        if kind in ["all", "calls"],
+          do:
+            call_items(user)
+            |> then(&if unread?, do: unread_groups(&1), else: &1)
+            |> take.()
+            |> Enum.map(&{:call, &1}),
+          else: []
+
+      rows =
+        channels |> Enum.concat(groups) |> Enum.concat(calls) |> Enum.sort_by(&order/1, :desc)
+
       page = Enum.take(rows, @page)
       next = if length(rows) > @page, do: message_of(List.last(page)).id
       {:ok, %{items: shown(user, page), next: next, group_chats: groups?}}
@@ -70,8 +86,8 @@ defmodule Nosilence.Inbox do
     %{seen: seen, groups: groups?} = state(user_id)
     count = &capped_count(&1, seen)
     channels = count.(channel_items(user, "all"))
-    total = if groups?, do: channels + count.(group_items(user, "all")), else: channels
-    min(total, @count_cap)
+    groups = if groups?, do: count.(group_items(user, "all")), else: 0
+    min(channels + groups + count.(call_items(user)), @count_cap)
   end
 
   @doc "The user looked at their inbox now; their other devices clear the badge."
@@ -137,6 +153,31 @@ defmodule Nosilence.Inbox do
   end
 
   def group_message_sent(_conversation, _message), do: :ok
+
+  @doc """
+  A call's line was written (ADR 0112): the members who were not in it, and
+  did not block whoever called, have a missed call; their badge grows.
+  """
+  def call_recorded(%ConversationMessage{call: %{} = call} = m) do
+    joined = Map.get(call, "joined_ids", [])
+
+    Repo.all(
+      from cm in ConversationMember,
+        as: :member,
+        where:
+          cm.conversation_id == ^m.conversation_id and cm.user_id != ^m.author_id and
+            cm.user_id not in ^joined,
+        where:
+          not exists(
+            from b in Block,
+              where: b.blocker_id == parent_as(:member).user_id and b.blocked_id == ^m.author_id
+          ),
+        select: cm.user_id
+    )
+    |> Enum.each(&Events.to_user(&1, "inbox_new", %{message_id: m.id}))
+
+    :ok
+  end
 
   defp valid_kind(kind) when kind in @kinds, do: :ok
   defp valid_kind(_), do: {:error, {:invalid, "kind"}}
@@ -246,6 +287,32 @@ defmodule Nosilence.Inbox do
       select: {m, c, o.author_id, cm.last_read_seq}
   end
 
+  # The calls the user was not in, in any of their conversations, newest
+  # first. Lines from before ADR 0112 have no `joined_ids`: missed ones only.
+  defp call_items(%User{id: user_id}) do
+    blocked = Social.blocked_ids(user_id)
+
+    from m in ConversationMessage,
+      join: c in Conversation,
+      on: c.id == m.conversation_id,
+      join: cm in ConversationMember,
+      as: :member,
+      on: cm.conversation_id == c.id and cm.user_id == ^user_id,
+      where:
+        m.encryption == "call" and not is_nil(m.author_id) and m.author_id != ^user_id and
+          m.author_id not in ^blocked and m.inserted_at >= ^since(),
+      where:
+        not fragment(
+          "coalesce((?->'joined_ids') @> to_jsonb(?::text), not (?->>'missed')::boolean)",
+          m.call,
+          ^user_id,
+          m.call
+        ),
+      order_by: [desc: m.inserted_at, desc: m.id],
+      preload: :author,
+      select: {m, c, nil, cm.last_read_seq}
+  end
+
   defp unread_channels(query) do
     where(
       query,
@@ -325,7 +392,7 @@ defmodule Nosilence.Inbox do
       [
         Messaging.with_reply_previews(for({:channel, row} <- rows, do: elem(row, 0)), Message),
         Messaging.with_reply_previews(
-          for({:group, row} <- rows, do: elem(row, 0)),
+          for({place, row} <- rows, place in [:group, :call], do: elem(row, 0)),
           ConversationMessage
         )
       ]
@@ -357,6 +424,17 @@ defmodule Nosilence.Inbox do
     %{
       place: "group",
       kind: kind_of(user_id, m, original_author),
+      conversation_id: c.id,
+      conversation_name: c.name,
+      unread: m.seq > (read_seq || 0),
+      message: Social.to_payload(m)
+    }
+  end
+
+  defp item(_user_id, {:call, {_, c, _, read_seq}}, m, _names) do
+    %{
+      place: if(c.kind == "group", do: "group", else: "direct"),
+      kind: "call",
       conversation_id: c.id,
       conversation_name: c.name,
       unread: m.seq > (read_seq || 0),

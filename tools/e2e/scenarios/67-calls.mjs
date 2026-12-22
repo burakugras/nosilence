@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Calls in a direct conversation (ADR 0110): A calls, B's card rings on
 // another page, B accepts and hears A through the call's encryption; when
-// both leave, the call leaves its line. A second call B declines is missed.
+// both leave, the call leaves its line. A second call B declines is missed,
+// and in B's inbox (ADR 0112).
 import { APP } from "../lib/api.mjs";
 import { heard } from "../lib/voice.mjs";
 
@@ -70,7 +71,19 @@ export default {
         (await missed.getByRole("link", { name: "Reply" }).count()) === 0,
       "a missed call in Catch up opens the conversation, not a reply",
     );
-    await B.goto(`${APP}/messages/${t.dm}`);
+    // The inbox has it under Missed calls (ADR 0112); a click opens the conversation.
+    await B.getByRole("button", { name: /^Inbox/ }).first().click();
+    const panel = B.getByRole("complementary", { name: "Inbox" });
+    await panel.getByRole("button", { name: "Missed calls" }).click();
+    const call = panel.getByRole("listitem").first();
+    await call.filter({ hasText: "Missed call" }).waitFor({ timeout: 10_000 });
+    t.expect(
+      (await call.textContent()).includes(aName) &&
+        (await call.textContent()).includes("Direct message"),
+      "the missed call is in the inbox, from A, in a direct message",
+    );
+    await call.getByRole("button").click();
+    await B.waitForURL(`**/messages/${t.dm}**`, { timeout: 10_000 });
     await messages(B)
       .getByText(`Missed call from ${aName}`)
       .last()

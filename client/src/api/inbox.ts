@@ -3,11 +3,12 @@ import type { ConversationMessage } from './conversations'
 import { request } from './http'
 import type { Message } from './messages'
 
-/** Which items the inbox shows (ADR 0049). */
-export type InboxFilter = 'all' | 'mentions' | 'replies'
+/** Which items the inbox shows (ADR 0049); missed calls too (ADR 0112). */
+export type InboxFilter = 'all' | 'mentions' | 'replies' | 'calls'
 
 type Common = {
-  kind: 'mention' | 'reply' | 'everyone'
+  /** `call`: a call the user was not in (ADR 0112). */
+  kind: 'mention' | 'reply' | 'everyone' | 'call'
   /** Not yet read where it is. */
   unread: boolean
 }
@@ -23,7 +24,8 @@ export type InboxItem =
       message: Message
     })
   | (Common & {
-      place: 'group'
+      /** `direct` only for a missed call. */
+      place: 'group' | 'direct'
       conversation_id: string
       conversation_name: string | null
       message: ConversationMessage

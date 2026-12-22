@@ -21,15 +21,19 @@ export default {
   filter_all: 'Tümü',
   filter_mentions: 'Bahsetmeler',
   filter_replies: 'Yanıtlar',
+  filter_calls: 'Cevapsız aramalar',
   why_mention: 'Senden bahsetti',
   why_reply: 'Sana yanıt verdi',
+  why_call: 'Cevapsız arama',
   community: 'Topluluk',
   group: 'Grup',
   inGroupChat: '{{name}} · Grup sohbeti',
+  directMessage: 'Direkt mesaj',
   files_one: '{{count}} dosya',
   files_other: '{{count}} dosya',
   emptyHint:
     'Topluluklarında biri senden bahsettiğinde ya da sana yanıt verdiğinde burada görünür.',
   emptyHintGroups:
     'Topluluklarında ya da grup sohbetlerinde biri senden bahsettiğinde veya sana yanıt verdiğinde burada görünür.',
+  emptyHintCalls: 'Direkt mesajda ya da grup sohbetinde bir aramayı kaçırdığında burada görünür.',
 }

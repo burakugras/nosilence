@@ -159,6 +159,46 @@ defmodule Nosilence.InboxTest do
       assert texts(page(ctx.member, %{"unread" => "true"})) == [{"mention", "in club"}]
     end
 
+    test "calls the user was not in are missed calls, group chats setting or not", ctx do
+      g = ctx.group.id
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))
+      member_id = ctx.member.id
+      owner_id = ctx.owner.id
+
+      # The owner and the other talked; the member was not in it.
+      {:ok, talked} = Social.record_call(g, owner_id, 60, false, [owner_id, ctx.other.id])
+      assert_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+      # The member was in this one: not news for them.
+      {:ok, with_member} = Social.record_call(g, owner_id, 30, false, [owner_id, member_id])
+      refute_receive %Phoenix.Socket.Broadcast{event: "inbox_new"}
+      {:ok, conv} = Social.open_direct(ctx.owner, member_id)
+      {:ok, direct} = Social.record_call(conv.id, owner_id, 0, true, [owner_id])
+      # Their own call is never news.
+      {:ok, own} = Social.record_call(g, member_id, 0, true, [member_id])
+      # A line from before joined_ids: missed ones only.
+      {:ok, old} = Social.record_call(g, owner_id, 0, true)
+      Repo.update!(Ecto.Changeset.change(old, call: %{"duration_s" => 0, "missed" => true}))
+
+      calls = page(ctx.member, %{"kind" => "calls"})
+
+      assert Enum.map(calls.items, &{&1.kind, &1.place, &1.message.id}) == [
+               {"call", "group", old.id},
+               {"call", "direct", direct.id},
+               {"call", "group", talked.id}
+             ]
+
+      assert %{unread: true, conversation_id: ^g} = hd(calls.items)
+      assert Enum.map(page(ctx.member).items, & &1.kind) == ["call", "call", "call"]
+      assert page(ctx.member, %{"kind" => "mentions"}).items == []
+      assert Inbox.new_count(ctx.member) == 3
+
+      :ok = Inbox.set_group_chats(ctx.member, false)
+      assert length(page(ctx.member, %{"kind" => "calls"}).items) == 3
+      # The other was in the first call only, and not in the direct one at all.
+      assert Enum.map(page(ctx.other, %{"kind" => "calls"}).items, & &1.message.id) ==
+               [old.id, own.id, with_member.id]
+    end
+
     test "turned off, group chats stay out, on every device", ctx do
       g = ctx.group.id
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.member.id))

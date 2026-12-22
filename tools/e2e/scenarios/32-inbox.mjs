@@ -105,7 +105,7 @@ export default {
           0 && (await items.filter({ hasText: `answer ${tag}` }).count()) === 1,
       "Replies shows only the reply",
     );
-    await panel.getByRole("button", { name: "All" }).click();
+    await panel.getByRole("button", { name: "All", exact: true }).click();
 
     // A click opens the message in its channel.
     await items

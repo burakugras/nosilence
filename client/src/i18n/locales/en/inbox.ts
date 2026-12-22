@@ -21,14 +21,18 @@ export default {
   filter_all: 'All',
   filter_mentions: 'Mentions',
   filter_replies: 'Replies',
+  filter_calls: 'Missed calls',
   why_mention: 'Mentioned you',
   why_reply: 'Replied to you',
+  why_call: 'Missed call',
   community: 'Community',
   group: 'Group',
   inGroupChat: '{{name}} · Group chat',
+  directMessage: 'Direct message',
   files_one: '{{count}} file',
   files_other: '{{count}} files',
   emptyHint: 'When someone mentions you or replies to you in your communities, it shows up here.',
   emptyHintGroups:
     'When someone mentions you or replies to you in your communities or group chats, it shows up here.',
+  emptyHintCalls: 'When you miss a call in a direct message or a group chat, it shows up here.',
 }
