@@ -175,7 +175,8 @@ export function ConversationPage({
             ? other?.username
               ? `@${other.username}`
               : undefined
-            : conversation.members.map((m) => m.display_name).join(', ')
+            : // The names are the title or in the panel below: a count here (ADR 0109).
+              t('social.peopleCount', { count: conversation.members.length })
         }
         headerStart={menuButton}
         headerEnd={
@@ -298,76 +299,87 @@ function GroupDetails({
   return (
     <details className="group-details">
       <summary>{t('social.groupPeople', { count: conversation.members.length })}</summary>
-      <ul className="plain-list" aria-label={t('social.groupMembers')}>
-        {conversation.members.map((m) => (
-          <li key={m.id}>
-            <span>
-              {m.display_name}
+      {/* The people with their pictures, then the group's tools (ADR 0109). */}
+      <div className="group-panel">
+        <ul className="group-members" aria-label={t('social.groupMembers')}>
+          {conversation.members.map((m) => (
+            <li key={m.id}>
+              <Avatar id={m.id} name={m.display_name} avatar={m.avatar} size="small" />
+              <span className="group-member-name">
+                <strong>{m.display_name}</strong>
+                {m.username && <span className="muted">@{m.username}</span>}
+              </span>
               {m.id === conversation.owner_id && (
                 <span className="badge">{t('social.creator')}</span>
               )}
-            </span>
-            {isOwner && m.id !== currentUserId && (
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => void act(() => removeMember(conversation.id, m.id))}
-              >
-                {t('social.remove')}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <form className="inline-form" onSubmit={rename} aria-label={t('social.renameGroup')}>
-        <input
-          aria-label={t('social.groupName')}
-          maxLength={50}
-          value={name}
-          placeholder={t('social.groupNameOptional')}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit">{t('social.rename')}</button>
-      </form>
-      {conversation.members.length < MAX_GROUP && addable.length > 0 && (
-        <p>
-          <select
-            aria-label={t('social.friendToAdd')}
-            value={pick}
-            onChange={(e) => setPick(e.target.value)}
-          >
-            <option value="">{t('social.addAFriend')}</option>
-            {addable.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.display_name}
-              </option>
-            ))}
-          </select>{' '}
+              {isOwner && m.id !== currentUserId && (
+                <button
+                  type="button"
+                  className="secondary calm-danger"
+                  aria-label={t('social.removeName', { name: m.display_name })}
+                  onClick={() => void act(() => removeMember(conversation.id, m.id))}
+                >
+                  {t('social.remove')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form className="group-tool" onSubmit={rename} aria-label={t('social.renameGroup')}>
+          <input
+            aria-label={t('social.groupName')}
+            maxLength={50}
+            value={name}
+            placeholder={t('social.groupNameOptional')}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button type="submit" className="secondary">
+            {t('social.rename')}
+          </button>
+        </form>
+        {conversation.members.length < MAX_GROUP && addable.length > 0 && (
+          <div className="group-tool">
+            <select
+              aria-label={t('social.friendToAdd')}
+              value={pick}
+              onChange={(e) => setPick(e.target.value)}
+            >
+              <option value="">{t('social.addAFriend')}</option>
+              {addable.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.display_name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!pick}
+              onClick={() =>
+                void act(() => addMembers(conversation.id, [pick])).then(() => setPick(''))
+              }
+            >
+              {t('social.add')}
+            </button>
+          </div>
+        )}
+        <div>
           <button
             type="button"
-            disabled={!pick}
-            onClick={() =>
-              void act(() => addMembers(conversation.id, [pick])).then(() => setPick(''))
+            className="secondary calm-danger"
+            onClick={async () =>
+              (await confirmAction(t('social.leaveThisGroup'), t('social.leaveGroup'))) &&
+              void act(async () => {
+                await removeMember(conversation.id, currentUserId)
+                navigate('/messages')
+              })
             }
           >
-            {t('social.add')}
+            {t('social.leaveGroup')}
           </button>
-        </p>
-      )}
-      <button
-        type="button"
-        className="link-button"
-        onClick={async () =>
-          (await confirmAction(t('social.leaveThisGroup'), t('social.leaveGroup'))) &&
-          void act(async () => {
-            await removeMember(conversation.id, currentUserId)
-            navigate('/messages')
-          })
-        }
-      >
-        {t('social.leaveGroup')}
-      </button>
-      <FormMessage reserve={false} text={error} />
+        </div>
+        <FormMessage reserve={false} text={error} />
+      </div>
     </details>
   )
 }

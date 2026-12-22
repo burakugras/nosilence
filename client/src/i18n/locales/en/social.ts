@@ -108,6 +108,10 @@ export default {
   groupStart: 'This is the start of the group, with {{names}}.',
   groupNeedsTwo:
     'A group needs at least two friends. Add friends on the <go>Friends</go> page; for one person, use Message next to their name.',
+  friendsToChoose: 'Friends to choose',
+  removeName: 'Remove {{name}}',
+  peopleCount_one: '{{count}} person',
+  peopleCount_other: '{{count}} people',
   groupPeople_one: 'Group: {{count}} person',
   groupPeople_other: 'Group: {{count}} people',
 }

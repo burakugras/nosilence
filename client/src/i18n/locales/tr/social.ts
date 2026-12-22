@@ -108,6 +108,10 @@ export default {
   groupStart: 'Grubun başlangıcı: {{names}}.',
   groupNeedsTwo:
     "Bir grup için en az iki arkadaş gerekir. Arkadaşları <go>Arkadaşlar</go> sayfasından ekle; tek kişi için adının yanındaki Mesaj'ı kullan.",
+  friendsToChoose: 'Seçilecek arkadaşlar',
+  removeName: '{{name}} kişisini çıkar',
+  peopleCount_one: '{{count}} kişi',
+  peopleCount_other: '{{count}} kişi',
   groupPeople_one: 'Grup: {{count}} kişi',
   groupPeople_other: 'Grup: {{count}} kişi',
 }

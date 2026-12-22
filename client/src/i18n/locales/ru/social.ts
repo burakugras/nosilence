@@ -111,6 +111,12 @@ export default {
   groupStart: 'Начало группы с {{names}}.',
   groupNeedsTwo:
     'Для группы нужно хотя бы два друга. Добавьте друзей на странице <go>Друзья</go>; для одного человека нажмите «Написать» рядом с его именем.',
+  friendsToChoose: 'Друзья для выбора',
+  removeName: 'Удалить {{name}}',
+  peopleCount_one: '{{count}} человек',
+  peopleCount_few: '{{count}} человека',
+  peopleCount_many: '{{count}} человек',
+  peopleCount_other: '{{count}} человека',
   groupPeople_one: 'Группа: {{count}} человек',
   groupPeople_few: 'Группа: {{count}} человека',
   groupPeople_many: 'Группа: {{count}} человек',

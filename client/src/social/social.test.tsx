@@ -217,6 +217,39 @@ describe('social pages', () => {
     stop()
   })
 
+  it('a group: a count under the title, its people with pictures, calm tools (ADR 0109)', async () => {
+    const group: ConversationSummary = {
+      ...direct,
+      id: 'g1',
+      kind: 'group',
+      owner_id: 'u1',
+      members: [
+        { id: 'u1', display_name: 'Burak', username: 'burak' },
+        { id: 'u2', display_name: 'Ayşe', username: 'ayse' },
+        { id: 'u3', display_name: 'Cem', username: null },
+      ],
+    }
+    await refreshConversations(() => Promise.resolve([direct, group]))
+    render(<ConversationPage id="g1" currentUserId="u1" />)
+    // The title has the names; the line under it counts them instead.
+    expect(await screen.findByText('3 people')).toBeInTheDocument()
+    expect(screen.queryByText('Burak, Ayşe, Cem')).toBeNull()
+
+    fireEvent.click(screen.getByText('Group: 3 people'))
+    const people = screen.getByRole('list', { name: 'Group members' })
+    const rows = within(people).getAllByRole('listitem')
+    expect(rows).toHaveLength(3)
+    expect(rows[1].querySelector('.avatar')).not.toBeNull()
+    expect(within(rows[1]).getByText('@ayse')).toBeInTheDocument()
+    // The creator removes others, not themself; each button names who.
+    expect(within(rows[0]).queryByRole('button')).toBeNull()
+    expect(within(rows[1]).getByRole('button', { name: 'Remove Ayşe' })).toHaveClass(
+      'secondary',
+      'calm-danger',
+    )
+    expect(screen.getByRole('button', { name: 'Leave group' })).toHaveClass('calm-danger')
+  })
+
   it('a conversation shows its messages and live ones, end-to-end encrypted (ADR 0031)', async () => {
     await refreshConversations(() => Promise.resolve([direct]))
     render(<ConversationPage id="d1" currentUserId="u1" />)
