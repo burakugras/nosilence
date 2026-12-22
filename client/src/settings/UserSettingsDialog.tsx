@@ -116,7 +116,7 @@ export function UserSettingsDialog({
           <p className="muted">
             {t('settings.shortcutsHint', { keys: keyLabels(KEYS.help).join('+') })}
           </p>
-          <ShortcutsList />
+          <ShortcutsList scrolls={false} />
         </>
       )}
       {current === 'security' && <SecuritySection user={user} onChange={onUserChange} />}

@@ -77,11 +77,11 @@ export function CameraSettings({
       )}
       <div className="meter-row">
         {preview ? (
-          <button type="button" className="link-button" onClick={() => setPreview(undefined)}>
+          <button type="button" className="secondary" onClick={() => setPreview(undefined)}>
             {t('voice.stopPreview')}
           </button>
         ) : (
-          <button type="button" className="link-button" onClick={() => void startPreview()}>
+          <button type="button" className="secondary" onClick={() => void startPreview()}>
             {t('voice.previewCamera')}
           </button>
         )}

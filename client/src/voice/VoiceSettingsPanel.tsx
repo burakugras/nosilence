@@ -156,11 +156,11 @@ export function VoiceSettingsPanel({
         <LevelMeter track={meterTrack} />
         {!liveTrack &&
           (test ? (
-            <button type="button" className="link-button" onClick={() => setTest(undefined)}>
+            <button type="button" className="secondary" onClick={() => setTest(undefined)}>
               {t('voice.stopTest')}
             </button>
           ) : (
-            <button type="button" className="link-button" onClick={() => void startTest()}>
+            <button type="button" className="secondary" onClick={() => void startTest()}>
               {t('voice.testMicrophone')}
             </button>
           ))}
