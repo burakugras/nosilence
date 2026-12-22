@@ -56,6 +56,7 @@ export default {
   connecting: 'Подключение…',
   voiceCall: 'Голосовой звонок',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Открыть комнату',
+  openTheCall: '{{label}}: {{name}}. Открыть звонок',
   talking: 'Вы говорите',
   holdToTalk: 'Удерживайте {{pushKeys}}, чтобы говорить',
   talking2: ', вы говорите',

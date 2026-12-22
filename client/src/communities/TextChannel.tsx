@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { CallLine } from '../social/CallLine'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../i18n'
 import { toast } from '../ui/toasts'
@@ -1657,6 +1658,8 @@ export function TextChannel({
               const grouped =
                 !!prev &&
                 !m.reply_to &&
+                // A call's line stands alone (ADR 0110).
+                !prev.call &&
                 // A thread's first reply starts under its first message.
                 prev.id !== thread &&
                 !newDay &&
@@ -1677,32 +1680,36 @@ export function TextChannel({
                       <span>{dayLabel(m.inserted_at)}</span>
                     </li>
                   )}
-                  <MessageRow
-                    m={m}
-                    grouped={grouped}
-                    mentionsMe={mentionsMe}
-                    firstUnseen={m.id === firstUnseenId}
-                    arrived={liveIds.current.has(m.id)}
-                    unseen={unseenSet.has(m.id)}
-                    threadRoot={m.id === thread}
-                    threadOpen={m.id === openThreadId}
-                    saved={!!savedKind && isSaved(savedKind, m.id)}
-                    editing={editingId === m.id}
-                    isHidden={hidden(m)}
-                    today={today}
-                    currentUserId={currentUserId}
-                    usernames={usernames}
-                    wordFilter={wordFilter}
-                    canPin={canPin}
-                    canDeleteAny={canDeleteAny}
-                    canSave={!!savedKind}
-                    canForward={!!source}
-                    canReport={!!onReport}
-                    canOpenPerson={!!onOpenPerson}
-                    hasThreads={!!threads}
-                    closed={!!closed}
-                    actions={rowActions}
-                  />
+                  {m.call ? (
+                    <CallLine message={m} currentUserId={currentUserId} />
+                  ) : (
+                    <MessageRow
+                      m={m}
+                      grouped={grouped}
+                      mentionsMe={mentionsMe}
+                      firstUnseen={m.id === firstUnseenId}
+                      arrived={liveIds.current.has(m.id)}
+                      unseen={unseenSet.has(m.id)}
+                      threadRoot={m.id === thread}
+                      threadOpen={m.id === openThreadId}
+                      saved={!!savedKind && isSaved(savedKind, m.id)}
+                      editing={editingId === m.id}
+                      isHidden={hidden(m)}
+                      today={today}
+                      currentUserId={currentUserId}
+                      usernames={usernames}
+                      wordFilter={wordFilter}
+                      canPin={canPin}
+                      canDeleteAny={canDeleteAny}
+                      canSave={!!savedKind}
+                      canForward={!!source}
+                      canReport={!!onReport}
+                      canOpenPerson={!!onOpenPerson}
+                      hasThreads={!!threads}
+                      closed={!!closed}
+                      actions={rowActions}
+                    />
+                  )}
                 </Fragment>
               )
             })}

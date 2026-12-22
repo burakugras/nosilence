@@ -9,7 +9,7 @@ import {
   resetFriendsActivityForTests,
   type FriendVoice,
 } from '../presence/friendsActivity'
-import { endCall, useCall } from '../voice/call'
+import { endCall, channelOf, useCall } from '../voice/call'
 import { joinVoiceChannel } from './joinVoice'
 import { UpcomingEvents } from './UpcomingEvents'
 
@@ -55,7 +55,7 @@ describe("friends' activity (ADR 0047)", () => {
   it('joining starts the call with the channel, wherever the user is', async () => {
     const seen: (string | undefined)[] = []
     function Probe() {
-      seen.push(useCall()?.channel.id)
+      seen.push(channelOf(useCall())?.id)
       return null
     }
     render(<Probe />)

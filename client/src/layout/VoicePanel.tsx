@@ -63,11 +63,15 @@ export function VoicePanel() {
           ref={setInfo}
           type="button"
           className="info"
-          aria-label={t('layout.openTheRoom', {
-            label,
-            name: call.channel.name,
-            communityName: call.communityName,
-          })}
+          aria-label={
+            call.kind === 'channel'
+              ? t('layout.openTheRoom', {
+                  label,
+                  name: call.channel.name,
+                  communityName: call.communityName,
+                })
+              : t('layout.openTheCall', { label, name: call.name })
+          }
           aria-describedby={bubble ? 'call-bubble' : undefined}
           onMouseEnter={() => setBubble((b) => b ?? 'hover')}
           onMouseLeave={() => setBubble((b) => (b === 'hover' ? null : b))}
@@ -76,7 +80,10 @@ export function VoicePanel() {
           // Away from the room it takes the user there (ADR 0082); in it, the
           // bubble stays open to read.
           onClick={() => {
-            const room = `/c/${call.communityId}/${call.channel.id}`
+            const room =
+              call.kind === 'channel'
+                ? `/c/${call.communityId}/${call.channel.id}`
+                : `/messages/${call.conversationId}`
             if (window.location.pathname === room) setBubble('pinned')
             else navigate(room)
           }}
@@ -87,7 +94,7 @@ export function VoicePanel() {
           </span>
           <span className="where">
             <span className="where-text">
-              {call.channel.name} / {call.communityName}
+              {call.kind === 'channel' ? `${call.channel.name} / ${call.communityName}` : call.name}
             </span>
             {/* Push-to-talk: the keys as a key cap, green while held. */}
             {pushKeys && (

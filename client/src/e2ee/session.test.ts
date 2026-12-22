@@ -112,7 +112,7 @@ type Device = { session: VoiceSession; keys: string[]; status: E2eeStatus[] }
 function device(server: FakeServer, id: string): Device {
   const d: Device = { keys: [], status: [], session: undefined! }
   d.session = new VoiceSession({
-    channelId: 'ch1',
+    topic: 'voice:ch1',
     identity: id,
     newGroup: (identity) => new VoiceGroup(identity),
     // Tag the handlers so the fake server knows which account this is.

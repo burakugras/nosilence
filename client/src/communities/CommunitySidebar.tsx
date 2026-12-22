@@ -19,6 +19,7 @@ import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
 import { useCallState } from '../voice/callState'
+import { channelOf } from '../voice/call'
 import { usePeopleAudio } from '../voice/peopleAudio'
 import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
@@ -138,7 +139,7 @@ export function CommunitySidebar({
 
   const voiceRow = (c: Extract<Channel, { kind: 'voice' }>) => {
     const inside = live.online.filter((m) => m.voice_channel_id === c.id)
-    const current = call?.channel.id === c.id
+    const current = channelOf(call)?.id === c.id
     const count = unread[c.id] ?? 0
     const mentioned = mentions[c.id] ?? 0
     const level = channelLevel(community.id, c.id)
@@ -349,7 +350,7 @@ export function CommunitySidebar({
                   (mentions[c.id] ?? 0) > 0 ||
                   ((unread[c.id] ?? 0) > 0 && channelLevel(community.id, c.id) !== 'none') ||
                   (c.kind === 'voice' &&
-                    (call?.channel.id === c.id ||
+                    (channelOf(call)?.id === c.id ||
                       live.online.some((m) => m.voice_channel_id === c.id))),
               )
             : inGroup

@@ -43,6 +43,7 @@ import { openUserSettings, useOpenDialog } from './settings/settingsDialog'
 import { UserSettingsDialog } from './settings/UserSettingsDialog'
 import { ChooseUsernamePage } from './social/ChooseUsernamePage'
 import { followConversations } from './social/conversationsStore'
+import { setCallsUser } from './voice/conversationCalls'
 import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { ActiveCall } from './voice/ActiveCall'
@@ -112,6 +113,8 @@ export default function App({ loadUser = currentUser }: Props) {
   useEffect(() => (userId ? startSounds(userId) : undefined), [userId])
   useEffect(() => (userId ? startMessageNotifications(userId) : undefined), [userId])
   useEffect(() => (userId ? followConversations() : undefined), [userId])
+  // Calls ringing are worded for the signed-in user (ADR 0110).
+  useEffect(() => setCallsUser(userId ?? undefined), [userId])
   useEffect(() => (userId ? followConversationKeys() : undefined), [userId])
   useEffect(() => (userId ? followCommunities() : undefined), [userId])
   useEffect(() => (userId ? startUserLive(userId) : undefined), [userId])

@@ -54,6 +54,7 @@ describe('interaction sounds (ADR 0020)', () => {
   })
 
   const call = {
+    kind: 'channel' as const,
     communityId: 'c',
     communityName: 'C',
     channel: { id: 'v', name: 'General', kind: 'voice' as const, capacity: 8 },

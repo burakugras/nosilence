@@ -17,5 +17,12 @@ export async function joinVoiceChannel(
   const channel = channels.find((c) => c.id === channelId && c.kind === 'voice')
   if (!channel) throw new Error('That voice channel is gone.')
   const join = await api.requestChannelJoin(channel.id)
-  startCall({ communityId, communityName: community.name, channel, join, startedAt })
+  startCall({
+    kind: 'channel',
+    communityId,
+    communityName: community.name,
+    channel,
+    join,
+    startedAt,
+  })
 }

@@ -108,9 +108,9 @@ export type VoiceTopic = {
   close: () => void
 }
 
-/** Opens a voice channel's MLS topic. Swappable in tests. */
+/** Opens a call's MLS topic (`voice:<channel>` or `call:<conversation>`). Swappable in tests. */
 export type OpenVoiceTopic = (
-  channelId: string,
+  topic: string,
   params: () => object,
   handlers: VoiceTopicHandlers,
 ) => VoiceTopic

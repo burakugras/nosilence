@@ -16,3 +16,41 @@ export type VoiceJoin = {
  */
 export const requestChannelJoin = (channelId: string) =>
   request<VoiceJoin>(`/api/channels/${channelId}/voice-token`, { method: 'POST' })
+
+/** Someone in a conversation's call (ADR 0110), as the server last heard. */
+export type CallPerson = {
+  id: string
+  muted: boolean
+  deafened: boolean
+  screen_sharing: boolean
+  watching: string | null
+}
+
+/** The call going on in a conversation; `active: false` once it ended. */
+export type ConversationCallState =
+  | {
+      conversation_id: string
+      active: true
+      started_by: string
+      started_at: string
+      /** Someone besides the caller was in it. */
+      answered: boolean
+      /** Rung and not answered yet. */
+      ringing: string[]
+      people: CallPerson[]
+    }
+  | { conversation_id: string; active: false }
+
+/**
+ * Starts the call in a conversation, ringing the others, or joins the one
+ * going on (ADR 0110). Members only; 403 where the user may not write.
+ */
+export const requestCallJoin = (conversationId: string) =>
+  request<VoiceJoin & { started: boolean; call: ConversationCallState }>(
+    `/api/conversations/${conversationId}/call`,
+    { method: 'POST' },
+  )
+
+/** Does not answer: the ringing stops on the user's devices. */
+export const declineCall = (conversationId: string) =>
+  request<void>(`/api/conversations/${conversationId}/call/decline`, { method: 'POST' })

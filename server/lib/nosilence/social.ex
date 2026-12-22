@@ -355,6 +355,8 @@ defmodule Nosilence.Social do
       )
 
       left = before -- [member_id]
+      # Out of the group: out of its call too (ADR 0110).
+      Nosilence.Calls.member_removed(c.id, member_id)
 
       if left == [] do
         Repo.delete!(c)
@@ -514,6 +516,7 @@ defmodule Nosilence.Social do
          %ConversationMessage{author_id: author} = m when author == user.id <-
            Repo.get(ConversationMessage, id),
          :ok <- Messaging.not_a_poll(m),
+         true <- is_nil(m.call) || {:error, {:invalid, "call"}},
          {:ok, _} <- member_of(user, m.conversation_id),
          {:ok, sealed} <-
            Nosilence.GroupKeys.sealed({:conversation, m.conversation_id}, content, mentions),
@@ -702,6 +705,7 @@ defmodule Nosilence.Social do
       reactions: reactions,
       poll: m.poll,
       poll_votes: poll_votes,
+      call: m.call,
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
@@ -836,6 +840,51 @@ defmodule Nosilence.Social do
     with {:ok, c} <- member_of(user, conversation_id),
          :ok <- may_still_write(user, c),
          do: {:ok, member_ids_of(c.id)}
+  end
+
+  ## Calls (ADR 0110)
+
+  @doc """
+  Whom a call the user starts in the conversation rings, and its people:
+  `{:ok, %{kind, member_ids, ring_ids}}`. Only where the user may write (a
+  block between the two people of a direct conversation stops it); in a group,
+  members who blocked the user are not rung.
+  """
+  def call_targets(%User{} = user, conversation_id) do
+    with {:ok, c} <- member_of(user, conversation_id),
+         :ok <- may_still_write(user, c) do
+      members = member_ids_of(c.id)
+      others = members -- [user.id]
+
+      {:ok,
+       %{
+         id: c.id,
+         kind: c.kind,
+         member_ids: members,
+         ring_ids: others -- blocking(others, user.id)
+       }}
+    end
+  end
+
+  @doc """
+  The line a call leaves in its conversation (ADR 0110), told to its members
+  like a message. `author_id` started the call; `missed` when nobody joined.
+  """
+  def record_call(conversation_id, author_id, duration_s, missed) do
+    if Repo.get(Conversation, conversation_id) do
+      message =
+        Repo.insert!(%ConversationMessage{
+          conversation_id: conversation_id,
+          author_id: author_id,
+          content: <<>>,
+          encryption: "call",
+          call: %{"duration_s" => duration_s, "missed" => missed}
+        })
+        |> Repo.preload(:author)
+
+      tell_members(conversation_id, "dm_created", to_payload(message))
+      {:ok, message}
+    end
   end
 
   @doc "True if the user is in the conversation."

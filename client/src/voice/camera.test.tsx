@@ -144,6 +144,7 @@ describe('the camera in the call (ADR 0044)', () => {
     )
     act(() =>
       startCall({
+        kind: 'channel',
         communityId: 'c1',
         communityName: 'Ekip',
         channel: { id: 'v1', name: 'General', kind: 'voice' as const, capacity: 8 },

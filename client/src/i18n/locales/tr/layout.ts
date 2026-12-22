@@ -58,6 +58,7 @@ export default {
   connecting: 'Bağlanıyor…',
   voiceCall: 'Sesli arama',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Odayı aç',
+  openTheCall: '{{label}}: {{name}}. Aramayı aç',
   talking: 'Konuşuyorsun',
   holdToTalk: 'Konuşmak için {{pushKeys}} tuşunu basılı tut',
   talking2: ', konuşuyorsun',

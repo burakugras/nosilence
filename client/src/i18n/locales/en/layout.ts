@@ -57,6 +57,7 @@ export default {
   connecting: 'Connecting…',
   voiceCall: 'Voice call',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Open the room',
+  openTheCall: '{{label}}: {{name}}. Open the call',
   talking: 'Talking',
   holdToTalk: 'Hold {{pushKeys}} to talk',
   talking2: ', talking',
