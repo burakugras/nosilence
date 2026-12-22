@@ -403,6 +403,25 @@ defmodule Nosilence.AccountSecurity do
     end
   end
 
+  @doc """
+  A new password from Settings (ADR 0107): the current one must match, then
+  the new login key and salt are saved and every other session is signed out.
+  Returns `{:ok, user, signed_out_ids}`, `{:error, :current_password}`,
+  `{:error, :no_password}` (a Google-only account) or `{:error, changeset}`.
+  """
+  def change_password(%User{hashed_password: nil}, _current, _attrs, _keep_id),
+    do: {:error, :no_password}
+
+  def change_password(%User{} = user, current, attrs, keep_id) do
+    if User.valid_password?(user, current) do
+      with {:ok, user} <- Repo.update(User.password_changeset(user, attrs)) do
+        {:ok, user, revoke_other_sessions(user, keep_id)}
+      end
+    else
+      {:error, :current_password}
+    end
+  end
+
   @doc "Signs out every session but `keep_id`. Returns the ids signed out."
   def revoke_other_sessions(%User{} = user, keep_id) do
     {_, ids} =

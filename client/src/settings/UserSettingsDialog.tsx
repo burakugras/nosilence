@@ -119,7 +119,7 @@ export function UserSettingsDialog({
           <ShortcutsList />
         </>
       )}
-      {current === 'security' && <SecuritySection />}
+      {current === 'security' && <SecuritySection user={user} onChange={onUserChange} />}
       {current === 'account' && (
         <AccountPage user={user} onDeleted={onDeleted} onSignOut={onSignOut} />
       )}

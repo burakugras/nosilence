@@ -5,7 +5,7 @@ defmodule NosilenceWeb.AccountSecurityController do
 
   alias Nosilence.AccountSecurity
   alias NosilenceWeb.Gateway.Socket
-  alias NosilenceWeb.RateLimited
+  alias NosilenceWeb.{ChangesetJSON, RateLimited}
 
   def show(conn, _params), do: json(conn, AccountSecurity.status(conn.assigns.current_user))
 
@@ -77,6 +77,42 @@ defmodule NosilenceWeb.AccountSecurityController do
   def recovery_codes(conn, _params), do: wrong_code(conn)
 
   # Changing it needs it on, and code attempts are limited per account.
+  @doc """
+  A new password (ADR 0107). Wrong current passwords count against the
+  account's sign-in limit, so this is no faster way to guess it.
+  """
+  def change_password(conn, %{"current_password" => current, "password" => password} = params)
+      when is_binary(current) and is_binary(password) do
+    user = conn.assigns.current_user
+    attrs = %{"password" => password, "key_salt" => params["key_salt"]}
+
+    with :ok <- RateLimited.check(conn, sign_in_email: String.downcase(user.email)) do
+      case AccountSecurity.change_password(user, current, attrs, conn.assigns.session_id) do
+        {:ok, user, ids} ->
+          for id <- ids, do: Socket.disconnect_session(user.id, id)
+          json(conn, %{signed_out: length(ids)})
+
+        {:error, :current_password} ->
+          conn
+          |> put_status(:unprocessable_entity)
+          |> json(%{errors: %{current_password: [gettext("That is not your current password.")]}})
+
+        {:error, :no_password} ->
+          conn
+          |> put_status(:unprocessable_entity)
+          |> json(%{error: gettext("This account signs in with Google and has no password.")})
+
+        {:error, changeset} ->
+          conn |> put_status(:unprocessable_entity) |> json(ChangesetJSON.errors(changeset))
+      end
+    else
+      {:halted, conn} -> conn
+    end
+  end
+
+  def change_password(conn, _params),
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: gettext("Invalid request.")})
+
   defp may_change(conn) do
     user = conn.assigns.current_user
 

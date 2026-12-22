@@ -183,7 +183,7 @@ msgstr[1] "Der langsame Modus ist an. Versuche es in %{count} Sekunden erneut."
 msgid "Text channels"
 msgstr "Textkanäle"
 
-#: lib/nosilence_web/controllers/account_security_controller.ex:95
+#: lib/nosilence_web/controllers/account_security_controller.ex:131
 #: lib/nosilence_web/controllers/session_controller.ex:77
 #, elixir-autogen, elixir-format
 msgid "That code is not right."
@@ -219,6 +219,7 @@ msgstr "Diese Einladung ist ungültig oder abgelaufen."
 msgid "This is the last time: delete the event instead."
 msgstr "Das ist der letzte Termin: Lösche stattdessen das Event."
 
+#: lib/nosilence_web/controllers/account_controller.ex:102
 #: lib/nosilence_web/controllers/two_factor_recovery_controller.ex:34
 #, elixir-autogen, elixir-format
 msgid "This link is invalid or has expired."
@@ -275,7 +276,7 @@ msgstr "Zu viele Anmeldeversuche."
 msgid "Two-step verification is already on."
 msgstr "Die Zwei-Schritt-Verifizierung ist bereits an."
 
-#: lib/nosilence_web/controllers/account_security_controller.ex:92
+#: lib/nosilence_web/controllers/account_security_controller.ex:128
 #, elixir-autogen, elixir-format
 msgid "Two-step verification is off."
 msgstr "Die Zwei-Schritt-Verifizierung ist aus."
@@ -295,7 +296,7 @@ msgstr "Die Zwei-Schritt-Verifizierung wurde ausgeschaltet"
 msgid "Two-step verification will be turned off"
 msgstr "Die Zwei-Schritt-Verifizierung wird ausgeschaltet"
 
-#: lib/nosilence_web/controllers/account_security_controller.ex:123
+#: lib/nosilence_web/controllers/account_security_controller.ex:159
 #, elixir-autogen, elixir-format
 msgid "Use Sign out for this device."
 msgstr "Nutze „Abmelden“ für dieses Gerät."
@@ -430,11 +431,6 @@ msgstr "Ungültiger Bericht"
 msgid "keys must be Base64"
 msgstr "Schlüssel müssen Base64 sein"
 
-#: lib/nosilence_web/controllers/account_controller.ex:87
-#, elixir-autogen, elixir-format
-msgid "link is invalid or has expired"
-msgstr "Der Link ist ungültig oder abgelaufen"
-
 #: lib/nosilence_web/controllers/keys_controller.ex:10
 #: lib/nosilence_web/controllers/keys_controller.ex:49
 #, elixir-autogen, elixir-format
@@ -452,7 +448,7 @@ msgstr "Keine ausstehende Google-Registrierung"
 msgid "not allowed"
 msgstr "Nicht erlaubt"
 
-#: lib/nosilence_web/controllers/account_security_controller.ex:130
+#: lib/nosilence_web/controllers/account_security_controller.ex:166
 #: lib/nosilence_web/controllers/fallback_controller.ex:160
 #, elixir-autogen, elixir-format
 msgid "not found"
@@ -502,5 +498,20 @@ msgstr "Zu viele Versuche"
 #: lib/nosilence_web/controllers/session_controller.ex:35
 #: lib/nosilence_web/controllers/session_controller.ex:49
 #, elixir-autogen, elixir-format
-msgid "wrong email or password"
-msgstr "Falsche E-Mail-Adresse oder falsches Passwort"
+msgid "Wrong email or password."
+msgstr "Falsche E-Mail-Adresse oder falsches Passwort."
+
+#: lib/nosilence_web/controllers/account_security_controller.ex:114
+#, elixir-autogen, elixir-format
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#: lib/nosilence_web/controllers/account_security_controller.ex:98
+#, elixir-autogen, elixir-format
+msgid "That is not your current password."
+msgstr "Das ist nicht dein aktuelles Passwort."
+
+#: lib/nosilence_web/controllers/account_security_controller.ex:103
+#, elixir-autogen, elixir-format
+msgid "This account signs in with Google and has no password."
+msgstr "Dieses Konto meldet sich mit Google an und hat kein Passwort."

@@ -45,6 +45,7 @@ export default {
   confirming: 'Подтверждение…',
   yourEmailIsConfirmed: 'Почта подтверждена.',
   signIn: 'Войти',
+  askForANewLink: 'Запросить новую ссылку',
   thisLinkIsInvalidOr: 'Ссылка недействительна или истекла.',
   signUpAgainOrAsk: 'Зарегистрируйтесь снова или запросите новую ссылку при входе.',
   resetYourPassword: 'Сброс пароля',
@@ -55,6 +56,20 @@ export default {
   sendResetLink: 'Отправить ссылку для сброса',
   chooseANewPassword: 'Выберите новый пароль',
   passwordChangedYouWereSigned: 'Пароль изменён. Вы вышли на всех устройствах.',
+  currentPassword: 'Текущий пароль',
+  enterYourCurrentPassword: 'Введите текущий пароль.',
+  chooseADifferentPassword: 'Выберите пароль, отличный от текущего.',
+  changePassword: 'Сменить пароль',
+  changingPassword: 'Меняем…',
+  passwordChangedOthersSignedOut_one:
+    'Пароль изменён. Выполнен выход на {{count}} другом устройстве.',
+  passwordChangedOthersSignedOut_few:
+    'Пароль изменён. Выполнен выход на {{count}} других устройствах.',
+  passwordChangedOthersSignedOut_many:
+    'Пароль изменён. Выполнен выход на {{count}} других устройствах.',
+  passwordChangedOthersSignedOut_other:
+    'Пароль изменён. Выполнен выход на {{count}} других устройствах.',
+  passwordChanged: 'Пароль изменён.',
   newPasswordAtLeastCharacters: 'Новый пароль (не меньше {{MINPASSWORD}} символов)',
   saving: 'Сохранение…',
   setNewPassword: 'Сохранить новый пароль',

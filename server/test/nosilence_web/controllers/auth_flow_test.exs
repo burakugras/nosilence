@@ -153,6 +153,16 @@ defmodule NosilenceWeb.AuthFlowTest do
 
     build_conn() |> json_conn() |> post(~p"/api/accounts/password-reset", %{email: user.email})
     token = token_from_email(user.email)
+    check = &(build_conn() |> json_conn() |> post(~p"/api/accounts/password-reset/check", &1))
+
+    # The page checks the link when it opens, without using it (ADR 0107).
+    assert %{"status" => "ok"} = check.(%{token: token}) |> json_response(200)
+    assert %{"status" => "ok"} = check.(%{token: token}) |> json_response(200)
+
+    assert %{"error" => "This link is invalid or has expired."} =
+             check.(%{token: "nope"}) |> json_response(422)
+
+    assert json_response(check.(%{}), 422)
 
     reset =
       build_conn()
@@ -165,6 +175,8 @@ defmodule NosilenceWeb.AuthFlowTest do
 
     assert json_response(reset, 200)
     assert json_response(build_conn() |> with_session(signed_in) |> get(~p"/api/me"), 401)
+    # Used: the link no longer works.
+    assert json_response(check.(%{token: token}), 422)
   end
 
   test "bad links get a 422", %{conn: conn} do

@@ -25,18 +25,114 @@ import { useUserEvents } from '../gateway/userLive'
 import { seenText } from './seenText'
 import { Icon } from '../ui/Icon'
 import { useKeptState } from '../data/useKeptState'
+import { changePassword, type User } from '../api/accounts'
+import { afterPasswordChange } from '../keys/accountKeys'
+import { collect, MIN_PASSWORD, passwordError } from '../validation'
+import { useSubmit } from './useSubmit'
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
 
-/** Settings > Security: two-step verification and signed-in devices (ADR 0058). */
-export function SecuritySection() {
+/**
+ * Settings > Security: the password (ADR 0107), two-step verification and
+ * signed-in devices (ADR 0058).
+ */
+export function SecuritySection({
+  user,
+  onChange,
+}: {
+  user: User
+  onChange: (user: User) => void
+}) {
   const { t } = useTranslation()
+  // A new password signs the other devices out: the list is read again.
+  const [devices, setDevices] = useState(0)
   return (
     <section>
       <h2>{t('accounts.security')}</h2>
+      {user.key_salt && (
+        <PasswordForm
+          user={user}
+          onChanged={(next) => {
+            onChange(next)
+            setDevices((n) => n + 1)
+          }}
+        />
+      )}
       <TwoFactor />
-      <Devices />
+      <Devices key={devices} />
     </section>
+  )
+}
+
+/** A new password, given the current one (ADR 0107). */
+function PasswordForm({ user, onChanged }: { user: User; onChanged: (user: User) => void }) {
+  const { t } = useTranslation()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [done, setDone] = useState<string>()
+  const { busy, errors, message, run } = useSubmit()
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    setDone(undefined)
+    const checks = collect({
+      current_password: current === '' ? t('accounts.enterYourCurrentPassword') : undefined,
+      password:
+        passwordError(next) ??
+        (next === current ? t('accounts.chooseADifferentPassword') : undefined),
+    })
+    void run(checks, async () => {
+      const { signedOut, key_salt, vaultKey } = await changePassword(
+        user.key_salt ?? '',
+        current,
+        next,
+      )
+      const updated = { ...user, key_salt }
+      onChanged(updated)
+      setCurrent('')
+      setNext('')
+      setDone(
+        signedOut > 0
+          ? t('accounts.passwordChangedOthersSignedOut', { count: signedOut })
+          : t('accounts.passwordChanged'),
+      )
+      // The keys on this device are sealed with the new password, behind the
+      // form; if that fails, the next sign-in elsewhere opens them from the
+      // escrow.
+      void afterPasswordChange(updated, vaultKey, key_salt).catch(() => undefined)
+    })
+  }
+
+  const fieldErrors = Object.keys(errors).length > 0
+  return (
+    <form className="stack-form password-form" onSubmit={submit} noValidate>
+      <h3>{t('accounts.password')}</h3>
+      <Field
+        label={t('accounts.currentPassword')}
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        error={errors.current_password}
+      />
+      <Field
+        label={t('accounts.newPasswordAtLeastCharacters', { MINPASSWORD: MIN_PASSWORD })}
+        type="password"
+        autoComplete="new-password"
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+        error={errors.password}
+      />
+      <div className="row-buttons">
+        <button type="submit" disabled={busy}>
+          {busy ? t('accounts.changingPassword') : t('accounts.changePassword')}
+        </button>
+      </div>
+      <FormMessage
+        text={(fieldErrors ? undefined : message) ?? done}
+        kind={message && !fieldErrors ? 'error' : 'info'}
+      />
+    </form>
   )
 }
 
@@ -217,15 +313,18 @@ function SetupForm({
           </code>
         </div>
       </div>
-      <Field
-        label={t('accounts.codeFromTheApp')}
-        autoComplete="one-time-code"
-        inputMode="numeric"
-        maxLength={8}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        error={error}
-      />
+      {/* A line kept for the error, so the buttons below stay put (ADR 0107). */}
+      <div className="security-code">
+        <Field
+          label={t('accounts.codeFromTheApp')}
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          maxLength={8}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          error={error}
+        />
+      </div>
       <div className="security-actions">
         <button type="submit" disabled={busy}>
           {busy ? t('accounts.checking') : t('accounts.turnOn')}

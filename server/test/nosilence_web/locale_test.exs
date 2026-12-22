@@ -23,14 +23,14 @@ defmodule NosilenceWeb.LocaleTest do
       |> put_req_header("accept-language", "tr")
       |> post(~p"/api/session", %{email: user.email, password: "wrong"})
 
-    assert %{"error" => "E-posta ya da parola yanlış"} = json_response(conn, 401)
+    assert %{"error" => "E-posta ya da parola yanlış."} = json_response(conn, 401)
 
     conn =
       json_conn()
       |> put_req_header("accept-language", "fr-FR,de;q=0.8")
       |> post(~p"/api/session", %{email: user.email, password: "wrong"})
 
-    assert %{"error" => "Falsche E-Mail-Adresse oder falsches Passwort"} =
+    assert %{"error" => "Falsche E-Mail-Adresse oder falsches Passwort."} =
              json_response(conn, 401)
   end
 
@@ -43,7 +43,7 @@ defmodule NosilenceWeb.LocaleTest do
              json_response(conn, 422)
 
     conn = json_conn() |> post(~p"/api/session", %{email: user.email, password: "wrong"})
-    assert %{"error" => "wrong email or password"} = json_response(conn, 401)
+    assert %{"error" => "Wrong email or password."} = json_response(conn, 401)
   end
 
   test "changeset messages with a count are translated with their plural" do

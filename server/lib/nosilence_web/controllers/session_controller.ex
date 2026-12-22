@@ -32,7 +32,7 @@ defmodule NosilenceWeb.SessionController do
   end
 
   def create(conn, _params) do
-    conn |> put_status(:unauthorized) |> json(%{error: gettext("wrong email or password")})
+    conn |> put_status(:unauthorized) |> json(%{error: gettext("Wrong email or password.")})
   end
 
   defp authenticate(conn, email, password) do
@@ -46,7 +46,7 @@ defmodule NosilenceWeb.SessionController do
 
       {:error, :invalid_credentials} ->
         # One message for unknown email and wrong password: no account enumeration.
-        conn |> put_status(:unauthorized) |> json(%{error: gettext("wrong email or password")})
+        conn |> put_status(:unauthorized) |> json(%{error: gettext("Wrong email or password.")})
     end
   end
 

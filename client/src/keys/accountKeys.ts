@@ -191,6 +191,17 @@ export async function afterPasswordSignIn(user: User, vaultKey: Uint8Array, salt
   await checkKeys(user)
 }
 
+/**
+ * After a new password (ADR 0107): the vault is sealed again with the new
+ * vault key, so the next password sign-in on another device opens it.
+ * `user` carries the new salt.
+ */
+export async function afterPasswordChange(user: User, vaultKey: Uint8Array, salt: string) {
+  signedInWith = { userId: user.id, vaultKey, salt }
+  if (current?.userId !== user.id) return
+  await upload(user, current.secret, current.publicKey, true)
+}
+
 /** Signing out: this device forgets the keys. */
 export async function forgetKeys(userId: string) {
   run++
