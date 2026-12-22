@@ -10586,7 +10586,7 @@ fieldset.choice-cards > p {
   position: fixed;
   /* Top right, just under the header (ADR 0112): where the eye goes first;
      the header's buttons stay in view. Toasts are in the middle. */
-  top: calc(var(--header-height) + var(--space-2));
+  top: calc(var(--header-height) + var(--space-4));
   right: var(--space-4);
   z-index: var(--z-modal);
   display: grid;
