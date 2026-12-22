@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { callLineText } from '../voice/callDuration'
 import { Trans, useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 /**
@@ -53,7 +54,8 @@ import { awayFor } from './lastSeen'
 /** Places whose newest message is shown (the rest show their count). */
 const PREVIEWS = 6
 
-type Preview = { id: string; who: string; text: string }
+/** `call`: the newest is a call's line (ADR 0110), not a message to answer. */
+type Preview = { id: string; who: string; text: string; call?: 'answered' | 'missed' }
 
 const KEY = 'catch-up'
 type KeptCatchUp = {
@@ -69,11 +71,18 @@ const apiFor = (s: Source) =>
     : { api: conversationMessages(s.conversationId), where: s.conversationId }
 
 /** The newest message of a place, opened here. */
-async function newest(source: Source): Promise<Preview | null> {
+async function newest(source: Source, currentUserId: string): Promise<Preview | null> {
   const { api, where } = apiFor(source)
   const page = await api.list(where)
   const m = page.messages[page.messages.length - 1]
   if (!m) return null
+  if (m.call)
+    return {
+      id: m.id,
+      who: '',
+      text: callLineText(m, currentUserId),
+      call: m.call.missed ? 'missed' : 'answered',
+    }
   const text = m.locked
     ? t('home.anEncryptedMessageItsKey')
     : m.text.trim() ||
@@ -173,7 +182,7 @@ export function CatchUp({
     for (const g of groups.filter((x) => x.source).slice(0, PREVIEWS)) {
       const key = previewKey(g)
       if (key in previews) continue
-      newest(g.source!)
+      newest(g.source!, currentUserId)
         .then((p) => active && setPreviews((all) => ({ ...all, [key]: p })))
         .catch(() => active && setPreviews((all) => ({ ...all, [key]: null })))
     }
@@ -194,7 +203,7 @@ export function CatchUp({
     setError(undefined)
     try {
       // The newest message now, not the one the card showed.
-      const latest = await newest(g.source)
+      const latest = await newest(g.source, currentUserId)
       if (latest) {
         const { api, where } = apiFor(g.source)
         await api.markRead(where, latest.id)
@@ -317,7 +326,20 @@ export function CatchUp({
                   )}
                   {preview && (
                     <p className="catch-up-preview arrived">
-                      <strong>{preview.who}</strong> {preview.text}
+                      {preview.call ? (
+                        <>
+                          <span
+                            className={preview.call === 'missed' ? 'call-icon missed' : 'call-icon'}
+                          >
+                            <Icon name="phone" />
+                          </span>{' '}
+                          {preview.text}
+                        </>
+                      ) : (
+                        <>
+                          <strong>{preview.who}</strong> {preview.text}
+                        </>
+                      )}
                     </p>
                   )}
                   {g.voice && (
@@ -342,7 +364,9 @@ export function CatchUp({
                       </button>
                     ) : (
                       <Link to={g.href} className="catch-up-open">
-                        {g.source?.kind === 'conversation' ? t('home.reply') : t('home.open')}
+                        {g.source?.kind === 'conversation' && !preview?.call
+                          ? t('home.reply')
+                          : t('home.open')}
                       </Link>
                     )}
                     {g.source && (

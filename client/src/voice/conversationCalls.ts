@@ -40,8 +40,21 @@ export function applyCallEvent(event: string, payload: unknown) {
   if (event === 'calls') {
     const all = (payload as { calls: ActiveConversationCall[] }).calls
     calls = new Map(all.map((c) => [c.conversation_id, c]))
-    // A ring missed while the connection was away is over.
-    rings = rings.filter((r) => calls.get(r.conversation_id)?.ringing.includes(me ?? ''))
+    // What rings for the user now, also when they came online (or reloaded)
+    // while it rang (ADR 0111); a ring missed meanwhile is over.
+    const current = getCall()
+    rings = all
+      .filter((c) => me && c.ringing.includes(me))
+      .filter(
+        (c) => current?.kind !== 'conversation' || current.conversationId !== c.conversation_id,
+      )
+      .map(
+        (c) =>
+          rings.find((r) => r.conversation_id === c.conversation_id) ?? {
+            conversation_id: c.conversation_id,
+            caller_id: c.started_by,
+          },
+      )
   } else if (event === 'call_state') {
     const state = payload as ConversationCallState
     calls = new Map(calls)

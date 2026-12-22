@@ -128,4 +128,6 @@ export default {
   couldNotStartCall: 'Arama başlatılamadı.',
   theCall: 'Arama',
   leaveCall: 'Aramadan ayrıl',
+  missedCall: 'Cevapsız arama',
+  callingInGroup: '{{group}} grubunda arıyor',
 }

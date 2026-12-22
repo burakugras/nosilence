@@ -127,4 +127,6 @@ export default {
   couldNotStartCall: "Couldn't start the call.",
   theCall: 'The call',
   leaveCall: 'Leave the call',
+  missedCall: 'Missed call',
+  callingInGroup: 'Calling in {{group}}',
 }

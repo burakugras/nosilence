@@ -12,12 +12,14 @@ import { conversationTitle, useConversations } from '../social/conversationsStor
 import { useFriendRequests } from '../social/friendsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { useConversationCalls } from '../voice/conversationCalls'
 import { SwitcherButton } from '../switcher/SwitcherButton'
 
 /** Home's channel column: friends and direct messages (ADR 0016). */
 export function HomeSidebar({ path, currentUserId }: { path: string; currentUserId: string }) {
   const { t } = useTranslation()
   const presence = useFriendsPresence()
+  const calls = useConversationCalls()
   const conversations = useConversations()
   const requests = useFriendRequests()
   const sideList = useRef<HTMLElement>(null)
@@ -73,13 +75,17 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
           conversations.map((c) => {
             const title = conversationTitle(c, currentUserId)
             const other = c.members.find((m) => m.id !== currentUserId)
+            // A call going on there (ADR 0111): a green handset with its count.
+            const inCall = calls.get(c.id)?.people.length ?? 0
+            const callText = inCall > 0 ? t('voice.peopleInCall', { count: inCall }) : undefined
+            const label = c.unread > 0 ? t('layout.unread', { title, unread: c.unread }) : title
             return (
               <Link
                 key={c.id}
                 to={`/messages/${c.id}`}
                 className={c.unread > 0 ? 'side-item unread' : 'side-item'}
                 aria-current={path === `/messages/${c.id}` ? 'page' : undefined}
-                aria-label={c.unread > 0 ? t('layout.unread', { title, unread: c.unread }) : title}
+                aria-label={callText ? `${label}. ${callText}` : label}
               >
                 {c.kind === 'group' || !other ? (
                   <Avatar id={c.id} name={String(c.members.length)} size="small" />
@@ -95,6 +101,12 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                 )}
                 <span className="name">{title}</span>
                 <TypingDots id={c.id} me={currentUserId} />
+                {inCall > 0 && (
+                  <span className="call-mark" title={callText} aria-hidden="true">
+                    <Icon name="phone" />
+                    {inCall}
+                  </span>
+                )}
                 {c.unread > 0 && (
                   <span className="unread-count" aria-hidden="true">
                     {c.unread > 99 ? '99+' : c.unread}

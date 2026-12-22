@@ -131,4 +131,6 @@ export default {
   couldNotStartCall: 'Der Anruf konnte nicht gestartet werden.',
   theCall: 'Der Anruf',
   leaveCall: 'Anruf verlassen',
+  missedCall: 'Verpasster Anruf',
+  callingInGroup: 'Ruft in {{group}} an',
 }

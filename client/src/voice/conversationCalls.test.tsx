@@ -16,6 +16,8 @@ import {
   useRings,
 } from './conversationCalls'
 import { RingCards } from './RingCards'
+import { HomeSidebar } from '../layout/HomeSidebar'
+import { missedCallNotification } from '../notifications/notifications'
 import { callDuration } from './callDuration'
 
 vi.mock('../api/voice', async (original) => ({
@@ -115,6 +117,15 @@ describe('calls in conversations (ADR 0110)', () => {
     expect(rings).toHaveLength(0)
   })
 
+  it('coming online while a call rings: its card shows (ADR 0111)', () => {
+    render(<RingCards />)
+    act(() => emitUserEventForTests('calls', { calls: [active()] }))
+    expect(screen.getByRole('alertdialog', { name: 'Call from Elif' })).toBeTruthy()
+    expect(played).toEqual(['ring'])
+    act(() => emitUserEventForTests('calls', { calls: [active({ ringing: ['u3'] })] }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
   it('do not disturb: the card shows, without a sound', () => {
     setMyProfile({ id: 'u1', status: 'dnd' })
     render(<RingCards />)
@@ -145,6 +156,53 @@ describe('calls in conversations (ADR 0110)', () => {
     expect(requestCallJoin).toHaveBeenCalledWith('g1')
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/messages/g1'))
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('a call going on shows in the conversation list, with its count (ADR 0111)', () => {
+    render(<HomeSidebar path="/" currentUserId="u1" />)
+    expect(screen.getByRole('link', { name: 'Weekend' })).toBeTruthy()
+    act(() =>
+      emitUserEventForTests(
+        'call_state',
+        active({
+          people: [
+            { id: 'u2', muted: false, deafened: false, screen_sharing: false, watching: null },
+            { id: 'u3', muted: false, deafened: false, screen_sharing: false, watching: null },
+          ],
+        }),
+      ),
+    )
+    const row = screen.getByRole('link', { name: 'Weekend. 2 people in the call' })
+    expect(row.querySelector('.call-mark')?.textContent).toBe('2')
+    act(() => emitUserEventForTests('call_state', { conversation_id: 'g1', active: false }))
+    expect(screen.getByRole('link', { name: 'Weekend' }).querySelector('.call-mark')).toBeNull()
+  })
+
+  it('the group card says it is a group call (ADR 0111)', () => {
+    render(<RingCards />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    const card = screen.getByRole('alertdialog', { name: 'Call from Elif' })
+    expect(card.textContent).toContain('Calling in Weekend')
+    expect(card.querySelector('.ring-group-mark')).toBeTruthy()
+  })
+
+  it('a missed call notifies in the background; an answered one does not', () => {
+    const settings = { enabled: true, preview: true } as Parameters<
+      typeof missedCallNotification
+    >[1]
+    const author = { id: 'u2', display_name: 'Elif' }
+    const line = (missed: boolean) => ({
+      conversation_id: 'g1',
+      text: '',
+      author,
+      call: { duration_s: missed ? 0 : 90, missed },
+    })
+    expect(missedCallNotification(line(true), settings, false)).toEqual({
+      title: 'Missed call',
+      body: 'Missed call from Elif',
+    })
+    expect(missedCallNotification(line(false), settings, false)).toBeNull()
+    expect(missedCallNotification(line(true), settings, true)).toBeNull()
   })
 
   it("a call's line: who started it and how long, or that it was missed", () => {

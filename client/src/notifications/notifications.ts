@@ -106,6 +106,21 @@ type DirectMessage = {
   key_version?: number
   author: { id: string; display_name: string } | null
   mentions?: string[]
+  /** A call's line (ADR 0110). */
+  call?: { duration_s: number; missed: boolean } | null
+}
+
+/** A missed call (ADR 0110), like a direct message's notice; nothing for one that was answered. */
+export function missedCallNotification(
+  message: DirectMessage,
+  settings: NotificationSettings,
+  appFocused: boolean,
+): { title: string; body: string } | null {
+  if (!settings.enabled || appFocused || !message.call?.missed || !message.author) return null
+  return {
+    title: t('voice.missedCall'),
+    body: t('voice.missedCallFrom', { name: message.author.display_name }),
+  }
 }
 
 /** A direct message notice: the author, and the text only if the user asked for it. */
@@ -187,6 +202,13 @@ export function startMessageNotifications(
     if (event === 'dm_created') {
       const message = payload as DirectMessage
       if (message.author?.id === userId) return
+      // A call's line (ADR 0110): the ring already spoke; only a missed one tells.
+      if (message.call) {
+        const shown = missedCallNotification(message, settings, focused)
+        const where = message.conversation_id
+        if (shown) void show(shown.title, shown.body, () => navigate(`/messages/${where}`))
+        return
+      }
       const level = conversationLevel(message.conversation_id)
       if (!notifies(level, (message.mentions ?? []).includes(userId))) return
       // Sealed (ADR 0031): opened here, on the device.
