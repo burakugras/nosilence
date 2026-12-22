@@ -10563,3 +10563,117 @@ fieldset.choice-cards > p {
   margin: var(--space-6) auto;
   padding: 0 var(--space-4);
 }
+
+/* Calls in conversations (ADR 0110). */
+
+/* A call ringing for the user: top right, above everything but toasts. */
+.ring-cards {
+  position: fixed;
+  /* Under the page header, so its search and buttons stay in reach. */
+  top: 64px;
+  right: var(--space-4);
+  z-index: var(--z-modal);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ring-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(340px, calc(100vw - var(--space-6)));
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+}
+
+.ring-card .avatar {
+  flex: none;
+}
+
+.ring-card-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.ring-card-text strong,
+.ring-card-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ring-card-text span {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.ring-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ring-accept,
+.ring-decline {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--on-color);
+}
+
+.ring-accept {
+  background: var(--success);
+}
+
+.ring-decline {
+  background: var(--danger);
+}
+
+.ring-accept:hover:not(:disabled),
+.ring-accept:focus-visible {
+  background: color-mix(in srgb, var(--success) 88%, #fff);
+}
+
+.ring-decline:hover:not(:disabled),
+.ring-decline:focus-visible {
+  background: color-mix(in srgb, var(--danger) 88%, #fff);
+}
+
+/* The call's own note in its header: ringing, or nobody answered. */
+.call-scene-note {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+/* A call's line among the messages. */
+.call-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.call-line .icon {
+  color: var(--success);
+}
+
+.call-line.missed .icon {
+  color: var(--danger);
+}
+
+/* A handset turned down: hanging up, or a call nobody took. */
+.ring-decline .icon,
+.call-line.missed .icon {
+  transform: rotate(135deg);
+}
+
+.call-line time {
+  opacity: 0.8;
+}

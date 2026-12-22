@@ -17,6 +17,7 @@ import { PatternBand } from '../ui/PatternBand'
 import { markColors } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { useCallState } from '../voice/callState'
+import { channelOf } from '../voice/call'
 import { useCommunity } from './communityContext'
 import { whenText } from './events/eventTime'
 import { useCommunityEvents } from './events/eventsStore'
@@ -45,7 +46,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
   const eventTag = (event: (typeof events)[number]) => {
     const room = event.status === 'live' ? voice.find((c) => c.id === event.channel_id) : undefined
     if (!room) return <span className="lobby-tag">{t('communities.event')}</span>
-    if (call?.channel.id === room.id)
+    if (channelOf(call)?.id === room.id)
       return <span className="lobby-tag">{t('communities.inCall')}</span>
     return (
       <button
@@ -116,7 +117,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
               <Link to={`/c/${community.id}/${busiest.id}`} className="lobby-open">
                 {t('communities.openRoom')}
               </Link>
-              {call?.channel.id === busiest.id ? (
+              {channelOf(call)?.id === busiest.id ? (
                 <span className="lobby-pill">{t('communities.youAreHere')}</span>
               ) : (
                 <button
@@ -152,7 +153,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
                         : t('communities.voiceSeats', { capacity: c.capacity })}
                     </span>
                   </Link>
-                  {call?.channel.id === c.id ? (
+                  {channelOf(call)?.id === c.id ? (
                     <span className="lobby-tag">{t('communities.inCall')}</span>
                   ) : (
                     <button

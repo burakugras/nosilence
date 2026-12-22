@@ -20,6 +20,9 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   - The inbox (ADR 0049): `inbox_new` when a channel message mentions the
     user or answers them, for its badge (group chats send their own from
     `Nosilence.Inbox.group_message_sent/2`).
+  - Calls (ADR 0110): `calls` on join lists those going on in the user's
+    conversations; `call_state`, `call_ring` and `call_ring_end` come from
+    `Nosilence.Calls`.
   - Friends' activity (ADR 0047): which voice channel each friend is in, read
     from the presence of the communities the user shares with them, so it
     tells nothing the user could not see on those communities' pages.
@@ -139,6 +142,8 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     user = Repo.get!(User, socket.assigns.user.id)
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
     socket = assign(socket, :profile, Profiles.presence_fields(user))
+    # The calls going on in the user's conversations (ADR 0110).
+    push(socket, "calls", %{calls: Nosilence.Calls.for_user(user.id)})
     {:noreply, socket |> sync_presence() |> follow_friends() |> push_activity()}
   end
 

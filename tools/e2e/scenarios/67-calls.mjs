@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Calls in a direct conversation (ADR 0110): A calls, B's card rings on
+// another page, B accepts and hears A through the call's encryption; when
+// both leave, the call leaves its line. A second call B declines is missed.
+import { APP } from "../lib/api.mjs";
+import { heard } from "../lib/voice.mjs";
+
+export default {
+  name: "calls",
+  async run(t) {
+    const { A, B } = t;
+    const aName = t.a.user.display_name;
+    await B.goto(APP + t.channelUrl());
+    await A.goto(`${APP}/messages/${t.dm}`);
+
+    await A.getByRole("button", { name: "Start a call" }).click();
+    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
+    const scene = (page) => page.getByRole("region", { name: "The call" });
+    await scene(A).getByText("Ringing…").waitFor({ timeout: 10_000 });
+
+    // B, on a community page, gets the card.
+    const card = B.getByRole("alertdialog", { name: `Call from ${aName}` });
+    await card.waitFor({ timeout: 10_000 });
+    await card.getByRole("button", { name: "Accept" }).click();
+    await B.waitForURL(`**/messages/${t.dm}`, { timeout: 10_000 });
+    await B.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
+    for (const page of [A, B])
+      await scene(page).getByText("2 people in the call").waitFor({ timeout: 15_000 });
+    t.expect((await card.count()) === 0, "the card goes once answered");
+    t.expect(
+      await B.evaluate(() => window.__nosilenceRoom?.isE2EEEnabled),
+      "the call is end-to-end encrypted",
+    );
+    await t.until(async () => (await heard(B)) > 0.02, "B hears A", 15_000);
+
+    // Both leave: the call's line, worded for each.
+    // A leaves first: B stays, alone, but the call was answered.
+    await scene(A).getByRole("button", { name: "Leave the call" }).click();
+    await scene(B).getByText("1 person in the call").waitFor({ timeout: 10_000 });
+    t.expect(
+      (await scene(B).getByText("Nobody answered").count()) === 0,
+      "left alone after a talk is not 'nobody answered'",
+    );
+    await scene(B).getByRole("button", { name: "Leave the call" }).click();
+    const messages = (page) => page.getByRole("list", { name: "Messages" });
+    await messages(A).getByText(/^You started a call · /).last().waitFor({ timeout: 10_000 });
+    await messages(B)
+      .getByText(new RegExp(`^${aName} started a call · `))
+      .last()
+      .waitFor({ timeout: 10_000 });
+    t.expect((await scene(A).count()) === 0, "the call's place goes when it ends");
+
+    // A calls again; B declines from the conversation itself: missed.
+    await A.getByRole("button", { name: "Start a call" }).click();
+    const again = B.getByRole("alertdialog", { name: `Call from ${aName}` });
+    await again.waitFor({ timeout: 10_000 });
+    await again.getByRole("button", { name: "Decline" }).click();
+    await scene(A).getByText("Nobody answered").waitFor({ timeout: 10_000 });
+    await scene(A).getByRole("button", { name: "Leave the call" }).click();
+    await messages(A).getByText("Nobody answered your call").last().waitFor({ timeout: 10_000 });
+    await messages(B)
+      .getByText(`Missed call from ${aName}`)
+      .last()
+      .waitFor({ timeout: 10_000 });
+  },
+};

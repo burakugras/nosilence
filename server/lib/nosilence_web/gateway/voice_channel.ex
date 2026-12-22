@@ -7,6 +7,11 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
 
   A member who is removed, or whose community is deleted, is disconnected at
   once, which makes the group remove them and change the key.
+
+  `call:<conversation_id>` does the same for the call in a conversation (ADR
+  0110), for its members while the call goes on; holding it is being in the
+  call (`Nosilence.Calls`), and `state` tells the others the device's
+  microphone, sound and screen. Leaving the group ends it at once.
   """
   use Phoenix.Channel
 
@@ -27,6 +32,21 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(channel.community_id))
       {action, group_id} = Group.join(channel.id, user.id, self(), key_package)
       socket = assign(socket, :voice_channel_id, channel.id)
+      {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
+    else
+      _ -> {:error, %{reason: "not_found"}}
+    end
+  end
+
+  def join("call:" <> conversation_id, %{"key_package" => key_package}, socket) do
+    user = socket.assigns.user
+
+    with {:ok, id} <- Ecto.UUID.cast(conversation_id),
+         true <- Nosilence.Social.member?(user, id),
+         {:ok, key_package} <- decode(key_package, @max_key_package),
+         :ok <- Nosilence.Calls.connect(id, user.id, self()) do
+      {action, group_id} = Group.join(id, user.id, self(), key_package)
+      socket = socket |> assign(:voice_channel_id, id) |> assign(:call_id, id)
       {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
     else
       _ -> {:error, %{reason: "not_found"}}
@@ -54,7 +74,29 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     end
   end
 
+  # The device's state in a call (ADR 0110), for the others' cards.
+  def handle_in("state", payload, %{assigns: %{call_id: id}} = socket) do
+    meta = %{
+      muted: payload["muted"] == true,
+      deafened: payload["deafened"] == true,
+      screen_sharing: payload["screen_sharing"] == true,
+      watching: watching(payload["watching"])
+    }
+
+    Nosilence.Calls.update(id, socket.assigns.user.id, self(), meta)
+    {:reply, :ok, socket}
+  end
+
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{reason: "unknown"}}, socket}
+
+  defp watching(id) when is_binary(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> id
+      :error -> nil
+    end
+  end
+
+  defp watching(_id), do: nil
 
   @impl true
   def handle_info({:voice_group, event, payload}, socket) when event in ~w(superseded reset) do
@@ -76,6 +118,8 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
   end
 
   def handle_info(%Phoenix.Socket.Broadcast{event: "community_deleted"}, socket), do: stop(socket)
+  # Out of the conversation: out of its call.
+  def handle_info(:call_removed, socket), do: stop(socket)
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, socket}
 
   defp stop(socket) do

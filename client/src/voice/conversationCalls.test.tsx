@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ConversationSummary } from '../api/conversations'
+import { emitUserEventForTests } from '../gateway/userLive'
+import { clearMyProfile, setMyProfile } from '../presence/myProfile'
+import { refreshConversations } from '../social/conversationsStore'
+import { CallLine } from '../social/CallLine'
+import { setPlayerForTests, resetSoundSettingsForTests } from '../sounds/sounds'
+import { endCall, startCall } from './call'
+import {
+  RING_EVERY_MS,
+  resetConversationCalls,
+  setCallsUser,
+  useConversationCall,
+  useRings,
+} from './conversationCalls'
+import { RingCards } from './RingCards'
+import { callDuration } from './callDuration'
+
+vi.mock('../api/voice', async (original) => ({
+  ...(await original<typeof import('../api/voice')>()),
+  declineCall: vi.fn(() => Promise.resolve()),
+  requestCallJoin: vi.fn(),
+}))
+vi.mock('../router', () => ({ navigate: vi.fn() }))
+
+const group: ConversationSummary = {
+  id: 'g1',
+  kind: 'group',
+  name: 'Weekend',
+  owner_id: 'u2',
+  members: [
+    { id: 'u1', display_name: 'Burak', username: 'burak' },
+    { id: 'u2', display_name: 'Elif', username: 'elif' },
+    { id: 'u3', display_name: 'Cem', username: 'cem' },
+  ],
+  last_message_at: null,
+  unread: 0,
+}
+
+const active = (over: object = {}) => ({
+  conversation_id: 'g1',
+  active: true,
+  started_by: 'u2',
+  started_at: '2026-12-22T10:00:00Z',
+  answered: false,
+  ringing: ['u1', 'u3'],
+  people: [{ id: 'u2', muted: false, deafened: false, screen_sharing: false, watching: null }],
+  ...over,
+})
+
+const join = { url: 'ws://x', token: 't', room: 'g1', identity: 'u1' }
+
+describe('calls in conversations (ADR 0110)', () => {
+  const played: string[] = []
+  beforeEach(async () => {
+    setPlayerForTests((name) => played.push(name))
+    setCallsUser('u1')
+    setMyProfile({ id: 'u1', status: 'online' })
+    await refreshConversations(() => Promise.resolve([group]))
+  })
+  afterEach(() => {
+    played.length = 0
+    resetConversationCalls()
+    resetSoundSettingsForTests()
+    clearMyProfile()
+    act(() => endCall())
+    vi.useRealTimers()
+  })
+
+  it('follows the calls going on, and forgets one that ended', () => {
+    let seen: unknown
+    function Probe() {
+      seen = useConversationCall('g1')
+      return null
+    }
+    render(<Probe />)
+    act(() => emitUserEventForTests('calls', { calls: [active()] }))
+    expect(seen).toMatchObject({ started_by: 'u2', ringing: ['u1', 'u3'] })
+    act(() => emitUserEventForTests('call_state', active({ ringing: [] })))
+    expect(seen).toMatchObject({ ringing: [] })
+    act(() => emitUserEventForTests('call_state', { conversation_id: 'g1', active: false }))
+    expect(seen).toBeUndefined()
+  })
+
+  it('a ring sounds again and again until it ends; not while in that call already', () => {
+    vi.useFakeTimers()
+    let rings: unknown[] = []
+    function Probe() {
+      rings = useRings()
+      return null
+    }
+    render(<Probe />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    expect(rings).toHaveLength(1)
+    expect(played).toEqual(['ring'])
+    act(() => vi.advanceTimersByTime(RING_EVERY_MS * 2))
+    expect(played).toEqual(['ring', 'ring', 'ring'])
+    act(() => emitUserEventForTests('call_ring_end', { conversation_id: 'g1', missed: true }))
+    expect(rings).toHaveLength(0)
+    act(() => vi.advanceTimersByTime(RING_EVERY_MS * 2))
+    expect(played).toHaveLength(3)
+
+    act(() =>
+      startCall({
+        kind: 'conversation',
+        conversationId: 'g1',
+        name: 'Weekend',
+        join,
+        startedAt: 0,
+      }),
+    )
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    expect(rings).toHaveLength(0)
+  })
+
+  it('do not disturb: the card shows, without a sound', () => {
+    setMyProfile({ id: 'u1', status: 'dnd' })
+    render(<RingCards />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    expect(screen.getByRole('alertdialog', { name: 'Call from Elif' })).toBeTruthy()
+    expect(played).toEqual([])
+  })
+
+  it('the card names the caller and the group; declining takes it away and tells the server', async () => {
+    const { declineCall } = await import('../api/voice')
+    render(<RingCards />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    const card = screen.getByRole('alertdialog', { name: 'Call from Elif' })
+    expect(card.textContent).toContain('Elif')
+    expect(card.textContent).toContain('Weekend')
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(declineCall).toHaveBeenCalledWith('g1')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('accepting joins the call and opens its conversation', async () => {
+    const { requestCallJoin } = await import('../api/voice')
+    const { navigate } = await import('../router')
+    vi.mocked(requestCallJoin).mockResolvedValue({ ...join, started: false, call: active() })
+    render(<RingCards />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
+    expect(requestCallJoin).toHaveBeenCalledWith('g1')
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/messages/g1'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it("a call's line: who started it and how long, or that it was missed", () => {
+    const line = (author: string, call: { duration_s: number; missed: boolean }) => {
+      const author_ = group.members.find((m) => m.id === author)!
+      const { container, unmount } = render(
+        <ul>
+          <CallLine
+            message={{
+              id: 'm',
+              seq: 1,
+              channel_id: 'g1',
+              text: '',
+              author: author_,
+              inserted_at: '2026-12-22T10:00:00Z',
+              call,
+            }}
+            currentUserId="u1"
+          />
+        </ul>,
+      )
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(line('u2', { duration_s: 754, missed: false })).toContain(
+      'Elif started a call · 13 minutes',
+    )
+    expect(line('u1', { duration_s: 30, missed: false })).toContain(
+      'You started a call · under a minute',
+    )
+    expect(line('u2', { duration_s: 0, missed: true })).toContain('Missed call from Elif')
+    expect(line('u1', { duration_s: 0, missed: true })).toContain('Nobody answered your call')
+    expect(callDuration(3_900)).toBe('1 h 5 min')
+    expect(callDuration(60)).toBe('1 minute')
+  })
+})

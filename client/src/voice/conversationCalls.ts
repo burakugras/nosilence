@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Calls in direct and group conversations (ADR 0110), live from the user's
+ * own topic: which conversations have a call going on and who is in it
+ * (`calls`, `call_state`), and the calls ringing for the user (`call_ring`,
+ * `call_ring_end`). While one rings, its sound repeats; in the background a
+ * system notification says who calls. Do not disturb keeps both quiet: the
+ * card still shows.
+ */
+import { useSyncExternalStore } from 'react'
+import type { ConversationCallState } from '../api/voice'
+import { onUserEvent } from '../gateway/userLive'
+import { t } from '../i18n'
+import { showNotification } from '../platform'
+import { myStatusChoice } from '../presence/myProfile'
+import { conversationTitle, conversationsNow } from '../social/conversationsStore'
+import { play } from '../sounds/sounds'
+import { getCall } from './call'
+
+export type ActiveConversationCall = Extract<ConversationCallState, { active: true }>
+export type Ring = { conversation_id: string; caller_id: string }
+
+let calls = new Map<string, ActiveConversationCall>()
+let rings: Ring[] = []
+let me: string | undefined
+const listeners = new Set<() => void>()
+const changed = () => listeners.forEach((l) => l())
+
+/** How often the ring sound repeats while a call rings. */
+export const RING_EVERY_MS = 3_000
+let ringTimer: ReturnType<typeof setInterval> | undefined
+
+/** The signed-in user, for the notification's wording. */
+export const setCallsUser = (id: string | undefined) => {
+  me = id
+}
+
+/** Applies the user topic's call events. */
+export function applyCallEvent(event: string, payload: unknown) {
+  if (event === 'calls') {
+    const all = (payload as { calls: ActiveConversationCall[] }).calls
+    calls = new Map(all.map((c) => [c.conversation_id, c]))
+    // A ring missed while the connection was away is over.
+    rings = rings.filter((r) => calls.get(r.conversation_id)?.ringing.includes(me ?? ''))
+  } else if (event === 'call_state') {
+    const state = payload as ConversationCallState
+    calls = new Map(calls)
+    if (state.active) calls.set(state.conversation_id, state)
+    else {
+      calls.delete(state.conversation_id)
+      rings = rings.filter((r) => r.conversation_id !== state.conversation_id)
+    }
+  } else if (event === 'call_ring') {
+    const ring = payload as Ring
+    // Already in that call on this device: nothing to answer.
+    const current = getCall()
+    if (current?.kind === 'conversation' && current.conversationId === ring.conversation_id) return
+    rings = [...rings.filter((r) => r.conversation_id !== ring.conversation_id), ring]
+    announce(ring)
+  } else if (event === 'call_ring_end') {
+    const { conversation_id } = payload as { conversation_id: string }
+    rings = rings.filter((r) => r.conversation_id !== conversation_id)
+  } else return
+  ringing()
+  changed()
+}
+
+onUserEvent(applyCallEvent)
+
+/** The user answered or declined here: the card goes at once. */
+export function dropRing(conversationId: string) {
+  rings = rings.filter((r) => r.conversation_id !== conversationId)
+  ringing()
+  changed()
+}
+
+const quiet = () => myStatusChoice() === 'dnd'
+
+// The sound repeats while anything rings.
+function ringing() {
+  if (rings.length > 0 && !ringTimer) {
+    if (!quiet()) play('ring')
+    ringTimer = setInterval(() => {
+      if (!quiet()) play('ring')
+    }, RING_EVERY_MS)
+  } else if (rings.length === 0 && ringTimer) {
+    clearInterval(ringTimer)
+    ringTimer = undefined
+  }
+}
+
+/** In the background, a system notification says who calls. */
+function announce(ring: Ring) {
+  if (quiet() || (document.hasFocus() && !document.hidden)) return
+  const { caller, title } = ringNames(ring)
+  void showNotification(
+    t('voice.incomingCall'),
+    title
+      ? t('voice.callsInGroup', { name: caller, group: title })
+      : t('voice.isCalling', { name: caller }),
+    () => window.focus(),
+  )
+}
+
+/** Who calls, and the group's name for a group call (none for a direct one). */
+export function ringNames(ring: Ring) {
+  const conversation = conversationsNow()?.find((c) => c.id === ring.conversation_id)
+  const caller =
+    conversation?.members.find((m) => m.id === ring.caller_id)?.display_name ?? t('voice.someone')
+  const title =
+    conversation?.kind === 'group' && me ? conversationTitle(conversation, me) : undefined
+  return { caller, title, conversation }
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+/** The call going on in a conversation, if any. */
+export const useConversationCall = (id: string | undefined) =>
+  useSyncExternalStore(subscribe, () => (id ? calls.get(id) : undefined))
+
+/** Conversation id → its call, for the conversation list. */
+export const useConversationCalls = () => useSyncExternalStore(subscribe, () => calls)
+
+/** The calls ringing for the user, oldest first. */
+export const useRings = () => useSyncExternalStore(subscribe, () => rings)
+
+/** For tests: forget everything. */
+export function resetConversationCalls() {
+  calls = new Map()
+  rings = []
+  if (ringTimer) clearInterval(ringTimer)
+  ringTimer = undefined
+  changed()
+}

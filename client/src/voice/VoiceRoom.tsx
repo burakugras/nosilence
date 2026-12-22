@@ -54,7 +54,10 @@ import { summariseInbound, type InboundAudioSample } from './stats'
 
 type Props = {
   join: VoiceJoin
-  channelId: string
+  /** The MLS topic: `voice:<channel id>` or `call:<conversation id>`. */
+  topic: string
+  /** A conversation call's own state for the others (ADR 0110), sent on every change and join. */
+  report?: object
   /** For sound effects (ADR 0052): whether its community allows them. */
   communityId?: string
   /** Connected to the room (used to show the user in the channel for others). */
@@ -98,7 +101,8 @@ function createRoom() {
  */
 export function VoiceRoom({
   join,
-  channelId,
+  topic,
+  report,
   communityId,
   onConnected,
   onLeave,
@@ -111,6 +115,8 @@ export function VoiceRoom({
   )
   // Connect to LiveKit, and so publish the microphone, only once we hold a key.
   const [keyed, setKeyed] = useState(false)
+  const sessionRef = useRef<VoiceSession>(undefined)
+  const [joins, setJoins] = useState(0)
   const { deafened } = useControls()
 
   useEffect(() => {
@@ -127,9 +133,10 @@ export function VoiceRoom({
         const newGroup = await loadMls()
         await room.setE2EEEnabled(true)
         if (cancelled) return
-        session = new VoiceSession({
-          channelId,
+        session = sessionRef.current = new VoiceSession({
+          topic,
           identity: join.identity,
+          onJoined: () => !cancelled && setJoins((n) => n + 1),
           newGroup,
           openTopic,
           onKey: (key, epoch) =>
@@ -145,7 +152,14 @@ export function VoiceRoom({
       cancelled = true
       session?.stop()
     }
-  }, [room, keyProvider, channelId, join.identity, openTopic])
+  }, [room, keyProvider, topic, join.identity, openTopic])
+
+  // A conversation call: tell the others our microphone, sound and screen,
+  // again after every rejoin (a new connection starts with nothing).
+  const reportJson = report ? JSON.stringify(report) : undefined
+  useEffect(() => {
+    if (reportJson && joins > 0) void sessionRef.current?.send('state', JSON.parse(reportJson))
+  }, [reportJson, joins])
 
   // Sound effects (ADR 0052): sent and heard as encrypted data messages.
   useEffect(() => {

@@ -25,6 +25,7 @@ import { refreshKeyring } from '../keys/groupKeys'
 import { conversationMessages, openMessage } from '../keys/sealedMessages'
 import { listFriends, type Person } from '../api/social'
 import { TextChannel } from '../communities/TextChannel'
+import { CallButton, ConversationCallScene } from './ConversationCallScene'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { sendConversationTyping } from '../gateway/phoenixGateway'
@@ -181,6 +182,7 @@ export function ConversationPage({
         headerStart={menuButton}
         headerEnd={
           <>
+            <CallButton conversation={conversation} title={title} />
             <ConversationBell id={id} name={title} />
             <SearchBox
               scope={{ kind: 'conversations' }}
@@ -199,9 +201,16 @@ export function ConversationPage({
           />
         }
         notice={
-          conversation.kind === 'group' && (
-            <GroupDetails conversation={conversation} currentUserId={currentUserId} />
-          )
+          <>
+            <ConversationCallScene
+              conversation={conversation}
+              title={title}
+              currentUserId={currentUserId}
+            />
+            {conversation.kind === 'group' && (
+              <GroupDetails conversation={conversation} currentUserId={currentUserId} />
+            )}
+          </>
         }
         currentUserId={currentUserId}
         canDeleteAny={false}

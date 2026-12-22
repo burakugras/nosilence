@@ -114,6 +114,8 @@ export type Message = {
   link?: LinkPreview
   /** Forwarded from elsewhere (ADR 0043). */
   forwarded?: Forwarded
+  /** A call's line in a conversation (ADR 0110); the author started it. */
+  call?: { duration_s: number; missed: boolean } | null
 }
 
 export type ThreadSummary = {

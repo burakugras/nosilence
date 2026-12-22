@@ -9,7 +9,9 @@ import { useSyncExternalStore } from 'react'
 import type { Channel } from '../api/communities'
 import type { VoiceJoin } from '../api/voice'
 
-export type Call = {
+/** In a community's voice channel. */
+export type ChannelCall = {
+  kind: 'channel'
   communityId: string
   communityName: string
   channel: Channel
@@ -17,6 +19,29 @@ export type Call = {
   /** performance.now() when the user pressed Join, for the join time. */
   startedAt: number
 }
+
+/** In a direct or group conversation's call (ADR 0110). */
+export type ConversationCall = {
+  kind: 'conversation'
+  conversationId: string
+  /** The other person's name, or the group's. */
+  name: string
+  join: VoiceJoin
+  startedAt: number
+}
+
+export type Call = ChannelCall | ConversationCall
+
+/** The voice channel the call is in, if it is in one. */
+export const channelOf = (call: Call | null | undefined) =>
+  call?.kind === 'channel' ? call.channel : undefined
+
+/** Where the call is: the channel's name, or the conversation's. */
+export const callPlace = (call: Call) => (call.kind === 'channel' ? call.channel.name : call.name)
+
+/** The conversation the call is in, if it is in one. */
+export const conversationOf = (call: Call | null | undefined) =>
+  call?.kind === 'conversation' ? call.conversationId : undefined
 
 let call: Call | null = null
 const listeners = new Set<() => void>()
@@ -39,7 +64,7 @@ export const endCall = () => {
 
 /** The community was renamed: the voice panel shows the new name. */
 export function renameCallCommunity(communityId: string, name: string) {
-  if (call?.communityId === communityId && call.communityName !== name)
+  if (call?.kind === 'channel' && call.communityId === communityId && call.communityName !== name)
     set({ ...call, communityName: name })
 }
 
@@ -49,6 +74,9 @@ const subscribe = (l: () => void) => {
 }
 
 export const useCall = () => useSyncExternalStore(subscribe, () => call)
+
+/** The call now, outside React. */
+export const getCall = () => call
 
 /** Calls `listener` whenever the call starts, changes or ends (interaction sounds). */
 export function onCallChange(listener: (call: Call | null) => void) {

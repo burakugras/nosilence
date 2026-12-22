@@ -10,7 +10,7 @@ import { useState } from 'react'
 import type { Channel } from '../api/communities'
 import { FormMessage } from '../components/Field'
 import { Icon } from '../ui/Icon'
-import { endCall } from '../voice/call'
+import { callPlace, channelOf, endCall } from '../voice/call'
 import { toggleDeafen, toggleMute, useCallState, useControls } from '../voice/callState'
 import { toggleCamera, useCamera } from '../voice/camera'
 import { toggleScreenShare, useScreenShare } from '../voice/screenShare'
@@ -28,7 +28,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
   const { speaking } = useCallState()
   const [folded, setFolded] = useState(false)
   const here = live.online.filter((m) => m.voice_channel_id === channel.id)
-  const inThisCall = call?.channel.id === channel.id
+  const inThisCall = channelOf(call)?.id === channel.id
   const count = t('communities.peopleHere', { count: here.length })
 
   return (
@@ -93,7 +93,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
                 {joining === channel.id
                   ? t('communities.joining')
                   : call
-                    ? t('communities.joinHereLeaves', { name: call.channel.name })
+                    ? t('communities.joinHereLeaves', { name: callPlace(call) })
                     : t('communities.joinTheRoom')}
               </button>
             )}
@@ -105,8 +105,11 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
   )
 }
 
-/** Mute, deafen, camera, screen and leave: the call's controls, in the room's header. */
-function CallControls() {
+/**
+ * Mute, deafen, camera, screen and leave: the call's controls, in the room's
+ * header (and a conversation call's, ADR 0110, with its own leave label).
+ */
+export function CallControls({ leaveLabel }: { leaveLabel?: string }) {
   const { t } = useTranslation()
   const { muted, deafened } = useControls()
   const camera = useCamera()
@@ -156,7 +159,7 @@ function CallControls() {
       <button
         type="button"
         className="room-control leave"
-        aria-label={t('communities.leaveTheRoom')}
+        aria-label={leaveLabel ?? t('communities.leaveTheRoom')}
         title={t('communities.leave')}
         onClick={endCall}
       >

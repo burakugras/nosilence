@@ -57,6 +57,7 @@ export default {
   connecting: 'Verbinden…',
   voiceCall: 'Sprachanruf',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Raum öffnen',
+  openTheCall: '{{label}}: {{name}}. Anruf öffnen',
   talking: 'Du sprichst',
   holdToTalk: 'Halte {{pushKeys}} gedrückt, um zu sprechen',
   talking2: ', du sprichst',

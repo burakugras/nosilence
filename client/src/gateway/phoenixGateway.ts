@@ -229,6 +229,11 @@ const USER_EVENTS = [
   'conversation_keys_needed',
   // A request to turn two-step verification off waits, or went (ADR 0062).
   'two_factor_recovery',
+  // Calls in conversations (ADR 0110).
+  'calls',
+  'call_state',
+  'call_ring',
+  'call_ring_end',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 
@@ -276,16 +281,17 @@ export function openUserTopic(
 }
 
 /**
- * The MLS topic of one voice channel. `params` is called on every (re)join, so
- * each join carries a fresh key package.
+ * The MLS topic of one call: a voice channel's, or a conversation's (ADR
+ * 0110). `params` is called on every (re)join, so each join carries a fresh
+ * key package.
  */
-export const openVoiceTopic: OpenVoiceTopic = (channelId, params, handlers) => {
+export const openVoiceTopic: OpenVoiceTopic = (topic, params, handlers) => {
   let closed = false
   let channel: ReturnType<Socket['channel']> | undefined
 
   void acquireSocket().then((s) => {
     if (closed) return releaseSocket()
-    const ch = s.channel(`voice:${channelId}`, params)
+    const ch = s.channel(topic, params)
     channel = ch
     for (const event of [
       'create',

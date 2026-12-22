@@ -52,7 +52,8 @@ export function MembersColumn() {
   // The user's call in this community (ADR 0026): its people as cards, in a tab.
   const call = useCall()
   const { speaking } = useCallState()
-  const callHere = call?.communityId === community.id ? call.channel : undefined
+  const callHere =
+    call?.kind === 'channel' && call.communityId === community.id ? call.channel : undefined
   const inCall = callHere ? live.online.filter((m) => m.voice_channel_id === callHere.id) : []
   // Joining a call shows its people at once (no frame of the members list
   // first); the user's own choice holds until the call changes. On the

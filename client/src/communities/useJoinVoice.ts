@@ -8,7 +8,7 @@ import { useState } from 'react'
 import type { Channel } from '../api/communities'
 import { ApiError } from '../api/http'
 import { requestChannelJoin } from '../api/voice'
-import { startCall, useCall } from '../voice/call'
+import { channelOf, startCall, useCall } from '../voice/call'
 
 export function useJoinVoice(
   community: { id: string; name: string },
@@ -21,13 +21,14 @@ export function useJoinVoice(
 
   /** Joins (or is already in) the channel: true; it failed: false. */
   async function joinChannel(channel: Channel): Promise<boolean> {
-    if (call?.channel.id === channel.id) return true
+    if (channelOf(call)?.id === channel.id) return true
     setJoining(channel.id)
     setMessage(undefined)
     const startedAt = performance.now()
     try {
       const granted = await join(channel.id)
       startCall({
+        kind: 'channel',
         communityId: community.id,
         communityName: community.name,
         channel,

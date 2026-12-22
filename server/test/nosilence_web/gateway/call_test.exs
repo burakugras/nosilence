@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+defmodule NosilenceWeb.Gateway.CallTest do
+  @moduledoc "Calls in conversations (ADR 0110): ringing, joining, leaving and their line."
+  use NosilenceWeb.ChannelCase, async: false
+
+  import Phoenix.ConnTest, except: [connect: 2, connect: 3]
+  import Plug.Conn, only: [put_req_header: 3]
+  import Nosilence.AccountsFixtures
+  import Nosilence.CommunitiesFixtures
+  import Nosilence.LiveKitStub
+
+  alias Nosilence.{Accounts, Events, Social}
+  alias NosilenceWeb.Gateway.Socket
+  alias Phoenix.Socket.Broadcast
+
+  setup do
+    owner = confirmed_user_fixture(%{"display_name" => "Owner"})
+    member = confirmed_user_fixture(%{"display_name" => "Member"})
+    other = confirmed_user_fixture(%{"display_name" => "Other"})
+    fixture = community_fixture(owner, "Club")
+    :ok = join_fixture(owner, fixture.community, member)
+    :ok = join_fixture(owner, fixture.community, other)
+
+    for user <- [member, other] do
+      {:ok, _} = Social.set_username(user, "caller#{System.unique_integer([:positive])}")
+      {:ok, :requested} = Social.request_friend(owner, Nosilence.Repo.reload!(user).username)
+      :ok = Social.accept_friend(user, owner.id)
+    end
+
+    {:ok, group} = Social.create_group(owner, [member.id, other.id], "Weekend")
+    room_with([])
+    %{owner: owner, member: member, other: other, group: group}
+  end
+
+  defp authed(user) do
+    build_conn()
+    |> put_req_header("content-type", "application/json")
+    |> put_req_cookie(NosilenceWeb.UserAuth.cookie_name(), Accounts.create_session(user))
+  end
+
+  defp call(user, id), do: authed(user) |> post("/api/conversations/#{id}/call", %{})
+
+  defp join_call(user, id) do
+    {:ok, socket} =
+      connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(user)})
+
+    subscribe_and_join(socket, "call:" <> id, %{"key_package" => Base.encode64("kp")})
+  end
+
+  defp listen(user), do: Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(user.id))
+
+  defp leave_and_wait(socket) do
+    ref = Process.monitor(socket.channel_pid)
+    Process.unlink(socket.channel_pid)
+    close(socket)
+    assert_receive {:DOWN, ^ref, _, _, _}
+  end
+
+  test "starting rings the others; a stranger cannot; declining stops one's ringing", ctx do
+    listen(ctx.member)
+    id = ctx.group.id
+
+    assert %{"token" => _, "room" => ^id, "started" => true, "call" => call} =
+             json_response(call(ctx.owner, id), 200)
+
+    assert Enum.sort(call["ringing"]) == Enum.sort([ctx.member.id, ctx.other.id])
+    owner_id = ctx.owner.id
+
+    assert_receive %Broadcast{
+      event: "call_ring",
+      payload: %{conversation_id: ^id, caller_id: ^owner_id}
+    }
+
+    assert json_response(call(confirmed_user_fixture(), id), 404)
+
+    assert response(authed(ctx.member) |> post("/api/conversations/#{id}/call/decline"), 204)
+    assert_receive %Broadcast{event: "call_ring_end", payload: %{missed: false}}
+
+    other_id = ctx.other.id
+    assert_receive %Broadcast{event: "call_state", payload: %{ringing: [^other_id]}}
+    assert [%{ringing: [^other_id]}] = Nosilence.Calls.for_user(ctx.member.id)
+
+    # A second press joins the call going on.
+    assert %{"started" => false} = json_response(call(ctx.other, id), 200)
+  end
+
+  test "people in the call, their state, and the line it leaves when it ends", ctx do
+    id = ctx.group.id
+    listen(ctx.other)
+    call(ctx.owner, id)
+    assert {:ok, %{action: "create"}, owner_socket} = join_call(ctx.owner, id)
+    call(ctx.member, id)
+    assert {:ok, %{action: "wait"}, member_socket} = join_call(ctx.member, id)
+
+    member_id = ctx.member.id
+
+    assert_receive %Broadcast{event: "call_state", payload: %{people: people}}
+                   when length(people) == 2
+
+    ref = push(member_socket, "state", %{"muted" => true, "screen_sharing" => true})
+    assert_reply ref, :ok
+
+    assert_receive %Broadcast{event: "call_state", payload: %{people: people}}
+                   when is_list(people) and length(people) == 2 and
+                          is_map_key(hd(people), :muted)
+
+    assert Enum.any?(people, &(&1.id == member_id and &1.muted and &1.screen_sharing))
+    assert [%{answered: true}] = Nosilence.Calls.for_user(ctx.owner.id)
+
+    leave_and_wait(member_socket)
+    leave_and_wait(owner_socket)
+
+    assert_receive %Broadcast{event: "call_state", payload: %{active: false}}
+
+    assert_receive %Broadcast{
+      event: "dm_created",
+      payload: %{call: %{"missed" => false, "duration_s" => _}, conversation_id: ^id}
+    }
+
+    assert Nosilence.Calls.for_user(ctx.member.id) == []
+    # The line cannot be edited.
+    [line] = Nosilence.Repo.all(Nosilence.Social.ConversationMessage)
+    assert {:error, {:invalid, "call"}} = Social.edit_message(ctx.owner, line.id, "x", %{})
+  end
+
+  test "nobody answers: they missed it, and the line says so", ctx do
+    Application.put_env(:nosilence, Nosilence.Calls, ring_ms: 50)
+    on_exit(fn -> Application.delete_env(:nosilence, Nosilence.Calls) end)
+    id = ctx.group.id
+    listen(ctx.member)
+    call(ctx.owner, id)
+    {:ok, _, owner_socket} = join_call(ctx.owner, id)
+
+    assert_receive %Broadcast{event: "call_ring_end", payload: %{missed: true}}, 1_000
+    leave_and_wait(owner_socket)
+
+    assert_receive %Broadcast{event: "dm_created", payload: %{call: %{"missed" => true}}}
+  end
+
+  test "only during a call, only its members; leaving the group leaves the call", ctx do
+    id = ctx.group.id
+    assert {:error, %{reason: "not_found"}} = join_call(ctx.owner, id)
+
+    call(ctx.owner, id)
+    assert {:error, %{reason: "not_found"}} = join_call(confirmed_user_fixture(), id)
+    {:ok, _, _owner_socket} = join_call(ctx.owner, id)
+    {:ok, _, member_socket} = join_call(ctx.member, id)
+    Process.unlink(member_socket.channel_pid)
+    ref = Process.monitor(member_socket.channel_pid)
+
+    :ok = Social.remove_member(ctx.owner, id, ctx.member.id)
+    assert_push "removed", %{}
+    assert_receive {:DOWN, ^ref, _, _, _}
+  end
+
+  test "a block stops a direct call", ctx do
+    {:ok, direct} = Social.open_direct(ctx.owner, ctx.member.id)
+    assert %{"started" => true} = json_response(call(ctx.owner, direct.id), 200)
+
+    {:ok, other_direct} = Social.open_direct(ctx.owner, ctx.other.id)
+    :ok = Social.block(ctx.other, ctx.owner.id)
+    assert json_response(call(ctx.owner, other_direct.id), 403)
+  end
+end

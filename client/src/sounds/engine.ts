@@ -23,6 +23,7 @@ export type SoundName =
   | 'streamStart'
   | 'streamStop'
   | 'viewer'
+  | 'ring'
 
 let ctx: AudioContext | undefined
 let master: GainNode | undefined
@@ -191,6 +192,12 @@ const SOUNDS: Record<SoundName, Note[]> = {
   viewer: [
     { freq: SIG[0], gain: 0.1, dur: 0.5 },
     { at: 0.07, freq: N.G6, gain: 0.05, dur: 0.8 },
+  ],
+  // A call comes in (ADR 0110): the signature twice, the second a step up.
+  // Played again every few seconds while it rings.
+  ring: [
+    ...SIG.map((freq, i) => ({ at: i * 0.12, freq, gain: 0.2, dur: 0.9 })),
+    ...SIG.map((freq, i) => ({ at: 0.5 + i * 0.12, freq: freq * 1.125, gain: 0.2, dur: 1.1 })),
   ],
   mention: [
     { freq: SIG[1], gain: 0.18 },

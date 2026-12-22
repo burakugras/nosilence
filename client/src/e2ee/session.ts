@@ -35,10 +35,13 @@ export type E2eeStatus =
   | { state: 'ended'; reason: 'removed' | 'superseded' | 'failed' }
 
 type Options = {
-  channelId: string
+  /** The gateway topic: `voice:<channel id>`, or `call:<conversation id>` (ADR 0110). */
+  topic: string
   identity: string
   newGroup: (identity: string) => MlsGroup
   openTopic: OpenVoiceTopic
+  /** Every (re)join of the topic: a new connection that knows nothing yet. */
+  onJoined?: () => void
   /** A new 32-byte voice key for `epoch`; hand it to LiveKit. */
   onKey: (key: Uint8Array, epoch: number) => void
   onStatus: (status: E2eeStatus) => void
@@ -82,7 +85,7 @@ export class VoiceSession {
     this.secured = false
     this.o.onStatus({ state: 'securing' })
     this.topic = this.o.openTopic(
-      this.o.channelId,
+      this.o.topic,
       // Called on every (re)join: a new group membership needs a new key package.
       () => {
         this.reset()
@@ -94,6 +97,7 @@ export class VoiceSession {
           this.run(() => {
             if (!current()) return
             this.groupId = fromB64(reply.group_id)
+            this.o.onJoined?.()
             if (reply.action === 'create') this.create(this.groupId)
           }),
         event: (event, payload) =>
@@ -102,6 +106,11 @@ export class VoiceSession {
         closed: () => current() && this.end('failed'),
       },
     )
+  }
+
+  /** A message of our own on the topic (a call's `state`). */
+  send(event: string, payload: object) {
+    return this.topic?.push(event, payload) ?? Promise.resolve(false)
   }
 
   stop() {

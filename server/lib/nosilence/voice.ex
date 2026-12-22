@@ -57,6 +57,26 @@ defmodule Nosilence.Voice do
     %{token: token, url: Keyword.fetch!(config, :livekit_url), room: room, identity: user.id}
   end
 
+  # A group has at most ten people (ADR 0015).
+  @call_capacity 10
+
+  @doc """
+  Token for the call in a direct or group conversation (ADR 0110): starts it,
+  ringing the others, or joins the one going on. Its LiveKit room and MLS
+  group are named after the conversation, as a channel's are after the channel.
+  """
+  @spec join_call(User.t(), term()) ::
+          {:ok, map()} | {:error, :not_found | :cannot_message | :voice_unavailable}
+  def join_call(%User{} = user, conversation_id) do
+    with {:ok, targets} <- Nosilence.Social.call_targets(user, conversation_id),
+         room = targets.id,
+         :ok <- LiveKitAPI.ensure_room(room, @call_capacity) do
+      {result, state} = Nosilence.Calls.start_or_join(room, user.id, targets)
+      Nosilence.Metrics.count("voice_joins")
+      {:ok, user |> issue(room) |> Map.merge(%{started: result == :started, call: state})}
+    end
+  end
+
   @doc """
   Removes a user from the given voice rooms (after they lose access).
   Best effort: their token would also expire, so a LiveKit outage only logs.

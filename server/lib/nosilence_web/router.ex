@@ -224,6 +224,8 @@ defmodule NosilenceWeb.Router do
     get "/conversations/:id/messages", ConversationController, :messages
     post "/conversations/:id/messages", ConversationController, :send_message
     post "/conversations/:id/read", ConversationController, :read
+    post "/conversations/:id/call", VoiceController, :start_call
+    post "/conversations/:id/call/decline", VoiceController, :decline_call
     patch "/conversation-messages/:message_id", ConversationController, :update_message
     delete "/conversation-messages/:message_id", ConversationController, :delete_message
 

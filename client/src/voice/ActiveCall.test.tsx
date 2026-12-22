@@ -32,6 +32,7 @@ function gateway() {
 }
 
 const call = {
+  kind: 'channel' as const,
   communityId: 'c1',
   communityName: 'Ekip',
   channel: { id: 'v1', name: 'General', kind: 'voice' as const, capacity: 8 },

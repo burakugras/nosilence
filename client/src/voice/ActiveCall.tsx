@@ -3,7 +3,10 @@ import { lazy, Suspense, useContext, useEffect, useRef } from 'react'
 import { sharing } from '../gateway/sharedConnections'
 import type { CommunityConnection } from '../gateway/types'
 import { GatewayContext } from '../gateway/useCommunityLive'
-import { endCall, useCall, type Call } from './call'
+import { endCall, useCall, type ChannelCall, type ConversationCall } from './call'
+import { useConversationCall } from './conversationCalls'
+import { conversationsNow } from '../social/conversationsStore'
+import type { OnlineMember } from '../gateway/types'
 import { play } from '../sounds/sounds'
 import { reportCallPeople, useScreenShare } from './screenShare'
 import { useControls } from './callState'
@@ -20,10 +23,12 @@ const VoiceRoom = lazy(() => import('./VoiceRoom').then((m) => ({ default: m.Voi
 export function ActiveCall() {
   const call = useCall()
   if (!call) return null
+  if (call.kind === 'conversation')
+    return <ConversationCallHolder key={`call/${call.conversationId}`} call={call} />
   return <CallHolder key={`${call.communityId}/${call.channel.id}`} call={call} />
 }
 
-function CallHolder({ call }: { call: Call }) {
+function CallHolder({ call }: { call: ChannelCall }) {
   const connect = sharing(useContext(GatewayContext))
   const connection = useRef<CommunityConnection>(undefined)
 
@@ -78,10 +83,61 @@ function CallHolder({ call }: { call: Call }) {
       <Suspense fallback={null}>
         <VoiceRoom
           join={call.join}
-          channelId={call.channel.id}
+          topic={`voice:${call.channel.id}`}
           communityId={call.communityId}
           joinStartedAt={call.startedAt}
           onConnected={() => connection.current?.setVoiceChannel(call.channel.id)}
+          onLeave={endCall}
+        />
+      </Suspense>
+    </div>
+  )
+}
+
+/**
+ * A conversation's call (ADR 0110): who is in it comes from the user's own
+ * topic, and the call's topic tells the others this device's state.
+ */
+function ConversationCallHolder({ call }: { call: ConversationCall }) {
+  const state = useConversationCall(call.conversationId)
+  const { sharing, watching } = useScreenShare()
+  const { muted, deafened } = useControls()
+
+  // The people in the call, shaped as a channel's, for the stream and its sounds.
+  const before = useRef<StreamPresence[]>(undefined)
+  useEffect(() => {
+    const people = state?.people ?? []
+    const members = conversationsNow()?.find((c) => c.id === call.conversationId)?.members ?? []
+    const here: OnlineMember[] = people.map((p) => {
+      const m = members.find((x) => x.id === p.id)
+      return {
+        id: p.id,
+        display_name: m?.display_name ?? '',
+        avatar: m?.avatar ?? null,
+        voice_channel_id: call.conversationId,
+        screen_sharing: p.screen_sharing,
+        muted: p.muted,
+        deafened: p.deafened,
+        watching: p.watching,
+        status: 'online',
+        status_text: null,
+      } as OnlineMember
+    })
+    reportCallPeople(here)
+    const now = people.map((p) => ({ id: p.id, sharing: p.screen_sharing, watching: p.watching }))
+    if (before.current) streamSounds(before.current, now, call.join.identity).forEach(play)
+    before.current = now
+  }, [state, call.conversationId, call.join.identity])
+  useEffect(() => () => reportCallPeople([]), [])
+
+  return (
+    <div hidden>
+      <Suspense fallback={null}>
+        <VoiceRoom
+          join={call.join}
+          topic={`call:${call.conversationId}`}
+          report={{ muted, deafened, screen_sharing: sharing, watching }}
+          joinStartedAt={call.startedAt}
           onLeave={endCall}
         />
       </Suspense>
