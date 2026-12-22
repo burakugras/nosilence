@@ -10611,6 +10611,8 @@ fieldset.choice-cards > p {
 
 .ring-avatar {
   position: relative;
+  /* Exactly the picture's box, so the ring around it is a circle. */
+  display: grid;
   flex: none;
   border-radius: 50%;
 }
@@ -10696,6 +10698,8 @@ fieldset.choice-cards > p {
   place-items: center;
   width: 40px;
   height: 40px;
+  /* No button padding: it pushed the phone off the middle (ADR 0112). */
+  padding: 0;
   border-radius: 50%;
   color: var(--on-color);
 }

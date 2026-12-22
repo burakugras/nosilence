@@ -18,14 +18,22 @@ Trying calls (ADR 0110, 0111) by hand showed three things:
 
 ## Decision
 
-1. **The phone is drawn in the middle of its box.** The path moves half a
-   unit right and up. Every phone in the app (buttons, lines, marks) is
-   centred with it.
+1. **The phone sits in the middle of its button.**
+   - The main cause was the buttons' own padding. The ringing buttons took
+     the app's 16 px side padding, which left 8 px of room in a 40 px
+     button and pushed the phone 5 px right. They have no padding now.
+   - The path also moves half a unit right and up, so the drawing is
+     centred in its box. Every phone in the app (buttons, lines, marks)
+     gains from that.
+   - Measured in the browser: the phone's centre is the button's centre on
+     both buttons.
 2. **The card sits top right, just under the header, and breathes.**
    - Under the header, so the header's buttons stay usable. It covers the
      top of the members list only while it rings.
    - It slides in, and a soft green ring grows from the caller's picture and
-     fades, every 1.6 s.
+     fades, every 1.6 s. The picture's holder is exactly the picture's box
+     (a grid, not a line of text that was 6 px taller), so the ring is a
+     circle around it.
    - With reduced motion, neither moves.
    - This replaces ADR 0111's bottom right corner. The user chose top right,
      where the eye goes first.
