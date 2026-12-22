@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Files (ADR 0027): a photo is made smaller WebP, the store holds only
-// encrypted bytes, the other side sees the picture and downloads a file intact.
+// encrypted bytes, the other side sees the picture (and opens it larger,
+// ADR 0113) and downloads a file intact.
 import { readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 import { APP, call } from "../lib/api.mjs";
@@ -60,6 +61,30 @@ export default {
     await t.until(
       () => img.evaluate((i) => i.complete && i.naturalWidth > 0),
       "the picture loads for B",
+    );
+
+    // Opened larger (ADR 0113): its name and Close; Escape closes it even
+    // from inside a message, and focus goes back to the picture.
+    await B.getByRole("button", { name: "photo.webp, open larger" }).click();
+    const viewer = B.getByRole("dialog", { name: "photo.webp" });
+    await viewer.waitFor({ timeout: 10_000 });
+    t.expect(
+      await viewer.getByRole("button", { name: "Close" }).evaluate((b) => b === document.activeElement),
+      "the picture window starts on Close",
+    );
+    await B.keyboard.press("Tab");
+    await B.keyboard.press("Tab");
+    t.expect(
+      await viewer.evaluate((v) => v.contains(document.activeElement)),
+      "Tab stays in the picture window",
+    );
+    await B.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached", timeout: 5_000 });
+    t.expect(
+      await B.getByRole("button", { name: "photo.webp, open larger" }).evaluate(
+        (b) => b === document.activeElement,
+      ),
+      "Escape closes it; focus is back on the picture",
     );
 
     // What B opened: WebP at most 2048 px.

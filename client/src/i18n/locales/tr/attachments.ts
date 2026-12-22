@@ -13,4 +13,8 @@ export default {
   isOver25Mb: '"{{name}}" 25 MB\'tan büyük.',
   tooBig: "8 MB'tan büyük: saklanamayacak kadar büyük.",
   notGif: 'GIF değil.',
+  close: 'Kapat',
+  previous: 'Önceki resim',
+  next: 'Sonraki resim',
+  position: '{{n}} / {{count}}',
 }

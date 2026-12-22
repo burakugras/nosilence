@@ -51,9 +51,18 @@ describe('the inbox badge (ADR 0049)', () => {
     act(() => emitUserEventForTests('inbox_new', { message_id: 'x' }))
     expect(screen.getByRole('button', { name: 'Inbox, 4 new' })).toHaveTextContent('4')
 
-    // Looked at on another device.
-    act(() => emitUserEventForTests('inbox_seen', {}))
+    // Looked at on another device: nothing since, on the server.
+    setInboxApiForTests({ inboxCount: async () => 0 })
+    await act(async () => emitUserEventForTests('inbox_seen', {}))
     expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
+
+    // The word comes after a newer item: the server's count stands.
+    act(() => emitUserEventForTests('inbox_new', { message_id: 'w' }))
+    setInboxApiForTests({ inboxCount: async () => 1 })
+    await act(async () => emitUserEventForTests('inbox_seen', {}))
+    expect(screen.getByRole('button', { name: 'Inbox, 1 new' })).toBeInTheDocument()
+    setInboxApiForTests({ inboxCount: async () => 0 })
+    await act(async () => emitUserEventForTests('inbox_seen', {}))
 
     act(() => emitUserEventForTests('inbox_new', { message_id: 'y' }))
     fireEvent.click(screen.getByRole('button', { name: 'Inbox, 1 new' }))

@@ -46,7 +46,11 @@ export default {
 
     await B.goto(`${APP}/`);
     const button = B.getByRole("button", { name: /^Inbox/ });
+    // Looked at: the server has it before A writes (else A's items may come
+    // before the word that B looked, ADR 0113).
+    const seen = B.waitForResponse((r) => r.url().endsWith("/api/inbox/seen"));
     await button.click();
+    await seen;
     await B.getByRole("complementary", { name: "Inbox" }).waitFor();
     await button.click();
     await B.getByRole("button", { name: "Inbox", exact: true }).waitFor({

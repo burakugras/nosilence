@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useCallback, useState } from 'react'
-import { formatSize } from '../attachments/files'
+import { fileKind, formatSize, KIND_ICON } from '../attachments/files'
 import { Icon } from '../ui/Icon'
 
 /**
  * The files waiting under the composer (ADR 0104): a picture shows small, so
- * the right one is on its way; others show the file icon.
+ * the right one is on its way; others show their kind's mark (ADR 0113).
  */
 export function PendingFiles({
   files,
@@ -57,6 +57,8 @@ function Thumbnail({ file }: { file: File }) {
   return picture ? (
     <img className="pending-thumb" ref={show} alt="" onError={() => setBroken(true)} />
   ) : (
-    <Icon name="file" />
+    <span className="file-kind" data-kind={fileKind(file)}>
+      <Icon name={KIND_ICON[fileKind(file)]} />
+    </span>
   )
 }
