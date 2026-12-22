@@ -7,7 +7,8 @@ export default {
   closeSavedMessages: 'Kaydedilen mesajları kapat',
   close: 'Kapat',
   nothingSavedYet: 'Henüz kaydedilen bir şey yok.',
-  saveAMessageToFind: 'Bir mesajı kaydet, burada yeniden bul. Bunları yalnızca sen görürsün.',
+  saveAMessageToFind:
+    "Bir mesajın üzerine gel ve yer imi simgesini, Mesajı kaydet'i seç: burada bekler. Bunları yalnızca sen görürsün.",
   deletedUser: 'Silinmiş kullanıcı',
   thisMessageCannotBeOpened: 'Bu mesaj bu cihazda henüz açılamıyor.',
   sticker: 'Çıkartma',

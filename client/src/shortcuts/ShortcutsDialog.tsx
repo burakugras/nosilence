@@ -6,15 +6,19 @@ import { Dialog } from '../ui/Modal'
 import { setShortcutsOpen, useShortcutsOpen } from './helpStore'
 import { helpGroups, keyLabels } from './keys'
 
-export function ShortcutsList() {
+/**
+ * The shortcuts by group. In its own dialog the list scrolls, so it takes
+ * focus: arrow keys and Page Down read the rest. In Settings the section
+ * scrolls instead and the list is part of it (ADR 0108).
+ */
+export function ShortcutsList({ scrolls = true }: { scrolls?: boolean }) {
   const { t } = useTranslation()
-  // It scrolls, so it takes focus: arrow keys and Page Down read the rest.
   return (
     <div
-      className="shortcuts"
+      className={scrolls ? 'shortcuts scrolls' : 'shortcuts'}
       role="region"
       aria-label={t('shortcuts.keyboardShortcuts')}
-      tabIndex={0}
+      tabIndex={scrolls ? 0 : undefined}
     >
       {helpGroups().map((group) => (
         <section key={group.title} aria-label={group.title}>

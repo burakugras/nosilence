@@ -8202,6 +8202,10 @@ span.gif-still {
 .shortcuts {
   display: grid;
   gap: var(--space-4);
+}
+
+/* Its own dialog: the list scrolls. In Settings the section does (ADR 0108). */
+.shortcuts.scrolls {
   max-height: min(70vh, 560px);
   overflow-y: auto;
 }
