@@ -21,15 +21,20 @@ export default {
   filter_all: 'Alle',
   filter_mentions: 'Erwähnungen',
   filter_replies: 'Antworten',
+  filter_calls: 'Verpasste Anrufe',
   why_mention: 'Hat dich erwähnt',
   why_reply: 'Hat dir geantwortet',
+  why_call: 'Verpasster Anruf',
   community: 'Community',
   group: 'Gruppe',
   inGroupChat: '{{name}} · Gruppenchat',
+  directMessage: 'Direktnachricht',
   files_one: '{{count}} Datei',
   files_other: '{{count}} Dateien',
   emptyHint:
     'Wenn dich jemand in deinen Communities erwähnt oder dir antwortet, erscheint es hier.',
   emptyHintGroups:
     'Wenn dich jemand in deinen Communities oder Gruppenchats erwähnt oder dir antwortet, erscheint es hier.',
+  emptyHintCalls:
+    'Wenn du einen Anruf in einer Direktnachricht oder einem Gruppenchat verpasst, erscheint er hier.',
 }

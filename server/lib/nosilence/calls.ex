@@ -251,7 +251,13 @@ defmodule Nosilence.Calls do
     missed = not answered?(call)
     # Apart, so a failing write never takes the other calls down with it.
     Task.start(fn ->
-      Social.record_call(call.id, call.started_by, if(missed, do: 0, else: seconds), missed)
+      Social.record_call(
+        call.id,
+        call.started_by,
+        if(missed, do: 0, else: seconds),
+        missed,
+        MapSet.to_list(call.joined)
+      )
     end)
   end
 

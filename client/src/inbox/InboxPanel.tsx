@@ -22,7 +22,7 @@ import { setInboxOpen, useInboxVersion } from './inboxStore'
 type Shown = { item: InboxItem; message: Message }
 
 /** The filters; each is named by `inbox.filter_<id>`. */
-const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies']
+const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies', 'calls']
 
 /** An item's message opened on the device (ADR 0030). */
 const opened = (item: InboxItem): Promise<Message> =>
@@ -33,6 +33,7 @@ const opened = (item: InboxItem): Promise<Message> =>
 function where(item: InboxItem, currentUserId: string) {
   if (item.place === 'channel')
     return `${channelPlace(item.channel_name, item.channel_kind)} · ${item.community_name ?? t('inbox.community')}`
+  if (item.place === 'direct') return t('inbox.directMessage')
   const c = conversationsNow()?.find((x) => x.id === item.conversation_id)
   return t('inbox.inGroupChat', {
     name: c ? conversationTitle(c, currentUserId) : (item.conversation_name ?? t('inbox.group')),
@@ -40,7 +41,7 @@ function where(item: InboxItem, currentUserId: string) {
 }
 
 function href({ item, message: m }: Shown) {
-  if (item.place === 'group') return `/messages/${item.conversation_id}?m=${m.id}`
+  if (item.place !== 'channel') return `/messages/${item.conversation_id}?m=${m.id}`
   return (
     `/c/${item.community_id}/${m.channel_id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : '')
   )
@@ -173,7 +174,11 @@ export function InboxPanel({
             {unreadOnly ? t('inbox.allCaughtUp') : t('inbox.nothingHereYet')}
             <br />
             <span className="muted">
-              {groupChats === false ? t('inbox.emptyHint') : t('inbox.emptyHintGroups')}
+              {filter === 'calls'
+                ? t('inbox.emptyHintCalls')
+                : groupChats === false
+                  ? t('inbox.emptyHint')
+                  : t('inbox.emptyHintGroups')}
             </span>
           </p>
         </EmptyState>
@@ -205,6 +210,7 @@ export function InboxPanel({
                     />
                     <strong>{name}</strong>{' '}
                     <span className={`inbox-why ${it.kind}`}>
+                      {it.kind === 'call' && <Icon name="phone" />}
                       {it.kind === 'everyone'
                         ? `@${m.mention ?? 'everyone'}`
                         : t(`inbox.why_${it.kind}`)}
@@ -219,17 +225,19 @@ export function InboxPanel({
                           (quote.sticker ? t('inbox.sticker') : t('inbox.aFile'))}
                     </span>
                   )}{' '}
-                  <span className="search-hit-text">
-                    {m.locked
-                      ? t('inbox.thisMessageCannotBeOpened')
-                      : plainText(m.text) || (m.sticker ? t('inbox.sticker') : '')}
-                    {files > 0 && (
-                      <span className="muted">
-                        {m.text ? ' · ' : ''}
-                        {t('inbox.files', { count: files })}
-                      </span>
-                    )}
-                  </span>
+                  {it.kind !== 'call' && (
+                    <span className="search-hit-text">
+                      {m.locked
+                        ? t('inbox.thisMessageCannotBeOpened')
+                        : plainText(m.text) || (m.sticker ? t('inbox.sticker') : '')}
+                      {files > 0 && (
+                        <span className="muted">
+                          {m.text ? ' · ' : ''}
+                          {t('inbox.files', { count: files })}
+                        </span>
+                      )}
+                    </span>
+                  )}
                   {it.unread && <span className="visually-hidden">{t('inbox.unread')}</span>}
                 </button>
               </li>

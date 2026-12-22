@@ -7542,6 +7542,21 @@ span.gif-still {
   color: var(--success-text);
 }
 
+/* A missed call (ADR 0112): red, with the phone laid down as on its line. */
+.inbox-why.call {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.inbox-why.call .icon {
+  width: 12px;
+  height: 12px;
+  transform: rotate(135deg);
+}
+
 .inbox-why.everyone {
   background: color-mix(in srgb, var(--warning) 18%, transparent);
   color: var(--warning);
@@ -10569,9 +10584,9 @@ fieldset.choice-cards > p {
 /* A call ringing for the user: top right, above everything but toasts. */
 .ring-cards {
   position: fixed;
-  /* Bottom right, above the composer (ADR 0111): the header, the members
-     list and Catch up's band stay in view. Toasts are in the middle. */
-  bottom: 116px;
+  /* Top right, just under the header (ADR 0112): where the eye goes first;
+     the header's buttons stay in view. Toasts are in the middle. */
+  top: calc(var(--header-height) + var(--space-2));
   right: var(--space-4);
   z-index: var(--z-modal);
   display: grid;
@@ -10590,9 +10605,46 @@ fieldset.choice-cards > p {
   box-shadow: var(--shadow);
 }
 
+.ring-card {
+  animation: ring-card-in 220ms ease-out;
+}
+
 .ring-avatar {
   position: relative;
   flex: none;
+  border-radius: 50%;
+}
+
+/* A ringing call breathes: a soft green ring grows from the caller's picture
+   and fades (ADR 0112). */
+.ring-avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
+  animation: ring-pulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ring-pulse {
+  to {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}
+
+@keyframes ring-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-card,
+  .ring-avatar::after {
+    animation: none;
+  }
 }
 
 /* A group's call: a small people mark on the caller's picture (ADR 0111). */
