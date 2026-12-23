@@ -7800,8 +7800,13 @@ span.gif-still {
 }
 
 /* All / Mentions / Replies: a quiet segmented row, the chosen one raised. */
+/* Five filters (ADR 0118) do not fit on one line in every language: the row
+   takes the panel's width and, when it must, goes on to a second line, the
+   buttons sharing each line evenly. */
 .inbox-kinds {
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
   gap: var(--space-0-5);
   padding: var(--space-0-5);
   border-radius: var(--radius-s);
@@ -7809,8 +7814,10 @@ span.gif-still {
 }
 
 .inbox-kinds button {
+  flex: 1 0 auto;
   height: 26px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
   border-radius: var(--radius-xs);
   background: none;
   color: var(--text-muted);
@@ -11254,4 +11261,179 @@ fieldset.choice-cards > p {
   .game-consent {
     animation: ring-card-in 220ms ease-out;
   }
+}
+
+/* ---- Group posts (ADR 0118) ---------------------------------------------- */
+/* A post to find people to play with: the game, when, and the places, the
+   filled ones as faces and the open ones as dashed rings. Green, as the
+   game being played is (ADR 0117). */
+.group-post {
+  max-width: 440px;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+}
+
+.group-post.ended {
+  border-left-color: var(--border);
+}
+
+.group-post-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.group-post-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.group-post-label .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.group-post.ended .group-post-label {
+  color: var(--text-muted);
+}
+
+.group-count {
+  padding: 0 var(--space-1-5);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-count.full,
+.group-post.ended .group-count {
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.group-game {
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--text-l);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.group-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.group-when {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1-5) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.group-when .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.group-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each place the size of a small avatar. The message list's own rules for
+   its rows (padding, the hover shade) must not reach these. */
+.group-seats > li:not(.visually-hidden),
+.messages .group-seats > li:not(.visually-hidden) {
+  display: flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  transition: none;
+}
+
+/* An open place: a dashed ring. */
+.group-seat-open {
+  border: 1.5px dashed color-mix(in srgb, var(--success) 60%, var(--border));
+  border-radius: 50%;
+}
+
+.group-post.ended .group-seat-open {
+  border-color: var(--border);
+}
+
+.group-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.group-actions > button:not(.secondary, .link-button) {
+  background: var(--success);
+  color: #fff;
+}
+
+.group-actions > button:disabled {
+  opacity: 0.6;
+}
+
+/* The dialog: the size beside "when", the time under it. */
+.group-when-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group-when-choice legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.group-when-choice > input,
+.group-when-choice > p {
+  width: 100%;
+  margin: 0;
+}
+
+.inbox-why.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success-text);
+}
+
+.inbox-why.group .icon {
+  width: 12px;
+  height: 12px;
 }

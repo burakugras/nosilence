@@ -9,6 +9,12 @@ defmodule Nosilence.Polls do
   plain rows (who picked which option number), so the server counts them and
   enforces one choice per person unless several are allowed. Access to the
   message is checked by the caller (`Nosilence.Messaging`, `Nosilence.Social`).
+
+  A group post (ADR 0118, "looking for a group") is a poll of one option,
+  joining: `"kind" => "lfg"`, the group's `"size"` (2-10, its author
+  included), `"starts_at"` and `"ends_at"` two hours later. The game and the
+  note are sealed. Its author is in it and cannot join; the others join up to
+  the size, checked while the poll is locked, and may leave.
   """
 
   import Ecto.Query
@@ -48,6 +54,17 @@ defmodule Nosilence.Polls do
 
   def durations, do: @durations
 
+  @min_size 2
+  @max_size 10
+  # A group post closes two hours after its start.
+  @group_open 7200
+  # It may start at most a week ahead.
+  @group_ahead 604_800
+
+  @doc "True for a group post (ADR 0118)."
+  def group?(%{"kind" => "lfg"}), do: true
+  def group?(_poll), do: false
+
   defp schema(:channel), do: ChannelVote
   defp schema(:conversation), do: ConversationVote
 
@@ -56,6 +73,28 @@ defmodule Nosilence.Polls do
   `{:ok, nil}` without one, `{:ok, map}`, or `{:error, {:invalid, "poll"}}`.
   """
   def prepare(%{"poll" => nil}), do: {:ok, nil}
+
+  def prepare(%{"poll" => %{"kind" => "lfg", "size" => size} = poll})
+      when is_integer(size) and size >= @min_size and size <= @max_size do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    case group_start(poll["starts_at"], now) do
+      {:ok, starts} ->
+        {:ok,
+         %{
+           "kind" => "lfg",
+           "options" => 1,
+           "multiple" => false,
+           "size" => size,
+           "starts_at" => DateTime.to_iso8601(starts),
+           "ends_at" => starts |> DateTime.add(@group_open, :second) |> DateTime.to_iso8601(),
+           "ended_at" => nil
+         }}
+
+      :error ->
+        {:error, {:invalid, "poll"}}
+    end
+  end
 
   def prepare(%{"poll" => %{"options" => n} = poll})
       when is_integer(n) and n >= @min_options and n <= @max_options do
@@ -82,6 +121,21 @@ defmodule Nosilence.Polls do
   def prepare(%{"poll" => _}), do: {:error, {:invalid, "poll"}}
   def prepare(_params), do: {:ok, nil}
 
+  # Now, or a time ahead (a minute late is now: the clocks differ a little).
+  defp group_start(nil, now), do: {:ok, now}
+
+  defp group_start(text, now) when is_binary(text) do
+    with {:ok, at, _} <- DateTime.from_iso8601(text),
+         diff = DateTime.diff(at, now),
+         true <- diff >= -60 and diff <= @group_ahead do
+      {:ok, if(diff <= 0, do: now, else: DateTime.truncate(at, :second))}
+    else
+      _ -> :error
+    end
+  end
+
+  defp group_start(_text, _now), do: :error
+
   @doc "True once the poll took its last vote: ended early, or its time is up."
   def ended?(%{"ended_at" => ended}) when is_binary(ended), do: true
 
@@ -106,6 +160,8 @@ defmodule Nosilence.Polls do
       not is_map(poll) -> {:error, {:invalid, "poll"}}
       ended?(poll) -> {:error, :poll_ended}
       not valid_choices?(poll, choices) -> {:error, {:invalid, "choices"}}
+      # The author is in their own group already.
+      group?(poll) and message.author_id == user_id -> {:error, {:invalid, "choices"}}
       true -> replace(schema(kind), message.id, user_id, Enum.uniq(choices), poll, notify)
     end
   end
@@ -123,6 +179,11 @@ defmodule Nosilence.Polls do
     Repo.transaction(fn ->
       Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["poll:" <> message_id])
 
+      # A full group takes nobody more (the author is one of its places).
+      if group?(poll) and choices != [] and
+           others(schema, message_id, user_id) >= poll["size"] - 1,
+         do: Repo.rollback(:group_full)
+
       Repo.delete_all(
         from v in schema, where: v.message_id == ^message_id and v.user_id == ^user_id
       )
@@ -135,13 +196,39 @@ defmodule Nosilence.Polls do
         )
       )
 
-      totals = counts(schema, message_id, poll["options"])
+      totals = counts(schema, message_id, poll)
       notify.(totals)
       totals
     end)
   end
 
-  defp counts(schema, message_id, options) do
+  defp others(schema, message_id, user_id),
+    do:
+      Repo.aggregate(
+        from(v in schema, where: v.message_id == ^message_id and v.user_id != ^user_id),
+        :count
+      )
+
+  # Who joined a group, first come first.
+  defp joined(schema, ids) do
+    Repo.all(
+      from v in schema,
+        where: v.message_id in ^ids,
+        order_by: [asc: v.inserted_at, asc: v.user_id],
+        select: {v.message_id, v.user_id}
+    )
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  defp counts(schema, message_id, poll) do
+    totals = counts_of(schema, message_id, poll["options"])
+
+    if group?(poll),
+      do: Map.put(totals, :joined, Map.get(joined(schema, [message_id]), message_id, [])),
+      else: totals
+  end
+
+  defp counts_of(schema, message_id, options) do
     rows =
       Repo.all(
         from v in schema,
@@ -179,17 +266,21 @@ defmodule Nosilence.Polls do
         )
 
       by_message = Enum.group_by(rows, &elem(&1, 0))
+      groups = for {id, poll} <- polls, group?(poll), do: id
+      members = if groups == [], do: %{}, else: joined(schema(kind), groups)
 
       Map.new(polls, fn {id, poll} ->
         votes = Map.get(by_message, id, [])
         picked = Enum.frequencies_by(votes, &elem(&1, 2))
 
+        summary = %{
+          counts: Enum.map(0..(poll["options"] - 1), &Map.get(picked, &1, 0)),
+          voters: votes |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length(),
+          mine: for({_, ^viewer_id, option} <- votes, do: option) |> Enum.sort()
+        }
+
         {id,
-         %{
-           counts: Enum.map(0..(poll["options"] - 1), &Map.get(picked, &1, 0)),
-           voters: votes |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length(),
-           mine: for({_, ^viewer_id, option} <- votes, do: option) |> Enum.sort()
-         }}
+         if(group?(poll), do: Map.put(summary, :joined, Map.get(members, id, [])), else: summary)}
       end)
     end
   end

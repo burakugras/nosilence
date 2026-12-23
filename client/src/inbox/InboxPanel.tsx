@@ -22,13 +22,20 @@ import { setInboxOpen, useInboxVersion } from './inboxStore'
 type Shown = { item: InboxItem; message: Message }
 
 /** The filters; each is named by `inbox.filter_<id>`. */
-const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies', 'calls']
+const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies', 'calls', 'groups']
 
 /** An item's message opened on the device (ADR 0030). */
 const opened = (item: InboxItem): Promise<Message> =>
   item.place === 'channel'
     ? openMessage({ kind: 'community', id: item.community_id }, item.message)
     : openMessage({ kind: 'conversation', id: item.conversation_id }, asMessage(item.message))
+
+/** Why a group post is here: a join, and how full it is now (ADR 0118). */
+function groupWhy(g: { count: number; size: number }) {
+  return g.count >= g.size
+    ? t('inbox.why_groupFull', { count: g.count, size: g.size })
+    : t('inbox.why_group', { count: g.count, size: g.size })
+}
 
 function where(item: InboxItem, currentUserId: string) {
   if (item.place === 'channel')
@@ -176,9 +183,11 @@ export function InboxPanel({
             <span className="muted">
               {filter === 'calls'
                 ? t('inbox.emptyHintCalls')
-                : groupChats === false
-                  ? t('inbox.emptyHint')
-                  : t('inbox.emptyHintGroups')}
+                : filter === 'groups'
+                  ? t('inbox.emptyHintGroupPosts')
+                  : groupChats === false
+                    ? t('inbox.emptyHint')
+                    : t('inbox.emptyHintGroups')}
             </span>
           </p>
         </EmptyState>
@@ -187,7 +196,10 @@ export function InboxPanel({
         <ol className="search-hits">
           {items.map((s) => {
             const { item: it, message: m } = s
-            const name = m.author?.display_name ?? t('inbox.deletedUser')
+            // A group post is about who joined, not who wrote it (ADR 0118).
+            const joiner = it.kind === 'group' ? it.group?.joined[0] : undefined
+            const who = joiner ?? m.author
+            const name = who?.display_name ?? t('inbox.deletedUser')
             const files = m.attachments?.length ?? 0
             const quote =
               it.kind === 'reply' && m.reply_to && !m.reply_to.deleted ? m.reply_to : null
@@ -203,17 +215,20 @@ export function InboxPanel({
                   <span className="search-hit-place">{where(it, currentUserId)}</span>{' '}
                   <span className="search-hit-head">
                     <Avatar
-                      id={m.author?.id ?? 'deleted'}
+                      id={who?.id ?? 'deleted'}
                       name={name}
                       size="small"
-                      avatar={m.author?.avatar}
+                      avatar={who?.avatar}
                     />
                     <strong>{name}</strong>{' '}
                     <span className={`inbox-why ${it.kind}`}>
                       {it.kind === 'call' && <Icon name="phone" />}
+                      {it.kind === 'group' && <Icon name="gamepad" />}
                       {it.kind === 'everyone'
                         ? `@${m.mention ?? 'everyone'}`
-                        : t(`inbox.why_${it.kind}`)}
+                        : it.kind === 'group' && it.group
+                          ? groupWhy(it.group)
+                          : t(`inbox.why_${it.kind}`)}
                     </span>{' '}
                     <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
                   </span>{' '}

@@ -227,6 +227,49 @@ defmodule Nosilence.InboxTest do
     end
   end
 
+  test "the user's group posts come once someone joined; the badge counts new joins (ADR 0118)",
+       ctx do
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.user_topic(ctx.owner.id))
+
+    {:ok, m} =
+      send_text(ctx.owner, ctx.text_channel.id, "Celeste", %{
+        "poll" => %{"kind" => "lfg", "size" => 3}
+      })
+
+    assert page(ctx.owner, %{"kind" => "groups"}).items == []
+    :ok = Inbox.mark_seen(ctx.owner)
+
+    :ok = Messaging.vote(ctx.member, m.id, [0])
+    assert_receive %{event: "inbox_new", payload: %{message_id: id}} when id == m.id
+    assert Inbox.new_count(ctx.owner) == 1
+
+    :ok = Messaging.vote(ctx.other, m.id, [0])
+    assert Inbox.new_count(ctx.owner) == 1
+
+    assert [item] = page(ctx.owner, %{"kind" => "groups"}).items
+
+    assert %{
+             kind: "group",
+             place: "channel",
+             unread: true,
+             group: %{
+               joined: [%{display_name: "Other"}, %{display_name: "Member"}],
+               count: 3,
+               size: 3
+             }
+           } = item
+
+    assert [%{kind: "group"}] = page(ctx.owner, %{"kind" => "groups", "unread" => "true"}).items
+    assert Enum.any?(page(ctx.owner).items, &(&1.kind == "group"))
+    # Nobody else's inbox has it.
+    assert page(ctx.member, %{"kind" => "groups"}).items == []
+
+    :ok = Inbox.mark_seen(ctx.owner)
+    assert Inbox.new_count(ctx.owner) == 0
+    assert page(ctx.owner, %{"kind" => "groups", "unread" => "true"}).items == []
+    assert [%{unread: false}] = page(ctx.owner, %{"kind" => "groups"}).items
+  end
+
   test "the API", ctx do
     {:ok, _} =
       send_text(ctx.owner, ctx.text_channel.id, "hi", %{"mentions" => [ctx.member.id]})

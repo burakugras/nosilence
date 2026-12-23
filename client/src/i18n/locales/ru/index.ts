@@ -12,6 +12,7 @@ import forward from './forward'
 import automod from './automod'
 import games from './games'
 import gifs from './gifs'
+import groups from './groups'
 import updates from './updates'
 import shortcuts from './shortcuts'
 import reports from './reports'
@@ -45,6 +46,7 @@ export default {
   forward,
   games,
   gifs,
+  groups,
   home,
   inbox,
   keys,

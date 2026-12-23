@@ -191,12 +191,37 @@ describe('the inbox panel', () => {
     expect(only).toHaveTextContent('Deniz')
     expect(only).toHaveTextContent('Missed call')
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Missed calls' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Calls' })))
     expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'calls' }))
-    expect(screen.getByRole('button', { name: 'Missed calls' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    expect(screen.getByRole('button', { name: 'Calls' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows a join on the user own group post, by who joined (ADR 0118)', async () => {
+    const post = item(
+      {
+        kind: 'group',
+        group: {
+          joined: [{ id: 'u3', display_name: 'Ayşe', avatar: null }],
+          count: 4,
+          size: 4,
+        },
+      },
+      { text: 'Deep Rock', author: { id: 'me', display_name: 'Me' } as Message['author'] },
     )
+    const load = vi.fn(async ({ kind }: { kind?: string } = {}) => ({
+      items: kind === 'groups' || kind === 'all' ? [post] : [],
+      next: null,
+      group_chats: true,
+    }))
+    render(<InboxPanel currentUserId="me" load={load} open={open} />)
+    const [only] = within(await screen.findByRole('list')).getAllByRole('listitem')
+    expect(only).toHaveTextContent('Ayşe')
+    expect(only).not.toHaveTextContent('Me')
+    expect(only).toHaveTextContent('joined · full 4/4')
+    expect(only).toHaveTextContent('Deep Rock')
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Groups' })))
+    expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'groups' }))
   })
 
   it('says where missed calls show up when there are none', async () => {
@@ -207,7 +232,7 @@ describe('the inbox panel', () => {
         open={open}
       />,
     )
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Missed calls' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Calls' })))
     expect(await screen.findByText(/When you miss a call/)).toBeInTheDocument()
   })
 })

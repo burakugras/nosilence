@@ -36,6 +36,8 @@ export type PollEvent = {
   user_id?: string
   choices?: number[]
   ended_at?: string | null
+  /** A group post's people, after someone joined or left (ADR 0118). */
+  joined?: string[]
 }
 
 /** A poll no one voted on yet (a new one, or one that came in a live event). */
@@ -43,6 +45,7 @@ export const noVotes = (poll: Poll): PollVotes => ({
   counts: Array.from({ length: poll.options }, () => 0),
   voters: 0,
   mine: [],
+  ...(poll.kind === 'lfg' ? { joined: [] } : {}),
 })
 
 /** True once the poll takes no more votes. */
@@ -56,13 +59,17 @@ export function toggleChoice(poll: Poll, mine: number[], i: number): number[] {
 }
 
 /** The votes as they are after the user's own choice, before the server answers. */
-export function withMyChoice(votes: PollVotes, choices: number[]): PollVotes {
+export function withMyChoice(votes: PollVotes, choices: number[], me?: string): PollVotes {
   const counts = votes.counts.map(
     (c, i) => c - Number(votes.mine.includes(i)) + Number(choices.includes(i)),
   )
   const before = Number(votes.mine.length > 0)
   const after = Number(choices.length > 0)
-  return { counts, voters: votes.voters - before + after, mine: choices }
+  const result = { counts, voters: votes.voters - before + after, mine: choices }
+  // A group post: the user joins at the end, or leaves (ADR 0118).
+  if (!votes.joined || !me) return result
+  const others = votes.joined.filter((id) => id !== me)
+  return { ...result, joined: choices.length > 0 ? [...others, me] : others }
 }
 
 /** A message after a live poll event; `me` keeps the user's own choices right. */
@@ -75,6 +82,7 @@ export function applyPollEvent(m: Message, e: PollEvent, me: string): Message {
           counts: e.counts,
           voters: e.voters,
           mine: e.user_id === me ? (e.choices ?? []) : (m.poll_votes?.mine ?? []),
+          ...(e.joined ? { joined: e.joined } : {}),
         }
       : m.poll_votes
   return { ...m, poll, poll_votes: votes }

@@ -23,6 +23,7 @@ import { ApiError } from '../api/http'
 import {
   deleteMessage,
   editSealed,
+  isGroupDraft,
   listMessages,
   listThreadMessages,
   markThreadRead,
@@ -319,6 +320,10 @@ function fileIds(mentions: Mentions) {
   return files.length > 0 ? files.map((a) => ({ id: a.id })) : undefined
 }
 
+/** What a poll seals beside its text: its options, or a group post's note (ADR 0118). */
+const sealedWords = (poll: Mentions['poll']) =>
+  !poll ? undefined : isGroupDraft(poll) ? (poll.note ? [poll.note] : undefined) : poll.options
+
 const sealedBody = (mentions: Mentions) => ({
   mentions: mentions.mentions,
   mention: mentions.mention,
@@ -326,14 +331,16 @@ const sealedBody = (mentions: Mentions) => ({
   // Only the ids: names, types and keys are inside the ciphertext. A link
   // preview's picture is one of them (ADR 0041).
   attachments: fileIds(mentions),
-  // Only the shape: the options' words are inside the ciphertext.
+  // Only the shape: the options' words (a group post's note) are inside the ciphertext.
   ...(mentions.poll
     ? {
-        poll: {
-          options: mentions.poll.options.length,
-          multiple: mentions.poll.multiple,
-          duration: mentions.poll.duration,
-        },
+        poll: isGroupDraft(mentions.poll)
+          ? { kind: 'lfg' as const, size: mentions.poll.size, starts_at: mentions.poll.starts_at }
+          : {
+              options: mentions.poll.options.length,
+              multiple: mentions.poll.multiple,
+              duration: mentions.poll.duration,
+            },
       }
     : {}),
 })
@@ -414,7 +421,7 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
               where,
               text,
               mentions.attachments,
-              mentions.poll?.options,
+              sealedWords(mentions.poll),
               mentions.link,
               mentions.forwarded,
               mentions.sticker,

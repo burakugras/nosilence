@@ -39,6 +39,7 @@ import {
   reactToMessage,
   sendMessage,
   type Message,
+  type GroupDraft,
   type PollDraft,
   type PollVotes,
   type MessagePage,
@@ -95,6 +96,8 @@ import { emojiSuggestions, typingEmoji, type EmojiSuggestion } from './emojiSugg
 import { CustomEmojiImage } from '../ui/CustomEmojiImage'
 import { useEmojiGroups } from '../ui/emojiList'
 import { useSkinTone } from '../ui/skinTone'
+import { GroupDialog } from './GroupDialog'
+import { GroupView, type GroupPerson } from './GroupView'
 import { PollDialog } from './PollDialog'
 import { PollView } from './PollView'
 import { useStickerView } from './stickerContext'
@@ -328,8 +331,11 @@ export function TextChannel({
     : undefined
   const emojiGroups = useEmojiGroups(typing?.kind === 'emoji')
   const tone = useSkinTone()
-  // Making a poll (ADR 0039).
+  // Making a poll (ADR 0039), or a group post (ADR 0118): in channels and
+  // group chats, not in a direct conversation.
   const [makingPoll, setMakingPoll] = useState(false)
+  const [makingGroup, setMakingGroup] = useState(false)
+  const canGroup = source?.kind === 'channel' || (source?.kind === 'conversation' && source.group)
   // Recording a voice message in the composer's place (ADR 0046).
   const [recording, setRecording] = useState(false)
   // The composer's GIF picker (ADR 0042), next to its button.
@@ -1376,7 +1382,7 @@ export function TextChannel({
     const set = (votes: PollVotes) =>
       update((ms) => ms.map((x) => (x.id === m.id ? { ...x, poll_votes: votes } : x)))
     // At once, so a second click builds on the first.
-    set(withMyChoice(before, choices))
+    set(withMyChoice(before, choices, currentUserId))
     try {
       await api.vote(m.id, choices)
     } catch (e) {
@@ -1386,12 +1392,32 @@ export function TextChannel({
   }
 
   async function finishPoll(m: Message) {
-    if (!(await confirmAction(t('communities.endThisPollNowNo'), t('communities.endPoll')))) return
+    const group = m.poll?.kind === 'lfg'
+    const asked = group
+      ? await confirmAction(t('groups.closeThisGroup'), t('groups.close'))
+      : await confirmAction(t('communities.endThisPollNowNo'), t('communities.endPoll'))
+    if (!asked) return
     try {
       await api.endPoll(m.id)
     } catch (e) {
       setMessage(e instanceof ApiError ? e.message : t('communities.couldNotEndThePoll'))
     }
+  }
+
+  /** Sends a group post (ADR 0118): the game is the message's text, the note is sealed with it. */
+  async function sendGroup(game: string, group: GroupDraft) {
+    if (pace.secondsLeft > 0)
+      throw new Error(`Slow mode is on. You can send again in ${formatWait(pace.secondsLeft)}.`)
+    const listed = wordFilter?.(filterText({ text: game, poll: { choices: [group.note] } }))
+    if (listed) throw new Error(notAllowed(listed))
+    const sentMessage = await api.send(channel.id, game, { poll: group })
+    if (historyNow.current?.hasNewer) await jumpToPresent()
+    else {
+      scrollToEnd.current = true
+      update((ms) => merge(ms, [sentMessage]))
+      setSent((n) => n + 1)
+    }
+    if (slowMode > 0) pace.start(slowMode)
   }
 
   /** Sends a poll: the question is the message's text, the options are sealed with it. */
@@ -1503,6 +1529,16 @@ export function TextChannel({
     vote: (m, choices) => void vote(m, choices),
     finishPoll: (m) => void finishPoll(m),
     pollVoters: (id, option) => api.pollVoters(id, option),
+    personOf: (id) => {
+      const p = people.find((x) => x.id === id)
+      return (
+        p && {
+          id,
+          display_name: p.display_name,
+          avatar: 'avatar' in p ? (p.avatar as number | null) : null,
+        }
+      )
+    },
     reactors: (id, emoji) => api.reactors(id, emoji),
     toggleReaction: (m, emoji) => void toggleReaction(m, emoji),
   }
@@ -1958,6 +1994,18 @@ export function TextChannel({
                 >
                   <Icon name="poll" />
                 </button>
+                {canGroup && (
+                  <button
+                    type="button"
+                    className="icon-button group-button"
+                    aria-label={t('groups.lookForAGroup')}
+                    aria-haspopup="dialog"
+                    title={t('groups.lookForAGroupShort')}
+                    onClick={() => setMakingGroup(true)}
+                  >
+                    <Icon name="gamepad" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="icon-button gif-button"
@@ -2045,6 +2093,9 @@ export function TextChannel({
               )}
             </p>
             {makingPoll && <PollDialog onSend={sendPoll} onClose={() => setMakingPoll(false)} />}
+            {makingGroup && (
+              <GroupDialog onSend={sendGroup} onClose={() => setMakingGroup(false)} />
+            )}
             {gifsAt && (
               <Popover
                 anchor={gifsAt}
@@ -2334,6 +2385,8 @@ type RowActions = {
   vote: (m: Message, choices: number[]) => void
   finishPoll: (m: Message) => void
   pollVoters: (id: string, option: number) => Promise<Reactors>
+  /** A person of this place, for a group post's places (ADR 0118). */
+  personOf: (id: string) => GroupPerson | undefined
   reactors: (id: string, emoji: string) => Promise<Reactors>
   toggleReaction: (m: Message, emoji: string) => void
 }
@@ -2596,6 +2649,16 @@ const MessageRow = memo(function MessageRow({
               <p className="message-text locked">
                 <Icon name="lock" /> {t('communities.waitingForThisCommunityS')}
               </p>
+            ) : m.poll?.kind === 'lfg' ? (
+              <GroupView
+                message={{ ...m, poll: m.poll }}
+                me={currentUserId}
+                personOf={actions.personOf}
+                canJoin={!closed}
+                canEnd={canDeleteAny || m.author?.id === currentUserId}
+                onJoin={(join) => actions.vote(m, join ? [0] : [])}
+                onEnd={() => actions.finishPoll(m)}
+              />
             ) : m.poll ? (
               <PollView
                 message={{ ...m, poll: m.poll }}

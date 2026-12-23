@@ -103,6 +103,9 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :poll_ended}),
     do: error(conn, :unprocessable_entity, gettext("This poll has ended."))
 
+  def call(conn, {:error, :group_full}),
+    do: error(conn, :conflict, gettext("This group is full."))
+
   # The community's key changed, or a new one is due (ADR 0030): the app
   # fetches the keys (or makes the next one) and sends again.
   def call(conn, {:error, :stale_key}),

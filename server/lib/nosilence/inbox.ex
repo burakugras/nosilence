@@ -8,7 +8,9 @@ defmodule Nosilence.Inbox do
   chats (direct conversations stay out). Not from people the user blocked,
   nor their own. Newest first, 25 at a time. Calls in any of the user's
   conversations that they were not in come too, as missed calls (`call`,
-  ADR 0112), whatever the group chats setting.
+  ADR 0112), whatever the group chats setting. The user's own group posts
+  (ADR 0118) come once someone joined them (`group`): who joined, how many
+  of how many; the badge counts posts joined since the user last looked.
 
   Each item is the sealed message (the app opens it, ADR 0030) with where it
   is (`place`: `channel`, `group` or `direct`), why it is there (`mention`,
@@ -27,7 +29,7 @@ defmodule Nosilence.Inbox do
   @days 30
   @page 25
   @count_cap 99
-  @kinds ~w(all mentions replies calls)
+  @kinds ~w(all mentions replies calls groups)
 
   def page_size, do: @page
 
@@ -42,11 +44,11 @@ defmodule Nosilence.Inbox do
 
     with :ok <- valid_kind(kind),
          {:ok, cursor} <- cursor(params["before"]) do
-      %{groups: groups?} = state(user_id)
+      %{groups: groups?, seen: seen} = state(user_id)
       take = &(&1 |> before(cursor) |> limit(^(@page + 1)) |> Repo.all())
 
       channels =
-        if kind == "calls",
+        if kind in ["calls", "groups"],
           do: [],
           else:
             channel_items(user, kind)
@@ -55,7 +57,7 @@ defmodule Nosilence.Inbox do
             |> Enum.map(&{:channel, &1})
 
       groups =
-        if groups? and kind != "calls",
+        if groups? and kind not in ["calls", "groups"],
           do:
             group_items(user, kind)
             |> then(&if unread?, do: unread_groups(&1), else: &1)
@@ -72,12 +74,24 @@ defmodule Nosilence.Inbox do
             |> Enum.map(&{:call, &1}),
           else: []
 
+      posts =
+        if kind in ["all", "groups"] do
+          only_new = &if(unread?, do: joined_since(&1, seen), else: &1)
+
+          Enum.map(take.(only_new.(channel_posts(user))), &{:post_channel, &1}) ++
+            Enum.map(take.(only_new.(group_posts(user))), &{:post_group, &1})
+        else
+          []
+        end
+
       rows =
-        channels |> Enum.concat(groups) |> Enum.concat(calls) |> Enum.sort_by(&order/1, :desc)
+        [channels, groups, calls, posts]
+        |> Enum.concat()
+        |> Enum.sort_by(&order/1, :desc)
 
       page = Enum.take(rows, @page)
       next = if length(rows) > @page, do: message_of(List.last(page)).id
-      {:ok, %{items: shown(user, page), next: next, group_chats: groups?}}
+      {:ok, %{items: shown(user, page, seen), next: next, group_chats: groups?}}
     end
   end
 
@@ -87,7 +101,8 @@ defmodule Nosilence.Inbox do
     count = &capped_count(&1, seen)
     channels = count.(channel_items(user, "all"))
     groups = if groups?, do: count.(group_items(user, "all")), else: 0
-    min(channels + groups + count.(call_items(user)), @count_cap)
+    posts = joined_count(channel_posts(user), seen) + joined_count(group_posts(user), seen)
+    min(channels + groups + count.(call_items(user)) + posts, @count_cap)
   end
 
   @doc "The user looked at their inbox now; their other devices clear the badge."
@@ -178,6 +193,23 @@ defmodule Nosilence.Inbox do
 
     :ok
   end
+
+  @doc """
+  Someone joined a group post (ADR 0118): its author's badge grows, unless
+  they blocked whoever joined.
+  """
+  def group_joined(%{poll: poll, author_id: author} = m, joiner_id)
+      when is_binary(author) and author != joiner_id do
+    blocked? =
+      Repo.exists?(from b in Block, where: b.blocker_id == ^author and b.blocked_id == ^joiner_id)
+
+    if Nosilence.Polls.group?(poll) and not blocked?,
+      do: Events.to_user(author, "inbox_new", %{message_id: m.id})
+
+    :ok
+  end
+
+  def group_joined(_message, _joiner_id), do: :ok
 
   defp valid_kind(kind) when kind in @kinds, do: :ok
   defp valid_kind(_), do: {:error, {:invalid, "kind"}}
@@ -313,6 +345,77 @@ defmodule Nosilence.Inbox do
       select: {m, c, nil, cm.last_read_seq}
   end
 
+  # The user's group posts that someone joined, newest first, with when
+  # someone last joined.
+  defp channel_posts(%User{id: user_id}) do
+    from m in Message,
+      join: ch in Channel,
+      on: ch.id == m.channel_id,
+      join: mem in Membership,
+      on: mem.community_id == ch.community_id and mem.user_id == ^user_id,
+      join: j in subquery(last_joins(Nosilence.Polls.ChannelVote)),
+      as: :joins,
+      on: j.message_id == m.id,
+      where:
+        m.author_id == ^user_id and is_nil(m.deleted_at) and
+          fragment("?->>'kind' = 'lfg'", m.poll) and m.inserted_at >= ^since(),
+      order_by: [desc: m.inserted_at, desc: m.id],
+      preload: :author,
+      select: {m, ch, j.last}
+  end
+
+  defp group_posts(%User{id: user_id}) do
+    from m in ConversationMessage,
+      join: c in Conversation,
+      on: c.id == m.conversation_id and c.kind == "group",
+      join: cm in ConversationMember,
+      on: cm.conversation_id == c.id and cm.user_id == ^user_id,
+      join: j in subquery(last_joins(Nosilence.Polls.ConversationVote)),
+      as: :joins,
+      on: j.message_id == m.id,
+      where:
+        m.author_id == ^user_id and fragment("?->>'kind' = 'lfg'", m.poll) and
+          m.inserted_at >= ^since(),
+      order_by: [desc: m.inserted_at, desc: m.id],
+      preload: :author,
+      select: {m, c, j.last}
+  end
+
+  defp last_joins(schema),
+    do:
+      from(v in schema,
+        group_by: v.message_id,
+        select: %{message_id: v.message_id, last: max(v.inserted_at)}
+      )
+
+  defp joined_since(query, nil), do: query
+  defp joined_since(query, seen), do: where(query, [joins: j], j.last > ^seen)
+
+  defp joined_count(query, seen) do
+    query
+    |> joined_since(seen)
+    |> exclude(:preload)
+    |> exclude(:select)
+    |> exclude(:order_by)
+    |> select([m], m.id)
+    |> limit(@count_cap)
+    |> Repo.all()
+    |> length()
+  end
+
+  # Who joined each of these posts, latest first.
+  defp joiners(schema, ids) do
+    Repo.all(
+      from v in schema,
+        join: u in User,
+        on: u.id == v.user_id,
+        where: v.message_id in ^ids,
+        order_by: [desc: v.inserted_at],
+        select: {v.message_id, %{id: u.id, display_name: u.display_name, avatar: u.avatar_version}}
+    )
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
   defp unread_channels(query) do
     where(
       query,
@@ -379,20 +482,35 @@ defmodule Nosilence.Inbox do
     |> Enum.uniq()
   end
 
-  defp shown(%User{id: user_id}, rows) do
+  defp shown(%User{id: user_id}, rows, seen) do
     community_ids =
-      for {:channel, {_, ch, _, _, _}} <- rows, uniq: true, do: ch.community_id
-
-    names =
-      Map.new(
-        Repo.all(from c in Community, where: c.id in ^community_ids, select: {c.id, c.name})
+      Enum.uniq(
+        for({:channel, {_, ch, _, _, _}} <- rows, do: ch.community_id) ++
+          for({:post_channel, {_, ch, _}} <- rows, do: ch.community_id)
       )
+
+    joins =
+      Map.merge(
+        joiners(
+          Nosilence.Polls.ChannelVote,
+          for({:post_channel, {m, _, _}} <- rows, do: m.id)
+        ),
+        joiners(
+          Nosilence.Polls.ConversationVote,
+          for({:post_group, {m, _, _}} <- rows, do: m.id)
+        )
+      )
+
+    names = Map.put(names_of(community_ids), :seen, seen) |> Map.put(:joins, joins)
 
     previews =
       [
-        Messaging.with_reply_previews(for({:channel, row} <- rows, do: elem(row, 0)), Message),
         Messaging.with_reply_previews(
-          for({place, row} <- rows, place in [:group, :call], do: elem(row, 0)),
+          for({place, row} <- rows, place in [:channel, :post_channel], do: elem(row, 0)),
+          Message
+        ),
+        Messaging.with_reply_previews(
+          for({place, row} <- rows, place in [:group, :call, :post_group], do: elem(row, 0)),
           ConversationMessage
         )
       ]
@@ -400,6 +518,30 @@ defmodule Nosilence.Inbox do
       |> Map.new(&{&1.id, &1})
 
     Enum.map(rows, fn row -> item(user_id, row, previews[message_of(row).id], names) end)
+  end
+
+  defp names_of(community_ids),
+    do:
+      Map.new(
+        Repo.all(from c in Community, where: c.id in ^community_ids, select: {c.id, c.name})
+      )
+
+  defp item(_user_id, {:post_channel, {_, ch, last}}, m, names) do
+    %{
+      place: "channel",
+      community_id: ch.community_id,
+      community_name: names[ch.community_id],
+      channel_name: ch.name,
+      channel_kind: ch.kind
+    }
+    |> Map.merge(post(m, last, names))
+    |> Map.put(:message, Messaging.to_payload(m))
+  end
+
+  defp item(_user_id, {:post_group, {_, c, last}}, m, names) do
+    %{place: "group", conversation_id: c.id, conversation_name: c.name}
+    |> Map.merge(post(m, last, names))
+    |> Map.put(:message, Social.to_payload(m))
   end
 
   defp item(user_id, {:channel, {_, ch, original_author, read_seq, thread_seq}}, m, names) do
@@ -439,6 +581,18 @@ defmodule Nosilence.Inbox do
       conversation_name: c.name,
       unread: m.seq > (read_seq || 0),
       message: Social.to_payload(m)
+    }
+  end
+
+  # A group post's line: who joined (the last three), how many of how many,
+  # new while someone joined since the user last looked.
+  defp post(m, last, names) do
+    people = Map.get(names.joins, m.id, [])
+
+    %{
+      kind: "group",
+      unread: is_nil(names.seen) or DateTime.compare(last, names.seen) == :gt,
+      group: %{joined: Enum.take(people, 3), count: length(people) + 1, size: m.poll["size"]}
     }
   end
 

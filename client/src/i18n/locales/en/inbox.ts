@@ -21,10 +21,13 @@ export default {
   filter_all: 'All',
   filter_mentions: 'Mentions',
   filter_replies: 'Replies',
-  filter_calls: 'Missed calls',
+  filter_calls: 'Calls',
+  filter_groups: 'Groups',
   why_mention: 'Mentioned you',
   why_reply: 'Replied to you',
   why_call: 'Missed call',
+  why_group: 'joined · {{count}}/{{size}}',
+  why_groupFull: 'joined · full {{count}}/{{size}}',
   community: 'Community',
   group: 'Group',
   inGroupChat: '{{name}} · Group chat',
@@ -35,4 +38,5 @@ export default {
   emptyHintGroups:
     'When someone mentions you or replies to you in your communities or group chats, it shows up here.',
   emptyHintCalls: 'When you miss a call in a direct message or a group chat, it shows up here.',
+  emptyHintGroupPosts: 'When someone joins a group you posted, it shows up here.',
 }
