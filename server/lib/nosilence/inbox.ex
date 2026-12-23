@@ -11,6 +11,8 @@ defmodule Nosilence.Inbox do
   ADR 0112), whatever the group chats setting. The user's own group posts
   (ADR 0118) come once someone joined them (`group`): who joined, how many
   of how many; the badge counts posts joined since the user last looked.
+  The user's reminders (ADR 0120) come once due (`reminder`), placed by when
+  they fired, in any conversation of theirs, direct ones too.
 
   Each item is the sealed message (the app opens it, ADR 0030) with where it
   is (`place`: `channel`, `group` or `direct`), why it is there (`mention`,
@@ -24,12 +26,12 @@ defmodule Nosilence.Inbox do
   alias Nosilence.Messaging.{Message, ReadState}
   alias Nosilence.NotificationSettings.Setting
   alias Nosilence.Social.{Block, Conversation, ConversationMember, ConversationMessage}
-  alias Nosilence.{Events, Messaging, Repo, Social, Threads}
+  alias Nosilence.{Events, Messaging, Reminders, Repo, Social, Threads}
 
   @days 30
   @page 25
   @count_cap 99
-  @kinds ~w(all mentions replies calls groups)
+  @kinds ~w(all mentions replies calls groups reminders)
 
   def page_size, do: @page
 
@@ -48,7 +50,7 @@ defmodule Nosilence.Inbox do
       take = &(&1 |> before(cursor) |> limit(^(@page + 1)) |> Repo.all())
 
       channels =
-        if kind in ["calls", "groups"],
+        if kind in ["calls", "groups", "reminders"],
           do: [],
           else:
             channel_items(user, kind)
@@ -57,7 +59,7 @@ defmodule Nosilence.Inbox do
             |> Enum.map(&{:channel, &1})
 
       groups =
-        if groups? and kind not in ["calls", "groups"],
+        if groups? and kind not in ["calls", "groups", "reminders"],
           do:
             group_items(user, kind)
             |> then(&if unread?, do: unread_groups(&1), else: &1)
@@ -84,13 +86,24 @@ defmodule Nosilence.Inbox do
           []
         end
 
+      reminders =
+        if kind in ["all", "reminders"] do
+          fired = &(&1 |> fired_since(if(unread?, do: seen)) |> fired_before(cursor))
+          take_r = &(&1 |> limit(^(@page + 1)) |> Repo.all() |> with_authors())
+
+          Enum.map(take_r.(fired.(channel_reminders(user))), &{:reminder_channel, &1}) ++
+            Enum.map(take_r.(fired.(conversation_reminders(user))), &{:reminder_conversation, &1})
+        else
+          []
+        end
+
       rows =
-        [channels, groups, calls, posts]
+        [channels, groups, calls, posts, reminders]
         |> Enum.concat()
         |> Enum.sort_by(&order/1, :desc)
 
       page = Enum.take(rows, @page)
-      next = if length(rows) > @page, do: message_of(List.last(page)).id
+      next = if length(rows) > @page, do: cursor_of(List.last(page))
       {:ok, %{items: shown(user, page, seen), next: next, group_chats: groups?}}
     end
   end
@@ -102,7 +115,11 @@ defmodule Nosilence.Inbox do
     channels = count.(channel_items(user, "all"))
     groups = if groups?, do: count.(group_items(user, "all")), else: 0
     posts = joined_count(channel_posts(user), seen) + joined_count(group_posts(user), seen)
-    min(channels + groups + count.(call_items(user)) + posts, @count_cap)
+
+    reminders =
+      fired_count(channel_reminders(user), seen) + fired_count(conversation_reminders(user), seen)
+
+    min(channels + groups + count.(call_items(user)) + posts + reminders, @count_cap)
   end
 
   @doc "The user looked at their inbox now; their other devices clear the badge."
@@ -436,7 +453,8 @@ defmodule Nosilence.Inbox do
     with {:ok, id} <- Ecto.UUID.cast(id),
          at when not is_nil(at) <-
            Repo.one(from m in Message, where: m.id == ^id, select: m.inserted_at) ||
-             Repo.one(from m in ConversationMessage, where: m.id == ^id, select: m.inserted_at) do
+             Repo.one(from m in ConversationMessage, where: m.id == ^id, select: m.inserted_at) ||
+             Repo.one(from r in Reminders.Entry, where: r.id == ^id, select: r.fired_at) do
       {:ok, {at, id}}
     else
       _ -> {:error, {:invalid, "before"}}
@@ -450,10 +468,77 @@ defmodule Nosilence.Inbox do
 
   defp message_of({_, row}), do: elem(row, 0)
 
+  # A reminder is placed by when it fired, and pages on from its own id.
+  defp order({place, {_, _, r}}) when place in [:reminder_channel, :reminder_conversation],
+    do: {DateTime.to_unix(r.fired_at, :microsecond), r.id}
+
   defp order(row) do
     m = message_of(row)
     {DateTime.to_unix(m.inserted_at, :microsecond), m.id}
   end
+
+  defp cursor_of({place, {_, _, r}}) when place in [:reminder_channel, :reminder_conversation],
+    do: r.id
+
+  defp cursor_of(row), do: message_of(row).id
+
+  # The user's fired reminders of the last 30 days, on messages they can
+  # still read (ADR 0120), newest fired first.
+  defp channel_reminders(%User{id: user_id}) do
+    from r in Reminders.Entry,
+      as: :reminder,
+      join: m in Message,
+      on: m.id == r.message_id,
+      join: ch in Channel,
+      on: ch.id == m.channel_id,
+      join: mem in Membership,
+      on: mem.community_id == ch.community_id and mem.user_id == ^user_id,
+      where:
+        r.user_id == ^user_id and not is_nil(r.fired_at) and r.fired_at >= ^since() and
+          is_nil(m.deleted_at),
+      order_by: [desc: r.fired_at, desc: r.id],
+      select: {m, ch, r}
+  end
+
+  defp conversation_reminders(%User{id: user_id}) do
+    from r in Reminders.Entry,
+      as: :reminder,
+      join: m in ConversationMessage,
+      on: m.id == r.conversation_message_id,
+      join: c in Conversation,
+      on: c.id == m.conversation_id,
+      join: cm in ConversationMember,
+      on: cm.conversation_id == c.id and cm.user_id == ^user_id,
+      where: r.user_id == ^user_id and not is_nil(r.fired_at) and r.fired_at >= ^since(),
+      order_by: [desc: r.fired_at, desc: r.id],
+      select: {m, c, r}
+  end
+
+  defp with_authors(rows) do
+    messages = Repo.preload(Enum.map(rows, &elem(&1, 0)), :author)
+    Enum.zip_with(rows, messages, fn {_, place, r}, m -> {m, place, r} end)
+  end
+
+  defp fired_since(query, nil), do: query
+  defp fired_since(query, seen), do: where(query, [reminder: r], r.fired_at > ^seen)
+
+  defp fired_before(query, nil), do: query
+
+  defp fired_before(query, {at, id}),
+    do:
+      where(
+        query,
+        [reminder: r],
+        r.fired_at < ^at or (r.fired_at == ^at and r.id < ^id)
+      )
+
+  defp fired_count(query, seen),
+    do:
+      query
+      |> fired_since(seen)
+      |> exclude(:order_by)
+      |> exclude(:select)
+      |> Repo.aggregate(:count)
 
   # Channels where the user's level is "nothing" now: set on the channel, or
   # on its community without a channel setting of its own.
@@ -487,7 +572,11 @@ defmodule Nosilence.Inbox do
     community_ids =
       Enum.uniq(
         for({:channel, {_, ch, _, _, _}} <- rows, do: ch.community_id) ++
-          for({:post_channel, {_, ch, _}} <- rows, do: ch.community_id)
+          for(
+            {place, {_, ch, _}} <- rows,
+            place in [:post_channel, :reminder_channel],
+            do: ch.community_id
+          )
       )
 
     joins =
@@ -507,11 +596,19 @@ defmodule Nosilence.Inbox do
     previews =
       [
         Messaging.with_reply_previews(
-          for({place, row} <- rows, place in [:channel, :post_channel], do: elem(row, 0)),
+          for(
+            {place, row} <- rows,
+            place in [:channel, :post_channel, :reminder_channel],
+            do: elem(row, 0)
+          ),
           Message
         ),
         Messaging.with_reply_previews(
-          for({place, row} <- rows, place in [:group, :call, :post_group], do: elem(row, 0)),
+          for(
+            {place, row} <- rows,
+            place in [:group, :call, :post_group, :reminder_conversation],
+            do: elem(row, 0)
+          ),
           ConversationMessage
         )
       ]
@@ -537,6 +634,32 @@ defmodule Nosilence.Inbox do
     }
     |> Map.merge(post(m, last, names))
     |> Map.put(:message, Messaging.to_payload(m))
+  end
+
+  defp item(_user_id, {:reminder_channel, {_, ch, r}}, m, names) do
+    %{
+      place: "channel",
+      kind: "reminder",
+      community_id: ch.community_id,
+      community_name: names[ch.community_id],
+      channel_name: ch.name,
+      channel_kind: ch.kind,
+      unread: reminder_new?(r, names.seen),
+      reminder: %{at: r.remind_at, fired_at: r.fired_at},
+      message: Messaging.to_payload(m)
+    }
+  end
+
+  defp item(_user_id, {:reminder_conversation, {_, c, r}}, m, names) do
+    %{
+      place: if(c.kind == "group", do: "group", else: "direct"),
+      kind: "reminder",
+      conversation_id: c.id,
+      conversation_name: c.name,
+      unread: reminder_new?(r, names.seen),
+      reminder: %{at: r.remind_at, fired_at: r.fired_at},
+      message: Social.to_payload(m)
+    }
   end
 
   defp item(_user_id, {:post_group, {_, c, last}}, m, names) do
@@ -596,6 +719,8 @@ defmodule Nosilence.Inbox do
       group: %{joined: Enum.take(people, 3), count: length(people) + 1, size: m.poll["size"]}
     }
   end
+
+  defp reminder_new?(r, seen), do: is_nil(seen) or DateTime.compare(r.fired_at, seen) == :gt
 
   defp kind_of(user_id, m, original_author) do
     cond do

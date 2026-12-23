@@ -4,18 +4,20 @@ import { request } from './http'
 import type { Message } from './messages'
 
 /** Which items the inbox shows (ADR 0049); missed calls (ADR 0112) and group posts (ADR 0118) too. */
-export type InboxFilter = 'all' | 'mentions' | 'replies' | 'calls' | 'groups'
+export type InboxFilter = 'all' | 'mentions' | 'replies' | 'calls' | 'groups' | 'reminders'
 
 type Common = {
   /**
    * `call`: a call the user was not in (ADR 0112). `group`: someone joined
    * the user's group post (ADR 0118).
    */
-  kind: 'mention' | 'reply' | 'everyone' | 'call' | 'group'
+  kind: 'mention' | 'reply' | 'everyone' | 'call' | 'group' | 'reminder'
   /** Not yet read where it is; for a group post, a join since the user last looked. */
   unread: boolean
   /** For a group post: who joined last, first; how many are in it, the author too. */
   group?: { joined: GroupJoiner[]; count: number; size: number }
+  /** For a reminder (ADR 0120): when it was for, and when it fired. */
+  reminder?: { at: string; fired_at: string }
 }
 
 export type GroupJoiner = { id: string; display_name: string; avatar: number | null }

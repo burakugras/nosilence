@@ -192,6 +192,9 @@ const USER_EVENTS = [
   'notify',
   'friends_changed',
   'saved_changed',
+  // Reminders (ADR 0120): set or taken off elsewhere; one is due.
+  'reminders_changed',
+  'reminder_due',
   'event_started',
   'events_changed',
   'friend_requested',

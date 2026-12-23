@@ -23,11 +23,13 @@ export default {
   filter_replies: 'Antworten',
   filter_calls: 'Anrufe',
   filter_groups: 'Gruppen',
+  filter_reminders: 'Erinnerungen',
   why_mention: 'Hat dich erwähnt',
   why_reply: 'Hat dir geantwortet',
   why_call: 'Verpasster Anruf',
   why_group: 'beigetreten · {{count}}/{{size}}',
   why_groupFull: 'beigetreten · voll {{count}}/{{size}}',
+  why_reminder: 'Erinnerung',
   community: 'Community',
   group: 'Gruppe',
   inGroupChat: '{{name}} · Gruppenchat',
@@ -42,4 +44,5 @@ export default {
     'Wenn du einen Anruf in einer Direktnachricht oder einem Gruppenchat verpasst, erscheint er hier.',
   emptyHintGroupPosts:
     'Wenn jemand einer Gruppe beitritt, die du gepostet hast, erscheint es hier.',
+  emptyHintReminders: 'Wenn eine Erinnerung an eine Nachricht fällig ist, erscheint sie hier.',
 }
