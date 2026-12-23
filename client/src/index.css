@@ -3632,7 +3632,8 @@ button.mention:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  height: 300px;
+  /* 300px of grid and search, and the name under them (ADR 0119). */
+  height: 340px;
   margin-top: var(--space-2);
 }
 
@@ -3679,7 +3680,8 @@ button.mention:hover {
 }
 
 .emoji-grid button .custom-emoji,
-.emoji-groups button .custom-emoji {
+.emoji-groups button .custom-emoji,
+.quick-reactions button .custom-emoji {
   width: 1.2em;
   height: 1.2em;
 }
@@ -3763,6 +3765,53 @@ button.mention:hover {
   justify-content: space-between;
   align-content: start;
   overflow-y: auto;
+}
+
+/* Loading or nothing found: one calm line over the whole width, where the
+   grid would be (ADR 0119). */
+.emoji-none {
+  flex: 1;
+  margin: 0;
+  padding-top: var(--space-6);
+  text-align: center;
+  font-size: var(--text-s);
+}
+
+/* The emoji pointed at, large, and what one types for it (ADR 0119). */
+.emoji-preview {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.emoji-preview-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.emoji-preview-glyph .custom-emoji {
+  width: 24px;
+  height: 24px;
+  vertical-align: 0;
+}
+
+.emoji-preview-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The profile picture in the settings window. */

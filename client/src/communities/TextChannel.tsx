@@ -89,7 +89,8 @@ import { mentionsIn, suggestions, typingMention, type Mentionable } from './ment
 import { MessageText } from './MessageText'
 import type { CardPerson } from '../social/PersonCard'
 import { formatShortcut, plainText } from './format'
-import { applyReaction, QUICK_REACTIONS, reactorsText } from './reactions'
+import { applyReaction, reactorsText } from './reactions'
+import { quickReactions, rememberReaction } from './recentReactions'
 import { customReactionId, toTyped, toWire } from './customEmojiText'
 import { useCustomEmojiView } from './customEmojiContext'
 import { emojiSuggestions, typingEmoji, type EmojiSuggestion } from './emojiSuggest'
@@ -1451,6 +1452,8 @@ export function TextChannel({
         ),
       )
     change(!mine)
+    // Added: it leads the quick reactions next time (ADR 0119).
+    if (!mine) rememberReaction(emoji)
     try {
       await api.react(m.id, emoji, !mine)
     } catch (e) {
@@ -2259,23 +2262,40 @@ function ReplyQuote({ reply, onJump }: { reply: ReplyPreview; onJump: (id: strin
   )
 }
 
-/** The quick reactions, and every emoji behind "More". */
+/**
+ * The quick reactions, the user's recent ones first (ADR 0119; a community
+ * emoji only in its community), and every emoji behind "More".
+ */
 function ReactionChoices({ onPick }: { onPick: (emoji: string) => void }) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
+  const { byId } = useCustomEmojiView()
+  // Read once as it opens: picking does not reorder the row under the pointer.
+  const [quick] = useState(() =>
+    quickReactions((e) => {
+      const id = customReactionId(e)
+      return !id || byId.has(id)
+    }),
+  )
   return (
     <div className="reaction-choices">
       <div className="quick-reactions">
-        {QUICK_REACTIONS.map((emoji) => (
-          <button
-            key={emoji}
-            type="button"
-            aria-label={t('communities.reactWith', { emoji })}
-            onClick={() => onPick(emoji)}
-          >
-            {emoji}
-          </button>
-        ))}
+        {quick.map((emoji) => {
+          const custom = byId.get(customReactionId(emoji) ?? '')
+          return (
+            <button
+              key={emoji}
+              type="button"
+              aria-label={t('communities.reactWith', {
+                emoji: custom ? `:${custom.name}:` : emoji,
+              })}
+              title={custom ? `:${custom.name}:` : undefined}
+              onClick={() => onPick(emoji)}
+            >
+              {custom ? <CustomEmojiImage emoji={custom} label={false} /> : emoji}
+            </button>
+          )
+        })}
         <button
           type="button"
           className="icon-button"

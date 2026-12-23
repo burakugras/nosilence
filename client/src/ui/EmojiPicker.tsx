@@ -6,7 +6,14 @@ import type { CustomEmoji } from '../communities/customEmoji'
 import { reactionOf } from '../communities/customEmojiText'
 import { useCustomEmojiView } from '../communities/customEmojiContext'
 import { CustomEmojiImage } from './CustomEmojiImage'
-import { loadEmoji, withTone, type EmojiEntry, type EmojiGroup } from './emojiList'
+import {
+  emojiRank,
+  loadEmoji,
+  shortcode,
+  withTone,
+  type EmojiEntry,
+  type EmojiGroup,
+} from './emojiList'
 import { setSkinTone, SKIN_TONES, useSkinTone } from './skinTone'
 
 const GROUP_ICON: Record<string, string> = {
@@ -71,6 +78,8 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
   const [chosen, setGroup] = useState<number>()
   const [query, setQuery] = useState('')
   const [choosingTone, setChoosingTone] = useState(false)
+  // The emoji pointed at or focused, named under the grid (ADR 0119).
+  const [pointed, setPointed] = useState<Shown>()
   const tone = useSkinTone()
   // The community's tab first, when it has emoji.
   const group = chosen ?? (custom.length > 0 ? COMMUNITY : 0)
@@ -90,9 +99,21 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       entries.map((entry): Shown => ({ kind: 'unicode', entry }))
     const own = (list: CustomEmoji[]) => list.map((emoji): Shown => ({ kind: 'custom', emoji }))
     if (!q) return group === COMMUNITY ? own(custom) : unicode(groups[group]?.emoji ?? [])
+    // By how well the name answers (ADR 0119): the community's first.
+    const ranked = <T,>(list: T[], name: (x: T) => string) =>
+      list
+        .map((x) => ({ x, rank: emojiRank(name(x), q) }))
+        .filter((r) => r.rank >= 0)
+        .sort((a, b) => a.rank - b.rank)
+        .map((r) => r.x)
     return [
-      ...own(custom.filter((e) => e.name.includes(q.replace(/\s+/g, '_')))),
-      ...unicode(groups.flatMap((g) => g.emoji).filter(([, name]) => name.includes(q))),
+      ...own(ranked(custom, (e) => e.name)),
+      ...unicode(
+        ranked(
+          groups.flatMap((g) => g.emoji),
+          ([, name]) => name,
+        ),
+      ),
     ].slice(0, MAX_RESULTS)
   }, [groups, group, query, custom])
 
@@ -172,22 +193,26 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
           ))}
         </div>
       )}
-      <div className="emoji-grid" aria-label={label}>
-        {!groups ? (
-          <p className="muted" role="status">
-            {t('ui.loading')}
-          </p>
-        ) : shown.length === 0 ? (
-          <p className="muted">{t('ui.noEmojiFound')}</p>
-        ) : (
-          shown.map((s) =>
+      {/* Loading and "none found" sit over the whole width, not in one of
+          the grid's narrow cells (ADR 0119). */}
+      {!groups ? (
+        <p className="emoji-none muted" role="status">
+          {t('ui.loading')}
+        </p>
+      ) : shown.length === 0 ? (
+        <p className="emoji-none muted" role="status">
+          {t('ui.noEmojiFound')}
+        </p>
+      ) : (
+        <div className="emoji-grid" aria-label={label}>
+          {shown.map((s) =>
             s.kind === 'custom' ? (
               <button
                 key={s.emoji.id}
                 type="button"
                 aria-label={`:${s.emoji.name}:`}
-                title={`:${s.emoji.name}:`}
                 onClick={() => onPick(reactionOf(s.emoji))}
+                {...point(s)}
               >
                 <CustomEmojiImage emoji={s.emoji} label={false} />
               </button>
@@ -196,15 +221,52 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
                 key={s.entry[0]}
                 type="button"
                 aria-label={s.entry[1]}
-                title={s.entry[1]}
                 onClick={() => onPick(withTone(s.entry, tone))}
+                {...point(s)}
               >
                 {withTone(s.entry, tone)}
               </button>
             ),
-          )
-        )}
-      </div>
+          )}
+        </div>
+      )}
+      {/* Only one still shown: a search can take away the one pointed at. */}
+      <EmojiPreview shown={pointed && shown.includes(pointed) ? pointed : shown[0]} tone={tone} />
+    </div>
+  )
+
+  function point(s: Shown) {
+    const off = () => setPointed((p) => (p === s ? undefined : p))
+    return {
+      onMouseEnter: () => setPointed(s),
+      onMouseLeave: off,
+      onFocus: () => setPointed(s),
+      onBlur: off,
+    }
+  }
+}
+
+/**
+ * The emoji pointed at, large, with what one types for it: how a community's
+ * own emoji are learnt (ADR 0119). Seen only: each button is named already.
+ */
+function EmojiPreview({ shown, tone }: { shown?: Shown; tone: number }) {
+  return (
+    <div className="emoji-preview" aria-hidden="true">
+      {shown && (
+        <>
+          <span className="emoji-preview-glyph">
+            {shown.kind === 'custom' ? (
+              <CustomEmojiImage emoji={shown.emoji} label={false} />
+            ) : (
+              withTone(shown.entry, tone)
+            )}
+          </span>
+          <span className="emoji-preview-name">
+            :{shown.kind === 'custom' ? shown.emoji.name : shortcode(shown.entry[1])}:
+          </span>
+        </>
+      )}
     </div>
   )
 }

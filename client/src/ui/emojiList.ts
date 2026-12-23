@@ -38,3 +38,26 @@ export const shortcode = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '')
+
+/**
+ * How well a name answers a search (ADR 0119), lower first: 0 the name
+ * itself, 1 a name that starts with it, 2 a later word that does; -1 not at
+ * all, the middle of a word included ("cat" is not in "multiplication").
+ * Words split on anything not a letter or digit, so "thumbs up",
+ * "thumbs_up" and "flag: Turkey" read alike.
+ */
+export function emojiRank(name: string, query: string) {
+  const words = (s: string) =>
+    s
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+  const q = words(query).join(' ')
+  if (!q) return -1
+  const w = words(name)
+  const joined = w.join(' ')
+  if (joined === q) return 0
+  if (joined.startsWith(q)) return 1
+  for (let i = 1; i < w.length; i++) if (w.slice(i).join(' ').startsWith(q)) return 2
+  return -1
+}
