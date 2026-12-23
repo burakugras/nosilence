@@ -11,6 +11,10 @@ const groups: EmojiGroup[] = [
       ['😀', 'grinning face'],
       ['😺', 'grinning cat'],
       ['😹', 'cat with tears of joy'],
+      ['👨‍🚒', 'man firefighter'],
+      ['🔥', 'fire'],
+      ['✖️', 'multiplication'],
+      ['🧯', 'fire extinguisher'],
     ],
   },
   {
@@ -57,6 +61,11 @@ describe('emojiSuggestions', () => {
   })
 
   it('keeps to the limit', () => {
-    expect(emojiSuggestions('a', groups, custom, 0, 2)).toHaveLength(2)
+    expect(emojiSuggestions('ca', groups, custom, 0, 2)).toHaveLength(2)
+  })
+
+  it('puts the name itself first and leaves out the middle of a word (ADR 0119)', () => {
+    expect(emojiSuggestions('fire', groups, [], 0).map((s) => s.insert)).toEqual(['🔥', '🧯', '👨‍🚒'])
+    expect(emojiSuggestions('cat', groups, [], 0).map((s) => s.insert)).not.toContain('✖️')
   })
 })
