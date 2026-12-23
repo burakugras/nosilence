@@ -6172,6 +6172,7 @@ input[type='range'] {
 }
 
 .poll-mark,
+.poll-won,
 .poll-label,
 .poll-count {
   position: relative;
@@ -6187,6 +6188,26 @@ input[type='range'] {
 
 .poll-mark.square {
   border-radius: var(--radius-xs);
+}
+
+/* An ended poll (ADR 0114): no marks to pick with; the winner's check. */
+.poll-won {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--success-text);
+}
+
+.poll-won .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.poll-result {
+  color: var(--success-text);
+  font-weight: 600;
 }
 
 .poll-choice.picked .poll-mark {

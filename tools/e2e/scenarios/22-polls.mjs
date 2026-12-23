@@ -84,6 +84,11 @@ export default {
         (await pollB.locator(".poll-choice.winner").count()) === 2,
       "an ended poll takes no votes; the tied leaders stand out",
     );
+    t.expect(
+      (await pollB.getByText("Tie").count()) === 1 &&
+        (await pollB.locator(".poll-mark").count()) === 0,
+      "an ended poll says it is a tie and has no marks to pick with (ADR 0114)",
+    );
 
     // Several answers, in the direct conversation.
     await A.goto(`${APP}/messages/${t.dm}`);
@@ -102,6 +107,7 @@ export default {
       "B picked both",
     );
     await multiB.getByRole("button", { name: "Remove vote" }).click();
-    await pollOn(A, multi).getByText("0 votes").waitFor({ timeout: 10_000 });
+    // Several answers: people are counted, not votes (ADR 0114).
+    await pollOn(A, multi).getByText("0 people voted").waitFor({ timeout: 10_000 });
   },
 };

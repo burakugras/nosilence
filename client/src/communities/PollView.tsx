@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { Message, Poll, Reactors } from '../api/messages'
 import { noVotes, pollEnded, share, timeLeft, toggleChoice } from './polls'
 import { reactorsText } from './reactions'
+import { Icon } from '../ui/Icon'
 
 /** The time now, again every 30 seconds while `ticking` (a poll's time left). */
 function useNow(ticking: boolean) {
@@ -50,6 +51,9 @@ export function PollView({
   const top = Math.max(...votes.counts)
   const choices = poll.choices ?? []
   const question = useId()
+  // Ended: who won, or a tie (ADR 0114); no votes, no winner.
+  const winners =
+    ended && top > 0 ? choices.flatMap((_, i) => (votes.counts[i] === top ? [i] : [])) : []
 
   return (
     <div className={ended ? 'poll ended' : 'poll'} role="group" aria-labelledby={question}>
@@ -58,6 +62,13 @@ export function PollView({
       </div>
       <p className="poll-kind muted">
         {poll.multiple ? t('communities.selectOneOrMoreAnswers') : t('communities.selectOneAnswer')}
+        {/* With several answers the shares add up to more than 100% (ADR 0114). */}
+        {poll.multiple && (
+          <>
+            {' · '}
+            {t('communities.sharesOfVoters')}
+          </>
+        )}
       </p>
       <div
         className="poll-choices"
@@ -71,7 +82,8 @@ export function PollView({
             count={votes.counts[i] ?? 0}
             percent={share(votes.counts[i] ?? 0, votes.voters)}
             picked={votes.mine.includes(i)}
-            winner={ended && top > 0 && votes.counts[i] === top}
+            winner={winners.includes(i)}
+            ended={ended}
             multiple={poll.multiple}
             disabled={ended || !canVote}
             onPick={() => onVote(toggleChoice(poll, votes.mine, i))}
@@ -80,9 +92,23 @@ export function PollView({
         ))}
       </div>
       <p className="poll-footer muted">
-        <span>{t('communities.voteCount', { count: votes.voters })}</span>
+        <span>
+          {poll.multiple
+            ? t('communities.voterCount', { count: votes.voters })
+            : t('communities.voteCount', { count: votes.voters })}
+        </span>
         <span aria-hidden="true">·</span>
         <span>{timeLeft(poll, now)}</span>
+        {winners.length > 0 && (
+          <>
+            <span aria-hidden="true">·</span>
+            <strong className="poll-result">
+              {winners.length === 1
+                ? t('communities.pollWon', { choice: choices[winners[0]] })
+                : t('communities.pollTie')}
+            </strong>
+          </>
+        )}
         {voted && !ended && canVote && (
           <>
             <span aria-hidden="true">·</span>
@@ -110,6 +136,7 @@ function PollChoice({
   percent,
   picked,
   winner,
+  ended,
   multiple,
   disabled,
   onPick,
@@ -120,6 +147,8 @@ function PollChoice({
   percent: number
   picked: boolean
   winner: boolean
+  /** Ended: no marks to pick with; the winner has a check (ADR 0114). */
+  ended: boolean
   multiple: boolean
   disabled: boolean
   onPick: () => void
@@ -156,7 +185,13 @@ function PollChoice({
         onBlur={() => setOpen(false)}
       >
         <span className="poll-bar" style={{ width: `${percent}%` }} aria-hidden="true" />
-        <span className={multiple ? 'poll-mark square' : 'poll-mark'} aria-hidden="true" />
+        {ended ? (
+          <span className="poll-won" aria-hidden="true">
+            {winner && <Icon name="check" />}
+          </span>
+        ) : (
+          <span className={multiple ? 'poll-mark square' : 'poll-mark'} aria-hidden="true" />
+        )}
         <span className="poll-label">{label}</span>
         <span className="poll-count" aria-hidden="true">
           {percent}% · {count}

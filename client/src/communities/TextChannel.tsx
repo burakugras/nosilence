@@ -291,8 +291,10 @@ export function TextChannel({
   const savedKind = source?.kind
   const [forwarding, setForwarding] = useState<Message | null>(null)
   // A channel seen before shows its last messages at once while the latest
-  // page loads (ADR 0080); not when it opens to show one message.
-  const keptKey = `messages:${channel.id}`
+  // page loads (ADR 0080); not when it opens to show one message. A thread
+  // keeps its own (ADR 0114): sharing the channel's showed the channel's
+  // messages above the thread, and the thread's in the channel.
+  const keptKey = thread ? `messages:${channel.id}:thread:${thread}` : `messages:${channel.id}`
   const [kept] = useState(() => (focusId ? undefined : recall<KeptMessages>(keptKey)))
   const [history, setHistory] = useState<History | undefined>(
     kept && { messages: kept.messages, hasMore: kept.hasMore },
