@@ -17,8 +17,6 @@ defmodule Nosilence.Reminders do
   alias Nosilence.Social.ConversationMessage
 
   @max_pending 100
-  # How far ahead a reminder may be: a year.
-  @ahead 366 * 86_400
 
   defmodule Entry do
     @moduledoc false
@@ -165,26 +163,7 @@ defmodule Nosilence.Reminders do
        else: :ok
   end
 
-  defp when_ok(at) when is_binary(at) do
-    now = DateTime.utc_now()
-
-    case DateTime.from_iso8601(at) do
-      {:ok, %DateTime{microsecond: {us, _}} = at, _} ->
-        # A browser sends milliseconds: kept to the microsecond, as stored.
-        at = %{at | microsecond: {us, 6}}
-
-        cond do
-          DateTime.compare(at, now) != :gt -> {:error, {:invalid, "at"}}
-          DateTime.diff(at, now) > @ahead -> {:error, {:invalid, "at"}}
-          true -> {:ok, at}
-        end
-
-      _ ->
-        {:error, {:invalid, "at"}}
-    end
-  end
-
-  defp when_ok(_at), do: {:error, {:invalid, "at"}}
+  defp when_ok(at), do: Nosilence.FutureTime.parse(at, "at")
 
   defp cast(id) do
     case Ecto.UUID.cast(id) do

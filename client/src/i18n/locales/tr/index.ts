@@ -14,6 +14,7 @@ import games from './games'
 import gifs from './gifs'
 import groups from './groups'
 import reminders from './reminders'
+import scheduled from './scheduled'
 import updates from './updates'
 import shortcuts from './shortcuts'
 import reports from './reports'
@@ -49,6 +50,7 @@ export default {
   gifs,
   groups,
   reminders,
+  scheduled,
   home,
   inbox,
   keys,

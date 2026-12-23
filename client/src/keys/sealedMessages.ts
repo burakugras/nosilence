@@ -392,7 +392,13 @@ const threadTransport = (root: string): Transport => ({
 })
 
 /** The message functions of `where` in `place`, sealing and opening. */
-function sealedApi(place: Place, where: string, transport: Transport, tag = ''): MessageApi {
+function sealedApi(
+  place: Place,
+  where: string,
+  transport: Transport,
+  tag = '',
+  thread?: string,
+): MessageApi {
   const cacheKey = `${place.kind}:${place.id}/${where}${tag}`
   const cached = apis.get(cacheKey)
   if (cached) return cached
@@ -408,6 +414,7 @@ function sealedApi(place: Place, where: string, transport: Transport, tag = ''):
   }
   const api: MessageApi = {
     ...transport,
+    scheduling: { place, where, ...(thread ? { thread } : {}) },
     list: async (id, before) => {
       const page = await transport.list(id, before)
       return { ...page, messages: await Promise.all(page.messages.map(open)) }
@@ -463,6 +470,7 @@ export const threadApi = (communityId: string, channelId: string, rootId: string
     channelId,
     threadTransport(rootId),
     `#${rootId}`,
+    rootId,
   )
 
 /** A conversation's message functions (ADR 0031). */

@@ -35,14 +35,16 @@ defmodule Nosilence.MessagingFixtures do
   defp owner({:community, _}), do: Community
   defp owner({:conversation, _}), do: Conversation
 
-  defp channel_key(channel_id) do
+  @doc "The channel's current key version, made when due."
+  def channel_key(channel_id) do
     case Repo.one(from c in Channel, where: c.id == ^channel_id, select: c.community_id) do
       nil -> 1
       community_id -> current_key({:community, community_id})
     end
   end
 
-  defp conversation_key(conversation_id) do
+  @doc "The conversation's current key version, made when due."
+  def conversation_key(conversation_id) do
     case Ecto.UUID.cast(conversation_id) do
       {:ok, id} ->
         if Repo.get(Conversation, id), do: current_key({:conversation, id}), else: 1

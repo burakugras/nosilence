@@ -226,6 +226,16 @@ defmodule Nosilence.Messaging do
     end
   end
 
+  @doc """
+  Whether the user may write in a channel (and its `thread`, if any) now: the
+  check a scheduled message (ADR 0121) passes when set. `{:ok, channel}`.
+  """
+  def writable_channel(%User{} = user, channel_id, thread) do
+    with {:ok, channel, _membership} <- message_channel(user, channel_id, :send_message),
+         {:ok, _root} <- thread_root(channel.id, thread, user.id),
+         do: {:ok, channel}
+  end
+
   # A reply (ADR 0021) answers a message of the same flow: the channel's own,
   # or the same thread (its first message counts as part of it).
   defp same_thread(nil, _root), do: :ok

@@ -20,6 +20,7 @@ defmodule Nosilence.Application do
       Nosilence.Communities.SuccessionWorker,
       Nosilence.ScheduledEvents.Worker,
       Nosilence.Reminders.Worker,
+      Nosilence.ScheduledMessages.Worker,
       NosilenceWeb.Gateway.Presence,
       # One process per voice channel in use, ordering its MLS group changes.
       {Registry, keys: :unique, name: Nosilence.Voice.GroupRegistry},

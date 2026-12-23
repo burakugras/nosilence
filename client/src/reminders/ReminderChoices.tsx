@@ -12,16 +12,22 @@ const AHEAD_DAYS = 365
 /**
  * "Remind me" (ADR 0120): the ready times, a time of one's own, and, when
  * the message has a reminder already, when it is and a way to take it off.
+ * Scheduling a message (ADR 0121) picks its time here too, with its own words.
  */
 export function ReminderChoices({
   at,
   onSet,
   onCancel,
+  pickLabel,
+  setLabel,
 }: {
   /** The reminder already set, if any. */
   at?: string
   onSet: (at: Date) => void
-  onCancel: () => void
+  onCancel?: () => void
+  /** The time field's name and its button, when not a reminder's. */
+  pickLabel?: string
+  setLabel?: string
 }) {
   const { t } = useTranslation()
   // When it opened: the ready times and the picker's bounds.
@@ -42,7 +48,7 @@ export function ReminderChoices({
 
   return (
     <div className="reminder-choices">
-      {at && (
+      {at && onCancel && (
         <div className="reminder-now">
           <Icon name="clock" />
           <span>{t('reminders.setFor', { when: whenAhead(at) })}</span>
@@ -76,7 +82,7 @@ export function ReminderChoices({
         <form className="reminder-pick" onSubmit={pick}>
           <input
             type="datetime-local"
-            aria-label={t('reminders.remindAt')}
+            aria-label={pickLabel ?? t('reminders.remindAt')}
             value={value}
             min={localInput(now.getTime())}
             max={localInput(now.getTime() + AHEAD_DAYS * 86_400_000)}
@@ -85,7 +91,7 @@ export function ReminderChoices({
               setProblem(undefined)
             }}
           />
-          <button type="submit">{t('reminders.set')}</button>
+          <button type="submit">{setLabel ?? t('reminders.set')}</button>
           {problem && (
             <p className="reminder-problem" role="alert">
               {problem}
