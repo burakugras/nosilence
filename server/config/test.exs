@@ -103,6 +103,7 @@ config :nosilence, Nosilence.Voice.Watchdog, grace_ms: 50
 config :nosilence, Nosilence.Communities.SuccessionWorker, enabled: false
 config :nosilence, Nosilence.ScheduledEvents.Worker, enabled: false
 config :nosilence, Nosilence.Reminders.Worker, enabled: false
+config :nosilence, Nosilence.ScheduledMessages.Worker, enabled: false
 
 # Attachments go to memory in tests (no object store in CI).
 config :nosilence, Nosilence.Storage, adapter: Nosilence.Storage.Memory

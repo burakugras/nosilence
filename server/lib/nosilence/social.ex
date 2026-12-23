@@ -512,6 +512,16 @@ defmodule Nosilence.Social do
     end
   end
 
+  @doc """
+  Whether the user may write in a conversation now: the check a scheduled
+  message (ADR 0121) passes when set. `{:ok, conversation}`.
+  """
+  def writable_conversation(%User{} = user, conversation_id) do
+    with {:ok, c} <- member_of(user, conversation_id),
+         :ok <- may_still_write(user, c),
+         do: {:ok, c}
+  end
+
   def edit_message(%User{} = user, message_id, content, mentions \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %ConversationMessage{author_id: author} = m when author == user.id <-

@@ -116,6 +116,8 @@ import { ForwardedFrom, ForwardedMark } from '../forward/ForwardedFrom'
 import { originOf, type MessageSource } from '../forward/origin'
 import { isSaved, toggleSaved, useSavedVersion } from '../saved/savedStore'
 import { ReminderChoices } from '../reminders/ReminderChoices'
+import { ScheduledBar, type Prepared } from '../scheduled/ScheduledBar'
+import { scheduleMessage, useScheduled, type Scheduling } from '../scheduled/scheduledStore'
 import { ReminderMark } from '../reminders/ReminderMark'
 import { changeReminder, reminderAt, useRemindersVersion } from '../reminders/remindersStore'
 import { noteSent, type FavoriteGif } from '../gifs/favorites'
@@ -179,6 +181,8 @@ export type MessageApi = {
   pollVoters: typeof listPollVoters
   pins: typeof listPins
   pin: typeof pinMessage
+  /** Where its messages can be scheduled to (ADR 0121): sealed places only. */
+  scheduling?: Scheduling
 }
 
 const CHANNEL_API: MessageApi = {
@@ -376,6 +380,9 @@ export function TextChannel({
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   // "Remind me" open on a message (ADR 0120).
   const [reminding, setReminding] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  // The send button's menu: schedule the message (ADR 0121).
+  const [schedulingFrom, setSchedulingFrom] = useState<HTMLElement | null>(null)
+  const scheduledHere = useScheduled(api.scheduling?.where, api.scheduling?.thread)
   // Files about to be sent with the next message (ADR 0027), and the upload's progress.
   const [files, setFiles] = useState<File[]>([])
   // The card of the first link being written (ADR 0041), and links whose card
@@ -1229,6 +1236,45 @@ export function TextChannel({
     }
   }
 
+  /** A text checked as sending checks it, ready to seal for later (ADR 0121). */
+  function prepareScheduled(draft: string): Prepared {
+    const error = messageError(draft)
+    if (error) return { problem: error }
+    const listed = wordFilter?.(draft)
+    if (listed) return { problem: notAllowed(listed) }
+    return {
+      text: toWire(draft.trim(), customEmoji.list),
+      extras: mentionsIn(draft, people, canMentionEveryone),
+    }
+  }
+
+  /** Sends what is written at `when` instead of now: text and its reply only. */
+  async function scheduleDraft(when: Date) {
+    const at = api.scheduling
+    setSchedulingFrom(null)
+    if (!at) return
+    const ready = prepareScheduled(text)
+    if ('problem' in ready) return setMessage(ready.problem)
+    const what = { text, replyTo }
+    try {
+      await scheduleMessage(
+        at,
+        ready.text,
+        { ...ready.extras, reply_to: replyTo?.id ?? null },
+        when,
+      )
+      setText((now) => (now === what.text ? '' : now))
+      setReplyTo((r) => (r === what.replyTo ? null : r))
+      setNoPreview([])
+      setMessage(undefined)
+      toast(t('scheduled.scheduledFor', { when: whenAhead(when.toISOString()) }))
+    } catch (e) {
+      setMessage(
+        e instanceof ApiError ? (e.field('text') ?? e.message) : t('scheduled.couldNotSchedule'),
+      )
+    }
+  }
+
   /** A favorite GIF goes at once, alone; what is being written stays. */
   function sendVoice(voice: Recording) {
     setRecording(false)
@@ -1833,6 +1879,23 @@ export function TextChannel({
           />
         </Popover>
       )}
+      {schedulingFrom && (
+        <Popover
+          anchor={schedulingFrom}
+          side="above"
+          align="end"
+          label={t('scheduled.scheduleMessage')}
+          className="reminder-popover schedule-popover"
+          onClose={() => setSchedulingFrom(null)}
+        >
+          <p className="schedule-title">{t('scheduled.scheduleMessage')}</p>
+          <ReminderChoices
+            pickLabel={t('scheduled.sendAt')}
+            setLabel={t('scheduled.schedule')}
+            onSet={(when) => void scheduleDraft(when)}
+          />
+        </Popover>
+      )}
       {reminding && savedKind && (
         <Popover
           anchor={reminding.anchor}
@@ -1900,6 +1963,10 @@ export function TextChannel({
           <p className="composer-error" role="alert">
             {problem}
           </p>
+        )}
+        {/* Messages waiting to go here (ADR 0121), above what is being written. */}
+        {!closed && api.scheduling && (
+          <ScheduledBar items={scheduledHere} prepare={prepareScheduled} typed={toTyped} />
         )}
         {files.length > 0 && !closed && (
           <PendingFiles
@@ -2108,14 +2175,36 @@ export function TextChannel({
                   onKeyDown={onKeyDown}
                   onBlur={() => setTyping(null)}
                 />
-                <button
-                  type="submit"
-                  disabled={sending || waiting}
-                  // Dim until there is something to send (ADR 0093).
-                  className={!text.trim() && files.length === 0 ? 'nothing-yet' : undefined}
-                >
-                  {uploading ?? t('communities.send')}
-                </button>
+                <div className="send-split">
+                  <button
+                    type="submit"
+                    disabled={sending || waiting}
+                    // Dim until there is something to send (ADR 0093).
+                    className={!text.trim() && files.length === 0 ? 'nothing-yet' : undefined}
+                  >
+                    {uploading ?? t('communities.send')}
+                  </button>
+                  {api.scheduling && (
+                    <button
+                      type="button"
+                      className={
+                        !text.trim() || files.length > 0
+                          ? 'schedule-button nothing-yet'
+                          : 'schedule-button'
+                      }
+                      aria-label={t('scheduled.scheduleMessage')}
+                      title={
+                        files.length > 0 ? t('scheduled.onlyText') : t('scheduled.scheduleMessage')
+                      }
+                      aria-haspopup="dialog"
+                      aria-expanded={!!schedulingFrom}
+                      disabled={sending || waiting || files.length > 0 || !text.trim()}
+                      onClick={(e) => setSchedulingFrom(e.currentTarget)}
+                    >
+                      <Icon name="chevron" />
+                    </button>
+                  )}
+                </div>
               </form>
             )}
             <p className="composer-hint">

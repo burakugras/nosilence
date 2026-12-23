@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  scheduleMessage: 'Nachricht planen',
+  sendAt: 'Senden um',
+  schedule: 'Planen',
+  onlyText: 'Nur Text kann geplant werden: Dateien bitte einzeln senden.',
+  scheduledFor: 'Nachricht wird {{when}} gesendet',
+  count_one: '{{count}} geplante Nachricht',
+  count_other: '{{count}} geplante Nachrichten',
+  list: 'Geplante Nachrichten',
+  edit: 'Bearbeiten',
+  editLabel: 'Geplante Nachricht bearbeiten',
+  save: 'Speichern',
+  cancelEdit: 'Abbrechen',
+  sendNow: 'Jetzt senden',
+  changeTime: 'Zeit ändern',
+  remove: 'Löschen',
+  removed: 'Geplante Nachricht gelöscht',
+  sent: 'Nachricht gesendet',
+  sends: 'Wird {{when}} gesendet',
+  waitingKey:
+    'Wartet darauf, mit dem neuen Schlüssel versiegelt zu werden: sie geht, sobald deine App offen ist.',
+  problem_reply_gone: 'Die beantwortete Nachricht wurde gelöscht.',
+  problem_thread_gone: 'Ihr Thread existiert nicht mehr.',
+  problem_not_allowed: 'Du kannst hier nicht mehr schreiben.',
+  problem_cannot_message: 'Du kannst dieser Person nicht mehr schreiben.',
+  problem_failed: 'Sie konnte nicht gesendet werden.',
+  cannotOpen: 'Diese Nachricht lässt sich auf diesem Gerät nicht öffnen.',
+  sentLate:
+    'Eine geplante Nachricht wurde verspätet gesendet: deine App war geschlossen, als sich der Schlüssel änderte.',
+  couldNotSchedule: 'Die Nachricht konnte nicht geplant werden.',
+  couldNotChange: 'Die geplante Nachricht konnte nicht geändert werden.',
+}

@@ -195,6 +195,9 @@ const USER_EVENTS = [
   // Reminders (ADR 0120): set or taken off elsewhere; one is due.
   'reminders_changed',
   'reminder_due',
+  // Scheduled messages (ADR 0121): changed elsewhere or held; one went.
+  'scheduled_changed',
+  'scheduled_sent',
   'event_started',
   'events_changed',
   'friend_requested',

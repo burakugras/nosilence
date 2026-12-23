@@ -167,6 +167,11 @@ defmodule NosilenceWeb.Router do
     get "/reminders", ReminderController, :index
     put "/reminders", ReminderController, :update
     delete "/reminders", ReminderController, :delete
+    get "/scheduled", ScheduledMessageController, :index
+    post "/scheduled", ScheduledMessageController, :create
+    patch "/scheduled/:id", ScheduledMessageController, :update
+    post "/scheduled/:id/send", ScheduledMessageController, :send_now
+    delete "/scheduled/:id", ScheduledMessageController, :delete
     get "/communities/:community_id/events", EventController, :index
     post "/communities/:community_id/events", EventController, :create
     get "/events/upcoming", EventController, :upcoming
