@@ -84,7 +84,7 @@ import { PendingFiles } from './PendingFiles'
 import { CommunityContext } from './communityContext'
 import { openCommunitySettings } from '../settings/settingsDialog'
 import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
-import { dayLabel, dayOf, when } from './when'
+import { dayLabel, dayOf, when, whenAhead } from './when'
 import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
 import { MessageText } from './MessageText'
 import type { CardPerson } from '../social/PersonCard'
@@ -115,6 +115,9 @@ import { ForwardDialog } from '../forward/ForwardDialog'
 import { ForwardedFrom, ForwardedMark } from '../forward/ForwardedFrom'
 import { originOf, type MessageSource } from '../forward/origin'
 import { isSaved, toggleSaved, useSavedVersion } from '../saved/savedStore'
+import { ReminderChoices } from '../reminders/ReminderChoices'
+import { ReminderMark } from '../reminders/ReminderMark'
+import { changeReminder, reminderAt, useRemindersVersion } from '../reminders/remindersStore'
 import { noteSent, type FavoriteGif } from '../gifs/favorites'
 import {
   firstLink,
@@ -295,6 +298,7 @@ export function TextChannel({
   const { t } = useTranslation()
   // Saved messages (ADR 0043): marks follow the user's other devices.
   useSavedVersion()
+  useRemindersVersion()
   const savedKind = source?.kind
   const [forwarding, setForwarding] = useState<Message | null>(null)
   // A channel seen before shows its last messages at once while the latest
@@ -370,6 +374,8 @@ export function TextChannel({
   const arrivedDuringLoad = useRef<Map<string, Message> | null>(null)
   // Where the reaction picker is open: the message and the button it hangs on.
   const [picking, setPicking] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  // "Remind me" open on a message (ADR 0120).
+  const [reminding, setReminding] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   // Files about to be sent with the next message (ADR 0027), and the upload's progress.
   const [files, setFiles] = useState<File[]>([])
   // The card of the first link being written (ADR 0041), and links whose card
@@ -1506,6 +1512,7 @@ export function TextChannel({
         (e) => setMessage(e instanceof ApiError ? e.message : t('communities.couldNotSaveIt')),
       )
     },
+    remind: (id, anchor) => setReminding({ id, anchor }),
     forward: setForwarding,
     startEdit: setEditingId,
     report: (m) => onReport?.(m),
@@ -1738,6 +1745,7 @@ export function TextChannel({
                       threadRoot={m.id === thread}
                       threadOpen={m.id === openThreadId}
                       saved={!!savedKind && isSaved(savedKind, m.id)}
+                      reminder={savedKind && reminderAt(savedKind, m.id)}
                       editing={editingId === m.id}
                       isHidden={hidden(m)}
                       today={today}
@@ -1822,6 +1830,34 @@ export function TextChannel({
               void jumpTo(id)
             }}
             onUnpin={(m) => void togglePin({ ...m, pinned: true })}
+          />
+        </Popover>
+      )}
+      {reminding && savedKind && (
+        <Popover
+          anchor={reminding.anchor}
+          label={t('reminders.remindMe')}
+          className="reminder-popover"
+          onClose={() => setReminding(null)}
+        >
+          <ReminderChoices
+            at={reminderAt(savedKind, reminding.id)}
+            onSet={(at) => {
+              const { id } = reminding
+              setReminding(null)
+              void changeReminder(savedKind, id, at).then(
+                () => toast(t('reminders.willRemind', { when: whenAhead(at.toISOString()) })),
+                (e) => setMessage(e instanceof ApiError ? e.message : t('reminders.couldNotSetIt')),
+              )
+            }}
+            onCancel={() => {
+              const { id } = reminding
+              setReminding(null)
+              void changeReminder(savedKind, id, null).then(
+                () => toast(t('reminders.cancelled')),
+                (e) => setMessage(e instanceof ApiError ? e.message : t('reminders.couldNotSetIt')),
+              )
+            }}
           />
         </Popover>
       )}
@@ -2391,6 +2427,8 @@ type RowActions = {
   openThread: (m: Message) => void
   togglePin: (m: Message) => void
   pickReaction: (id: string, anchor: HTMLElement) => void
+  /** Opens "Remind me" on a message (ADR 0120). */
+  remind: (id: string, anchor: HTMLElement) => void
   toggleSaved: (m: Message, save: boolean) => void
   forward: (m: Message) => void
   startEdit: (id: string) => void
@@ -2432,6 +2470,8 @@ type RowProps = {
   threadRoot: boolean
   threadOpen: boolean
   saved: boolean
+  /** When the user is to be reminded of it (ADR 0120). */
+  reminder?: string
   editing: boolean
   isHidden: boolean
   /** Only to draw again when the day changes ("Today", "Yesterday"). */
@@ -2461,6 +2501,7 @@ const MessageRow = memo(function MessageRow({
   threadRoot,
   threadOpen,
   saved,
+  reminder,
   editing,
   isHidden,
   currentUserId,
@@ -2504,6 +2545,7 @@ const MessageRow = memo(function MessageRow({
       <div className="gutter">
         {grouped && m.pinned && <PinnedMark />}
         {grouped && saved && <SavedMark compact />}
+        {grouped && reminder && <ReminderMark at={reminder} compact />}
         {grouped ? (
           <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
         ) : (
@@ -2527,6 +2569,7 @@ const MessageRow = memo(function MessageRow({
             <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
             {m.pinned && <PinnedMark />}
             {saved && <SavedMark />}
+            {reminder && <ReminderMark at={reminder} />}
           </div>
         )}
         {!m.deleted && (
@@ -2582,6 +2625,18 @@ const MessageRow = memo(function MessageRow({
                 onClick={() => actions.toggleSaved(m, !saved)}
               >
                 <Icon name="bookmark" />
+              </button>
+            )}
+            {canSave && !m.locked && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label={reminder ? t('reminders.changeReminder') : t('reminders.remindMe')}
+                title={reminder ? t('reminders.changeReminder') : t('reminders.remindMe')}
+                aria-haspopup="dialog"
+                onClick={(e) => actions.remind(m.id, e.currentTarget)}
+              >
+                <Icon name="clock" />
               </button>
             )}
             {canForward && !m.locked && !m.poll && !m.sticker && (

@@ -12,6 +12,7 @@ import forward from './forward'
 import games from './games'
 import gifs from './gifs'
 import groups from './groups'
+import reminders from './reminders'
 import home from './home'
 import inbox from './inbox'
 import keys from './keys'
@@ -47,6 +48,7 @@ const en = {
   games,
   gifs,
   groups,
+  reminders,
   home,
   inbox,
   keys,

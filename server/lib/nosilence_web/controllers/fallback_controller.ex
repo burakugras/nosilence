@@ -66,6 +66,16 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :preview_failed}),
     do: error(conn, :unprocessable_entity, gettext("No preview for this link."))
 
+  def call(conn, {:error, :too_many_reminders}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("You can have up to %{count} reminders waiting. Remove some first.",
+          count: Nosilence.Reminders.max_pending()
+        )
+      )
+
   def call(conn, {:error, :too_many_saved}),
     do:
       error(

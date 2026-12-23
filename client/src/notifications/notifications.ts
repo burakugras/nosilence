@@ -10,6 +10,8 @@ import { t } from '../i18n'
  */
 import { filteredWord, loadWordFilter } from '../automod/wordFilter'
 import type { EventStartedNotice } from '../api/events'
+import type { ReminderDue } from '../api/reminders'
+import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { channelPlace } from '../communities/channelName'
 import { openNoticeText, openText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
@@ -247,6 +249,11 @@ export function startMessageNotifications(
             : navigate(`/c/${notice.community_id}`),
         )
     }
+    if (event === 'reminder_due') {
+      const due = payload as ReminderDue
+      const shown = reminderNotification(due, settings, userId)
+      if (shown) void show(shown.title, shown.body, () => navigate(reminderLink(due)))
+    }
     if (event === 'friend_requested') {
       const notice = payload as FriendRequestNotice
       if (isBlocked(notice.from.id)) return
@@ -254,6 +261,44 @@ export function startMessageNotifications(
       if (shown) void show(shown.title, shown.body, () => navigate('/'))
     }
   })
+}
+
+/**
+ * A reminder the user set is due (ADR 0120): what it is about stays sealed,
+ * so it says where (the text only in the app). Even with the app in front:
+ * the user asked for it at this time.
+ */
+export function reminderNotification(
+  due: ReminderDue,
+  settings: NotificationSettings,
+  userId: string,
+): { title: string; body: string } | null {
+  if (!settings.enabled) return null
+  if (due.kind === 'channel')
+    return {
+      title: t('reminders.reminder'),
+      body:
+        due.channel_name && due.community_name
+          ? t('reminders.inChannel', {
+              channel: channelPlace(due.channel_name, due.channel_kind ?? 'text'),
+              community: due.community_name,
+            })
+          : t('reminders.inConversation'),
+    }
+  const c = conversationsNow()?.find((x) => x.id === due.conversation_id)
+  return {
+    title: t('reminders.reminder'),
+    body: c ? conversationTitle(c, userId) : t('reminders.inConversation'),
+  }
+}
+
+/** Where a due reminder's message is: opened there, marked. */
+export function reminderLink(due: ReminderDue) {
+  if (due.kind === 'conversation') return `/messages/${due.conversation_id}?m=${due.id}`
+  return (
+    `/c/${due.community_id}/${due.channel_id}?m=${due.id}` +
+    (due.thread_id ? `&t=${due.thread_id}` : '')
+  )
 }
 
 /**

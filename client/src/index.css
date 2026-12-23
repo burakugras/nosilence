@@ -11486,3 +11486,141 @@ fieldset.choice-cards > p {
   width: 12px;
   height: 12px;
 }
+
+/* ---- Reminders (ADR 0120) ----------------------------------------------- */
+.reminder-popover {
+  width: 300px;
+}
+
+.reminder-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The reminder already set: when, and taking it off. */
+.reminder-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--text);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.reminder-now .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--warning);
+}
+
+.reminder-now span {
+  flex: 1;
+  min-width: 0;
+}
+
+.reminder-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reminder-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.reminder-list button:hover,
+.reminder-list button:focus-visible {
+  background: var(--bg-hover);
+}
+
+.reminder-list .muted {
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.reminder-list .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.reminder-list button.open .icon {
+  transform: rotate(180deg);
+}
+
+.reminder-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.reminder-pick input {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.reminder-pick button {
+  margin-left: auto;
+}
+
+.reminder-problem {
+  width: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-s);
+}
+
+/* By the message's time, as "Saved" is: a clock and when, amber. */
+.reminder-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2) 1px var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.reminder-mark svg {
+  width: 12px;
+  height: 12px;
+}
+
+.reminder-mark.compact {
+  padding: 3px;
+}
+
+.inbox-why.reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+
+.inbox-why.reminder .icon {
+  width: 12px;
+  height: 12px;
+}

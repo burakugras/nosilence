@@ -33,10 +33,18 @@ export function Popover({
     if (!el) return
     // Placed again when the panel changes size (an emoji list that loads,
     // a form that grows), so it never runs past the window.
+    // An anchor that went out of sight (a message's tools hide once the
+    // pointer leaves it, ADR 0120) has no box: the last one seen stands.
+    let lastAnchor: DOMRect | undefined
+    let lastBox: DOMRect | undefined
+    const seen = (el: HTMLElement, last: DOMRect | undefined) => {
+      const r = el.getBoundingClientRect()
+      return r.width === 0 && r.height === 0 && last ? last : r
+    }
     const place = () => {
-      const r = anchor.getBoundingClientRect()
+      const r = (lastAnchor = seen(anchor, lastAnchor))
       // Across from the anchor, but above or below the whole box around it.
-      const box = (around ?? anchor).getBoundingClientRect()
+      const box = around ? (lastBox = seen(around, lastBox)) : r
       const w = el.offsetWidth
       const h = el.offsetHeight
       let left = side === 'left' ? r.left - w - 8 : align === 'box' ? box.left : r.left

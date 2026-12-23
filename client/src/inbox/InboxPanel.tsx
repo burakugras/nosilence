@@ -22,7 +22,7 @@ import { setInboxOpen, useInboxVersion } from './inboxStore'
 type Shown = { item: InboxItem; message: Message }
 
 /** The filters; each is named by `inbox.filter_<id>`. */
-const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies', 'calls', 'groups']
+const FILTERS: InboxFilter[] = ['all', 'mentions', 'replies', 'calls', 'groups', 'reminders']
 
 /** An item's message opened on the device (ADR 0030). */
 const opened = (item: InboxItem): Promise<Message> =>
@@ -185,9 +185,11 @@ export function InboxPanel({
                 ? t('inbox.emptyHintCalls')
                 : filter === 'groups'
                   ? t('inbox.emptyHintGroupPosts')
-                  : groupChats === false
-                    ? t('inbox.emptyHint')
-                    : t('inbox.emptyHintGroups')}
+                  : filter === 'reminders'
+                    ? t('inbox.emptyHintReminders')
+                    : groupChats === false
+                      ? t('inbox.emptyHint')
+                      : t('inbox.emptyHintGroups')}
             </span>
           </p>
         </EmptyState>
@@ -224,6 +226,7 @@ export function InboxPanel({
                     <span className={`inbox-why ${it.kind}`}>
                       {it.kind === 'call' && <Icon name="phone" />}
                       {it.kind === 'group' && <Icon name="gamepad" />}
+                      {it.kind === 'reminder' && <Icon name="clock" />}
                       {it.kind === 'everyone'
                         ? `@${m.mention ?? 'everyone'}`
                         : it.kind === 'group' && it.group

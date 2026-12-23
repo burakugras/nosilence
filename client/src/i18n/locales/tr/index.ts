@@ -13,6 +13,7 @@ import automod from './automod'
 import games from './games'
 import gifs from './gifs'
 import groups from './groups'
+import reminders from './reminders'
 import updates from './updates'
 import shortcuts from './shortcuts'
 import reports from './reports'
@@ -47,6 +48,7 @@ export default {
   games,
   gifs,
   groups,
+  reminders,
   home,
   inbox,
   keys,

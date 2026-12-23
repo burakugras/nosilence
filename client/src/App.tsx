@@ -6,6 +6,7 @@ import { PatternBand } from './ui/PatternBand'
 import { startSounds } from './sounds/sounds'
 import { followFriends } from './social/friendsStore'
 import { followSaved } from './saved/savedStore'
+import { followReminders } from './reminders/remindersStore'
 import { followConversationTyping } from './typing/typingStore'
 import { onDeepLink } from './platform'
 import { inviteToken } from './communities/inviteLink'
@@ -111,6 +112,7 @@ export default function App({ loadUser = currentUser }: Props) {
   useEffect(() => (userId ? followLevels() : undefined), [userId])
   useEffect(() => (userId ? followFriends() : undefined), [userId])
   useEffect(() => (userId ? followSaved() : undefined), [userId])
+  useEffect(() => (userId ? followReminders() : undefined), [userId])
   useEffect(() => (userId ? followConversationTyping() : undefined), [userId])
   // Interaction sounds (ADR 0020).
   useEffect(() => (userId ? startSounds(userId) : undefined), [userId])
