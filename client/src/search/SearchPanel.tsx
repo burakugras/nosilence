@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { EmptyState } from '../ui/EmptyState'
+import { Skeleton } from '../ui/Skeleton'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { when } from '../communities/when'
@@ -35,6 +36,8 @@ export function SearchPanel({
   const { t } = useTranslation()
   const [result, setResult] = useState<Result>()
   const [loadingMore, setLoadingMore] = useState(false)
+  // The result last opened, marked while these results show (ADR 0116).
+  const [opened, setOpened] = useState<{ run: number; id: string }>()
   const terms = searchTerms(query)
 
   useEffect(() => {
@@ -87,6 +90,13 @@ export function SearchPanel({
           <Icon name="close" />
         </button>
       </header>
+      {/* The shape of the results while they come (ADR 0116); the heading
+          already says "Searching…" to screen readers. */}
+      {!current && (
+        <div aria-hidden="true">
+          <Skeleton kind="cards" rows={4} className="search-skeleton" />
+        </div>
+      )}
       {current && 'error' in current && <p className="search-note">{current.error}</p>}
       {hits?.length === 0 && (
         <EmptyState className="small">
@@ -101,9 +111,18 @@ export function SearchPanel({
         <ol className="search-hits">
           {hits.map((h) => {
             const name = h.author?.display_name ?? t('search.deletedUser')
+            const isOpen = opened?.run === run && opened.id === h.id
             return (
               <li key={h.id}>
-                <button type="button" className="search-hit" onClick={() => navigate(h.href)}>
+                <button
+                  type="button"
+                  className={isOpen ? 'search-hit open' : 'search-hit'}
+                  aria-current={isOpen ? 'true' : undefined}
+                  onClick={() => {
+                    setOpened({ run, id: h.id })
+                    navigate(h.href)
+                  }}
+                >
                   <span className="search-hit-place">{h.place}</span>
                   <span className="search-hit-head">
                     <Avatar

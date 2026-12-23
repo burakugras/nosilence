@@ -15,4 +15,8 @@ export default {
   results_one: '1 result',
   results_other: '{{count}} results',
   resultsMore: '{{count}}+ results',
+  filters: 'Search filters',
+  filtersTitle: 'Narrow it down',
+  filterFrom: 'a person',
+  filterIn: 'a channel',
 }

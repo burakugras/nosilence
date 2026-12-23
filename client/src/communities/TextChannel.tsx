@@ -156,6 +156,9 @@ function inSight(el: HTMLElement, id: string) {
  * Where the messages come from. A community text channel by default; a
  * conversation (direct or group, ADR 0015) passes its own.
  */
+
+/** How long a message pointed at stays lit (matches `reply-flash` in index.css). */
+const FLASH_MS = 2600
 export type MessageApi = {
   list: typeof listMessages
   send: typeof sendMessage
@@ -983,7 +986,8 @@ export function TextChannel({
     }
   }
 
-  /** Lights up a message in the list for a moment; false if it is not there. */
+  /** Lights up a message in the list for a moment (ADR 0116: long enough to
+   * find after looking away from the results); false if it is not there. */
   function flash(id: string) {
     const el = list.current && item(list.current, id)
     if (!el) return false
@@ -992,7 +996,7 @@ export function TextChannel({
     // Restart the animation even if it ran a moment ago.
     void el.offsetWidth
     el.classList.add('flash')
-    window.setTimeout(() => el.classList.remove('flash'), 1600)
+    window.setTimeout(() => el.classList.remove('flash'), FLASH_MS)
     return true
   }
 

@@ -17,4 +17,8 @@ export default {
   results_many: '{{count}} результатов',
   results_other: '{{count}} результата',
   resultsMore: '{{count}}+ результатов',
+  filters: 'Фильтры поиска',
+  filtersTitle: 'Уточнить поиск',
+  filterFrom: 'человек',
+  filterIn: 'канал',
 }

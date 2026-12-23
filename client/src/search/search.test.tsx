@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import { TextChannel, type MessageApi } from '../communities/TextChannel'
+import { SearchBox } from './SearchBox'
 import { SearchPanel } from './SearchPanel'
 import type { Hit, SearchSource } from './sources'
 import { fold, highlight, searchTerms } from './terms'
@@ -53,6 +54,24 @@ describe('the results panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /saat 9/ }))
     expect(window.location.pathname + window.location.search).toBe('/c/c1/t1?m=m3')
+  })
+
+  it('shows the shape of the results while searching, then marks the one opened (ADR 0116)', async () => {
+    let answer: (page: { hits: Hit[]; hasMore: boolean }) => void = () => {}
+    const source = vi.fn<SearchSource>(() => new Promise((resolve) => (answer = resolve)))
+    const { container } = render(<SearchPanel source={source} query="toplanti" run={1} tip="tip" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Searching…')
+    expect(container.querySelector('.search-skeleton')).not.toBeNull()
+
+    answer({ hits: [hit('m3', 'Toplantı saat 9'), hit('m2', 'yarın toplantıya')], hasMore: false })
+    expect(await screen.findByText('2 results')).toBeInTheDocument()
+    expect(container.querySelector('.search-skeleton')).toBeNull()
+    const second = screen.getByRole('button', { name: /yarın/ })
+    expect(second).not.toHaveAttribute('aria-current')
+    fireEvent.click(second)
+    expect(second).toHaveAttribute('aria-current', 'true')
+    expect(second).toHaveClass('open')
+    expect(screen.getByRole('button', { name: /saat 9/ })).not.toHaveAttribute('aria-current')
   })
 
   it('says when nothing is found, and what to try', async () => {
@@ -124,5 +143,39 @@ describe('opening a result in its channel', () => {
     expect(await within(messages).findByText('new')).toBeInTheDocument()
     expect(within(messages).queryByText('old')).toBeNull()
     expect(screen.queryByRole('button', { name: /Jump to present/ })).toBeNull()
+  })
+})
+
+describe('the search field (ADR 0116)', () => {
+  it('offers its filters while empty and focused; a click or the keyboard writes one in', () => {
+    render(<SearchBox scope={{ kind: 'community', id: 'c1' }} label="Search Ekip" />)
+    const box = screen.getByRole('searchbox', { name: 'Search Ekip' })
+    expect(screen.queryByRole('group', { name: 'Search filters' })).toBeNull()
+
+    fireEvent.focus(box)
+    const hints = screen.getByRole('group', { name: 'Search filters' })
+    expect(box).toHaveAttribute('aria-describedby', hints.id)
+    fireEvent.click(within(hints).getByRole('button', { name: /in:#/ }))
+    expect(box).toHaveValue('in:#')
+    expect(screen.queryByRole('group', { name: 'Search filters' })).toBeNull()
+
+    fireEvent.change(box, { target: { value: '' } })
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    const from = screen.getByRole('button', { name: /from:@/ })
+    expect(from).toHaveFocus()
+    fireEvent.keyDown(from, { key: 'ArrowDown' })
+    expect(screen.getByRole('button', { name: /in:#/ })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' })
+    expect(box).toHaveFocus()
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.click(document.activeElement as Element)
+    expect(box).toHaveValue('from:@')
+  })
+
+  it('offers no channel filter in conversations', () => {
+    render(<SearchBox scope={{ kind: 'conversations' }} label="Search messages" />)
+    fireEvent.focus(screen.getByRole('searchbox'))
+    const hints = screen.getByRole('group', { name: 'Search filters' })
+    expect(within(hints).getAllByRole('button')).toHaveLength(1)
   })
 })

@@ -4519,8 +4519,8 @@ button.mention:hover {
 /* The original lights up for a moment after a click on its quote. */
 @keyframes reply-flash {
   0%,
-  40% {
-    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  60% {
+    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
   }
   100% {
     background-color: transparent;
@@ -4528,7 +4528,15 @@ button.mention:hover {
 }
 
 .messages li.flash {
-  animation: reply-flash 1.6s ease-out;
+  animation: reply-flash 2.6s ease-out;
+}
+
+/* Less motion: lit, then plain, without the fade (ADR 0116). */
+@media (prefers-reduced-motion: reduce) {
+  .messages li.flash {
+    animation: none;
+    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
 }
 
 /* ---- Typing (ADR 0022) ---------------------------------------------------- */
@@ -4947,6 +4955,59 @@ button.mention:hover {
   font-size: var(--text-s);
 }
 
+/* The filters an empty, focused field offers (ADR 0116). */
+.search-hints {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-m);
+}
+
+.search-hints-title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) 2px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.search-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-s);
+  font-weight: 400;
+  text-align: left;
+}
+
+.search-hint:hover,
+.search-hint:focus-visible {
+  background: var(--bg-hover);
+}
+
+.search-hint code {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.search-hint span {
+  color: var(--text-muted);
+}
+
 .search-panel {
   display: flex;
   flex-direction: column;
@@ -5010,6 +5071,17 @@ button.mention:hover {
 
 .search-hit:hover {
   background: var(--bg-hover);
+}
+
+/* The result last opened (ADR 0116): an accent edge, like the open channel. */
+.search-hit.open {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--bg-active);
+}
+
+.search-skeleton {
+  padding: var(--space-2);
 }
 
 .search-hit-place {
