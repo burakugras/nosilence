@@ -64,4 +64,8 @@ export default {
   voiceSoundsHint: 'Вход и выход, микрофон, отключение звука, соединение.',
   messageSounds: 'Звуки сообщений',
   messageSoundsHint: 'Личные сообщения и упоминания, пока Nosilence на переднем плане.',
+  levelName_all: 'Все сообщения',
+  levelName_mentions: 'Только упоминания',
+  levelName_none: 'Ничего',
+  levelUntil: '{{level}}, до {{time}}',
 }

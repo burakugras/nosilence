@@ -10,6 +10,7 @@ import { FriendsPage } from './FriendsPage'
 import { followFriends } from './friendsStore'
 import { HomeSidebar } from '../layout/HomeSidebar'
 import { CommunityNav } from '../layout/CommunityNav'
+import { setLevelsForTests } from '../notifications/levels'
 
 const calls: string[] = []
 const friends = {
@@ -215,6 +216,31 @@ describe('social pages', () => {
     expect(screen.getByRole('link', { name: 'Friends' })).toBeInTheDocument()
     friends.incoming = [{ id: 'u3', display_name: 'Cem', username: 'cem' }]
     stop()
+  })
+
+  it("a conversation's own level shows in the list; muted fades and hides its count (ADR 0115)", async () => {
+    const group: ConversationSummary = {
+      ...direct,
+      id: 'g1',
+      kind: 'group',
+      unread: 3,
+      members: [...direct.members, { id: 'u3', display_name: 'Cem', username: null }],
+    }
+    setLevelsForTests([
+      { type: 'conversation', id: 'd1', level: 'mentions', until: null },
+      { type: 'conversation', id: 'g1', level: 'none', until: null },
+    ])
+    await refreshConversations(() => Promise.resolve([{ ...direct, unread: 2 }, group]))
+    render(<HomeSidebar path="/c/x" currentUserId="u1" />)
+    const ayse = await screen.findByRole('link', { name: 'Ayşe, 2 unread, Only mentions' })
+    expect(ayse).toHaveClass('unread')
+    expect(ayse.querySelector('.level-mark')).toHaveAttribute('title', 'Only mentions')
+    const muted = screen.getByRole('link', { name: /, Nothing$/ })
+    expect(muted).toHaveClass('muted')
+    expect(muted).not.toHaveClass('unread')
+    expect(muted.querySelector('.unread-count')).toBeNull()
+    setLevelsForTests([])
+    expect(await screen.findByRole('link', { name: 'Ayşe, 2 unread' })).not.toBeNull()
   })
 
   it('a group: a count under the title, its people with pictures, calm tools (ADR 0109)', async () => {

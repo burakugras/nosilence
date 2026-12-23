@@ -62,4 +62,8 @@ export default {
   voiceSoundsHint: 'Beitreten und Verlassen, Mikrofon, Taubschalten, Verbindung.',
   messageSounds: 'Nachrichtentöne',
   messageSoundsHint: 'Direktnachrichten und Erwähnungen, während Nosilence im Vordergrund ist.',
+  levelName_all: 'Alle Nachrichten',
+  levelName_mentions: 'Nur Erwähnungen',
+  levelName_none: 'Nichts',
+  levelUntil: '{{level}}, bis {{time}}',
 }

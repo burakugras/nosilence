@@ -13,6 +13,7 @@ import { useFriendRequests } from '../social/friendsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { useConversationCalls } from '../voice/conversationCalls'
+import { levelIcon, levelNote, settingOf, useLevels } from '../notifications/levels'
 import { SwitcherButton } from '../switcher/SwitcherButton'
 
 /** Home's channel column: friends and direct messages (ADR 0016). */
@@ -20,6 +21,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
   const { t } = useTranslation()
   const presence = useFriendsPresence()
   const calls = useConversationCalls()
+  useLevels()
   const conversations = useConversations()
   const requests = useFriendRequests()
   const sideList = useRef<HTMLElement>(null)
@@ -78,12 +80,20 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
             // A call going on there (ADR 0111): a green handset with its count.
             const inCall = calls.get(c.id)?.people.length ?? 0
             const callText = inCall > 0 ? t('voice.peopleInCall', { count: inCall }) : undefined
-            const label = c.unread > 0 ? t('layout.unread', { title, unread: c.unread }) : title
+            // Its own level in sight (ADR 0115): muted fades, as a channel does.
+            const own = settingOf('conversation', c.id)
+            const level = own && own.level !== 'all' ? own : undefined
+            const muted = level?.level === 'none'
+            const unread = muted ? 0 : c.unread
+            const named = unread > 0 ? t('layout.unread', { title, unread }) : title
+            const label = level ? `${named}, ${levelNote(level)}` : named
             return (
               <Link
                 key={c.id}
                 to={`/messages/${c.id}`}
-                className={c.unread > 0 ? 'side-item unread' : 'side-item'}
+                className={['side-item', unread > 0 && 'unread', muted && 'muted']
+                  .filter(Boolean)
+                  .join(' ')}
                 aria-current={path === `/messages/${c.id}` ? 'page' : undefined}
                 aria-label={callText ? `${label}. ${callText}` : label}
               >
@@ -100,6 +110,11 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                   />
                 )}
                 <span className="name">{title}</span>
+                {level && (
+                  <span className="level-mark" title={levelNote(level)} aria-hidden="true">
+                    <Icon name={levelIcon(level.level)} />
+                  </span>
+                )}
                 <TypingDots id={c.id} me={currentUserId} />
                 {inCall > 0 && (
                   <span className="call-mark" title={callText} aria-hidden="true">
@@ -107,9 +122,9 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                     {inCall}
                   </span>
                 )}
-                {c.unread > 0 && (
+                {unread > 0 && (
                   <span className="unread-count" aria-hidden="true">
-                    {c.unread > 99 ? '99+' : c.unread}
+                    {unread > 99 ? '99+' : unread}
                   </span>
                 )}
               </Link>

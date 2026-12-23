@@ -1643,6 +1643,25 @@ button.side-header:hover {
   visibility: hidden;
 }
 
+/* Its own level in sight, beside the capacity rather than over it (ADR 0115). */
+.voice-line.has-level .channel-bell {
+  opacity: 0.7;
+}
+
+.voice-line.has-level:hover .channel-bell,
+.voice-line.has-level .channel-bell:focus-visible {
+  opacity: 1;
+}
+
+.voice-line.has-level .side-item {
+  padding-right: 32px;
+}
+
+.voice-line.has-level:hover .side-item .capacity,
+.voice-line.has-level:has(.channel-bell:focus-visible) .side-item .capacity {
+  visibility: visible;
+}
+
 .voice-people {
   list-style: none;
   margin: 0 0 var(--space-1);
@@ -3982,6 +4001,38 @@ button.mention:hover {
 .channel-entry:hover .channel-bell,
 .channel-entry .channel-bell:focus-visible {
   opacity: 1;
+}
+
+/* A channel with a level of its own keeps its bell in sight, quietly, and
+   room for it (ADR 0115). */
+.channel-entry.has-level .channel-bell {
+  opacity: 0.7;
+}
+
+.channel-entry.has-level:hover .channel-bell,
+.channel-entry.has-level .channel-bell:focus-visible {
+  opacity: 1;
+}
+
+.channel-entry.has-level .side-item {
+  padding-right: 34px;
+}
+
+.channel-entry.has-level:hover .side-item .unread-count {
+  visibility: visible;
+}
+
+/* A conversation's own level in the list (ADR 0115). */
+.side-item .level-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.side-item .level-mark .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .channel-entry:hover .side-item .unread-count {

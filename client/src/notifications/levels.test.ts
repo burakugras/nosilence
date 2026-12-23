@@ -14,6 +14,7 @@ import {
   channelLevel,
   communityLevel,
   conversationLevel,
+  levelNote,
   notifies,
   setLevelsForTests,
 } from './levels'
@@ -48,6 +49,20 @@ describe('notification levels (ADR 0018)', () => {
     ])
     expect(channelLevel('c1', 't1')).toBe('mentions')
     expect(channelLevel('c1', 't2')).toBe('none')
+  })
+
+  it("a setting's note: its level, and its end while it lasts (ADR 0115)", () => {
+    expect(levelNote({ level: 'mentions', until: null })).toBe('Only mentions')
+    const soon = new Date()
+    soon.setHours(23, 5, 0, 0)
+    expect(levelNote({ level: 'none', until: soon.toISOString() })).toMatch(
+      /^Nothing, until (23:05|11:05\sPM)$/,
+    )
+    const later = new Date(soon.getTime() + 3 * 86_400_000)
+    // Another day: the day too, not only the time.
+    expect(levelNote({ level: 'none', until: later.toISOString() })).toMatch(
+      /, until .+, (23:05|11:05)/,
+    )
   })
 
   it('a level with an end stops applying', () => {
