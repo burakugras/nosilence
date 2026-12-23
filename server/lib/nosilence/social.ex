@@ -479,6 +479,7 @@ defmodule Nosilence.Social do
          {:ok, original} <-
            Messaging.reply_target(ConversationMessage, :conversation_id, c.id, mentions),
          {:ok, poll} <- Polls.prepare(mentions),
+         :ok <- group_post_place(c, poll),
          :ok <- message_allowed(user) do
       members = member_ids_of(c.id)
       ids = Messaging.notify_replied(ids, original, user, &(&1 in members))
@@ -621,6 +622,7 @@ defmodule Nosilence.Social do
                })
              )
            end) do
+      if choices != [], do: Nosilence.Inbox.group_joined(m, user.id)
       :ok
     else
       {:error, _} = error -> error
@@ -628,6 +630,12 @@ defmodule Nosilence.Social do
       _ -> {:error, :not_found}
     end
   end
+
+  # Group posts (ADR 0118) are for group chats; a direct one has its two people.
+  defp group_post_place(%Conversation{kind: "direct"}, poll) when is_map(poll),
+    do: if(Polls.group?(poll), do: {:error, {:invalid, "poll"}}, else: :ok)
+
+  defp group_post_place(_conversation, _poll), do: :ok
 
   @doc "Ends a conversation message's poll early: its author only."
   def end_poll(%User{} = user, message_id) do

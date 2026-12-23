@@ -137,6 +137,77 @@ defmodule Nosilence.PollsTest do
     end
   end
 
+  describe "group posts (ADR 0118)" do
+    defp group(ctx, size, starts_at \\ nil) do
+      {:ok, m} =
+        send_text(ctx.owner, ctx.text_channel.id, "Stardew Valley", %{
+          "poll" => %{"kind" => "lfg", "size" => size, "starts_at" => starts_at}
+        })
+
+      m
+    end
+
+    test "keep their size, start and an end two hours later", ctx do
+      m = group(ctx, 4)
+
+      assert %{"kind" => "lfg", "size" => 4, "options" => 1, "starts_at" => starts} = m.poll
+      {:ok, at, _} = DateTime.from_iso8601(starts)
+      assert_in_delta DateTime.diff(at, DateTime.utc_now()), 0, 5
+      {:ok, ends, _} = DateTime.from_iso8601(m.poll["ends_at"])
+      assert DateTime.diff(ends, at) == 7200
+
+      later = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+      assert %{"starts_at" => s} = group(ctx, 2, later).poll
+      {:ok, s, _} = DateTime.from_iso8601(s)
+      assert_in_delta DateTime.diff(s, DateTime.utc_now()), 3600, 5
+
+      for bad <- [
+            %{"kind" => "lfg", "size" => 1},
+            %{"kind" => "lfg", "size" => 11},
+            %{"kind" => "lfg", "size" => 3, "starts_at" => "soon"},
+            %{"kind" => "lfg", "size" => 3, "starts_at" => "2020-01-01T00:00:00Z"},
+            %{
+              "kind" => "lfg",
+              "size" => 3,
+              "starts_at" =>
+                DateTime.utc_now() |> DateTime.add(8 * 86_400) |> DateTime.to_iso8601()
+            }
+          ] do
+        assert {:error, {:invalid, "poll"}} =
+                 send_text(ctx.owner, ctx.text_channel.id, "g", %{"poll" => bad})
+      end
+    end
+
+    test "people join up to the size, the author is in it; leaving frees a place", ctx do
+      m = group(ctx, 2)
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(ctx.community.id))
+
+      assert {:error, {:invalid, "choices"}} = Messaging.vote(ctx.owner, m.id, [0])
+      assert :ok = Messaging.vote(ctx.member, m.id, [0])
+      member_id = ctx.member.id
+      assert_receive %{event: "poll_changed", payload: %{joined: [^member_id], counts: [1]}}
+
+      assert {:error, :group_full} = Messaging.vote(ctx.other, m.id, [0])
+      assert %{joined: [^member_id]} = votes(ctx.owner, ctx, m)
+
+      assert :ok = Messaging.vote(ctx.member, m.id, [])
+      assert :ok = Messaging.vote(ctx.other, m.id, [0])
+      other_id = ctx.other.id
+      assert %{joined: [^other_id], mine: [0]} = votes(ctx.other, ctx, m)
+    end
+
+    test "many joining at once never pass the size", ctx do
+      m = group(ctx, 2)
+
+      results =
+        [ctx.member, ctx.other]
+        |> Task.async_stream(&Messaging.vote(&1, m.id, [0]))
+        |> Enum.map(fn {:ok, r} -> r end)
+
+      assert Enum.sort(results) == Enum.sort([:ok, {:error, :group_full}])
+    end
+  end
+
   describe "in conversations" do
     setup ctx do
       for {u, name} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
@@ -161,6 +232,13 @@ defmodule Nosilence.PollsTest do
       assert :ok = Social.end_poll(ctx.owner, m.id)
       assert {:error, :poll_ended} = Social.vote(ctx.member, m.id, [0])
       assert {:error, {:invalid, "poll"}} = edit_dm(ctx.owner, m.id, "Coffee?")
+    end
+
+    test "no group posts in a direct conversation (ADR 0118)", ctx do
+      assert {:error, {:invalid, "poll"}} =
+               send_dm(ctx.owner, ctx.conversation.id, "Celeste", %{
+                 "poll" => %{"kind" => "lfg", "size" => 2}
+               })
     end
   end
 end

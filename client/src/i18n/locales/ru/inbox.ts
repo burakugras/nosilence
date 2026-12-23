@@ -21,10 +21,13 @@ export default {
   filter_all: 'Все',
   filter_mentions: 'Упоминания',
   filter_replies: 'Ответы',
-  filter_calls: 'Пропущенные звонки',
+  filter_calls: 'Звонки',
+  filter_groups: 'Группы',
   why_mention: 'Упомянул(а) вас',
   why_reply: 'Ответил(а) вам',
   why_call: 'Пропущенный звонок',
+  why_group: 'присоединился · {{count}}/{{size}}',
+  why_groupFull: 'присоединился · мест нет {{count}}/{{size}}',
   community: 'Сообщество',
   group: 'Группа',
   inGroupChat: '{{name}} · Групповой чат',
@@ -38,4 +41,5 @@ export default {
     'Когда кто-то упомянет вас или ответит вам в ваших сообществах или групповых чатах, это появится здесь.',
   emptyHintCalls:
     'Когда вы пропустите звонок в личных сообщениях или групповом чате, он появится здесь.',
+  emptyHintGroupPosts: 'Когда кто-то присоединится к вашей группе, это появится здесь.',
 }

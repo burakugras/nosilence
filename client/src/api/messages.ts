@@ -18,8 +18,9 @@ export type Mentions = {
   reply_to?: string | null
   /** Files it carries (ADR 0027). */
   attachments?: AttachmentMeta[]
-  /** A poll to make of the message (ADR 0039): the text is its question. */
-  poll?: PollDraft
+  /** A poll to make of the message (ADR 0039): the text is its question.
+   * Or a group post (ADR 0118): the text is the game. */
+  poll?: PollDraft | GroupDraft
   /** The card of the message's first link (ADR 0041), its picture sent. */
   link?: LinkPreview
   /** A forwarded message's origin (ADR 0043), sealed with it. */
@@ -48,6 +49,14 @@ export type Forwarded = {
 export type PollDraft = { options: string[]; multiple: boolean; duration: number | null }
 
 /**
+ * A new group post (ADR 0118, "looking for a group"): the group's size (its
+ * author included), when it starts (null: now) and a note, sealed with the game.
+ */
+export type GroupDraft = { kind: 'lfg'; size: number; starts_at: string | null; note: string }
+
+export const isGroupDraft = (p: PollDraft | GroupDraft): p is GroupDraft => 'kind' in p
+
+/**
  * A message's poll (ADR 0039). The server knows only how many options there
  * are; their words (choices) come from inside the sealed message.
  */
@@ -57,10 +66,20 @@ export type Poll = {
   ends_at: string | null
   ended_at: string | null
   choices?: string[]
+  /** A group post (ADR 0118): its size and start; its note is `choices[0]`. */
+  kind?: 'lfg'
+  size?: number
+  starts_at?: string | null
 }
 
 /** The votes on a poll: per option, how many people voted, and what the user picked. */
-export type PollVotes = { counts: number[]; voters: number; mine: number[] }
+export type PollVotes = {
+  counts: number[]
+  voters: number
+  mine: number[]
+  /** A group post's people who joined, first come first (ADR 0118). */
+  joined?: string[]
+}
 
 /** What a reply shows of the message it answers; `deleted` once that is gone. */
 export type ReplyPreview = {
@@ -204,7 +223,9 @@ export type SealedBody = {
   mention?: 'everyone' | 'here' | null
   reply_to?: string | null
   attachments?: { id: string }[]
-  poll?: { options: number; multiple: boolean; duration: number | null }
+  poll?:
+    | { options: number; multiple: boolean; duration: number | null }
+    | { kind: 'lfg'; size: number; starts_at: string | null }
   thread?: string
 }
 

@@ -21,10 +21,13 @@ export default {
   filter_all: 'Tümü',
   filter_mentions: 'Bahsetmeler',
   filter_replies: 'Yanıtlar',
-  filter_calls: 'Cevapsız aramalar',
+  filter_calls: 'Aramalar',
+  filter_groups: 'Gruplar',
   why_mention: 'Senden bahsetti',
   why_reply: 'Sana yanıt verdi',
   why_call: 'Cevapsız arama',
+  why_group: 'katıldı · {{count}}/{{size}}',
+  why_groupFull: 'katıldı · dolu {{count}}/{{size}}',
   community: 'Topluluk',
   group: 'Grup',
   inGroupChat: '{{name}} · Grup sohbeti',
@@ -36,4 +39,5 @@ export default {
   emptyHintGroups:
     'Topluluklarında ya da grup sohbetlerinde biri senden bahsettiğinde veya sana yanıt verdiğinde burada görünür.',
   emptyHintCalls: 'Direkt mesajda ya da grup sohbetinde bir aramayı kaçırdığında burada görünür.',
+  emptyHintGroupPosts: 'Açtığın gruba biri katılınca burada görünür.',
 }

@@ -554,6 +554,7 @@ defmodule Nosilence.Messaging do
                })
              )
            end) do
+      if choices != [], do: Nosilence.Inbox.group_joined(message, user.id)
       :ok
     else
       {:error, _} = error -> error

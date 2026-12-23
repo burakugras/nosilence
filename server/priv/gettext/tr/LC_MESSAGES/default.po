@@ -30,17 +30,17 @@ msgid_plural "%{count} seconds"
 msgstr[0] "%{count} saniye"
 msgstr[1] "%{count} saniye"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:146
+#: lib/nosilence_web/controllers/fallback_controller.ex:149
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 24 sounds."
 msgstr "Bir toplulukta en çok 24 ses olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:155
+#: lib/nosilence_web/controllers/fallback_controller.ex:158
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 30 stickers."
 msgstr "Bir toplulukta en çok 30 çıkartma olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:149
+#: lib/nosilence_web/controllers/fallback_controller.ex:152
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 50 emoji."
 msgstr "Bir toplulukta en çok 50 emoji olabilir."
@@ -50,22 +50,22 @@ msgstr "Bir toplulukta en çok 50 emoji olabilir."
 msgid "A community can have up to %{count} events. Delete one first."
 msgstr "Bir toplulukta en çok %{count} etkinlik olabilir. Önce birini sil."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:122
+#: lib/nosilence_web/controllers/fallback_controller.ex:125
 #, elixir-autogen, elixir-format
 msgid "A file can be at most 25 MB."
 msgstr "Bir dosya en çok 25 MB olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:158
+#: lib/nosilence_web/controllers/fallback_controller.ex:161
 #, elixir-autogen, elixir-format
 msgid "A file did not finish uploading. Try again."
 msgstr "Bir dosyanın yüklenmesi bitmedi. Yeniden dene."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:190
+#: lib/nosilence_web/controllers/fallback_controller.ex:193
 #, elixir-autogen, elixir-format
 msgid "A message can be edited at most %{count} times."
 msgstr "Bir mesaj en çok %{count} kez düzenlenebilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:125
+#: lib/nosilence_web/controllers/fallback_controller.ex:128
 #, elixir-autogen, elixir-format
 msgid "A message can carry at most 5 files."
 msgstr "Bir mesajda en çok 5 dosya olabilir."
@@ -75,22 +75,22 @@ msgstr "Bir mesajda en çok 5 dosya olabilir."
 msgid "A message can have at most %{count} different reactions."
 msgstr "Bir mesajda en çok %{count} farklı tepki olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:143
+#: lib/nosilence_web/controllers/fallback_controller.ex:146
 #, elixir-autogen, elixir-format
 msgid "A sound can be at most 5 seconds."
 msgstr "Bir ses en çok 5 saniye olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:152
+#: lib/nosilence_web/controllers/fallback_controller.ex:155
 #, elixir-autogen, elixir-format
 msgid "A sticker can be at most 512 KB."
 msgstr "Bir çıkartma en çok 512 KB olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:140
+#: lib/nosilence_web/controllers/fallback_controller.ex:143
 #, elixir-autogen, elixir-format
 msgid "An emoji picture can be at most 64 KB."
 msgstr "Bir emoji resmi en çok 64 KB olabilir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:116
+#: lib/nosilence_web/controllers/fallback_controller.ex:119
 #, elixir-autogen, elixir-format
 msgid "At most %{count} pinned messages: unpin one first."
 msgstr "En çok %{count} sabitlenmiş mesaj olabilir: önce birinin sabitlemesini kaldır."
@@ -100,7 +100,7 @@ msgstr "En çok %{count} sabitlenmiş mesaj olabilir: önce birinin sabitlemesin
 msgid "Confirm your Nosilence account"
 msgstr "Nosilence hesabını onayla"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:210
+#: lib/nosilence_web/controllers/fallback_controller.ex:213
 #, elixir-autogen, elixir-format
 msgid "Could not send a friend request to this user."
 msgstr "Bu kullanıcıya arkadaşlık isteği gönderilemedi."
@@ -209,7 +209,7 @@ msgstr "Tamamlanacak bir istek yok."
 msgid "This event has ended."
 msgstr "Bu etkinlik sona erdi."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:164
+#: lib/nosilence_web/controllers/fallback_controller.ex:167
 #, elixir-autogen, elixir-format
 msgid "This invite is invalid or has expired."
 msgstr "Bu davet geçersiz ya da süresi dolmuş."
@@ -240,7 +240,7 @@ msgstr "Bu kurulumun süresi doldu. Yeniden başla."
 msgid "This time is on now: end it instead."
 msgstr "Bu tekrar şu an sürüyor: bunun yerine bitir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:225
+#: lib/nosilence_web/controllers/fallback_controller.ex:228
 #, elixir-autogen, elixir-format
 msgid "This voice channel is full."
 msgstr "Bu ses kanalı dolu."
@@ -250,7 +250,7 @@ msgstr "Bu ses kanalı dolu."
 msgid "Too many codes tried."
 msgstr "Çok fazla kod denendi."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:219
+#: lib/nosilence_web/controllers/fallback_controller.ex:222
 #, elixir-autogen, elixir-format
 msgid "Too many friend requests. Try again later."
 msgstr "Çok fazla arkadaşlık isteği. Daha sonra yeniden dene."
@@ -306,17 +306,17 @@ msgstr "Bu cihaz için Çıkış yap'ı kullan."
 msgid "Voice channels"
 msgstr "Ses kanalları"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:228
+#: lib/nosilence_web/controllers/fallback_controller.ex:231
 #, elixir-autogen, elixir-format
 msgid "Voice is unavailable right now."
 msgstr "Ses şu anda kullanılamıyor."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:216
+#: lib/nosilence_web/controllers/fallback_controller.ex:219
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
 msgstr "Zaten arkadaşsınız."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:238
+#: lib/nosilence_web/controllers/fallback_controller.ex:241
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Bu topluluktan yasaklandın."
@@ -346,7 +346,7 @@ msgstr "Çok hızlı arama yapıyorsun."
 msgid "You are sending messages too fast."
 msgstr "Çok hızlı mesaj gönderiyorsun."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:234
+#: lib/nosilence_web/controllers/fallback_controller.ex:237
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Bu toplulukta zaman aşımındasın."
@@ -356,12 +356,12 @@ msgstr "Bu toplulukta zaman aşımındasın."
 msgid "You are uploading too fast."
 msgstr "Çok hızlı yükleme yapıyorsun."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:170
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
 #, elixir-autogen, elixir-format
 msgid "You can change your username once a week."
 msgstr "Kullanıcı adını haftada bir değiştirebilirsin."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:201
+#: lib/nosilence_web/controllers/fallback_controller.ex:204
 #, elixir-autogen, elixir-format
 msgid "You can hand this community over again after %{time} UTC."
 msgstr "Bu topluluğu %{time} UTC'den sonra yeniden devredebilirsin."
@@ -371,22 +371,22 @@ msgstr "Bu topluluğu %{time} UTC'den sonra yeniden devredebilirsin."
 msgid "You can save up to %{count} messages. Remove some first."
 msgstr "En çok %{count} mesaj kaydedebilirsin. Önce bazılarını çıkar."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:137
+#: lib/nosilence_web/controllers/fallback_controller.ex:140
 #, elixir-autogen, elixir-format
 msgid "You can upload 500 MB a day. Try again tomorrow."
 msgstr "Günde 500 MB yükleyebilirsin. Yarın yeniden dene."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:222
+#: lib/nosilence_web/controllers/fallback_controller.ex:225
 #, elixir-autogen, elixir-format
 msgid "You cannot message this person."
 msgstr "Bu kişiye mesaj gönderemezsin."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:213
+#: lib/nosilence_web/controllers/fallback_controller.ex:216
 #, elixir-autogen, elixir-format
 msgid "You have already reported this."
 msgstr "Bunu zaten bildirdin."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:132
+#: lib/nosilence_web/controllers/fallback_controller.ex:135
 #, elixir-autogen, elixir-format
 msgid "Your 2 GB of files is full. Delete some to share more."
 msgstr "2 GB'lık dosya alanın doldu. Daha fazla paylaşmak için bazılarını sil."
@@ -416,7 +416,7 @@ msgstr "E-posta gerekli"
 msgid "general"
 msgstr "genel"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:183
+#: lib/nosilence_web/controllers/fallback_controller.ex:186
 #, elixir-autogen, elixir-format
 msgid "invalid %{field}"
 msgstr "geçersiz %{field}"
@@ -443,13 +443,13 @@ msgstr "Henüz anahtar yok"
 msgid "no pending Google sign-up"
 msgstr "Bekleyen Google kaydı yok"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:161
+#: lib/nosilence_web/controllers/fallback_controller.ex:164
 #, elixir-autogen, elixir-format
 msgid "not allowed"
 msgstr "İzin yok"
 
 #: lib/nosilence_web/controllers/account_security_controller.ex:166
-#: lib/nosilence_web/controllers/fallback_controller.ex:160
+#: lib/nosilence_web/controllers/fallback_controller.ex:163
 #, elixir-autogen, elixir-format
 msgid "not found"
 msgstr "Bulunamadı"
@@ -470,7 +470,7 @@ msgstr "JSON gönder"
 msgid "sign-in expired, try again"
 msgstr "Girişin süresi doldu, yeniden dene"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:109
+#: lib/nosilence_web/controllers/fallback_controller.ex:112
 #, elixir-autogen, elixir-format
 msgid "the community's key has changed"
 msgstr "Topluluğun anahtarı değişti"
@@ -515,3 +515,8 @@ msgstr "Bu şu anki parolan değil."
 #, elixir-autogen, elixir-format
 msgid "This account signs in with Google and has no password."
 msgstr "Bu hesap Google ile giriş yapıyor ve parolası yok."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:107
+#, elixir-autogen, elixir-format
+msgid "This group is full."
+msgstr "Bu grup dolu."

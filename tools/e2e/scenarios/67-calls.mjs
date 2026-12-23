@@ -15,7 +15,9 @@ export default {
     await A.goto(`${APP}/messages/${t.dm}`);
 
     await A.getByRole("button", { name: "Start a call" }).click();
-    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
+    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({
+      timeout: 20_000,
+    });
     const scene = (page) => page.getByRole("region", { name: "The call" });
     await scene(A).getByText("Ringing…").waitFor({ timeout: 10_000 });
 
@@ -24,12 +26,18 @@ export default {
     await card.waitFor({ timeout: 10_000 });
     await card.getByRole("button", { name: "Accept" }).click();
     await B.waitForURL(`**/messages/${t.dm}`, { timeout: 10_000 });
-    await B.getByRole("button", { name: /^Voice connected:/ }).waitFor({ timeout: 20_000 });
+    await B.getByRole("button", { name: /^Voice connected:/ }).waitFor({
+      timeout: 20_000,
+    });
     for (const page of [A, B])
-      await scene(page).getByText("2 people in the call").waitFor({ timeout: 15_000 });
+      await scene(page)
+        .getByText("2 people in the call")
+        .waitFor({ timeout: 15_000 });
     t.expect((await card.count()) === 0, "the card goes once answered");
     // The conversation list shows the call and its count (ADR 0111).
-    await A.getByRole("link", { name: /\. 2 people in the call$/ }).waitFor({ timeout: 10_000 });
+    await A.getByRole("link", { name: /\. 2 people in the call$/ }).waitFor({
+      timeout: 10_000,
+    });
     t.expect(
       await B.evaluate(() => window.__nosilenceRoom?.isE2EEEnabled),
       "the call is end-to-end encrypted",
@@ -39,19 +47,27 @@ export default {
     // Both leave: the call's line, worded for each.
     // A leaves first: B stays, alone, but the call was answered.
     await scene(A).getByRole("button", { name: "Leave the call" }).click();
-    await scene(B).getByText("1 person in the call").waitFor({ timeout: 10_000 });
+    await scene(B)
+      .getByText("1 person in the call")
+      .waitFor({ timeout: 10_000 });
     t.expect(
       (await scene(B).getByText("Nobody answered").count()) === 0,
       "left alone after a talk is not 'nobody answered'",
     );
     await scene(B).getByRole("button", { name: "Leave the call" }).click();
     const messages = (page) => page.getByRole("list", { name: "Messages" });
-    await messages(A).getByText(/^You started a call · /).last().waitFor({ timeout: 10_000 });
+    await messages(A)
+      .getByText(/^You started a call · /)
+      .last()
+      .waitFor({ timeout: 10_000 });
     await messages(B)
       .getByText(new RegExp(`^${aName} started a call · `))
       .last()
       .waitFor({ timeout: 10_000 });
-    t.expect((await scene(A).count()) === 0, "the call's place goes when it ends");
+    t.expect(
+      (await scene(A).count()) === 0,
+      "the call's place goes when it ends",
+    );
 
     // A calls again while B is elsewhere; B declines: missed.
     await B.goto(APP + t.channelUrl());
@@ -61,10 +77,15 @@ export default {
     await again.getByRole("button", { name: "Decline" }).click();
     await scene(A).getByText("Nobody answered").waitFor({ timeout: 10_000 });
     await scene(A).getByRole("button", { name: "Leave the call" }).click();
-    await messages(A).getByText("Nobody answered your call").last().waitFor({ timeout: 10_000 });
+    await messages(A)
+      .getByText("Nobody answered your call")
+      .last()
+      .waitFor({ timeout: 10_000 });
     // Catch up says so, with Open rather than Reply (ADR 0111).
     await B.goto(APP + "/");
-    const missed = B.locator(".catch-up-card", { hasText: `Missed call from ${aName}` });
+    const missed = B.locator(".catch-up-card", {
+      hasText: `Missed call from ${aName}`,
+    });
     await missed.waitFor({ timeout: 15_000 });
     t.expect(
       (await missed.getByRole("link", { name: "Open" }).count()) === 1 &&
@@ -72,9 +93,11 @@ export default {
       "a missed call in Catch up opens the conversation, not a reply",
     );
     // The inbox has it under Missed calls (ADR 0112); a click opens the conversation.
-    await B.getByRole("button", { name: /^Inbox/ }).first().click();
+    await B.getByRole("button", { name: /^Inbox/ })
+      .first()
+      .click();
     const panel = B.getByRole("complementary", { name: "Inbox" });
-    await panel.getByRole("button", { name: "Missed calls" }).click();
+    await panel.getByRole("button", { name: "Calls", exact: true }).click();
     const call = panel.getByRole("listitem").first();
     await call.filter({ hasText: "Missed call" }).waitFor({ timeout: 10_000 });
     t.expect(
