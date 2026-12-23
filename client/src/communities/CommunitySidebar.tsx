@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { SwitcherButton } from '../switcher/SwitcherButton'
-import { channelLevel, communityLevel, levelIcon, useLevels } from '../notifications/levels'
+import {
+  channelLevel,
+  communityLevel,
+  levelIcon,
+  levelNote,
+  settingOf,
+  useLevels,
+} from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import { useRef, useState } from 'react'
 import { useListKeys } from '../ui/listKeys'
@@ -93,8 +100,10 @@ export function CommunitySidebar({
     const mentioned = mentions[c.id] ?? 0
     const level = channelLevel(community.id, c.id)
     const muted = level === 'none'
+    // A level of its own stays in sight, its note on the bell (ADR 0115).
+    const own = settingOf('channel', c.id)
     return (
-      <li key={c.id} className="channel-entry" data-keys-row>
+      <li key={c.id} className={own ? 'channel-entry has-level' : 'channel-entry'} data-keys-row>
         <Link
           to={`/c/${community.id}/${c.id}`}
           className={['side-item', count > 0 && !muted && 'unread', muted && 'muted']
@@ -126,9 +135,11 @@ export function CommunitySidebar({
         <button
           type="button"
           className="icon-button channel-bell"
-          aria-label={t('communities.notificationsFor', { name: c.name })}
+          aria-label={
+            t('communities.notificationsFor', { name: c.name }) + (own ? `, ${levelNote(own)}` : '')
+          }
           aria-haspopup="dialog"
-          title={t('communities.notifications')}
+          title={own ? levelNote(own) : t('communities.notifications')}
           onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
         >
           <Icon name={levelIcon(level)} />
@@ -145,9 +156,10 @@ export function CommunitySidebar({
     const level = channelLevel(community.id, c.id)
     const muted = level === 'none'
     const shownCount = mentioned > 0 ? mentioned : muted ? 0 : count
+    const own = settingOf('channel', c.id)
     return (
       <li key={c.id} className="voice-entry">
-        <div className="voice-line" data-keys-row>
+        <div className={own ? 'voice-line has-level' : 'voice-line'} data-keys-row>
           <button
             type="button"
             // In the call: green and "Connected", not the grey of the open
@@ -182,9 +194,12 @@ export function CommunitySidebar({
           <button
             type="button"
             className="icon-button channel-bell"
-            aria-label={t('communities.notificationsForChat', { name: c.name })}
+            aria-label={
+              t('communities.notificationsForChat', { name: c.name }) +
+              (own ? `, ${levelNote(own)}` : '')
+            }
             aria-haspopup="dialog"
-            title={t('communities.notifications')}
+            title={own ? levelNote(own) : t('communities.notifications')}
             onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
           >
             <Icon name={levelIcon(level)} />

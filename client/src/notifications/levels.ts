@@ -14,6 +14,8 @@ import {
   type LevelTarget,
 } from '../api/notificationSettings'
 import { onUserEvent } from '../gateway/userLive'
+import { t } from '../i18n'
+import { formatDateTime, formatTime } from '../ui/dates'
 
 let settings: LevelSetting[] = []
 let version = 0
@@ -54,6 +56,21 @@ export const communityLevel = (communityId: string): Level =>
 
 export const conversationLevel = (conversationId: string): Level =>
   ownLevel('conversation', conversationId) ?? 'all'
+
+/**
+ * What a setting of its own says, for its mark's tip and name (ADR 0115):
+ * "Only mentions", or "Only mentions, until 13:05" while it lasts.
+ */
+export function levelNote({ level, until }: Pick<LevelSetting, 'level' | 'until'>): string {
+  const name = t(`notifications.levelName_${level}`)
+  if (!until) return name
+  const end = new Date(until)
+  const today = end.toDateString() === new Date().toDateString()
+  return t('notifications.levelUntil', {
+    level: name,
+    time: today ? formatTime(end) : formatDateTime(end),
+  })
+}
 
 /** Whether a message at this level should notify. */
 /** The icon for a level: what reaches you, at a glance (Burak's choice). */

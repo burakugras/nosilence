@@ -59,4 +59,8 @@ export default {
   voiceSoundsHint: 'Joining and leaving, microphone, deafen, connection.',
   messageSounds: 'Message sounds',
   messageSoundsHint: 'Direct messages and mentions, while Nosilence is in front.',
+  levelName_all: 'All messages',
+  levelName_mentions: 'Only mentions',
+  levelName_none: 'Nothing',
+  levelUntil: '{{level}}, until {{time}}',
 }

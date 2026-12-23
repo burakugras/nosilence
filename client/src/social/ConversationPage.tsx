@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
-import { conversationLevel, levelIcon, useLevels } from '../notifications/levels'
+import {
+  conversationLevel,
+  levelIcon,
+  levelNote,
+  settingOf,
+  useLevels,
+} from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
 import {
   useCallback,
@@ -242,14 +248,15 @@ function ConversationBell({ id, name }: { id: string; name: string }) {
   useLevels()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const level = conversationLevel(id)
+  const own = settingOf('conversation', id)
   return (
     <>
       <button
         type="button"
         className="icon-button"
-        aria-label={t('social.notificationsFor', { name })}
+        aria-label={t('social.notificationsFor', { name }) + (own ? `, ${levelNote(own)}` : '')}
         aria-haspopup="dialog"
-        title={t('social.notifications')}
+        title={own ? levelNote(own) : t('social.notifications')}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <Icon name={levelIcon(level)} />
