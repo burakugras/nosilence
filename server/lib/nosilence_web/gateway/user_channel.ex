@@ -28,6 +28,10 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     tells nothing the user could not see on those communities' pages.
     `friends_activity` sends everything (on join, when friends or communities
     change), `friend_activity` one friend's change.
+  - The game being played (ADR 0117): the desktop app sends `playing` with
+    the game's name (or null) once the user chose to show it; it goes into
+    this connection's presence entries, so friends and fellow members see it
+    as long as the app is open. Only the name, never stored.
   """
   use Phoenix.Channel
 
@@ -49,6 +53,9 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   # The shortest time between two typing signals passed on for one conversation.
   @typing_gap_ms 1000
 
+  # The longest game name kept, in characters.
+  @game_name_max 100
+
   # How long a channel's notification level is kept before asking again.
   @level_ttl_ms 60_000
 
@@ -61,7 +68,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
        socket
        |> assign(communities: MapSet.new(), names: %{}, levels: %{}, friends: MapSet.new())
        |> assign(:blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
-       |> assign(profile: nil, idle: false, tracked: MapSet.new(), activity: %{})
+       |> assign(profile: nil, idle: false, game: nil, tracked: MapSet.new(), activity: %{})
        |> follow()}
     else
       {:error, %{reason: "not_found"}}
@@ -97,6 +104,26 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   @impl true
   def handle_in("activity", %{"idle" => idle}, socket) when is_boolean(idle),
     do: {:reply, :ok, sync_presence(assign(socket, :idle, idle))}
+
+  # The game being played (ADR 0117), or null; the same name keeps its start.
+  def handle_in("playing", %{"game" => game}, socket) when is_binary(game) or is_nil(game) do
+    case game_name(game) do
+      :error ->
+        {:reply, {:error, %{reason: "invalid"}}, socket}
+
+      nil ->
+        {:reply, :ok, sync_presence(assign(socket, :game, nil))}
+
+      name ->
+        game =
+          case socket.assigns.game do
+            %{name: ^name} = same -> same
+            _ -> %{name: name, since: DateTime.utc_now() |> DateTime.truncate(:second)}
+          end
+
+        {:reply, :ok, sync_presence(assign(socket, :game, game))}
+    end
+  end
 
   # Someone is typing in one of their conversations (ADR 0022): passed on to
   # the other members' own topics, never stored. Nothing while invisible, nor
@@ -405,7 +432,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
   defp sync_presence(%{assigns: %{profile: profile} = assigns} = socket) do
     user_id = assigns.user.id
-    meta = Map.merge(profile, %{idle: assigns.idle, voice_channel_id: nil})
+    meta = Map.merge(profile, %{idle: assigns.idle, voice_channel_id: nil, game: assigns.game})
 
     wanted =
       if profile.status == "invisible",
@@ -426,6 +453,19 @@ defmodule NosilenceWeb.Gateway.UserChannel do
         do: Presence.track(self(), topic, user_id, meta)
 
     assign(socket, :tracked, wanted)
+  end
+
+  # A game's name as shown: trimmed, without control characters; empty is none.
+  defp game_name(nil), do: nil
+
+  defp game_name(text) do
+    name = text |> String.replace(~r/[\p{Cc}\p{Cf}]/u, "") |> String.trim()
+
+    cond do
+      name == "" -> nil
+      String.length(name) > @game_name_max -> :error
+      true -> name
+    end
   end
 
   # The notification level of a channel for this user, kept for a minute.

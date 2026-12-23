@@ -9,6 +9,7 @@ import common from './common'
 import communities from './communities'
 import components from './components'
 import forward from './forward'
+import games from './games'
 import gifs from './gifs'
 import home from './home'
 import inbox from './inbox'
@@ -42,6 +43,7 @@ const en = {
   communities,
   components,
   forward,
+  games,
   gifs,
   home,
   inbox,

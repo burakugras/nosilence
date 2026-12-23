@@ -78,6 +78,8 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     voice_channel_id: metas.map((m) => m.voice_channel_id).find(Boolean) ?? null,
     screen_sharing: metas.some((m) => m.screen_sharing === true),
     watching: metas.map((m) => m.watching).find(Boolean) ?? null,
+    // The desktop app plays; another tab of theirs does not clear it.
+    game: metas.map((m) => m.game).find(Boolean) ?? null,
     // From the connection in the call.
     muted: metas.find((m) => m.voice_channel_id)?.muted === true,
     deafened: metas.find((m) => m.voice_channel_id)?.deafened === true,
@@ -245,6 +247,17 @@ export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
  */
 let userChannel: ReturnType<Socket['channel']> | undefined
 
+// The game being played (ADR 0117), shown to friends and fellow members
+// through the user's own topic; sent again on every (re)join.
+let playing: string | null = null
+
+/** The game being played now, or null; only once the user chose to show it. */
+export function setPlaying(game: string | null) {
+  if (game === playing) return
+  playing = game
+  userChannel?.push('playing', { game })
+}
+
 /** The user is typing in a conversation (ADR 0022). */
 export function sendConversationTyping(conversationId: string) {
   userChannel?.push('typing', { conversation_id: conversationId })
@@ -265,6 +278,7 @@ export function openUserTopic(
     userChannel = ch
     ch.join().receive('ok', () => {
       if (idle) ch.push('activity', { idle })
+      if (playing) ch.push('playing', { game: playing })
       onEvent('joined', null)
     })
   })

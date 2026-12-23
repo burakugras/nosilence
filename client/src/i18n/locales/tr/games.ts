@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  playing: '{{name}} oynuyor',
+  playingShort: 'Oynuyor:',
+  minutes_one: '{{count}} dk',
+  minutes_other: '{{count}} dk',
+  hours_one: '{{count}} sa',
+  hours_other: '{{count}} sa',
+  hoursMinutes: '{{h}} sa {{m}} dk',
+  askTitle: '{{name}} mı oynuyorsun?',
+  askText:
+    'Oynadığın oyun arkadaşlarına ve topluluklarındaki kişilere görünsün mü? Yalnız oyunun adı paylaşılır.',
+  show: 'Göster',
+  dontShow: 'Gösterme',
+  inSettings: 'Bunu sonra Ayarlar’dan değiştirebilirsin',
+  showToggle: 'Oynadığım oyunu göster',
+  showHint:
+    'Arkadaşlarıma ve topluluklarımdaki kişilere. Yalnız oyunun adı paylaşılır, açık olan diğer programlar asla paylaşılmaz.',
+  nowShowing: 'Şu an görünen: {{name}}',
+  steamHint: 'Steam oyunları kendiliğinden tanınır. Diğer oyunları aşağıdan ekle.',
+  yourGames: 'Oyunların',
+  noGames: 'Henüz oyun eklenmedi.',
+  nameFor: '{{exe}} için görünen ad',
+  remove: '{{name}} oyununu kaldır',
+  removeShort: 'Kaldır',
+  addGame: 'Oyun ekle',
+  pickHint: 'Şu an penceresi açık programlar. Önce oyunu başlat, sonra buradan seç.',
+  noPrograms: 'Penceresi açık program bulunamadı.',
+  add: 'Ekle',
+  added: 'Eklendi',
+  lookAgain: 'Yeniden bak',
+  done: 'Bitti',
+}

@@ -6,12 +6,14 @@
 import { useSyncExternalStore } from 'react'
 import { onUserEvent } from '../gateway/userLive'
 import { rememberAvatars } from '../ui/avatars'
-import { statusOf, type PresenceMeta, type Status } from './status'
+import { statusOf, type Game, type PresenceMeta, type Status } from './status'
 
 export type FriendPresence = {
   status: Status
   status_text: string | null
   status_expires_at: string | null
+  /** The game they are playing (ADR 0117), if they show it. */
+  game?: Game | null
 }
 
 let presence = new Map<string, FriendPresence>()
@@ -23,6 +25,7 @@ function toPresence(metas: PresenceMeta[]): FriendPresence | undefined {
     status: statusOf(metas),
     status_text: metas[0].status_text ?? null,
     status_expires_at: metas[0].status_expires_at ?? null,
+    game: metas.map((m) => m.game).find(Boolean) ?? null,
   }
 }
 

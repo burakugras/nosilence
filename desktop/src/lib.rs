@@ -7,6 +7,7 @@
 // * sign in with Google through the system browser (RFC 8252 loopback + PKCE),
 // * live in the system tray, so closing the window does not end a call.
 
+mod games;
 mod preview;
 mod ptt;
 
@@ -270,6 +271,8 @@ pub fn run() {
             request_quit,
             quit_now,
             ptt::set_push_to_talk,
+            games::steam_game,
+            games::window_programs,
             preview::preview_page,
             preview::preview_image
         ])

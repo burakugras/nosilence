@@ -27,6 +27,7 @@ import { whenAhead } from './when'
 import { timeOut } from '../api/moderation'
 import { outranks } from './roles'
 import { confirmAction } from '../ui/confirm'
+import { GameLine } from '../games/GameViews'
 
 /**
  * The right column (ADR 0016): members online and offline, with their roles.
@@ -84,7 +85,12 @@ export function MembersColumn() {
           <Avatar id={m.user_id} name={m.display_name} avatar={m.avatar} status={status} />
           <span className="name-and-status">
             <span className="name">{m.display_name}</span>
-            {text && <span className="status-text">{text}</span>}
+            {/* Playing says more than the status text, and only while it lasts. */}
+            {isOnline && p?.game ? (
+              <GameLine game={p.game} />
+            ) : (
+              text && <span className="status-text">{text}</span>
+            )}
           </span>
           {m.role !== 'member' && <span className="badge">{roleLabel(m.role)}</span>}
           {canModerate && isTimedOut(m) && (
@@ -252,6 +258,7 @@ export function MemberCard({
         person={person}
         status={status}
         statusText={statusText}
+        game={status === 'offline' ? null : p?.game}
         badge={member.role !== 'member' && <span className="badge">{roleLabel(member.role)}</span>}
       />
       {canModerate && isTimedOut(member) && member.timed_out_until && (

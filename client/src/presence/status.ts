@@ -9,6 +9,9 @@ export type Status = 'online' | 'idle' | 'dnd' | 'offline'
 /** A status in the user's language (ADR 0084). */
 export const statusLabel = (status: Status) => t(`presence.${status}`)
 
+/** A game being played (ADR 0117), as the server sends it. */
+export type Game = { name: string; since: string }
+
 /** One live connection's presence entry, as the server sends it. */
 export type PresenceMeta = {
   display_name?: string
@@ -20,6 +23,8 @@ export type PresenceMeta = {
   voice_channel_id?: string | null
   screen_sharing?: boolean
   watching?: string | null
+  /** The game being played (ADR 0117): its name and since when. */
+  game?: Game | null
   /** Microphone off, or the sound too, in the voice channel (ADR 0082). */
   muted?: boolean
   deafened?: boolean

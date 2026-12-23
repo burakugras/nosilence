@@ -159,3 +159,4 @@ Postponed on purpose. Reviewed at the start of every phase.
 | A display font with Cyrillic letters for Russian headings: Bricolage Grotesque has none, so they fall back to the system's sans-serif (ADR 0084) | Languages (2026-12-13) | When the translation is complete |
 | A conversation call's ring on the desktop app's own window (taskbar flash, a sound while minimised to the tray) beyond the system notification (ADR 0110) | Calls in conversations (2026-12-22) | With the next desktop update |
 | Missed calls in the inbox told apart from declined ones: the server keeps who declined, and the inbox leaves them out or marks them (ADR 0112) | Polish round 22 (2026-12-22) | If declined calls in the inbox turn out to be noise |
+| The game being played on macOS and Linux: Steam keeps the running game elsewhere there, and the open windows need other system calls; Windows only for now (ADR 0117) | Playing now (2026-12-23) | After the MVP |
