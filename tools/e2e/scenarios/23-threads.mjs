@@ -28,6 +28,8 @@ export default {
     const c = await freshCommunity(t.a, t.b, `E2E threads ${tag}`);
     for (const p of [A, B]) await p.goto(APP + t.channelUrl(c));
 
+    const before = `Before the thread ${tag}`;
+    await say(A, before);
     const first = `Weekend plans ${tag}`;
     await say(A, first);
 
@@ -41,6 +43,12 @@ export default {
       "the thread's title is its first message's first line",
     );
     await reply(B, `Saturday works ${tag}`);
+    // The thread keeps its own last messages (ADR 0114): the channel's
+    // message before its first one is not in it.
+    t.expect(
+      (await panelOf(B).getByText(before).count()) === 0,
+      "the thread shows no channel message from before it",
+    );
 
     // A: not in the channel's flow; a count under the first message.
     const rootA = messages(A).locator("li", { hasText: first });
