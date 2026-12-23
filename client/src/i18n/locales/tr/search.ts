@@ -15,4 +15,8 @@ export default {
   results_one: '1 sonuç',
   results_other: '{{count}} sonuç',
   resultsMore: '{{count}}+ sonuç',
+  filters: 'Arama filtreleri',
+  filtersTitle: 'Daraltmak için',
+  filterFrom: 'bir kişi',
+  filterIn: 'bir kanal',
 }
