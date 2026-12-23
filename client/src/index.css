@@ -11083,3 +11083,175 @@ fieldset.choice-cards > p {
 .call-mark + .unread-count {
   margin-left: var(--space-1);
 }
+
+/* ---- The game being played (ADR 0117) ------------------------------------ */
+.game-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.game-line > .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--success-text);
+}
+
+.game-line-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-line strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The user panel's own line rules (display: block) must not reach inside. */
+.user-panel .who .game-line {
+  display: flex;
+}
+
+.user-panel .who .game-line .game-line-text {
+  display: block;
+}
+
+.user-panel .who .game-line strong {
+  display: inline;
+  font-size: inherit;
+}
+
+.card-game .game-line {
+  font-size: var(--text-s);
+}
+
+.card-game .game-line > .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* The one question, over the user panel it is about. */
+.game-consent {
+  position: fixed;
+  left: var(--space-3);
+  bottom: calc(56px + var(--gutter) + var(--space-2));
+  z-index: var(--z-modal);
+  display: flex;
+  gap: var(--space-3);
+  width: min(320px, calc(100vw - var(--space-6)));
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+}
+
+.game-consent-icon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success-text);
+}
+
+.game-consent-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.game-consent-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.game-consent h2 {
+  margin: 0;
+  font-size: var(--text-m);
+  overflow-wrap: anywhere;
+}
+
+.game-consent p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.game-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.game-consent .link-button {
+  justify-self: start;
+  font-size: var(--text-xs);
+}
+
+.games-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.games-now .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.games-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.games-list input {
+  flex: 1;
+  min-width: 0;
+}
+
+.games-program {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.games-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.games-exe {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-consent {
+    animation: ring-card-in 220ms ease-out;
+  }
+}

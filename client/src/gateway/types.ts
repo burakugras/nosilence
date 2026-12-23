@@ -2,7 +2,7 @@
 import type { Channel, ChannelKind, SealedFilter } from '../api/communities'
 import type { Message } from '../api/messages'
 import type { PollEvent } from '../communities/polls'
-import type { Status } from '../presence/status'
+import type { Game, Status } from '../presence/status'
 
 /** Someone connected to the community right now. */
 export type OnlineMember = {
@@ -23,6 +23,8 @@ export type OnlineMember = {
   status: Status
   status_text: string | null
   status_expires_at: string | null
+  /** The game they are playing (ADR 0117), if they show it. */
+  game?: Game | null
 }
 
 export type LiveEvent =

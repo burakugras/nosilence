@@ -24,6 +24,7 @@ import { AboutSection } from '../updates/UpdateViews'
 import { useCallState } from '../voice/callState'
 import { VoiceSettingsPanel } from '../voice/VoiceSettingsPanel'
 import { SecuritySection } from '../accounts/SecuritySection'
+import { GamesSection } from '../games/GamesSection'
 import { LanguageSection } from './LanguageSection'
 import { ProfileSection } from './ProfileSection'
 import { closeDialog, openUserSettings, type UserSettingsSection } from './settingsDialog'
@@ -48,6 +49,7 @@ const SECTION_ICONS: Record<string, IconName> = {
   appearance: 'sun',
   language: 'chat',
   shortcuts: 'keyboard',
+  games: 'gamepad',
   security: 'lock',
   account: 'gear',
   about: 'star',
@@ -77,6 +79,8 @@ export function UserSettingsDialog({
     'appearance',
     'language',
     'shortcuts',
+    // Only the desktop app can see what is played (ADR 0117).
+    ...(isDesktop ? (['games'] as const) : []),
     'security',
     'account',
     ...(isDesktop ? (['about'] as const) : []),
@@ -119,6 +123,7 @@ export function UserSettingsDialog({
           <ShortcutsList scrolls={false} />
         </>
       )}
+      {current === 'games' && <GamesSection />}
       {current === 'security' && <SecuritySection user={user} onChange={onUserChange} />}
       {current === 'account' && (
         <AccountPage user={user} onDeleted={onDeleted} onSignOut={onSignOut} />

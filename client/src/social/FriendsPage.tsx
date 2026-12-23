@@ -28,6 +28,7 @@ import { useUserEvents } from '../gateway/userLive'
 import { navigate } from '../router'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
+import { GameLine } from '../games/GameViews'
 
 type Tab = 'online' | 'all' | 'pending' | 'blocked'
 
@@ -364,11 +365,15 @@ function People({
                     {p.display_name}
                     {p.username && <span className="person-handle"> @{p.username}</span>}
                   </span>
-                  {status && (
-                    <span className="status-text">
-                      {statusLabel(status)}
-                      {text && ` · ${text}`}
-                    </span>
+                  {live?.game ? (
+                    <GameLine game={live.game} />
+                  ) : (
+                    status && (
+                      <span className="status-text">
+                        {statusLabel(status)}
+                        {text && ` · ${text}`}
+                      </span>
+                    )
                   )}
                 </span>
               </span>

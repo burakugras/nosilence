@@ -14,6 +14,8 @@ import { figureFor } from '../ui/colors'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { toggleDeafen, toggleMute, useControls } from '../voice/callState'
+import { GameLine } from '../games/GameViews'
+import { useGames } from '../games/games'
 
 /** The choices; each is named by `layout.status_<value>` and hinted by `layout.statusHint_<value>`. */
 const CHOICES: { value: StatusChoice; dot: Status }[] = [
@@ -30,6 +32,7 @@ export function UserPanel({ user }: { user: User }) {
   const { t } = useTranslation()
   const { muted, deafened } = useControls()
   const profile = useMyProfile()
+  const { playing } = useGames()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const text = liveStatusText(profile.status_text, profile.status_expires_at)
   // A thin strip in the person's own colours, the ones their picture uses (ADR 0093).
@@ -51,7 +54,12 @@ export function UserPanel({ user }: { user: User }) {
         />
         <span className="who">
           <strong>{user.display_name}</strong>
-          <span>{text ?? (user.username ? `@${user.username}` : '')}</span>
+          {/* What others see first (ADR 0117): the game, while it is shown. */}
+          {playing ? (
+            <GameLine game={{ name: playing, since: '' }} short />
+          ) : (
+            <span>{text ?? (user.username ? `@${user.username}` : '')}</span>
+          )}
         </span>
         {/* After the visible text, so the name starts with what is seen (WCAG 2.5.3). */}
         <span className="visually-hidden">

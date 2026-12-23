@@ -7,7 +7,7 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
   import Nosilence.CommunitiesFixtures
 
   alias Nosilence.{Communities, Messaging}
-  alias NosilenceWeb.Gateway.Socket
+  alias NosilenceWeb.Gateway.{Presence, Socket}
 
   setup do
     owner = confirmed_user_fixture(%{"display_name" => "Owner"})
@@ -262,6 +262,34 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     {:ok, _} = Nosilence.Profiles.set_status(member, %{"status" => "invisible"})
     _ = :sys.get_state(socket.channel_pid)
     refute Map.has_key?(NosilenceWeb.Gateway.Presence.list(topic), member_id)
+  end
+
+  test "the game being played is in the presence entries, cleaned, its start kept (ADR 0117)",
+       ctx do
+    socket = join_own(ctx.member)
+    topic = "community:" <> ctx.community.id
+    member_id = ctx.member.id
+    game = fn -> Presence.list(topic)[member_id].metas |> hd() |> Map.get(:game) end
+
+    ref = push(socket, "playing", %{"game" => "  Stardew\u0000 Valley \u200b"})
+    assert_reply ref, :ok
+    assert %{name: "Stardew Valley", since: since} = game.()
+
+    # The same game again: the same start.
+    ref = push(socket, "playing", %{"game" => "Stardew Valley"})
+    assert_reply ref, :ok
+    assert %{since: ^since} = game.()
+
+    ref = push(socket, "playing", %{"game" => String.duplicate("a", 101)})
+    assert_reply ref, :error, %{reason: "invalid"}
+    assert %{name: "Stardew Valley"} = game.()
+
+    ref = push(socket, "playing", %{"game" => "   "})
+    assert_reply ref, :ok
+    assert game.() == nil
+
+    ref = push(socket, "playing", %{"game" => 42})
+    assert_reply ref, :error, %{reason: "unknown"}
   end
 
   test "typing in a conversation reaches the other members (ADR 0022)", ctx do

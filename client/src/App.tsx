@@ -13,6 +13,7 @@ import { SignedOutInvite } from './communities/InviteCard'
 import { pendingInvite, rememberInvite, takeInvite } from './communities/pendingInvite'
 import { followLevels } from './notifications/levels'
 import { startIdleWatch } from './presence/idle'
+import { startGames } from './games/games'
 import { clearMyProfile, setMyProfile } from './presence/myProfile'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignupPage'
@@ -105,6 +106,8 @@ export default function App({ loadUser = currentUser }: Props) {
     }
   }, [userId, accountLocale])
   useEffect(() => (userId ? startIdleWatch() : undefined), [userId])
+  // The game being played, on the desktop app (ADR 0117).
+  useEffect(() => (userId ? startGames() : undefined), [userId])
   useEffect(() => (userId ? followLevels() : undefined), [userId])
   useEffect(() => (userId ? followFriends() : undefined), [userId])
   useEffect(() => (userId ? followSaved() : undefined), [userId])

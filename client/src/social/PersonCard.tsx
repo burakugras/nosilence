@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { openDirect } from '../api/conversations'
 import { blockUser, requestFriend } from '../api/social'
 import { useFriendsPresence } from '../presence/friendsPresence'
-import { liveStatusText, statusLabel, type Status } from '../presence/status'
+import { liveStatusText, statusLabel, type Game, type Status } from '../presence/status'
 import { navigate } from '../router'
 import { openUserSettings } from '../settings/settingsDialog'
 import { Avatar, FigureBand } from '../ui/Avatar'
@@ -18,6 +18,7 @@ import { Popover } from '../ui/Popover'
 import { useCardActions } from './cardActions'
 import { useFriendship } from './friendsStore'
 import { confirmAction } from '../ui/confirm'
+import { GameLine } from '../games/GameViews'
 
 /** Who a card is about: the fields every list of people has. */
 export type CardPerson = {
@@ -32,11 +33,14 @@ export function PersonCardHead({
   person,
   status,
   statusText,
+  game,
   badge,
 }: {
   person: CardPerson
   status?: Status
   statusText?: string | null
+  /** The game they are playing (ADR 0117), with for how long. */
+  game?: Game | null
   badge?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -74,6 +78,11 @@ export function PersonCardHead({
           </span>
         )}
       </div>
+      {game && (
+        <p className="card-status card-game">
+          <GameLine game={game} long />
+        </p>
+      )}
       {statusText && <p className="card-status">{statusText}</p>}
     </div>
   )
@@ -135,7 +144,12 @@ export function PersonCard({
     : null
   return (
     <Popover anchor={anchor} label={person.display_name} onClose={onClose} className="person-card">
-      <PersonCardHead person={person} status={status} statusText={statusText} />
+      <PersonCardHead
+        person={person}
+        status={status}
+        statusText={statusText}
+        game={presence?.game}
+      />
       <div className="menu">
         {self ? (
           <button

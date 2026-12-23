@@ -13,6 +13,7 @@ export default {
     shortcuts: 'Keyboard shortcuts',
     security: 'Security',
     account: 'Account',
+    games: 'Games',
     about: 'About',
   },
   voiceDevice: 'These settings belong to this device and browser.',

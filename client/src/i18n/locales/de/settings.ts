@@ -12,6 +12,7 @@ export default {
     shortcuts: 'Tastenkürzel',
     security: 'Sicherheit',
     account: 'Konto',
+    games: 'Spiele',
     about: 'Über',
   },
   voiceDevice: 'Diese Einstellungen gelten für dieses Gerät und diesen Browser.',

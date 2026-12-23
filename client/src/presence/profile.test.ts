@@ -35,6 +35,8 @@ describe('status', () => {
           // The connection in the call says (ADR 0082).
           muted: true,
           deafened: false,
+          // The desktop app plays (ADR 0117); the other tab does not clear it.
+          game: { name: 'Celeste', since: '2026-12-23T10:00:00Z' },
         },
       ]),
     ).toEqual({
@@ -47,6 +49,7 @@ describe('status', () => {
       voice_channel_id: 'v1',
       screen_sharing: false,
       watching: null,
+      game: { name: 'Celeste', since: '2026-12-23T10:00:00Z' },
       muted: true,
       deafened: false,
     })

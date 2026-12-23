@@ -28,6 +28,9 @@ const PATHS = {
   people: 'M9 4a4 4 0 100 8 4 4 0 000-8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 8M22 21a7 7 0 00-5-6.7',
   lock: 'M6 11h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2zM8 11V7a4 4 0 018 0v4',
   // A note, for sound effects (ADR 0052).
+  // A game controller, for the game being played (ADR 0117).
+  gamepad:
+    'M7 6.25h10a5 5 0 014.9 6l-.8 3.6a2.5 2.5 0 01-4.3 1.1l-2.3-2.7h-5l-2.3 2.7a2.5 2.5 0 01-4.3-1.1l-.8-3.6A5 5 0 017 6.25zM7.5 9.25v3M6 10.75h3M15 10.25h.01M17.5 11.75h.01',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
   chevron: 'M6 9l6 6 6-6',

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  playing: 'Playing {{name}}',
+  playingShort: 'Playing',
+  minutes_one: '{{count}} min',
+  minutes_other: '{{count}} min',
+  hours_one: '{{count}} h',
+  hours_other: '{{count}} h',
+  hoursMinutes: '{{h}} h {{m}} min',
+  askTitle: 'Playing {{name}}?',
+  askText:
+    'Show the game you play to your friends and the people in your communities? Only its name is shared.',
+  show: 'Show it',
+  dontShow: 'Don’t show',
+  inSettings: 'Change this later in Settings',
+  showToggle: 'Show the game I play',
+  showHint:
+    'To friends and the people in my communities. Only the game’s name is shared, never the other programs that are open.',
+  nowShowing: 'Showing now: {{name}}',
+  steamHint: 'Steam games are recognised by themselves. Add other games below.',
+  yourGames: 'Your games',
+  noGames: 'No games added yet.',
+  nameFor: 'Name shown for {{exe}}',
+  remove: 'Remove {{name}}',
+  removeShort: 'Remove',
+  addGame: 'Add a game',
+  pickHint: 'Programs with a window open now. Start the game first, then pick it here.',
+  noPrograms: 'No programs with a window were found.',
+  add: 'Add',
+  added: 'Added',
+  lookAgain: 'Look again',
+  done: 'Done',
+}

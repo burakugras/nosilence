@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  playing: 'Играет в {{name}}',
+  playingShort: 'Играет в',
+  minutes_one: '{{count}} мин',
+  minutes_few: '{{count}} мин',
+  minutes_many: '{{count}} мин',
+  minutes_other: '{{count}} мин',
+  hours_one: '{{count}} ч',
+  hours_few: '{{count}} ч',
+  hours_many: '{{count}} ч',
+  hours_other: '{{count}} ч',
+  hoursMinutes: '{{h}} ч {{m}} мин',
+  askTitle: 'Играешь в {{name}}?',
+  askText:
+    'Показывать друзьям и людям в твоих сообществах, во что ты играешь? Передаётся только название игры.',
+  show: 'Показывать',
+  dontShow: 'Не показывать',
+  inSettings: 'Это можно изменить позже в настройках',
+  showToggle: 'Показывать, во что я играю',
+  showHint:
+    'Друзьям и людям в моих сообществах. Передаётся только название игры, другие открытые программы — никогда.',
+  nowShowing: 'Сейчас видно: {{name}}',
+  steamHint: 'Игры Steam распознаются сами. Другие игры добавь ниже.',
+  yourGames: 'Твои игры',
+  noGames: 'Игр пока нет.',
+  nameFor: 'Название для {{exe}}',
+  remove: 'Удалить {{name}}',
+  removeShort: 'Удалить',
+  addGame: 'Добавить игру',
+  pickHint:
+    'Программы, у которых сейчас открыто окно. Сначала запусти игру, потом выбери её здесь.',
+  noPrograms: 'Программ с окном не найдено.',
+  add: 'Добавить',
+  added: 'Добавлено',
+  lookAgain: 'Поискать снова',
+  done: 'Готово',
+}

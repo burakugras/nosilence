@@ -12,6 +12,7 @@ export default {
     shortcuts: 'Klavye kısayolları',
     security: 'Güvenlik',
     account: 'Hesap',
+    games: 'Oyunlar',
     about: 'Hakkında',
   },
   voiceDevice: 'Bu ayarlar bu cihaza ve tarayıcıya aittir.',

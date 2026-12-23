@@ -213,6 +213,13 @@ export function onDeepLink(handler: (url: string) => void): () => void {
   }
 }
 
+/** The game Steam is running now, if any (ADR 0117). */
+export const desktopSteamGame = () => invoke<string | null>('steam_game')
+
+/** Programs with a window open now: file name and title (ADR 0117). Never sent anywhere. */
+export const desktopWindowPrograms = () =>
+  invoke<{ exe: string; title: string }[]>('window_programs')
+
 /** Link previews on the desktop (ADR 0041): the app fetches the page itself. */
 export const desktopPreviewPage = (url: string) =>
   invoke<{ url: string; html: string }>('preview_page', { url })

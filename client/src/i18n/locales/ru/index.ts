@@ -10,6 +10,7 @@ import attachments from './attachments'
 import saved from './saved'
 import forward from './forward'
 import automod from './automod'
+import games from './games'
 import gifs from './gifs'
 import updates from './updates'
 import shortcuts from './shortcuts'
@@ -42,6 +43,7 @@ export default {
   communities,
   components,
   forward,
+  games,
   gifs,
   home,
   inbox,

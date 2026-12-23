@@ -6,6 +6,7 @@ import { startLastSeen } from '../home/lastSeen'
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
 import { Toaster } from '../ui/Toaster'
+import { GameConsent } from '../games/GameViews'
 import { RingCards } from '../voice/RingCards'
 import { Skeleton } from '../ui/Skeleton'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
@@ -238,6 +239,7 @@ export function AppLayout({
       <ShortcutsDialog />
       <Toaster />
       <RingCards />
+      <GameConsent />
       <aside className="sidebar" aria-label={t('layout.channels')}>
         <CommunityNav path={path} />
         {side}
