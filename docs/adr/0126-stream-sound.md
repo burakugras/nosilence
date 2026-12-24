@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-24
-- Amends: [ADR 0026](0026-screen-share.md) (screen sharing, until now without sound)
+- Amends: [ADR 0026](0026-screen-sharing.md) (screen sharing, until now without sound)
 
 ## Context
 
