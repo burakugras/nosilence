@@ -24,7 +24,7 @@ import { channelLevel, conversationLevel, notifies } from '../notifications/leve
 import { myStatusChoice } from '../presence/myProfile'
 import { isBlocked } from '../social/friendsStore'
 import { openChannelId } from '../communities/communityList'
-import { synthesize, warmUp, type SoundName } from './engine'
+import { synthesize, synthesizeRepeated, warmUp, type SoundName } from './engine'
 
 export type SoundSettings = {
   volume: number
@@ -115,6 +115,26 @@ let player: (name: SoundName, volume: number) => void = synthesize
 export function play(name: SoundName) {
   const s = getSoundSettings()
   if (allowed(name, s, getControls())) player(name, s.volume)
+}
+
+type Repeater = (name: SoundName, volume: number, everyMs: number, times: number) => () => void
+let repeater: Repeater = synthesizeRepeated
+
+/** Whether `name` may play now. */
+export const soundAllowed = (name: SoundName) => allowed(name, getSoundSettings(), getControls())
+
+/**
+ * Plays `name` `times` times, every `everyMs` (a ringing call); returns what
+ * stops it. Nothing plays when the sound is not allowed now.
+ */
+export function playRepeated(name: SoundName, everyMs: number, times: number): () => void {
+  const s = getSoundSettings()
+  if (!allowed(name, s, getControls())) return () => {}
+  return repeater(name, s.volume, everyMs, times)
+}
+
+export function setRepeaterForTests(next: Repeater) {
+  repeater = next
 }
 
 /** The sound for a change of the mute and deafen switches, if any. */

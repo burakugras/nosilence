@@ -69,6 +69,16 @@ export function beforeQuit(handler: () => Promise<unknown>): () => void {
 
 const runQuitHandlers = () => Promise.allSettled([...quitHandlers].map((h) => h()))
 
+/**
+ * Desktop app (ADR 0129): a call rings. The taskbar button flashes without
+ * taking the focus, the window comes back from the tray minimised, and the
+ * tray's tooltip says `text`. `null` ends it. No-op on the web.
+ */
+export async function setWindowRinging(text: string | null) {
+  if (!isDesktop) return
+  await invoke('call_ringing', { text }).catch(() => undefined)
+}
+
 /** The desktop app's version (null on the web). */
 export async function appVersion(): Promise<string | null> {
   if (!isDesktop) return null

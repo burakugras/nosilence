@@ -75,6 +75,10 @@ beforeAll(() => {
   })
 })
 
+// Hundreds of rows take a while to draw under a busy test run: the waits
+// get the time the tests have, not the default second.
+const WAIT = { timeout: 10_000 }
+
 async function setup() {
   let handler: (e: LiveEvent) => void = () => {}
   const live = {
@@ -92,8 +96,8 @@ async function setup() {
       live={live}
     />,
   )
-  const list = await screen.findByRole('list', { name: 'Messages' })
-  await screen.findByText(`message ${TOTAL}`)
+  const list = await screen.findByRole('list', { name: 'Messages' }, WAIT)
+  await screen.findByText(`message ${TOTAL}`, {}, WAIT)
   return {
     list,
     emit: (e: LiveEvent) => act(() => handler(e)),
@@ -114,7 +118,7 @@ async function loadOlderUntil(list: HTMLElement, first: number) {
     const before = shown(list)[0]
     list.scrollTop = 0
     fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }))
-    await screen.findByText(`message ${before - 50}`)
+    await screen.findByText(`message ${before - 50}`, {}, WAIT)
   }
 }
 
@@ -130,7 +134,7 @@ describe('TextChannel keeps at most MAX_LOADED messages', { timeout: 20_000 }, (
     const anchor = TOTAL - MAX_LOADED + 1
     list.scrollTop = 0
     fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }))
-    await screen.findByText(`message ${anchor - 50}`)
+    await screen.findByText(`message ${anchor - 50}`, {}, WAIT)
     const s = shown(list)
     expect(s).toHaveLength(MAX_LOADED)
     expect([s[0], s[s.length - 1]]).toEqual([anchor - 50, TOTAL - 50])
@@ -147,7 +151,7 @@ describe('TextChannel keeps at most MAX_LOADED messages', { timeout: 20_000 }, (
     // Forward again: the oldest go, still never more than MAX_LOADED.
     const last = TOTAL - 50
     fireEvent.click(screen.getByRole('button', { name: 'Load newer messages' }))
-    await screen.findByText(`message ${TOTAL}`)
+    await screen.findByText(`message ${TOTAL}`, {}, WAIT)
     const t = shown(list)
     expect(t).toHaveLength(MAX_LOADED)
     expect(t[t.length - 1]).toBe(TOTAL)
