@@ -77,6 +77,8 @@ export default {
   yourStream2: 'Dein Stream',
   quality: 'Qualität',
   noOneIsWatchingYet: 'Noch schaut niemand zu',
+  sharingTheSound: 'Der Ton wird mitgeteilt',
+  withoutSound: 'Ohne Ton: Setze nächstes Mal im Auswahlfenster den Haken bei „Audio teilen“',
   stopSharing: 'Teilen beenden',
   measuringTheConnection: 'Verbindung wird gemessen…',
   goodConnection: 'Gute Verbindung',

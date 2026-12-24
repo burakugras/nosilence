@@ -77,6 +77,8 @@ export default {
   yourStream2: 'Your stream',
   quality: 'Quality',
   noOneIsWatchingYet: 'No one is watching yet',
+  sharingTheSound: 'The sound is shared too',
+  withoutSound: 'Without sound: tick “Share audio” in the picker next time',
   stopSharing: 'Stop sharing',
   measuringTheConnection: 'Measuring the connection…',
   goodConnection: 'Good connection',

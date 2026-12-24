@@ -11,13 +11,15 @@ import { getVoiceSettings, updateVoiceSettings, type ShareQuality } from './sett
 
 export type ScreenShareState = {
   sharing: boolean
+  /** The share sends its sound too (ADR 0126). */
+  sound: boolean
   /** The identity (user id) of the person being watched. */
   watching: string | null
   /** Why sharing could not start, until the next try. */
   problem: string | null
 }
 
-const IDLE: ScreenShareState = { sharing: false, watching: null, problem: null }
+const IDLE: ScreenShareState = { sharing: false, sound: false, watching: null, problem: null }
 
 let state = IDLE
 let handler: ((on: boolean) => Promise<void>) | undefined
@@ -73,7 +75,11 @@ export async function toggleScreenShare() {
 }
 
 /** The call reports what LiveKit publishes (also a stop from the browser's own bar). */
-export const reportSharing = (sharing: boolean) => set({ sharing })
+export const reportSharing = (sharing: boolean) =>
+  set(sharing ? { sharing } : { sharing, sound: false })
+
+/** The call reports whether the share's sound is published. */
+export const reportSharingSound = (sound: boolean) => set({ sound })
 
 export const watchScreen = (identity: string) => set({ watching: identity })
 export const stopWatching = () => set({ watching: null })
@@ -86,7 +92,7 @@ export const stopWatching = () => set({ watching: null })
 export function endScreenShare() {
   handler = undefined
   qualityHandler = undefined
-  set({ sharing: false, problem: null })
+  set({ sharing: false, sound: false, problem: null })
 }
 
 /** Tests: everything back to the start. */

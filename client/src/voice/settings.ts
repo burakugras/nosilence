@@ -71,6 +71,10 @@ export type VoiceSettings = {
   pushKeys: string[]
   noise: NoiseLevel
   shareQuality: ShareQuality
+  /** How loud a watched stream's sound plays (ADR 0126), 0 to 1. */
+  streamVolume: number
+  /** The watched stream's sound is off, its volume kept for later. */
+  streamMuted: boolean
 }
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
@@ -81,6 +85,8 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   pushKeys: ['Ctrl', 'Shift'],
   noise: 'standard',
   shareQuality: 'smooth720',
+  streamVolume: 1,
+  streamMuted: false,
 }
 
 export const MAX_PUSH_KEYS = 3
@@ -156,6 +162,11 @@ function read(): VoiceSettings {
         raw.shareQuality === 'smooth1080' || raw.shareQuality === 'text1080'
           ? raw.shareQuality
           : 'smooth720',
+      streamVolume:
+        typeof raw.streamVolume === 'number' && Number.isFinite(raw.streamVolume)
+          ? Math.min(1, Math.max(0, raw.streamVolume))
+          : 1,
+      streamMuted: raw.streamMuted === true,
     }
   } catch {
     return DEFAULT_SETTINGS

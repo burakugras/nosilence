@@ -78,6 +78,9 @@ export default {
   yourStream2: 'Yayının',
   quality: 'Kalite',
   noOneIsWatchingYet: 'Henüz kimse izlemiyor',
+  sharingTheSound: 'Ses de paylaşılıyor',
+  withoutSound:
+    'Sessiz: sesi de paylaşmak için bir dahaki sefere seçicide “Sesi paylaş” kutusunu işaretle',
   stopSharing: 'Paylaşımı durdur',
   measuringTheConnection: 'Bağlantı ölçülüyor…',
   goodConnection: 'İyi bağlantı',
