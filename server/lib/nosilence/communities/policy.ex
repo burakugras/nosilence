@@ -39,6 +39,7 @@ defmodule Nosilence.Communities.Policy do
           | :delete_community
           | :rename_community
           | :transfer_ownership
+          | :view_stats
 
   @member [:view, :join_voice, :send_message, :leave]
   @moderator @member ++

@@ -219,6 +219,19 @@ defmodule NosilenceWeb.CommunityController do
          do: json(conn, %{channel: channel_json(ch)})
   end
 
+  # The owner's statistics (ADR 0132); `offset`: their UTC offset in minutes.
+  def stats(conn, %{"id" => id} = params) do
+    offset =
+      case Integer.parse(params["offset"] || "0") do
+        {n, ""} -> n
+        _ -> nil
+      end
+
+    with {:ok, stats} <-
+           Nosilence.CommunityStats.summary(conn.assigns.current_user, id, offset),
+         do: json(conn, %{stats: stats})
+  end
+
   def word_filter(conn, %{"id" => id} = params) do
     with {:ok, filter} <-
            AutoModeration.put_word_filter(conn.assigns.current_user, id, params),

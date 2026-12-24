@@ -17,6 +17,7 @@ import scheduled from './scheduled'
 import editHistory from './editHistory'
 import webhooks from './webhooks'
 import watch from './watch'
+import stats from './stats'
 import welcome from './welcome'
 import home from './home'
 import inbox from './inbox'
@@ -58,6 +59,7 @@ const en = {
   editHistory,
   webhooks,
   watch,
+  stats,
   welcome,
   home,
   inbox,

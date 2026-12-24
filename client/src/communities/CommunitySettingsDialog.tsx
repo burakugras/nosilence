@@ -28,6 +28,7 @@ import { WelcomeSetting } from './WelcomeSetting'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
+import { StatsSection } from './stats/StatsSection'
 import { ReportsSection } from '../reports/ReportsSection'
 import { useOpenReports } from '../reports/reportCount'
 import { confirmAction } from '../ui/confirm'
@@ -81,6 +82,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     ...(canModerate
       ? [{ id: 'moderation-log', icon: 'clock' as const, label: t('communities.moderationLog') }]
       : []),
+    ...(isOwner ? [{ id: 'stats', icon: 'chart' as const, label: t('stats.title') }] : []),
     ...(isOwner
       ? [{ id: 'ownership', icon: 'crown' as const, label: t('communities.ownership') }]
       : []),
@@ -97,6 +99,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     >
       {current === 'overview' && <Overview />}
       {current === 'channels' && <ChannelsSection />}
+      {current === 'stats' && (
+        <>
+          <h2>{t('stats.title')}</h2>
+          <StatsSection communityId={community.id} />
+        </>
+      )}
       {current === 'members' && (
         <>
           <h2>{t('communities.membersAndRoles')}</h2>

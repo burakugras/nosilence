@@ -332,6 +332,7 @@ defmodule Nosilence.Communities do
   def remove_member(%User{} = actor, community_id, member_user_id) do
     with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member) do
       Repo.delete!(target)
+      Nosilence.CommunityStats.member_left(target.community_id)
       Nosilence.Moderation.record(target.community_id, actor, target.user_id, "remove", nil, %{})
       Events.broadcast(target.community_id, "member_removed", %{user_id: target.user_id})
       # What follows goes with a new key they never get (ADR 0030).
@@ -378,6 +379,7 @@ defmodule Nosilence.Communities do
   def leave_community(%User{} = user, community_id) do
     with {:ok, membership} <- authorize(user, community_id, :leave) do
       Repo.delete!(membership)
+      Nosilence.CommunityStats.member_left(membership.community_id)
       Events.broadcast(membership.community_id, "member_removed", %{user_id: user.id})
       Nosilence.GroupKeys.rotation_needed({:community, membership.community_id})
       :ok
@@ -634,6 +636,8 @@ defmodule Nosilence.Communities do
     |> Repo.transaction()
     |> case do
       {:ok, _} ->
+        Nosilence.CommunityStats.member_joined(invite.community_id, invite.id)
+
         Events.broadcast(invite.community_id, "member_joined", %{
           user_id: user.id,
           display_name: user.display_name

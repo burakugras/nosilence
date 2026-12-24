@@ -20,7 +20,8 @@ defmodule Nosilence.Retention do
       community_emoji: Nosilence.CommunityEmoji.delete_unfinished(),
       community_sounds: Nosilence.CommunitySounds.delete_unfinished(),
       moderation_log: Nosilence.Moderation.delete_old_log(),
-      reports: Nosilence.Reports.delete_old()
+      reports: Nosilence.Reports.delete_old(),
+      community_stats: Nosilence.CommunityStats.delete_old()
     }
 
     Logger.info("retention clean-up: #{inspect(counts)}")

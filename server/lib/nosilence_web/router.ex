@@ -101,6 +101,7 @@ defmodule NosilenceWeb.Router do
     patch "/communities/:id", CommunityController, :update
     delete "/communities/:id", CommunityController, :delete
     put "/communities/:id/welcome", CommunityController, :set_welcome
+    get "/communities/:id/stats", CommunityController, :stats
     post "/communities/:id/onboarding", CommunityController, :finish_onboarding
     get "/communities/:id/members", CommunityController, :members
     post "/communities/:id/search", SearchController, :community
