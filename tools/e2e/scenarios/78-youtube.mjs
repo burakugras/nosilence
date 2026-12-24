@@ -23,8 +23,8 @@ export default {
 
     // A pastes a link; a wrong one is refused first.
     const start = async (link) => {
-      await A.getByRole("button", { name: "Watch a video together" }).click();
-      const menu = A.getByRole("dialog", { name: "Watch a video together" });
+      await A.getByRole("button", { name: "Together: a video or the whiteboard" }).click();
+      const menu = A.getByRole("dialog", { name: "Together: a video or the whiteboard" });
       await menu.getByRole("textbox", { name: /YouTube link/ }).fill(link);
       await menu.getByRole("button", { name: "Play" }).click();
       return menu;

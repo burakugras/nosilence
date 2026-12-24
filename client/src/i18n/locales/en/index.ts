@@ -18,6 +18,7 @@ import editHistory from './editHistory'
 import webhooks from './webhooks'
 import watch from './watch'
 import stats from './stats'
+import board from './board'
 import welcome from './welcome'
 import home from './home'
 import inbox from './inbox'
@@ -60,6 +61,7 @@ const en = {
   webhooks,
   watch,
   stats,
+  board,
   welcome,
   home,
   inbox,

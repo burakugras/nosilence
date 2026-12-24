@@ -17,7 +17,7 @@ export default {
   opening: 'Wird geöffnet…',
   couldNotOpen: 'Das Video konnte nicht geöffnet werden.',
   video: 'Video',
-  watchVideoTogether: 'Gemeinsam ein Video schauen',
+  watchVideoTogether: 'Gemeinsam: ein Video oder das Whiteboard',
   openTheVideo: 'Gemeinsames Video öffnen',
   watchTogether: 'Im Anruf gemeinsam schauen',
   alreadyPlaying: '{{name}} spielt im Anruf schon ein Video ab.',

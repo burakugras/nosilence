@@ -17,7 +17,7 @@ export default {
   opening: 'Opening…',
   couldNotOpen: 'The video could not be opened.',
   video: 'Video',
-  watchVideoTogether: 'Watch a video together',
+  watchVideoTogether: 'Together: a video or the whiteboard',
   openTheVideo: 'Open the video played together',
   watchTogether: 'Watch together in the call',
   alreadyPlaying: '{{name}} is already playing a video in the call.',

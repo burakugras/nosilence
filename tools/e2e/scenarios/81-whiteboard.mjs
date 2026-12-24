@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The call's whiteboard (ADR 0133): A opens it from the panel's menu and
+// draws; B sees the line with A's name at the pen; B erases it, and A's
+// board empties too. B draws, Ctrl+Z takes it back. A draws again; B leaves
+// and comes back and gets the board from A. A ends it for everyone.
+import { joinVoice } from "../lib/voice.mjs";
+
+/** How many pixels of the board are drawn on (not the paper). */
+const inked = (page) =>
+  page.locator(".board-canvas").evaluate((c) => {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  });
+
+/** Drags across the board, from and to fractions of its size. */
+async function drag(page, [x1, y1], [x2, y2]) {
+  const box = await page.locator(".board-canvas").boundingBox();
+  await page.mouse.move(box.x + box.width * x1, box.y + box.height * y1);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) {
+    const f = i / 12;
+    await page.mouse.move(
+      box.x + box.width * (x1 + (x2 - x1) * f),
+      box.y + box.height * (y1 + (y2 - y1) * f),
+    );
+  }
+  await page.mouse.up();
+}
+
+export default {
+  name: "whiteboard",
+  async run(t) {
+    const { A, B } = t;
+    const aName = t.a.user.display_name;
+    await joinVoice(t, A);
+    await joinVoice(t, B);
+
+    await A.getByRole("button", {
+      name: "Together: a video or the whiteboard",
+    }).click();
+    await A.getByRole("dialog", { name: "Together: a video or the whiteboard" })
+      .getByRole("button", { name: /^Whiteboard/ })
+      .click();
+    const boardA = A.getByRole("region", { name: "Whiteboard" });
+    const boardB = B.getByRole("region", { name: "Whiteboard" });
+    await boardA.waitFor({ timeout: 10_000 });
+    await boardB.waitFor({ timeout: 10_000 });
+    await boardB.getByText(`Opened by ${aName}`).waitFor();
+
+    // A draws in blue; B sees it, with A's name at the pen.
+    await boardA.getByRole("radio", { name: "Blue" }).click();
+    await drag(A, [0.2, 0.3], [0.6, 0.5]);
+    await t.until(async () => (await inked(B)) > 200, "B sees A's line");
+    await boardB
+      .locator(".board-tag", { hasText: aName })
+      .waitFor({ timeout: 5_000 });
+
+    // B erases it: gone on both.
+    await boardB.getByRole("button", { name: "Eraser" }).click();
+    await drag(B, [0.2, 0.3], [0.6, 0.5]);
+    await t.until(async () => (await inked(B)) === 0, "B's board is empty");
+    await t.until(async () => (await inked(A)) === 0, "A's board is empty too");
+
+    // B draws and takes it back.
+    await boardB.getByRole("button", { name: "Pen" }).click();
+    await drag(B, [0.1, 0.8], [0.9, 0.8]);
+    await t.until(async () => (await inked(A)) > 200, "A sees B's line");
+    await B.keyboard.press("Control+z");
+    await t.until(
+      async () => (await inked(A)) === 0,
+      "undo takes it away for A",
+    );
+
+    // A draws; B comes back to the call and gets the board.
+    await drag(A, [0.3, 0.2], [0.3, 0.8]);
+    await t.until(async () => (await inked(B)) > 200, "B sees the new line");
+    await B.getByRole("button", { name: "Leave call" }).click();
+    await joinVoice(t, B);
+    await boardB.waitFor({ timeout: 10_000 });
+    await t.until(
+      async () => (await inked(B)) > 200,
+      "B gets the board on joining",
+    );
+
+    // A ends it for everyone.
+    await boardA
+      .getByRole("button", { name: "End the whiteboard for everyone" })
+      .click();
+    await A.getByRole("button", { name: "End it", exact: true }).click();
+    await boardB.waitFor({ state: "detached", timeout: 10_000 });
+    await A.getByRole("button", { name: "Leave call" }).click();
+    await B.getByRole("button", { name: "Leave call" }).click();
+  },
+};

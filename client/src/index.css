@@ -12554,3 +12554,162 @@ button.edited.link-button:hover {
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+/* The call's whiteboard (ADR 0133): a 16:9 paper on the media ground, its
+   inks drawn for the theme (ink is the text colour). */
+:root {
+  --board-paper: #1b1733;
+  --board-ink: #eeebfa;
+  --board-red: #ff6b6b;
+  --board-orange: #ff9f43;
+  --board-yellow: #ffd43b;
+  --board-green: #51cf66;
+  --board-teal: #38d9c0;
+  --board-blue: #5c9dff;
+  --board-purple: #b197fc;
+}
+
+:root[data-theme='light'] {
+  --board-paper: #ffffff;
+  --board-ink: #231f33;
+  --board-red: #e03131;
+  --board-orange: #e8590c;
+  --board-yellow: #d9a400;
+  --board-green: #2f9e44;
+  --board-teal: #0c8599;
+  --board-blue: #1c64d6;
+  --board-purple: #7048e8;
+}
+
+.board-pill {
+  background: var(--board-teal);
+}
+
+.board-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1-5) var(--space-3);
+  border-bottom: 1px solid var(--media-line);
+  background: var(--media-bar);
+}
+
+.board-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.board-group + .board-group {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--media-line);
+}
+
+.board-tools .icon-button {
+  color: var(--media-text);
+}
+
+.board-tools .icon-button[aria-pressed='true'],
+.board-tools .icon-button[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.board-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--media-bar);
+  border-radius: 50%;
+  /* A light ring: the dark ink of the light theme stays in sight. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-color) 45%, transparent);
+  cursor: pointer;
+}
+
+.board-swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--on-color);
+}
+
+.board-end {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--media-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--media-text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.board-end:hover,
+.board-end:focus-visible {
+  border-color: var(--danger);
+  color: var(--on-color);
+  background: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.board-swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.board-size span {
+  display: block;
+  width: 16px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.board-size.thin span {
+  height: 2px;
+}
+
+.board-size.thick span {
+  height: 6px;
+}
+
+.board-paper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  overflow: hidden;
+  container-type: size;
+}
+
+/* As large as the space allows, always 16:9: the canvas and the name tags. */
+.board-sheet {
+  position: relative;
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+
+.board-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-s);
+  background: var(--board-paper);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.board-canvas.erasing {
+  cursor: cell;
+}
+
+.board-tag {
+  position: absolute;
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--media-bar);
+  color: var(--on-color);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  transform: translate(8px, 8px);
+  pointer-events: none;
+}
