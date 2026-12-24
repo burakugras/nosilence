@@ -17,6 +17,8 @@ defmodule Nosilence.Communities.Channel do
     field :position, :integer, default: 0
     # Seconds a member waits between messages here (ADR 0053); 0: off.
     field :slow_mode, :integer, default: 0
+    # Text channels only (ADR 0131): only moderators and the owner write here.
+    field :announcement, :boolean, default: false
     belongs_to :community, Nosilence.Communities.Community
     # Its category (ADR 0036); none: above all categories.
     belongs_to :category, Nosilence.Communities.Category

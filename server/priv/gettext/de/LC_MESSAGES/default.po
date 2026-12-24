@@ -322,7 +322,7 @@ msgstr "Sprache ist gerade nicht verfügbar."
 msgid "You are already friends."
 msgstr "Ihr seid bereits befreundet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:280
+#: lib/nosilence_web/controllers/fallback_controller.ex:290
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Du bist aus dieser Community verbannt."
@@ -352,7 +352,7 @@ msgstr "Du suchst zu schnell."
 msgid "You are sending messages too fast."
 msgstr "Du sendest Nachrichten zu schnell."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:276
+#: lib/nosilence_web/controllers/fallback_controller.ex:286
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Du bist in dieser Community stummgeschaltet."
@@ -669,3 +669,8 @@ msgstr "Willkommen! Fühl dich wie zu Hause."
 #, elixir-autogen, elixir-format
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr "Willkommen! Teile Hilfreiches in #material und frag alles in #fragen."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:278
+#, elixir-autogen, elixir-format
+msgid "Only moderators can write in this channel."
+msgstr "Nur Moderatoren können in diesem Kanal schreiben."

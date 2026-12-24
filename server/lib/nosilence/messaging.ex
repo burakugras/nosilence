@@ -186,6 +186,7 @@ defmodule Nosilence.Messaging do
   """
   def send_message(%User{} = user, channel_id, content, params \\ %{}) do
     with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
+         :ok <- Communities.may_write(channel, membership),
          {:ok, root} <- thread_root(channel.id, params["thread"], user.id),
          :ok <- Nosilence.AutoModeration.check_pace(channel, membership, root),
          {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
@@ -236,7 +237,8 @@ defmodule Nosilence.Messaging do
   check a scheduled message (ADR 0121) passes when set. `{:ok, channel}`.
   """
   def writable_channel(%User{} = user, channel_id, thread) do
-    with {:ok, channel, _membership} <- message_channel(user, channel_id, :send_message),
+    with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
+         :ok <- Communities.may_write(channel, membership),
          {:ok, _root} <- thread_root(channel.id, thread, user.id),
          do: {:ok, channel}
   end

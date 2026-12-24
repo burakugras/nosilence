@@ -10,6 +10,7 @@ import type { Channel } from '../api/communities'
 import { openInvite } from '../settings/settingsDialog'
 import { markColors } from '../ui/colors'
 import { Icon } from '../ui/Icon'
+import { channelIcon } from './channelIcon'
 import { useCommunity } from './communityContext'
 
 export function ChannelStart({ channel }: { channel: Channel }) {
@@ -25,7 +26,7 @@ export function ChannelStart({ channel }: { channel: Channel }) {
         style={{ '--start-a': a, '--start-b': b } as CSSProperties}
         aria-hidden="true"
       >
-        <Icon name={voice ? 'speaker' : 'hash'} />
+        <Icon name={channelIcon(channel)} />
       </span>
       <h2>
         {voice
@@ -37,6 +38,7 @@ export function ChannelStart({ channel }: { channel: Channel }) {
           ? t('communities.writeHereWhileYouTalk')
           : t('communities.thisIsTheStartOf', { name: channel.name, name2: community.name })}
       </p>
+      {channel.announcement && <p>{t('communities.announcementsComeHere')}</p>}
       <p className="start-note">
         <Icon name="lock" /> {t('communities.messagesHereAreEndTo')}
       </p>

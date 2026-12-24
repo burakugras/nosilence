@@ -443,6 +443,37 @@ defmodule Nosilence.Communities do
     end
   end
 
+  @doc """
+  Makes a text channel an announcement channel (ADR 0131), or an ordinary one
+  again: everyone reads it, only moderators and the owner write (threads
+  too). Owner only.
+  """
+  def set_announcement(%User{} = user, channel_id, on) when is_boolean(on) do
+    with {:ok, channel, _} <- authorize_channel(user, channel_id, :manage_channels) do
+      cond do
+        channel.kind != "text" ->
+          {:error, {:invalid, "announcement"}}
+
+        channel.announcement == on ->
+          {:ok, channel}
+
+        true ->
+          updated = channel |> Ecto.Changeset.change(announcement: on) |> Repo.update!()
+          Events.broadcast(channel.community_id, "channels_changed", %{})
+          {:ok, updated}
+      end
+    end
+  end
+
+  def set_announcement(_user, _channel_id, _on), do: {:error, {:invalid, "announcement"}}
+
+  @doc "`:ok` if the member may write in the channel: not in an announcement one (ADR 0131)."
+  def may_write(%Channel{announcement: true}, %Membership{role: role})
+      when role not in ~w(owner moderator),
+      do: {:error, :announcement_only}
+
+  def may_write(%Channel{}, _membership), do: :ok
+
   @doc "Deletes a channel and everything in it. Owner only. Returns the channel."
   def delete_channel(%User{} = user, channel_id) do
     with {:ok, channel, _} <- authorize_channel(user, channel_id, :manage_channels) do

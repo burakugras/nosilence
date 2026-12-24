@@ -27,6 +27,7 @@ const people = [
 function setup(
   messages: Message[] = [message()],
   onOpenPerson?: (person: { id: string }, anchor: HTMLElement) => void,
+  readOnly?: string,
 ) {
   const handlers = new Set<(e: LiveEvent) => void>()
   const api = {
@@ -57,6 +58,7 @@ function setup(
       }}
       people={people}
       onOpenPerson={onOpenPerson}
+      readOnly={readOnly}
     />,
   )
   const emit = (e: LiveEvent) => act(() => handlers.forEach((h) => h(e)))
@@ -190,6 +192,14 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     )
     expect(await screen.findByRole('note')).toHaveTextContent('You cannot send messages')
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('an announcement channel: a note for the composer, reactions still work (ADR 0131)', async () => {
+    const { api } = setup(undefined, undefined, 'Only moderators post in this channel.')
+    expect(await screen.findByRole('note')).toHaveTextContent('Only moderators post')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: '👍 2, including you' }))
+    expect(api.react).toHaveBeenCalledWith('m1', '👍', false)
   })
 
   it('a reply shows the original above it; Reply sends it, Escape gives up (ADR 0021)', async () => {

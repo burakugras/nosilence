@@ -42,6 +42,8 @@ type ChannelBase = {
   mentions?: number
   /** Seconds a member waits between messages here (ADR 0053); 0: off. */
   slow_mode?: number
+  /** Text channels: only moderators and the owner write here (ADR 0131). */
+  announcement?: boolean
 }
 export type Channel =
   | (ChannelBase & { kind: 'voice'; capacity: number })
@@ -113,6 +115,13 @@ export const setCommunityColor = (id: string, color: string | null) =>
   })
 
 /** Sets a channel's slow mode in seconds, 0 for off (moderators, ADR 0053). */
+/** Makes a text channel an announcement channel, or an ordinary one (ADR 0131). Owner only. */
+export const setAnnouncement = (channelId: string, on: boolean) =>
+  request<{ channel: Channel }>(`/api/channels/${channelId}/announcement`, {
+    method: 'PUT',
+    body: { on },
+  })
+
 export const setSlowMode = (channelId: string, seconds: number) =>
   request<{ channel: Channel }>(`/api/channels/${channelId}/slow-mode`, {
     method: 'PUT',

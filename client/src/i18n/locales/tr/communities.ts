@@ -271,6 +271,12 @@ export default {
   reportsWaitingHidden: 'şikâyet bekliyor',
   createHint: 'oluştur',
   muted: ', sessizde',
+  announcementsLabel: ', duyurular',
+  announcementChannelNamed: 'Duyuru kanalı: {{name}} kanalına yalnız moderatörler yazar',
+  couldNotChangeTheChannel: 'Kanal değiştirilemedi.',
+  onlyModeratorsPostHere:
+    'Bu kanala yalnız moderatörler yazar. Yine de tepki bırakıp oy verebilirsin.',
+  announcementsComeHere: 'Moderatörlerin duyuruları buraya gelir.',
   aMessageCanCarryAt: 'Bir mesaj en fazla {{MAXFILES}} dosya taşıyabilir.',
   couldNotLoadMessages: 'Mesajlar yüklenemedi.',
   pinned: 'Sabitlendi',

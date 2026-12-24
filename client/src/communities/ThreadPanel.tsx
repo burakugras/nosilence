@@ -30,6 +30,7 @@ export function ThreadPanel({
   people,
   canMentionEveryone,
   closed,
+  readOnly,
   onClose,
   onFollowChange,
   onReport,
@@ -51,6 +52,8 @@ export function ThreadPanel({
   people: Mentionable[]
   canMentionEveryone: boolean
   closed?: ReactNode
+  /** Only moderators write in the channel (ADR 0131). */
+  readOnly?: ReactNode
   onClose: () => void
   onFollowChange: (following: boolean) => void
   onReport?: (m: Message) => void
@@ -141,6 +144,7 @@ export function ThreadPanel({
         people={people}
         canMentionEveryone={canMentionEveryone}
         closed={closed}
+        readOnly={readOnly}
       />
     </aside>
   )

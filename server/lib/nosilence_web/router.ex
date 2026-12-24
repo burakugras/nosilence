@@ -152,6 +152,7 @@ defmodule NosilenceWeb.Router do
     patch "/channels/:channel_id", CommunityController, :rename_channel
     delete "/channels/:channel_id", CommunityController, :delete_channel
     put "/channels/:channel_id/slow-mode", CommunityController, :slow_mode
+    put "/channels/:channel_id/announcement", CommunityController, :announcement
     put "/communities/:id/word-filter", CommunityController, :word_filter
     delete "/communities/:id/membership", CommunityController, :leave
     post "/communities/:id/channels", CommunityController, :create_channel

@@ -33,6 +33,7 @@ import { PersonAudioCard } from '../voice/PersonAudioCard'
 import { VoiceStateIcons } from '../voice/VoiceStateIcons'
 import { toast } from '../ui/toasts'
 import type { OnlineMember } from '../gateway/types'
+import { channelIcon } from './channelIcon'
 import { channelPlace } from './channelName'
 import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
@@ -112,12 +113,13 @@ export function CommunitySidebar({
           aria-current={c.id === openChannelId ? 'page' : undefined}
           aria-label={
             `#${c.name}` +
+            (c.announcement ? t('communities.announcementsLabel') : '') +
             (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +
             (count > 0 ? t('communities.unreadLabel', { count }) : '') +
             (muted ? t('communities.muted') : '')
           }
         >
-          <Icon name="hash" />
+          <Icon name={channelIcon(c)} />
           <span className="name">{c.name}</span>
           {mentioned > 0 ? (
             <span className="unread-count mention-count" aria-hidden="true">
