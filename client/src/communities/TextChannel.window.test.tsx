@@ -122,8 +122,9 @@ async function loadOlderUntil(list: HTMLElement, first: number) {
   }
 }
 
-// Hundreds of rows drawn in jsdom: slower than most tests.
-describe('TextChannel keeps at most MAX_LOADED messages', { timeout: 20_000 }, () => {
+// Hundreds of rows drawn in jsdom: slower than most tests. Alone the long
+// one takes about 6 s; a full parallel run makes it several times slower.
+describe('TextChannel keeps at most MAX_LOADED messages', { timeout: 60_000 }, () => {
   it('going back lets the newest go and keeps the place; going forward brings them back', async () => {
     const { list, emit } = await setup()
     await loadOlderUntil(list, TOTAL - MAX_LOADED + 1)
