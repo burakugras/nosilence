@@ -33,6 +33,8 @@ export const LENGTH_TOLERANCE_S = 1.5
 export type WatchSource =
   | { kind: 'file'; name: string; size: number; duration: number }
   | { kind: 'attachment'; meta: AttachmentMeta }
+  /** A YouTube video (ADR 0128); its title once the host's player knows it. */
+  | { kind: 'youtube'; id: string; title?: string }
 
 export type WatchSession = {
   id: string
@@ -135,7 +137,7 @@ export function attachWatch(a: Attached) {
 }
 
 /** Starts a session as host, with a video the user picked or opened. */
-export function startWatch(source: WatchSource, src: string, ownedSrc: boolean) {
+export function startWatch(source: WatchSource, src: string, ownedSrc: boolean, start = 0) {
   if (!attached || (state.session && !isHost())) return false
   if (state.session) end(true)
   stopWatching()
@@ -146,7 +148,7 @@ export function startWatch(source: WatchSource, src: string, ownedSrc: boolean) 
     hostName: attached.selfName(),
     source,
     playing: true,
-    position: 0,
+    position: start,
     startedAt: Date.now(),
   }
   set({ session, heardAt: Date.now(), open: true, src })
@@ -160,6 +162,14 @@ export function setHostPlayer(
   read: (() => { playing: boolean; position: number } | null) | undefined,
 ) {
   hostPlayer = read
+}
+
+/** The host's YouTube player found the title: everyone shows it. */
+export function setSourceTitle(title: string) {
+  const s = state.session
+  if (!s || !isHost() || s.source.kind !== 'youtube' || s.source.title === title) return
+  state = { ...state, session: { ...s, source: { ...s.source, title } } }
+  broadcast()
 }
 
 /** The host played, paused or moved: everyone follows now, not at the next beat. */
@@ -249,7 +259,11 @@ function validSession(s: unknown): s is WatchSession {
         typeof src.meta.url === 'string' &&
         typeof src.meta.key === 'string' &&
         typeof src.meta.iv === 'string' &&
-        typeof src.meta.type === 'string'))
+        typeof src.meta.type === 'string') ||
+      (src.kind === 'youtube' &&
+        typeof src.id === 'string' &&
+        /^[A-Za-z0-9_-]{11}$/.test(src.id) &&
+        (src.title === undefined || typeof src.title === 'string')))
   return (
     sourceOk &&
     typeof v.id === 'string' &&

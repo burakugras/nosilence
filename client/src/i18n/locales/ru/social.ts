@@ -102,6 +102,8 @@ export default {
   neverWhileYouAreInvisible: 'Никогда, пока вы невидимы. На этом устройстве.',
   makePreviewsForLinksI: 'Создавать превью для ссылок, которые я отправляю',
   fetchedByThisAppNever: 'Загружается этим приложением, никогда читателями. На этом устройстве.',
+  askBeforeOpeningYouTube: 'Спрашивать перед открытием YouTube',
+  youTubeSeesYourIp: 'Когда в звонке вместе смотрят видео (YouTube видит ваш IP-адрес)',
   tabRequests_one: '{{label}}, {{count}} запрос',
   tabRequests_few: '{{label}}, {{count}} запроса',
   tabRequests_many: '{{label}}, {{count}} запросов',

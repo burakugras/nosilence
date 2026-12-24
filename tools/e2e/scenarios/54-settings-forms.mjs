@@ -72,7 +72,10 @@ export default {
     });
     await typing.waitFor({ timeout: 5000 });
     t.expect(
-      (await dialog.locator(".toggle-row").count()) === 3,
+      (await dialog.locator(".toggle-row").count()) === 4 &&
+        (await dialog
+          .getByRole("checkbox", { name: /^Ask before opening YouTube When a video/ })
+          .isChecked()),
       "privacy settings are rows with a line under each",
     );
 

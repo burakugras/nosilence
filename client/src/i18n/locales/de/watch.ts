@@ -21,4 +21,18 @@ export default {
   openTheVideo: 'Gemeinsames Video öffnen',
   watchTogether: 'Im Anruf gemeinsam schauen',
   alreadyPlaying: '{{name}} spielt im Anruf schon ein Video ab.',
+  youPlayYouTube: 'Du spielst ein YouTube-Video für den Anruf ab.',
+  playsYouTube: '{{name}} spielt ein YouTube-Video ab.',
+  youTubePrivacy:
+    'Beim Öffnen verbindet sich dein Gerät mit YouTube (Google), das deine IP-Adresse und das Video sieht. Nosilence nutzt den cookiefreien Player von YouTube.',
+  doNotAskAgain: 'Auf diesem Gerät nicht mehr fragen',
+  openYouTube: 'YouTube öffnen',
+  youTubePlayer: 'YouTube-Player',
+  videoFile: 'Videodatei',
+  videoFileHint: 'Alle wählen ihre eigene Kopie',
+  youTubeLink: 'YouTube-Link',
+  youTubeLinkHint: 'Füge einen Link ein, um ihn im Anruf abzuspielen',
+  pasteLink: 'YouTube-Link',
+  play: 'Abspielen',
+  notAYouTubeLink: 'Das ist kein Link zu einem YouTube-Video.',
 }

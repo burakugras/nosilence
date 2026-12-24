@@ -101,6 +101,8 @@ export default {
   neverWhileYouAreInvisible: 'Görünmezken asla. Bu cihazda.',
   makePreviewsForLinksI: 'Gönderdiğim bağlantılar için önizleme oluştur',
   fetchedByThisAppNever: 'Önizlemeyi bu uygulama alır, okuyanlar asla almaz. Bu cihazda.',
+  askBeforeOpeningYouTube: "YouTube'u açmadan önce sor",
+  youTubeSeesYourIp: 'Görüşmede birlikte video oynatılınca (YouTube IP adresini görür)',
   tabRequests_one: '{{label}}, {{count}} istek',
   tabRequests_other: '{{label}}, {{count}} istek',
   chooseIntro:

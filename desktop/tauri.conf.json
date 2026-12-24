@@ -28,6 +28,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "media-src": "'self' blob: mediastream:",
+        "frame-src": "https://www.youtube-nocookie.com",
         "connect-src": "'self' ipc: http://ipc.localhost http://127.0.0.1:4000 ws://127.0.0.1:4000 http://127.0.0.1:7880 ws://127.0.0.1:7880 http://127.0.0.1:8333"
       }
     }

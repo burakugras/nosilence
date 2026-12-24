@@ -101,6 +101,8 @@ export default {
   neverWhileYouAreInvisible: 'Never while you are invisible. On this device.',
   makePreviewsForLinksI: 'Make previews for links I send',
   fetchedByThisAppNever: 'Fetched by this app, never by the people who read them. On this device.',
+  askBeforeOpeningYouTube: 'Ask before opening YouTube',
+  youTubeSeesYourIp: 'When a video is played together in a call (YouTube sees your IP address)',
   tabRequests_one: '{{label}}, {{count}} request',
   tabRequests_other: '{{label}}, {{count}} requests',
   chooseIntro:
