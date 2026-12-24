@@ -6272,7 +6272,8 @@ input[type='range'] {
 
 .poll {
   max-width: 440px;
-  margin-top: var(--space-1);
+  /* As a group post's card: framed by the row's hover tint. */
+  margin: var(--space-1-5) 0 var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
@@ -11319,7 +11320,9 @@ fieldset.choice-cards > p {
    game being played is (ADR 0117). */
 .group-post {
   max-width: 440px;
-  margin-top: var(--space-1);
+  /* Room above and below inside the message's row: its hover tint frames
+     the card instead of ending at its edge (Burak, 2026-12-24). */
+  margin: var(--space-1-5) 0 var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-left: 3px solid var(--success);
