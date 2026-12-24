@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  saveTheLast30Seconds: 'Son 30 saniyeyi kaydet',
+  clip: 'Klip',
+  clipSaved_one: 'Son saniye dosya olarak kaydedildi',
+  clipSaved_other: 'Son {{count}} saniye dosya olarak kaydedildi',
+  nothingToClipYet: 'Henüz kaydedilecek bir şey yok: görüşme yeni başladı.',
+  someoneSavedAClip: '{{name}} görüşmenin son 30 saniyesini kaydetti',
   theCameraIsNotAllowed: 'Kameraya izin verilmiyor. İzni kontrol et.',
   theCameraIsInUse: 'Kamera başka bir uygulama tarafından kullanılıyor.',
   theCameraCouldNotBe: 'Kamera açılamadı.',

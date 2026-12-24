@@ -33,6 +33,8 @@ export const KEYS = {
   help: { key: '/', mod: true },
   // The app's help, what it can do (ADR 0137).
   guide: { key: 'F1' },
+  // The call's last 30 seconds as a file (ADR 0138).
+  clip: { key: 's', mod: true, shift: true },
   mute: { key: 'm', mod: true, shift: true },
   deafen: { key: 'd', mod: true, shift: true },
   previousChannel: { key: 'ArrowUp', alt: true },
@@ -132,6 +134,7 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
     items: [
       { label: t('shortcuts.mute'), keys: [KEYS.mute] },
       { label: t('shortcuts.deafen'), keys: [KEYS.deafen] },
+      { label: t('shortcuts.clip'), keys: [KEYS.clip] },
     ],
   },
   {

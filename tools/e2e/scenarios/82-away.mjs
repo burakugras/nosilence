@@ -24,7 +24,12 @@ export default {
 
     // No sign of B for over five minutes.
     await B.mouse.move(5, 5);
-    await B.clock.fastForward("05:20");
+    // The time jumps on, but only 16 s of timers run (one away check): a
+    // fast-forward of five minutes fired the call's own timers too, and its
+    // connection could time out.
+    const now = await B.evaluate(() => Date.now());
+    await B.clock.setSystemTime(now + 5 * 60_000 + 20_000);
+    await B.clock.runFor(16_000);
     const note = B.getByRole("status").filter({
       hasText: "went off after 5 minutes away",
     });

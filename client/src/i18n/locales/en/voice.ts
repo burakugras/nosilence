@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  saveTheLast30Seconds: 'Save the last 30 seconds',
+  clip: 'Clip',
+  clipSaved_one: 'Saved the last second as a file',
+  clipSaved_other: 'Saved the last {{count}} seconds as a file',
+  nothingToClipYet: 'Nothing to save yet: the call has just started.',
+  someoneSavedAClip: '{{name}} saved the last 30 seconds of the call',
   theCameraIsNotAllowed: 'The camera is not allowed. Check the permission.',
   theCameraIsInUse: 'The camera is in use by another app.',
   theCameraCouldNotBe: 'The camera could not be turned on.',

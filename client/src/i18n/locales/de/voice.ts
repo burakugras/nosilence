@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  saveTheLast30Seconds: 'Die letzten 30 Sekunden speichern',
+  clip: 'Clip',
+  clipSaved_one: 'Die letzte Sekunde als Datei gespeichert',
+  clipSaved_other: 'Die letzten {{count}} Sekunden als Datei gespeichert',
+  nothingToClipYet: 'Noch nichts zu speichern: der Anruf hat gerade begonnen.',
+  someoneSavedAClip: '{{name}} hat die letzten 30 Sekunden des Anrufs gespeichert',
   theCameraIsNotAllowed: 'Die Kamera ist nicht erlaubt. Prüfe die Berechtigung.',
   theCameraIsInUse: 'Die Kamera wird von einer anderen App verwendet.',
   theCameraCouldNotBe: 'Die Kamera konnte nicht eingeschaltet werden.',

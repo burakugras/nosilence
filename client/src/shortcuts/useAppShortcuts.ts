@@ -10,6 +10,7 @@ import { navigate } from '../router'
 import { toggleDeafen, toggleMute } from '../voice/callState'
 import { toggleShortcuts } from './helpStore'
 import { toggleHelp } from '../help/helpStore'
+import { clipsReady, saveClip } from '../voice/clips'
 import { KEYS, modalOpen, pressed } from './keys'
 import { stepThrough } from './navigation'
 import { stepRegion } from './regions'
@@ -27,6 +28,7 @@ export function useAppShortcuts(path: string) {
       }
       if (pressed(e, KEYS.help)) return act(toggleShortcuts)
       if (pressed(e, KEYS.guide)) return act(toggleHelp)
+      if (pressed(e, KEYS.clip) && clipsReady()) return act(() => void saveClip())
       if (pressed(e, KEYS.mute)) return act(toggleMute)
       if (pressed(e, KEYS.deafen)) return act(toggleDeafen)
       if (!modalOpen() && pressed(e, KEYS.nextRegion)) return act(() => stepRegion(1))

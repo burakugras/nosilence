@@ -38,6 +38,10 @@ import {
 } from '../watch/watchTogether'
 import { WatchView } from '../watch/WatchView'
 import { BoardView } from '../board/BoardView'
+import { ClipKeeper } from './ClipKeeper'
+import { attachClipNotice, CLIP_TOPIC, isClipNotice } from './clips'
+import { toast } from '../ui/toasts'
+import { t as translate } from '../i18n'
 import {
   attachBoard,
   BOARD_TOPIC,
@@ -210,6 +214,29 @@ export function VoiceRoom({
     }
   }, [room, communityId, join.identity, join.sound_effects])
 
+  // Clips (ADR 0138): someone saving one is said to everyone in the call.
+  useEffect(() => {
+    const detach = attachClipNotice((data) =>
+      room.localParticipant.publishData(data, { reliable: true, topic: CLIP_TOPIC }),
+    )
+    const onData = (
+      data: Uint8Array,
+      participant?: { identity: string },
+      _kind?: unknown,
+      topic?: string,
+    ) => {
+      if (topic !== CLIP_TOPIC || !participant || !isClipNotice(data)) return
+      const name = room.remoteParticipants.get(participant.identity)?.name || ''
+      toast(translate('voice.someoneSavedAClip', { name }))
+      play('viewer')
+    }
+    room.on(RoomEvent.DataReceived, onData)
+    return () => {
+      room.off(RoomEvent.DataReceived, onData)
+      detach()
+    }
+  }, [room])
+
   // Watching a video together (ADR 0127): the host's play, pause and
   // position as encrypted data messages, in channel and conversation calls.
   useEffect(() => {
@@ -341,6 +368,7 @@ export function VoiceRoom({
           <SpeakerReporter />
           <CallAudio deafened={deafened} />
           <StreamAudio deafened={deafened} />
+          <ClipKeeper deafened={deafened} />
           <ScreenShare />
           <StreamView />
           <WatchView />

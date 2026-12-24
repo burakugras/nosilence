@@ -100,6 +100,11 @@ export default {
       text: 'In a call, the Sound effects button plays one of the community’s short sounds for everyone.',
       words: 'soundboard sound effect clip play',
     },
+    clips: {
+      title: 'Clips',
+      text: 'In a call, the scissors button (or Ctrl+Shift+S) saves the last 30 seconds of sound as a file; the others are told.',
+      words: 'clip record save moment highlight audio last 30 seconds',
+    },
     away: {
       title: 'Away in calls',
       text: 'After some minutes without you, your microphone goes off and others see a moon. Set the time in Voice.',

@@ -8,6 +8,7 @@ import { useScreenShare, useStreamSlot } from '../voice/screenShare'
 import { resizeStage, useStageShare } from '../voice/stage'
 import { useWatch } from '../watch/watchTogether'
 import { toast } from '../ui/toasts'
+import { download } from '../ui/download'
 import { useCall } from '../voice/call'
 import { boardPicture, drawStroke, inksOf, pictureName } from './draw'
 import { sendToCallChat } from './share'
@@ -29,18 +30,6 @@ import {
   useBoard,
   type Stroke,
 } from './board'
-
-/** Opens the "save as" of the browser (or the desktop app) for a picture. */
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
 
 /** How long a finished line keeps its author's name. */
 const TAG_MS = 1500

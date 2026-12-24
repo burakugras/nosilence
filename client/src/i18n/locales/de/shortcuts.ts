@@ -19,6 +19,7 @@ export default {
   deafen: 'Ton aus oder an',
   showShortcuts: 'Tastenkürzel anzeigen',
   showHelp: 'Was die App kann (Hilfe)',
+  clip: 'Die letzten 30 Sekunden des Anrufs',
   area: 'Nächster oder vorheriger Bereich',
   messageMove: 'Zwischen Nachrichten wechseln',
   messageReply: 'Auf die Nachricht antworten',

@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  saveTheLast30Seconds: 'Сохранить последние 30 секунд',
+  clip: 'Клип',
+  clipSaved_one: 'Последняя {{count}} секунда сохранена в файл',
+  clipSaved_few: 'Последние {{count}} секунды сохранены в файл',
+  clipSaved_many: 'Последние {{count}} секунд сохранены в файл',
+  clipSaved_other: 'Последние {{count}} секунды сохранены в файл',
+  nothingToClipYet: 'Пока нечего сохранять: звонок только начался.',
+  someoneSavedAClip: '{{name}}: последние 30 секунд звонка сохранены в файл',
   theCameraIsNotAllowed: 'Камера не разрешена. Проверьте разрешение.',
   theCameraIsInUse: 'Камера используется другим приложением.',
   theCameraCouldNotBe: 'Не удалось включить камеру.',
