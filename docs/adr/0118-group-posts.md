@@ -72,6 +72,9 @@ choice).**
 - The buttons are Join, Leave, Full and Close the group. Green follows the
   game line (ADR 0117), and a closed post turns grey.
 - The dialog fills the game from "Playing now" when there is one.
+- The card (and a poll's, the same frame) has room above and below inside
+  its message's row, 6 and 8 px, so the row's hover tint frames it instead
+  of ending at its edge (Burak, 2026-12-24).
 
 ## Consequences
 
