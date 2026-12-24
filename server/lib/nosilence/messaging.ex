@@ -411,7 +411,7 @@ defmodule Nosilence.Messaging do
   @doc """
   Replaces the content (and the mentions) of the user's own message with a
   new ciphertext, sealed with the current key, at most `max_edits/0` times.
-  The previous content is not kept.
+  The previous content is kept, sealed, for the edit history (ADR 0122).
   """
   def edit_message(%User{} = user, message_id, content, params \\ %{}) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
@@ -439,24 +439,33 @@ defmodule Nosilence.Messaging do
   def not_a_poll(%{poll: poll}) when is_map(poll), do: {:error, {:invalid, "poll"}}
   def not_a_poll(_message), do: :ok
 
-  # One statement, so two edits at once cannot both pass the limit.
+  # Locked while it changes, so two edits at once cannot both pass the
+  # limit; the version it had goes into the edit history (ADR 0122).
   defp count_edit(id, sealed, mentions, scope) do
-    from(m in Message, where: m.id == ^id and m.edit_count < @max_edits, select: m)
-    # `log: false`: the query log would print the new content.
-    |> Repo.update_all(
-      [
-        set: [
-          content: sealed.content,
-          key_version: sealed.key_version,
-          search_tokens: sealed.search_tokens,
-          edited_at: DateTime.utc_now(),
-          mentions: mentions,
-          mention_scope: scope
-        ],
-        inc: [edit_count: 1]
-      ],
-      log: false
+    Nosilence.EditHistory.edit(Message, :message_id, id, @max_edits,
+      content: sealed.content,
+      key_version: sealed.key_version,
+      search_tokens: sealed.search_tokens,
+      mentions: mentions,
+      mention_scope: scope
     )
+  end
+
+  @doc """
+  A channel message's earlier versions (ADR 0122), oldest first: for its
+  author and for those who may delete anyone's messages.
+  """
+  def edit_history(%User{} = user, message_id) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %Message{} = message <- live(id),
+         {:ok, _channel, membership} <- message_channel(user, message.channel_id, :view) do
+      if message.author_id == user.id or Policy.can?(membership, :delete_any_message),
+        do: {:ok, Nosilence.EditHistory.versions(:message_id, message.id)},
+        else: {:error, :forbidden}
+    else
+      {:error, :forbidden} -> {:error, :forbidden}
+      _ -> {:error, :not_found}
+    end
   end
 
   @max_mentions 20
@@ -784,6 +793,9 @@ defmodule Nosilence.Messaging do
           select: %{id: m.id, channel_id: m.channel_id, thread_id: m.thread_id}
         )
       )
+
+    # An emptied message says nothing any more, before or now.
+    :ok = Nosilence.EditHistory.forget(:message_id, kept)
 
     {_, emptied} =
       from(m in Message, where: m.id in ^kept, select: m)

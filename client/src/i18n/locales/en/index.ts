@@ -14,6 +14,7 @@ import gifs from './gifs'
 import groups from './groups'
 import reminders from './reminders'
 import scheduled from './scheduled'
+import editHistory from './editHistory'
 import home from './home'
 import inbox from './inbox'
 import keys from './keys'
@@ -51,6 +52,7 @@ const en = {
   groups,
   reminders,
   scheduled,
+  editHistory,
   home,
   inbox,
   keys,

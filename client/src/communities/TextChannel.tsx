@@ -116,6 +116,7 @@ import { ForwardedFrom, ForwardedMark } from '../forward/ForwardedFrom'
 import { originOf, type MessageSource } from '../forward/origin'
 import { isSaved, toggleSaved, useSavedVersion } from '../saved/savedStore'
 import { ReminderChoices } from '../reminders/ReminderChoices'
+import { EditHistoryPopover } from './EditHistory'
 import { ScheduledBar, type Prepared } from '../scheduled/ScheduledBar'
 import { scheduleMessage, useScheduled, type Scheduling } from '../scheduled/scheduledStore'
 import { ReminderMark } from '../reminders/ReminderMark'
@@ -183,7 +184,13 @@ export type MessageApi = {
   pin: typeof pinMessage
   /** Where its messages can be scheduled to (ADR 0121): sealed places only. */
   scheduling?: Scheduling
+  /** A message's earlier versions, opened (ADR 0122), and who may see them. */
+  history?: (messageId: string) => Promise<OpenedVersion[]>
+  historyShownTo?: 'moderators' | 'author'
 }
+
+/** An earlier version of a message: its text (null when it cannot be opened here) and when. */
+export type OpenedVersion = { text: string | null; written_at: string; replaced_at: string }
 
 const CHANNEL_API: MessageApi = {
   list: listMessages,
@@ -382,6 +389,8 @@ export function TextChannel({
   const [reminding, setReminding] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   // The send button's menu: schedule the message (ADR 0121).
   const [schedulingFrom, setSchedulingFrom] = useState<HTMLElement | null>(null)
+  // A message's edit history, open (ADR 0122).
+  const [historyOf, setHistoryOf] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const scheduledHere = useScheduled(api.scheduling?.where, api.scheduling?.thread)
   // Files about to be sent with the next message (ADR 0027), and the upload's progress.
   const [files, setFiles] = useState<File[]>([])
@@ -1559,6 +1568,7 @@ export function TextChannel({
       )
     },
     remind: (id, anchor) => setReminding({ id, anchor }),
+    showHistory: (id, anchor) => setHistoryOf({ id, anchor }),
     forward: setForwarding,
     startEdit: setEditingId,
     report: (m) => onReport?.(m),
@@ -1800,6 +1810,9 @@ export function TextChannel({
                       wordFilter={wordFilter}
                       canPin={canPin}
                       canDeleteAny={canDeleteAny}
+                      canSeeHistory={
+                        !!api.history && (m.author?.id === currentUserId || canDeleteAny)
+                      }
                       canSave={!!savedKind}
                       canForward={!!source}
                       canReport={!!onReport}
@@ -1878,6 +1891,15 @@ export function TextChannel({
             onUnpin={(m) => void togglePin({ ...m, pinned: true })}
           />
         </Popover>
+      )}
+      {historyOf && api.history && (
+        <EditHistoryPopover
+          anchor={historyOf.anchor}
+          message={messages?.find((m) => m.id === historyOf.id)}
+          load={api.history}
+          shownTo={api.historyShownTo ?? 'author'}
+          onClose={() => setHistoryOf(null)}
+        />
       )}
       {schedulingFrom && (
         <Popover
@@ -2518,6 +2540,8 @@ type RowActions = {
   pickReaction: (id: string, anchor: HTMLElement) => void
   /** Opens "Remind me" on a message (ADR 0120). */
   remind: (id: string, anchor: HTMLElement) => void
+  /** Opens a message's edit history (ADR 0122). */
+  showHistory: (id: string, anchor: HTMLElement) => void
   toggleSaved: (m: Message, save: boolean) => void
   forward: (m: Message) => void
   startEdit: (id: string) => void
@@ -2570,6 +2594,8 @@ type RowProps = {
   wordFilter?: (text: string) => string | null
   canPin: boolean
   canDeleteAny: boolean
+  /** The author, or someone who may delete anyone's: the edit history (ADR 0122). */
+  canSeeHistory: boolean
   canSave: boolean
   canForward: boolean
   canReport: boolean
@@ -2598,6 +2624,7 @@ const MessageRow = memo(function MessageRow({
   wordFilter,
   canPin,
   canDeleteAny,
+  canSeeHistory,
   canSave,
   canForward,
   canReport,
@@ -2850,7 +2877,23 @@ const MessageRow = memo(function MessageRow({
                 onMention={canOpenPerson ? actions.openMention : undefined}
                 everyone={m.mention}
               >
-                {m.edited_at && <span className="edited"> {t('communities.edited')}</span>}
+                {m.edited_at &&
+                  (canSeeHistory && !m.deleted ? (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="edited link-button"
+                        title={t('editHistory.open')}
+                        aria-haspopup="dialog"
+                        onClick={(e) => actions.showHistory(m.id, e.currentTarget)}
+                      >
+                        {t('communities.edited')}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="edited"> {t('communities.edited')}</span>
+                  ))}
               </MessageText>
             ) : null}
             {m.link && !m.deleted && !isHidden && <LinkCard link={m.link} />}

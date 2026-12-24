@@ -91,6 +91,11 @@ defmodule NosilenceWeb.ConversationController do
          do: json(conn, %{message: Social.to_payload(message)})
   end
 
+  def history(conn, %{"message_id" => id}) do
+    with {:ok, versions} <- Social.edit_history(conn.assigns.current_user, id),
+         do: json(conn, %{versions: versions})
+  end
+
   def delete_message(conn, %{"message_id" => id}) do
     with :ok <- Social.delete_message(conn.assigns.current_user, id),
          do: send_resp(conn, :no_content, "")

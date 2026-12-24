@@ -40,6 +40,9 @@ at most three times per message (Burak's choice); the limit is checked in the sa
 SQL statement that saves the edit. The old text is not kept anywhere, which matches
 the retention rules of ADR 0009 (we keep as little as possible). The edit is not written to the debug log.
 
+> Amended by [ADR 0122](0122-edit-history.md) (2026-12-24): an edit now keeps the
+> earlier version, sealed, for the author and those who may delete anyone's messages.
+
 **Handing over ownership: only people the owner chose.** Burak's design:
 
 - The owner picks one to three members, in order, and confirms by typing the
