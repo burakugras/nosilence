@@ -33,8 +33,10 @@ const BAND = (() => {
 })()
 
 const FILLS: Record<string, string> = {
-  d1: 'var(--pattern-dot-1)',
-  d2: 'var(--pattern-dot-2)',
+  // The quiet circles: two shades of the accent, not the background's own
+  // grey, which they used to blend into (Burak, 2026-12-24).
+  d1: 'color-mix(in srgb, var(--accent) 22%, var(--bg-main))',
+  d2: 'color-mix(in srgb, var(--accent) 38%, var(--bg-main))',
   p1: 'var(--pattern-1)',
   p2: 'var(--pattern-2)',
   p3: 'var(--pattern-3)',

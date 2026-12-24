@@ -64,6 +64,12 @@ themes.
   unread) and the next three events. The page's tools (members, search,
   inbox, saved) are in its header like a channel's. "Lobby" heads the
   channel list.
+
+  > Note (2026-12-24): the band's quiet circles were two near-background
+  > greys, which blended into the theme (Burak's report). They are now two
+  > shades of the accent mixed with the background (22% and 38%), in every
+  > band (lobby, Home, sign-in).
+
 - Joining a voice channel is one hook (`useJoinVoice`), for the channel list
   and the lobby.
 

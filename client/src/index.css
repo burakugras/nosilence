@@ -48,8 +48,6 @@
   --pattern-2: #c0609a;
   --pattern-3: #3e8fa8;
   --pattern-4: #d9a441;
-  --pattern-dot-1: #1e1938;
-  --pattern-dot-2: #231d40;
   /* Appearance's theme cards show this colour's light and dark page. */
   --preview-light-page: #f5f3fa;
   --preview-light-card: #ffffff;
@@ -146,8 +144,6 @@
   --pattern-2: #b9a8ff;
   --pattern-3: #ffd36e;
   --pattern-4: #9ee0d2;
-  --pattern-dot-1: #ece8f6;
-  --pattern-dot-2: #e5e0f2;
 }
 
 /* The other colours (ADR 0055): each with its dark and light version.
@@ -177,8 +173,6 @@
   --pattern-2: #d98a5e;
   --pattern-3: #c9b458;
   --pattern-4: #5e86c4;
-  --pattern-dot-1: #16292c;
-  --pattern-dot-2: #1a2f33;
 }
 
 :root[data-theme='light'][data-tone='ocean'] {
@@ -200,8 +194,6 @@
   --pattern-2: #ffb4a2;
   --pattern-3: #ffe08a;
   --pattern-4: #a7c7f2;
-  --pattern-dot-1: #e7f0f3;
-  --pattern-dot-2: #dfeaee;
 }
 
 :root[data-tone='matcha'] {
@@ -229,8 +221,6 @@
   --pattern-2: #c9a64a;
   --pattern-3: #b9677b;
   --pattern-4: #4f8f87;
-  --pattern-dot-1: #18241d;
-  --pattern-dot-2: #1c2a22;
 }
 
 :root[data-theme='light'][data-tone='matcha'] {
@@ -252,8 +242,6 @@
   --pattern-2: #f7d27a;
   --pattern-3: #e9a7b8;
   --pattern-4: #9cc9c0;
-  --pattern-dot-1: #eaefe0;
-  --pattern-dot-2: #e2e9d6;
 }
 
 :root[data-tone='peach'] {
@@ -281,8 +269,6 @@
   --pattern-2: #c98a4a;
   --pattern-3: #5e9a93;
   --pattern-4: #7f7bc4;
-  --pattern-dot-1: #231828;
-  --pattern-dot-2: #291c2f;
 }
 
 :root[data-theme='light'][data-tone='peach'] {
@@ -304,8 +290,6 @@
   --pattern-2: #f7a6c0;
   --pattern-3: #ffe0a3;
   --pattern-4: #b8d8f0;
-  --pattern-dot-1: #f6e8e1;
-  --pattern-dot-2: #f1dfd6;
 }
 
 /* Graphite (ADR 0085): neutral greys and a blue from a code editor's dark
@@ -335,8 +319,6 @@
   --pattern-2: #c586c0;
   --pattern-3: #4ec9b0;
   --pattern-4: #dcdcaa;
-  --pattern-dot-1: #222222;
-  --pattern-dot-2: #262626;
 }
 
 :root[data-theme='light'][data-tone='graphite'] {
@@ -358,8 +340,6 @@
   --pattern-2: #e3b5e0;
   --pattern-3: #9ee2d0;
   --pattern-4: #f0e6a8;
-  --pattern-dot-1: #efefef;
-  --pattern-dot-2: #e9e9e9;
 }
 
 /* ---- Base ---------------------------------------------------------------- */
