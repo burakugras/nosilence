@@ -31,7 +31,12 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
          {:ok, key_package} <- decode(key_package, @max_key_package) do
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(channel.community_id))
       {action, group_id} = Group.join(channel.id, user.id, self(), key_package)
-      socket = assign(socket, :voice_channel_id, channel.id)
+      # Time in voice, for the owner's statistics (ADR 0132).
+      session = Nosilence.CommunityStats.voice_started(channel, user.id)
+
+      socket =
+        socket |> assign(:voice_channel_id, channel.id) |> assign(:voice_session, session)
+
       {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
     else
       _ -> {:error, %{reason: "not_found"}}
@@ -54,6 +59,11 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
   end
 
   def join(_topic, _params, _socket), do: {:error, %{reason: "not_found"}}
+
+  @impl true
+  def terminate(_reason, socket) do
+    Nosilence.CommunityStats.voice_ended(socket.assigns[:voice_session])
+  end
 
   @impl true
   def handle_in("commit", %{"epoch" => epoch} = payload, socket) when is_integer(epoch) do

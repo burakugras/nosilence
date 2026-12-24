@@ -55,6 +55,7 @@ defmodule Nosilence.Moderation do
           })
 
           Repo.delete!(target)
+          Nosilence.CommunityStats.member_left(cid)
           deleted = delete_recent(cid, target.user_id, window)
 
           record(cid, actor, target.user_id, "ban", reason, %{

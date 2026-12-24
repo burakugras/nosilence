@@ -18,6 +18,7 @@ import scheduled from './scheduled'
 import editHistory from './editHistory'
 import webhooks from './webhooks'
 import watch from './watch'
+import stats from './stats'
 import welcome from './welcome'
 import updates from './updates'
 import shortcuts from './shortcuts'
@@ -58,6 +59,7 @@ export default {
   editHistory,
   webhooks,
   watch,
+  stats,
   welcome,
   home,
   inbox,

@@ -12317,3 +12317,240 @@ button.edited.link-button:hover {
   gap: var(--space-3);
   align-items: center;
 }
+
+/* A community's statistics (ADR 0132): tiles, then thin single-hue columns
+   from one baseline, a hairline at the scale's top, values on hover, focus
+   and in a table. */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+}
+
+.stat-tile-label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.stat-tile-value {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.stat-tile-value small {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.stat-tile-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.stat-chart {
+  margin: 0;
+}
+
+.stat-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.stat-chart h3,
+.stat-list h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.stat-chart figcaption .muted {
+  font-size: 0.85rem;
+}
+
+.stat-plot {
+  position: relative;
+  height: 120px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.stat-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.stat-top {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  transform: translateY(-100%);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.stat-bars {
+  display: grid;
+  height: 100%;
+}
+
+.stat-col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 0 1px;
+}
+
+.stat-col.on {
+  background: var(--bg-hover);
+}
+
+.stat-bar {
+  width: 70%;
+  max-width: 24px;
+  min-height: 2px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: var(--accent);
+}
+
+.stat-col.on .stat-bar {
+  background: color-mix(in srgb, var(--accent) 80%, var(--text));
+}
+
+.stat-tip {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg-raised);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  color: var(--text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transform: translate(-50%, -110%);
+  pointer-events: none;
+}
+
+.stat-tip span {
+  color: var(--text-muted);
+}
+
+.stat-axis {
+  position: relative;
+  height: 1.4em;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.stat-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.stat-axis span:first-child {
+  transform: none;
+}
+
+.stat-axis span:last-child {
+  transform: translateX(-100%);
+}
+
+.stat-table summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.stat-table table {
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.stat-table th,
+.stat-table td {
+  padding: 2px var(--space-3) 2px 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.stat-list ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.stat-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 1.2fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stat-list li:not(:has(.stat-meter)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.stat-list-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-list-name svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.stat-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+}
+
+.stat-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.stat-list-value {
+  min-width: 7.5em;
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
