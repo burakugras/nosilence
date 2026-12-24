@@ -2989,6 +2989,13 @@ button.mention:hover {
   height: 16px;
 }
 
+/* A switch on a row (the announcement channel, ADR 0131): coloured when on. */
+.row-tool[aria-pressed='true'],
+.row-tool[aria-pressed='true']:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
 .row-tool.danger:hover,
 .row-tool.danger:focus-visible {
   background: color-mix(in srgb, var(--danger) 14%, transparent);

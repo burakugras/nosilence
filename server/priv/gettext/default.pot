@@ -322,7 +322,7 @@ msgstr ""
 msgid "You are already friends."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:280
+#: lib/nosilence_web/controllers/fallback_controller.ex:290
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr ""
@@ -352,7 +352,7 @@ msgstr ""
 msgid "You are sending messages too fast."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:276
+#: lib/nosilence_web/controllers/fallback_controller.ex:286
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr ""
@@ -668,4 +668,9 @@ msgstr ""
 #: lib/nosilence/communities/templates.ex:42
 #, elixir-autogen, elixir-format
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
+msgstr ""
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:278
+#, elixir-autogen, elixir-format
+msgid "Only moderators can write in this channel."
 msgstr ""

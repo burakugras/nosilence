@@ -322,7 +322,7 @@ msgstr "Ses şu anda kullanılamıyor."
 msgid "You are already friends."
 msgstr "Zaten arkadaşsınız."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:280
+#: lib/nosilence_web/controllers/fallback_controller.ex:290
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Bu topluluktan yasaklandın."
@@ -352,7 +352,7 @@ msgstr "Çok hızlı arama yapıyorsun."
 msgid "You are sending messages too fast."
 msgstr "Çok hızlı mesaj gönderiyorsun."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:276
+#: lib/nosilence_web/controllers/fallback_controller.ex:286
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Bu toplulukta zaman aşımındasın."
@@ -669,3 +669,8 @@ msgstr "Hoş geldin! Kendini evinde hisset."
 #, elixir-autogen, elixir-format
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr "Hoş geldin! İşe yarayanları #kaynaklar kanalında paylaş, aklına takılanı #sorular kanalında sor."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:278
+#, elixir-autogen, elixir-format
+msgid "Only moderators can write in this channel."
+msgstr "Bu kanala yalnız moderatörler yazabilir."

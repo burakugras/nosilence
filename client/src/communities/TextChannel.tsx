@@ -240,6 +240,11 @@ type Props = {
   canMentionEveryone?: boolean
   /** Writing is not possible here: why, shown instead of the composer. */
   closed?: ReactNode
+  /**
+   * Only moderators write here (an announcement channel, ADR 0131): shown
+   * instead of the composer. Unlike `closed`, people still vote and join.
+   */
+  readOnly?: ReactNode
   /** Tells the others the user is typing (ADR 0022); throttled here. */
   onTyping?: () => void
   /** May pin and unpin messages (ADR 0023). */
@@ -293,7 +298,8 @@ export function TextChannel({
   onUnreadChange,
   people = [],
   canMentionEveryone = false,
-  closed,
+  closed: closedBy,
+  readOnly,
   onTyping,
   canPin = false,
   focusId,
@@ -307,6 +313,8 @@ export function TextChannel({
   slowMode = 0,
   wordFilter,
 }: Props) {
+  // Whatever keeps the composer away; only `closedBy` stops votes and joins too.
+  const closed = closedBy ?? readOnly
   const { t } = useTranslation()
   // Saved messages (ADR 0043): marks follow the user's other devices.
   useSavedVersion()
@@ -1821,7 +1829,7 @@ export function TextChannel({
                       canReport={!!onReport}
                       canOpenPerson={!!onOpenPerson}
                       hasThreads={!!threads}
-                      closed={!!closed}
+                      closed={!!closedBy}
                       actions={rowActions}
                     />
                   )}

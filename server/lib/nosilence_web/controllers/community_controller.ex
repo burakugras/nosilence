@@ -212,6 +212,13 @@ defmodule NosilenceWeb.CommunityController do
          do: json(conn, %{channel: channel_json(ch)})
   end
 
+  # Announcement channels (ADR 0131): owner only.
+  def announcement(conn, %{"channel_id" => channel_id} = params) do
+    with {:ok, ch} <-
+           Communities.set_announcement(conn.assigns.current_user, channel_id, params["on"]),
+         do: json(conn, %{channel: channel_json(ch)})
+  end
+
   def word_filter(conn, %{"id" => id} = params) do
     with {:ok, filter} <-
            AutoModeration.put_word_filter(conn.assigns.current_user, id, params),
@@ -250,7 +257,8 @@ defmodule NosilenceWeb.CommunityController do
       kind: ch.kind,
       capacity: ch.capacity,
       category_id: ch.category_id,
-      slow_mode: ch.slow_mode
+      slow_mode: ch.slow_mode,
+      announcement: ch.announcement
     }
 
   # Categories and the channel list's order (ADR 0036). Owner only.

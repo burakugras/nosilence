@@ -12,6 +12,7 @@ vi.mock('../api/communities', () => ({
     Promise.resolve(calls.push(`category:${id}:${name}`)),
   renameChannel: (id: string, name: string) => Promise.resolve(calls.push(`channel:${id}:${name}`)),
   setLayout: () => Promise.resolve(),
+  setAnnouncement: (id: string, on: boolean) => Promise.resolve(calls.push(`announce:${id}:${on}`)),
 }))
 vi.mock('./CreateChannelForm', () => ({ CreateChannelForm: () => null }))
 vi.mock('./communityContext', () => ({
@@ -20,6 +21,14 @@ vi.mock('./communityContext', () => ({
     categories: [{ id: 'g1', name: 'Oyun' }],
     channels: [
       { id: 'c1', name: 'oyun-sohbet', kind: 'text', capacity: null, category_id: 'g1' },
+      {
+        id: 'c3',
+        name: 'duyurular',
+        kind: 'text',
+        capacity: null,
+        category_id: 'g1',
+        announcement: true,
+      },
       { id: 'c2', name: 'Oyun Odası', kind: 'voice', capacity: 8, category_id: 'g1' },
     ],
     reload: () => {},
@@ -47,6 +56,24 @@ describe('ChannelsSection (ADR 0097)', () => {
     await vi.waitFor(() => expect(calls).toEqual(['channel:c1:game-chat']))
     expect(screen.queryByRole('textbox', { name: 'Rename oyun-sohbet' })).toBeNull()
     expect(prompt).not.toHaveBeenCalled()
+  })
+
+  it('switches a text channel to an announcement channel and back (ADR 0131)', async () => {
+    render(<ChannelsSection />)
+    const plain = screen.getByRole('button', {
+      name: 'Announcement channel: only moderators write in oyun-sohbet',
+    })
+    const news = screen.getByRole('button', {
+      name: 'Announcement channel: only moderators write in duyurular',
+    })
+    expect(plain).toHaveAttribute('aria-pressed', 'false')
+    expect(news).toHaveAttribute('aria-pressed', 'true')
+    // Voice channels have no such switch.
+    expect(screen.queryByRole('button', { name: /only moderators write in Oyun Odası/ })).toBeNull()
+
+    fireEvent.click(plain)
+    fireEvent.click(news)
+    await vi.waitFor(() => expect(calls).toEqual(['announce:c1:true', 'announce:c3:false']))
   })
 
   it('an empty category name is said under its field, which takes the focus', () => {

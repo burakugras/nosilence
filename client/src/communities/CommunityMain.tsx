@@ -25,6 +25,7 @@ import { closeRightPanels, useRightPanelOpen } from '../layout/rightPanel'
 import type { MessageSource } from '../forward/origin'
 import { ReportDialog, type ReportSubject } from '../reports/ReportDialog'
 import { WelcomeDialog } from './WelcomeDialog'
+import { channelIcon } from './channelIcon'
 
 /**
  * The middle of a community (ADR 0016): what members should know about its
@@ -115,6 +116,9 @@ export function CommunityMain({
         </button>
       </>
     ) : undefined)
+  // An announcement channel (ADR 0131): members read, react and vote.
+  const readOnly =
+    channel?.announcement && !view.canModerate ? t('communities.onlyModeratorsPostHere') : undefined
   const close = useCallback(() => setOpen(null), [])
   // Reporting a message to the moderators (ADR 0053).
   const [reporting, setReporting] = useState<ReportSubject | null>(null)
@@ -194,7 +198,7 @@ export function CommunityMain({
             title={channel.name}
             // A voice channel's chat (ADR 0037): its speaker, not a hash.
             composerName={channelPlace(channel.name, channel.kind)}
-            icon={<Icon name={channel.kind === 'text' ? 'hash' : 'speaker'} />}
+            icon={<Icon name={channelIcon(channel)} />}
             headerStart={menuButton}
             headerEnd={tools}
             // A reply in a thread: the channel shows the thread's first message.
@@ -211,6 +215,7 @@ export function CommunityMain({
             onTyping={() => view.live.typing(channel.id)}
             canMentionEveryone={view.canModerate}
             closed={closed}
+            readOnly={readOnly}
             onReport={report}
             onOpenPerson={openPerson}
             // A voice channel's page (ADR 0071): its room above its chat.
@@ -234,6 +239,7 @@ export function CommunityMain({
               people={view.people}
               canMentionEveryone={view.canModerate}
               closed={closed}
+              readOnly={readOnly}
               onClose={close}
               onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
               onReport={report}

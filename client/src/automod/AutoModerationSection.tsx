@@ -11,6 +11,7 @@ import { useCommunity } from '../communities/communityContext'
 import { FormMessage } from '../components/Field'
 import { refreshKeyring } from '../keys/groupKeys'
 import { Icon } from '../ui/Icon'
+import { channelIcon } from '../communities/channelIcon'
 import { PACES, paceLabel } from './slowMode'
 import { MAX_WORDS, parseWords } from './match'
 import { noteWordFilter, sealWords, useWordFilter } from './wordFilter'
@@ -68,7 +69,7 @@ function SlowModeRow({ channel }: { channel: Channel }) {
   return (
     <li className="slow-mode-row">
       <label htmlFor={id} className="slow-mode-channel">
-        <Icon name={channel.kind === 'text' ? 'hash' : 'speaker'} />
+        <Icon name={channelIcon(channel)} />
         <span>{channel.name}</span>
       </label>
       <select id={id} value={value} onChange={(e) => void change(Number(e.target.value))}>

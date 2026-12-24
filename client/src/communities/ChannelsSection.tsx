@@ -7,6 +7,7 @@ import {
   deleteChannel,
   renameCategory,
   renameChannel,
+  setAnnouncement,
   setLayout,
   type Channel,
 } from '../api/communities'
@@ -16,6 +17,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { groups, layoutOf, moveCategory, moveChannel, type Group } from './channelLayout'
 import { useCommunity } from './communityContext'
 import { CreateChannelForm } from './CreateChannelForm'
+import { channelIcon } from './channelIcon'
 import { confirmAction } from '../ui/confirm'
 
 /** What is being dragged. */
@@ -256,7 +258,7 @@ export function ChannelsSection() {
                     <span className="grip" aria-hidden="true">
                       ⋮⋮
                     </span>
-                    {c.kind === 'text' ? <Icon name="hash" /> : <Icon name="speaker" />}{' '}
+                    <Icon name={channelIcon(c)} />{' '}
                     {renaming === c.id ? (
                       <NameEditor
                         label={t('communities.renameNamed', { name: c.name })}
@@ -300,6 +302,19 @@ export function ChannelsSection() {
                     >
                       ↓
                     </button>
+                    {c.kind === 'text' && (
+                      <RowTool
+                        icon="megaphone"
+                        label={t('communities.announcementChannelNamed', { name: c.name })}
+                        pressed={!!c.announcement}
+                        onClick={() =>
+                          void run(
+                            () => setAnnouncement(c.id, !c.announcement),
+                            t('communities.couldNotChangeTheChannel'),
+                          )
+                        }
+                      />
+                    )}
                     <RowTool
                       icon="edit"
                       label={t('communities.renameNamed', { name: c.name })}
@@ -439,11 +454,14 @@ export function RowTool({
   icon,
   label,
   danger,
+  pressed,
   onClick,
 }: {
   icon: IconName
   label: string
   danger?: boolean
+  /** A switch (ADR 0131): on or off. */
+  pressed?: boolean
   onClick: () => void
 }) {
   return (
@@ -451,6 +469,7 @@ export function RowTool({
       type="button"
       className={danger ? 'icon-button row-tool danger' : 'icon-button row-tool'}
       aria-label={label}
+      aria-pressed={pressed}
       title={label}
       onClick={onClick}
     >

@@ -270,6 +270,16 @@ defmodule NosilenceWeb.FallbackController do
         rules_not_accepted: true
       })
 
+  # An announcement channel (ADR 0131): the apps hide the message box anyway.
+  def call(conn, {:error, :announcement_only}) do
+    conn
+    |> put_status(:forbidden)
+    |> json(%{
+      error: gettext("Only moderators can write in this channel."),
+      code: "announcement_only"
+    })
+  end
+
   def call(conn, {:error, {:timed_out, until}}) do
     conn
     |> put_status(:forbidden)

@@ -273,6 +273,12 @@ export default {
   reportsWaitingHidden: 'Meldungen offen',
   createHint: 'erstellen',
   muted: ', stummgeschaltet',
+  announcementsLabel: ', Ankündigungen',
+  announcementChannelNamed: 'Ankündigungskanal: nur Moderatoren schreiben in {{name}}',
+  couldNotChangeTheChannel: 'Der Kanal konnte nicht geändert werden.',
+  onlyModeratorsPostHere:
+    'In diesem Kanal schreiben nur Moderatoren. Reagieren und abstimmen kannst du trotzdem.',
+  announcementsComeHere: 'Neuigkeiten der Moderatoren erscheinen hier.',
   aMessageCanCarryAt: 'Eine Nachricht kann höchstens {{MAXFILES}} Dateien enthalten.',
   couldNotLoadMessages: 'Nachrichten konnten nicht geladen werden.',
   pinned: 'Angeheftet',

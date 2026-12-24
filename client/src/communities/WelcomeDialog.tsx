@@ -6,6 +6,7 @@ import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { Icon } from '../ui/Icon'
 import { Dialog } from '../ui/Modal'
+import { channelIcon } from './channelIcon'
 import { useCommunity } from './communityContext'
 
 /**
@@ -84,7 +85,7 @@ export function WelcomeDialog({ onClose }: { onClose: () => void }) {
                     checked={!skipped.has(c.id)}
                     onChange={() => toggle(c.id)}
                   />
-                  <Icon name={c.kind === 'text' ? 'hash' : 'speaker'} />
+                  <Icon name={channelIcon(c)} />
                   <span>{c.name}</span>
                 </label>
               </li>
