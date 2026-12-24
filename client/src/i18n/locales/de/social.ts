@@ -102,6 +102,8 @@ export default {
   neverWhileYouAreInvisible: 'Nie, solange du unsichtbar bist. Auf diesem Gerät.',
   makePreviewsForLinksI: 'Vorschauen für Links erstellen, die ich sende',
   fetchedByThisAppNever: 'Von dieser App abgerufen, nie von den Lesenden. Auf diesem Gerät.',
+  askBeforeOpeningYouTube: 'Vor dem Öffnen von YouTube fragen',
+  youTubeSeesYourIp: 'Wenn im Anruf gemeinsam ein Video läuft (YouTube sieht deine IP-Adresse)',
   tabRequests_one: '{{label}}, {{count}} Anfrage',
   tabRequests_other: '{{label}}, {{count}} Anfragen',
   chooseIntro:

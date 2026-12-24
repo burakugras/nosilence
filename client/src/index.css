@@ -8408,6 +8408,11 @@ span.gif-still {
   margin: 0;
 }
 
+/* On the dark media ground in both themes (ADR 0128). */
+.watch-choose .checkbox {
+  color: var(--on-color);
+}
+
 .watch-choose .muted {
   color: var(--media-text);
   font-size: var(--text-s);
@@ -8430,6 +8435,66 @@ span.gif-still {
 .watch-sent .icon {
   width: 14px;
   height: 14px;
+}
+
+/* The play button's menu (ADR 0128): a file, or a YouTube link. */
+.popover.watch-menu {
+  width: 300px;
+}
+
+.menu .watch-menu-item,
+.watch-link label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.watch-menu-item span,
+.watch-link label span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.watch-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.watch-link-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.watch-link-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The menu's plain items do not apply to its one real button. */
+.menu .watch-link-row button {
+  flex: none;
+  width: auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.menu .watch-link-row button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.watch-link .problem {
+  margin: 0;
+}
+
+.watch-youtube {
+  border: 0;
 }
 
 .popover.soundboard {

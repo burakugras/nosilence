@@ -8,6 +8,7 @@ import { setUsername, updatePrivacy } from '../api/social'
 import { FormMessage } from '../components/Field'
 import { setShowTyping, useShowTyping } from '../typing/typingSetting'
 import { setPreviewsOn, usePreviewsOn } from '../links/preview'
+import { setYouTubeAllowed, useYouTubeAllowed } from '../watch/youtube'
 import { usernameError, usernameRules } from '../validation'
 import { formatDate } from '../ui/dates'
 
@@ -18,6 +19,7 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
   const [message, setMessage] = useState<string>()
   const showTyping = useShowTyping()
   const linkPreviews = usePreviewsOn()
+  const youTubeAllowed = useYouTubeAllowed()
 
   async function save(action: () => Promise<User>) {
     setMessage(undefined)
@@ -95,6 +97,12 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
           hint={t('social.fetchedByThisAppNever')}
           checked={linkPreviews}
           onChange={setPreviewsOn}
+        />
+        <ToggleRow
+          label={t('social.askBeforeOpeningYouTube')}
+          hint={t('social.youTubeSeesYourIp')}
+          checked={!youTubeAllowed}
+          onChange={(on) => setYouTubeAllowed(!on)}
         />
       </div>
       <FormMessage text={message} />

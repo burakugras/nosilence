@@ -4,21 +4,24 @@ import { useRef, useState } from 'react'
 import type { AttachmentMeta } from '../attachments/files'
 import { open as openAttachment } from '../attachments/files'
 import { Icon } from '../ui/Icon'
+import { Popover } from '../ui/Popover'
 import { useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { videoLength } from './video'
 import { amHost, openWatch, startWatch, useWatch } from './watchTogether'
+import { parseYouTube, youTubeAllowed } from './youtube'
 
 /**
- * The voice panel's "Video" (ADR 0127): with nothing playing, it picks a
- * video on this device and plays it for the call; while one plays, it shows
- * the video again.
+ * The voice panel's play button (ADR 0127, 0128): with nothing playing, a
+ * small menu: a video file on this device, or a YouTube link. While a video
+ * plays, it shows the video again.
  */
 export function WatchButton() {
   const { t } = useTranslation()
   const watch = useWatch()
   const input = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState(false)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   async function chose(file: File) {
     setProblem(false)
@@ -54,11 +57,89 @@ export function WatchButton() {
         type="button"
         className={playing ? 'media-button icon-only active' : 'media-button icon-only'}
         aria-label={label}
+        aria-haspopup={playing ? undefined : 'dialog'}
+        aria-expanded={playing ? undefined : !!anchor}
         title={problem ? t('watch.cannotPlay') : label}
-        onClick={() => (playing ? openWatch(true) : input.current?.click())}
+        onClick={(e) => (playing ? openWatch(true) : setAnchor(anchor ? null : e.currentTarget))}
       >
         <Icon name="play" />
       </button>
+      {anchor && !playing && (
+        <Popover
+          anchor={anchor}
+          side="above"
+          label={t('watch.watchVideoTogether')}
+          className="menu watch-menu"
+          onClose={() => setAnchor(null)}
+        >
+          <WatchMenu
+            onFile={() => {
+              setAnchor(null)
+              input.current?.click()
+            }}
+            onDone={() => setAnchor(null)}
+          />
+        </Popover>
+      )}
+    </>
+  )
+}
+
+/** A video file, or a YouTube link pasted and played. */
+function WatchMenu({ onFile, onDone }: { onFile: () => void; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [link, setLink] = useState('')
+  const [wrong, setWrong] = useState(false)
+  return (
+    <>
+      <p className="share-menu-title">{t('watch.watchVideoTogether')}</p>
+      <button type="button" className="watch-menu-item" onClick={onFile}>
+        <strong>{t('watch.videoFile')}</strong>
+        <span>{t('watch.videoFileHint')}</span>
+      </button>
+      <hr />
+      <form
+        className="watch-link"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const video = parseYouTube(link)
+          if (!video) return setWrong(true)
+          startWatch(
+            { kind: 'youtube', id: video.id },
+            youTubeAllowed() ? 'youtube' : '',
+            false,
+            video.start,
+          )
+          onDone()
+        }}
+      >
+        <label htmlFor="watch-link">
+          <strong>{t('watch.youTubeLink')}</strong>
+          <span>{t('watch.youTubeLinkHint')}</span>
+        </label>
+        <div className="watch-link-row">
+          <input
+            id="watch-link"
+            type="url"
+            value={link}
+            placeholder="https://youtu.be/…"
+            aria-invalid={wrong || undefined}
+            aria-describedby={wrong ? 'watch-link-problem' : undefined}
+            onChange={(e) => {
+              setLink(e.target.value)
+              setWrong(false)
+            }}
+          />
+          <button type="submit" className="primary" disabled={!link.trim()}>
+            {t('watch.play')}
+          </button>
+        </div>
+        {wrong && (
+          <p id="watch-link-problem" className="problem" role="alert">
+            {t('watch.notAYouTubeLink')}
+          </p>
+        )}
+      </form>
     </>
   )
 }

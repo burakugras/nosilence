@@ -24,6 +24,8 @@ import {
   type WatchSession,
 } from './watchTogether'
 import { formatLength, sourceName, videoLength } from './video'
+import { useYouTubeAllowed } from './youtube'
+import { YouTubeConsent, YouTubePlayer } from './YouTubeWatch'
 
 /**
  * The video played together (ADR 0127), in the stream's place over the
@@ -38,6 +40,7 @@ export function WatchView() {
   const box = useRef<HTMLElement>(null)
   const session = watch.session
   const host = amHost()
+  const youTubeOk = useYouTubeAllowed()
 
   // The host's player must stay: watching a screen meanwhile is not possible.
   useEffect(() => {
@@ -49,6 +52,9 @@ export function WatchView() {
   if (!shown || !session || !slot) return null
 
   const name = sourceName(session)
+  const youtube = session.source.kind === 'youtube'
+  // YouTube opens once the user agreed, now or before (ADR 0128).
+  const opened = !!watch.src || (youtube && youTubeOk)
   return createPortal(
     <section
       className="stream-view watch-view"
@@ -65,7 +71,7 @@ export function WatchView() {
             {host ? t('watch.youPlayIt') : t('watch.hostPlaysIt', { name: session.hostName })}
           </span>
         </strong>
-        {!host && watch.src && <StreamSound />}
+        {!host && opened && <StreamSound />}
         <button
           type="button"
           className="icon-button"
@@ -85,7 +91,13 @@ export function WatchView() {
           <Icon name="close" />
         </button>
       </header>
-      {host && watch.src ? (
+      {youtube ? (
+        opened ? (
+          <YouTubePlayer key={session.id} session={session} heardAt={watch.heardAt} host={host} />
+        ) : (
+          <YouTubeConsent session={session} host={host} />
+        )
+      ) : host && watch.src ? (
         <HostVideo src={watch.src} />
       ) : watch.src ? (
         <FollowingVideo src={watch.src} session={session} heardAt={watch.heardAt} />
@@ -227,6 +239,7 @@ function ChooseVideo({ session }: { session: WatchSession }) {
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const source = session.source
+  if (source.kind === 'youtube') return null
 
   async function chose(file: File) {
     if (source.kind !== 'file') return

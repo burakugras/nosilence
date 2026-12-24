@@ -21,4 +21,18 @@ export default {
   openTheVideo: 'Open the video played together',
   watchTogether: 'Watch together in the call',
   alreadyPlaying: '{{name}} is already playing a video in the call.',
+  youPlayYouTube: 'You play a YouTube video for the call.',
+  playsYouTube: '{{name}} plays a YouTube video.',
+  youTubePrivacy:
+    "Opening it connects your device to YouTube (Google), which sees your IP address and the video. Nosilence uses YouTube's no-cookie player.",
+  doNotAskAgain: 'Do not ask again on this device',
+  openYouTube: 'Open YouTube',
+  youTubePlayer: 'YouTube player',
+  videoFile: 'Video file',
+  videoFileHint: 'Each person chooses their own copy',
+  youTubeLink: 'YouTube link',
+  youTubeLinkHint: 'Paste a link to play it for the call',
+  pasteLink: 'YouTube link',
+  play: 'Play',
+  notAYouTubeLink: 'That is not a YouTube video link.',
 }

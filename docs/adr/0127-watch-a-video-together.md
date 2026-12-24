@@ -68,4 +68,4 @@ to play when nothing plays, and shows the video when something does.
   anyone back. B hides and shows the video, A stops
   it. Then a sent video is played for the call, B cannot start a second
   one, and A leaving ends it.
-- Step three, a YouTube video played together, comes next.
+- Step three, a YouTube video played together: [ADR 0128](0128-youtube-together.md).

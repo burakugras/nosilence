@@ -36,4 +36,8 @@ export function videoLength(src: string): Promise<number> {
 }
 
 export const sourceName = (s: WatchSession) =>
-  s.source.kind === 'file' ? s.source.name : s.source.meta.name
+  s.source.kind === 'file'
+    ? s.source.name
+    : s.source.kind === 'attachment'
+      ? s.source.meta.name
+      : s.source.title || 'YouTube'

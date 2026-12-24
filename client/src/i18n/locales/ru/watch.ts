@@ -21,4 +21,18 @@ export default {
   openTheVideo: 'Открыть совместное видео',
   watchTogether: 'Смотреть вместе в звонке',
   alreadyPlaying: '{{name}} уже показывает видео в звонке.',
+  youPlayYouTube: 'Вы показываете видео с YouTube в звонке.',
+  playsYouTube: '{{name}} показывает видео с YouTube.',
+  youTubePrivacy:
+    'При открытии ваше устройство подключится к YouTube (Google), который увидит ваш IP-адрес и видео. Nosilence использует плеер YouTube без cookie.',
+  doNotAskAgain: 'Больше не спрашивать на этом устройстве',
+  openYouTube: 'Открыть YouTube',
+  youTubePlayer: 'Плеер YouTube',
+  videoFile: 'Видеофайл',
+  videoFileHint: 'Каждый выбирает свою копию',
+  youTubeLink: 'Ссылка на YouTube',
+  youTubeLinkHint: 'Вставьте ссылку, чтобы показать её в звонке',
+  pasteLink: 'Ссылка на YouTube',
+  play: 'Показать',
+  notAYouTubeLink: 'Это не ссылка на видео YouTube.',
 }

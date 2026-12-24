@@ -21,4 +21,18 @@ export default {
   openTheVideo: 'Birlikte oynatılan videoyu aç',
   watchTogether: 'Görüşmede birlikte izle',
   alreadyPlaying: '{{name}} görüşmede zaten bir video oynatıyor.',
+  youPlayYouTube: 'Görüşme için bir YouTube videosu oynatıyorsun.',
+  playsYouTube: '{{name}} bir YouTube videosu oynatıyor.',
+  youTubePrivacy:
+    "Açınca cihazın YouTube'a (Google) bağlanır; Google IP adresini ve videoyu görür. Nosilence YouTube'un çerezsiz oynatıcısını kullanır.",
+  doNotAskAgain: 'Bu cihazda bir daha sorma',
+  openYouTube: "YouTube'u aç",
+  youTubePlayer: 'YouTube oynatıcısı',
+  videoFile: 'Video dosyası',
+  videoFileHint: 'Herkes kendi kopyasını seçer',
+  youTubeLink: 'YouTube bağlantısı',
+  youTubeLinkHint: 'Görüşmede oynatmak için bir bağlantı yapıştır',
+  pasteLink: 'YouTube bağlantısı',
+  play: 'Oynat',
+  notAYouTubeLink: 'Bu bir YouTube video bağlantısı değil.',
 }
