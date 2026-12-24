@@ -105,7 +105,7 @@ msgstr ""
 msgid "Could not send a friend request to this user."
 msgstr ""
 
-#: lib/nosilence/communities.ex:80
+#: lib/nosilence/communities/templates.ex:25
 #, elixir-autogen, elixir-format
 msgid "General"
 msgstr ""
@@ -178,7 +178,10 @@ msgid_plural "Slow mode is on. Try again in %{count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/nosilence/communities.ex:76
+#: lib/nosilence/communities/templates.ex:24
+#: lib/nosilence/communities/templates.ex:30
+#: lib/nosilence/communities/templates.ex:46
+#: lib/nosilence/communities/templates.ex:61
 #, elixir-autogen, elixir-format
 msgid "Text channels"
 msgstr ""
@@ -301,7 +304,10 @@ msgstr ""
 msgid "Use Sign out for this device."
 msgstr ""
 
-#: lib/nosilence/communities.ex:77
+#: lib/nosilence/communities/templates.ex:25
+#: lib/nosilence/communities/templates.ex:36
+#: lib/nosilence/communities/templates.ex:52
+#: lib/nosilence/communities/templates.ex:67
 #, elixir-autogen, elixir-format
 msgid "Voice channels"
 msgstr ""
@@ -411,7 +417,10 @@ msgstr ""
 msgid "email is required"
 msgstr ""
 
-#: lib/nosilence/communities.ex:79
+#: lib/nosilence/communities/templates.ex:24
+#: lib/nosilence/communities/templates.ex:32
+#: lib/nosilence/communities/templates.ex:48
+#: lib/nosilence/communities/templates.ex:63
 #, elixir-autogen, elixir-format
 msgid "general"
 msgstr ""
@@ -534,4 +543,69 @@ msgstr ""
 #: lib/nosilence_web/controllers/fallback_controller.ex:74
 #, elixir-autogen, elixir-format
 msgid "A channel can have up to %{count} webhooks."
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:55
+#, elixir-autogen, elixir-format
+msgid "Break room"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:54
+#, elixir-autogen, elixir-format
+msgid "Focus room"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:69
+#, elixir-autogen, elixir-format
+msgid "Hangout"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:70
+#, elixir-autogen, elixir-format
+msgid "Movie night"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:39
+#, elixir-autogen, elixir-format
+msgid "Squad 1"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:40
+#, elixir-autogen, elixir-format
+msgid "Squad 2"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:34
+#, elixir-autogen, elixir-format
+msgid "clips-and-screenshots"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:33
+#, elixir-autogen, elixir-format
+msgid "looking-for-group"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:64
+#, elixir-autogen, elixir-format
+msgid "photos"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:65
+#, elixir-autogen, elixir-format
+msgid "plans"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:50
+#, elixir-autogen, elixir-format
+msgid "questions"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:49
+#, elixir-autogen, elixir-format
+msgid "resources"
+msgstr ""
+
+#: lib/nosilence/communities/templates.ex:38
+#, elixir-autogen, elixir-format
+msgid "Game room"
 msgstr ""

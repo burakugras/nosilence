@@ -105,7 +105,7 @@ msgstr "Nosilence hesabını onayla"
 msgid "Could not send a friend request to this user."
 msgstr "Bu kullanıcıya arkadaşlık isteği gönderilemedi."
 
-#: lib/nosilence/communities.ex:80
+#: lib/nosilence/communities/templates.ex:25
 #, elixir-autogen, elixir-format
 msgid "General"
 msgstr "Genel"
@@ -178,7 +178,10 @@ msgid_plural "Slow mode is on. Try again in %{count} seconds."
 msgstr[0] "Yavaş mod açık. %{count} saniye sonra yeniden dene."
 msgstr[1] "Yavaş mod açık. %{count} saniye sonra yeniden dene."
 
-#: lib/nosilence/communities.ex:76
+#: lib/nosilence/communities/templates.ex:24
+#: lib/nosilence/communities/templates.ex:30
+#: lib/nosilence/communities/templates.ex:46
+#: lib/nosilence/communities/templates.ex:61
 #, elixir-autogen, elixir-format
 msgid "Text channels"
 msgstr "Metin kanalları"
@@ -301,7 +304,10 @@ msgstr "İki adımlı doğrulama kapatılacak"
 msgid "Use Sign out for this device."
 msgstr "Bu cihaz için Çıkış yap'ı kullan."
 
-#: lib/nosilence/communities.ex:77
+#: lib/nosilence/communities/templates.ex:25
+#: lib/nosilence/communities/templates.ex:36
+#: lib/nosilence/communities/templates.ex:52
+#: lib/nosilence/communities/templates.ex:67
 #, elixir-autogen, elixir-format
 msgid "Voice channels"
 msgstr "Ses kanalları"
@@ -411,7 +417,10 @@ msgstr "Önce e-postanı onayla"
 msgid "email is required"
 msgstr "E-posta gerekli"
 
-#: lib/nosilence/communities.ex:79
+#: lib/nosilence/communities/templates.ex:24
+#: lib/nosilence/communities/templates.ex:32
+#: lib/nosilence/communities/templates.ex:48
+#: lib/nosilence/communities/templates.ex:63
 #, elixir-autogen, elixir-format
 msgid "general"
 msgstr "genel"
@@ -535,3 +544,68 @@ msgstr "En çok %{count} zamanlanmış mesajın olabilir. Önce bazılarını g�
 #, elixir-autogen, elixir-format
 msgid "A channel can have up to %{count} webhooks."
 msgstr "Bir kanalda en çok %{count} webhook olabilir."
+
+#: lib/nosilence/communities/templates.ex:55
+#, elixir-autogen, elixir-format
+msgid "Break room"
+msgstr "Mola odası"
+
+#: lib/nosilence/communities/templates.ex:54
+#, elixir-autogen, elixir-format
+msgid "Focus room"
+msgstr "Odak odası"
+
+#: lib/nosilence/communities/templates.ex:69
+#, elixir-autogen, elixir-format
+msgid "Hangout"
+msgstr "Sohbet odası"
+
+#: lib/nosilence/communities/templates.ex:70
+#, elixir-autogen, elixir-format
+msgid "Movie night"
+msgstr "Film gecesi"
+
+#: lib/nosilence/communities/templates.ex:39
+#, elixir-autogen, elixir-format
+msgid "Squad 1"
+msgstr "Takım 1"
+
+#: lib/nosilence/communities/templates.ex:40
+#, elixir-autogen, elixir-format
+msgid "Squad 2"
+msgstr "Takım 2"
+
+#: lib/nosilence/communities/templates.ex:34
+#, elixir-autogen, elixir-format
+msgid "clips-and-screenshots"
+msgstr "klipler-ve-görüntüler"
+
+#: lib/nosilence/communities/templates.ex:33
+#, elixir-autogen, elixir-format
+msgid "looking-for-group"
+msgstr "oyuncu-arıyorum"
+
+#: lib/nosilence/communities/templates.ex:64
+#, elixir-autogen, elixir-format
+msgid "photos"
+msgstr "fotoğraflar"
+
+#: lib/nosilence/communities/templates.ex:65
+#, elixir-autogen, elixir-format
+msgid "plans"
+msgstr "planlar"
+
+#: lib/nosilence/communities/templates.ex:50
+#, elixir-autogen, elixir-format
+msgid "questions"
+msgstr "sorular"
+
+#: lib/nosilence/communities/templates.ex:49
+#, elixir-autogen, elixir-format
+msgid "resources"
+msgstr "kaynaklar"
+
+#: lib/nosilence/communities/templates.ex:38
+#, elixir-autogen, elixir-format
+msgid "Game room"
+msgstr "Oyun odası"

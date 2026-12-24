@@ -6,14 +6,22 @@ import { useTranslation } from 'react-i18next'
  * Enter does it; Escape or a click outside closes.
  */
 import { useEffect, useRef, useState } from 'react'
-import { createCommunity } from '../api/communities'
+import { createCommunity, type CommunityTemplate } from '../api/communities'
 import { navigate } from '../router'
 import { CommunityMark } from '../ui/CommunityMark'
-import { Icon } from '../ui/Icon'
+import { Icon, type IconName } from '../ui/Icon'
 import { nameError } from '../validation'
 import { refreshCommunities } from './communityList'
 import { setCreateJoinOpen, useCreateJoinOpen } from './createJoinStore'
 import { inviteToken } from './inviteLink'
+
+/** The templates (ADR 0124), in the order shown; ↑ and ↓ in the field move between them. */
+const TEMPLATES: { id: CommunityTemplate; icon: IconName }[] = [
+  { id: 'blank', icon: 'hash' },
+  { id: 'gaming', icon: 'gamepad' },
+  { id: 'study', icon: 'bookmark' },
+  { id: 'friends', icon: 'people' },
+]
 
 export function CreateOrJoin() {
   return useCreateJoinOpen() ? <CreateJoinPanel /> : null
@@ -24,6 +32,7 @@ function CreateJoinPanel() {
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [template, setTemplate] = useState<CommunityTemplate>('blank')
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -53,7 +62,7 @@ function CreateJoinPanel() {
     setBusy(true)
     setError(undefined)
     try {
-      const created = await createCommunity(name)
+      const created = await createCommunity(name, template)
       await refreshCommunities()
       close()
       navigate(`/c/${created.id}`)
@@ -92,6 +101,11 @@ function CreateJoinPanel() {
               if (e.key === 'Enter') {
                 e.preventDefault()
                 void go()
+              } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && name && !token) {
+                e.preventDefault()
+                const at = TEMPLATES.findIndex((x) => x.id === template)
+                const step = e.key === 'ArrowDown' ? 1 : TEMPLATES.length - 1
+                setTemplate(TEMPLATES[(at + step) % TEMPLATES.length].id)
               } else if (e.key === 'Escape') {
                 e.preventDefault()
                 close()
@@ -123,7 +137,39 @@ function CreateJoinPanel() {
               </span>
             </li>
           </ul>
-        ) : (
+        ) : null}
+        {name && !token && (
+          <div
+            className="template-choice"
+            role="radiogroup"
+            aria-label={t('communities.templates.startFrom')}
+          >
+            {TEMPLATES.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                tabIndex={-1}
+                aria-checked={template === x.id}
+                className={`template-card ${x.id}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setTemplate(x.id)
+                  input.current?.focus()
+                }}
+              >
+                <span className="template-icon" aria-hidden="true">
+                  <Icon name={x.icon} />
+                </span>
+                <span className="template-text">
+                  <strong>{t(`communities.templates.${x.id}`)}</strong>
+                  <span>{t(`communities.templates.${x.id}Channels`)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!name && (
           <div className="create-join-start">
             <p>
               <Icon name="plus" />
@@ -150,6 +196,12 @@ function CreateJoinPanel() {
           <span>
             <kbd>Enter</kbd> {token ? t('communities.openTheInvite') : t('communities.createHint')}
           </span>
+          {name && !token && (
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> {t('communities.templates.hint')}
+            </span>
+          )}
           <span>
             <kbd>Esc</kbd> {t('communities.close')}
           </span>

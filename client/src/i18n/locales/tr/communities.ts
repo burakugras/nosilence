@@ -663,4 +663,17 @@ export default {
   notAPicture: 'Bu dosya kullanılabilecek bir resim değil.',
   pictureTooDetailed: 'Bu resim çok ayrıntılı; daha sade bir tane dene.',
   movingStickerTooBig: 'Hareketli bir çıkartma en fazla 512 KB olabilir.',
+  /** New community templates (ADR 0124). */
+  templates: {
+    startFrom: 'Başlangıç düzeni',
+    hint: 'şablon',
+    blank: 'Boş',
+    blankChannels: '#genel · Genel',
+    gaming: 'Oyun grubu',
+    gamingChannels: '#oyuncu-arıyorum · 5 kişilik takımlar',
+    study: 'Çalışma grubu',
+    studyChannels: '#kaynaklar · Odak odası',
+    friends: 'Arkadaş grubu',
+    friendsChannels: '#fotoğraflar · #planlar · Film gecesi',
+  },
 }

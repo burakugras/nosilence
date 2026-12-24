@@ -669,4 +669,17 @@ export default {
   notAPicture: 'Diese Datei ist kein verwendbares Bild.',
   pictureTooDetailed: 'Dieses Bild ist zu detailreich; versuche ein einfacheres.',
   movingStickerTooBig: 'Ein bewegter Sticker darf höchstens 512 KB groß sein.',
+  /** New community templates (ADR 0124). */
+  templates: {
+    startFrom: 'Starten mit',
+    hint: 'Vorlage',
+    blank: 'Leer',
+    blankChannels: '#allgemein · Allgemein',
+    gaming: 'Gaming-Gruppe',
+    gamingChannels: '#mitspieler-gesucht · Squads zu fünft',
+    study: 'Lerngruppe',
+    studyChannels: '#material · Fokusraum',
+    friends: 'Freunde',
+    friendsChannels: '#fotos · #pläne · Filmabend',
+  },
 }

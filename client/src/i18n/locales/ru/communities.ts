@@ -719,4 +719,17 @@ export default {
   notAPicture: 'Этот файл не является подходящим изображением.',
   pictureTooDetailed: 'Изображение слишком детальное; попробуйте попроще.',
   movingStickerTooBig: 'Анимированный стикер может весить не больше 512 КБ.',
+  /** New community templates (ADR 0124). */
+  templates: {
+    startFrom: 'Начать с',
+    hint: 'шаблон',
+    blank: 'Пусто',
+    blankChannels: '#общий · Общий',
+    gaming: 'Игровая группа',
+    gamingChannels: '#поиск-группы · отряды по 5',
+    study: 'Учебная группа',
+    studyChannels: '#материалы · Комната фокуса',
+    friends: 'Друзья',
+    friendsChannels: '#фото · #планы · Киновечер',
+  },
 }
