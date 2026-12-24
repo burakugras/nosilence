@@ -18,6 +18,7 @@ export default {
   mute: 'Stummschalten oder aufheben',
   deafen: 'Ton aus oder an',
   showShortcuts: 'Tastenkürzel anzeigen',
+  showHelp: 'Was die App kann (Hilfe)',
   area: 'Nächster oder vorheriger Bereich',
   messageMove: 'Zwischen Nachrichten wechseln',
   messageReply: 'Auf die Nachricht antworten',

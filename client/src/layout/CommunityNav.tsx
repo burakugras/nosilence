@@ -8,6 +8,7 @@ import { useCommunityList } from '../communities/communityList'
 import { Link } from '../components/Link'
 import { totalUnread, useConversations } from '../social/conversationsStore'
 import { useFriendRequests } from '../social/friendsStore'
+import { HelpButton } from '../help/HelpDialog'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
 
@@ -69,8 +70,11 @@ export function CommunityNav({ path }: { path: string }) {
 
   return (
     <nav className="community-nav" aria-label={t('layout.communities')} data-region="communities">
-      <div aria-hidden="true">
-        <Brand />
+      <div className="brand-row">
+        <div aria-hidden="true">
+          <Brand />
+        </div>
+        <HelpButton />
       </div>
       <Link
         to="/"

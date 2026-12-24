@@ -31,6 +31,8 @@ export function pressed(e: KeyboardEvent, k: Keys) {
 
 export const KEYS = {
   help: { key: '/', mod: true },
+  // The app's help, what it can do (ADR 0137).
+  guide: { key: 'F1' },
   mute: { key: 'm', mod: true, shift: true },
   deafen: { key: 'd', mod: true, shift: true },
   previousChannel: { key: 'ArrowUp', alt: true },
@@ -134,6 +136,9 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
   },
   {
     title: t('shortcuts.group_list'),
-    items: [{ label: t('shortcuts.showShortcuts'), keys: [KEYS.help] }],
+    items: [
+      { label: t('shortcuts.showShortcuts'), keys: [KEYS.help] },
+      { label: t('shortcuts.showHelp'), keys: [KEYS.guide] },
+    ],
   },
 ]

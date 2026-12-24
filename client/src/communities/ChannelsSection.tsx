@@ -226,6 +226,8 @@ export function ChannelsSection() {
                     >
                       ↓
                     </button>
+                    {/* The announcement switch's place: the columns line up. */}
+                    <span className="row-tool-space" aria-hidden="true" />
                     <RowTool
                       icon="edit"
                       label={t('communities.renameNamed', { name: cat.name })}
@@ -302,6 +304,7 @@ export function ChannelsSection() {
                     >
                       ↓
                     </button>
+                    {c.kind !== 'text' && <span className="row-tool-space" aria-hidden="true" />}
                     {c.kind === 'text' && (
                       <RowTool
                         icon="megaphone"
@@ -352,7 +355,7 @@ export function ChannelsSection() {
 
       <h3>{t('communities.newCategory')}</h3>
       <form
-        className="field-inline"
+        className="field-inline new-category"
         onSubmit={addCategory}
         aria-label={t('communities.newCategory')}
       >

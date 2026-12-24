@@ -1,6 +1,6 @@
 # ADR 0041: Link previews
 
-- Status: accepted
+- Status: accepted (fetching and picture links: [ADR 0136](0136-polish-round-december.md))
 - Date: 2026-12-03
 
 ## Context
@@ -47,7 +47,8 @@ checked address (the server connects to that IP, naming the host for TLS; the
 desktop app's resolver refuses such names), so a link cannot reach the user's
 or the server's own network, also not by changing its DNS between the check
 and the connection; at most 3 redirects, each checked again; certificates are
-verified; a page is read up to 512 KB, a picture up to 3 MB (only PNG, JPEG,
+verified; a page is read up to the end of its head or 2 MB (512 KB until
+ADR 0136), a picture up to 3 MB (only PNG, JPEG,
 GIF, WebP); 5 s to connect, 10 s in all. The server allows 20 fetches a
 minute per user.
 

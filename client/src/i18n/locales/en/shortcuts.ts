@@ -18,6 +18,7 @@ export default {
   mute: 'Mute or unmute',
   deafen: 'Deafen or undeafen',
   showShortcuts: 'Show keyboard shortcuts',
+  showHelp: 'What the app can do (help)',
   area: 'Next or previous area',
   messageMove: 'Move between messages',
   messageReply: 'Reply to the message',

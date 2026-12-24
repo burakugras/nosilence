@@ -129,12 +129,55 @@ async function smallPicture(blob: Blob): Promise<Prepared | undefined> {
   return out ? { blob: out, name: 'preview.webp', type: 'image/webp', width, height } : undefined
 }
 
+/** A link to a picture itself: by its name's ending. */
+const PICTURE_LINK = /\.(png|jpe?g|gif|webp)$/i
+
+/**
+ * A card that says nothing the link does not: a page that shows its tags
+ * only to a browser running its script names just the site ("Reddit", "X").
+ */
+export function saysNothing(
+  card: { title: string; description?: string; image?: string; site?: string },
+  url: string,
+) {
+  if (card.description || card.image) return false
+  const title = card.title.toLowerCase()
+  let host = ''
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '').toLowerCase()
+  } catch {
+    // Compared with the site name only.
+  }
+  return title === card.site?.toLowerCase() || title === host || title === host.split('.')[0]
+}
+
+/** A picture's card: its file name, its site, the picture. */
+async function pictureCard(url: string, target: URL): Promise<LinkDraft | null> {
+  const blob = await fetchImage(target.href)
+  if (!blob) return null
+  const picture = await smallPicture(blob)
+  if (!picture) return null
+  const file = target.pathname.split('/').pop() ?? ''
+  let title = file
+  try {
+    title = decodeURIComponent(file)
+  } catch {
+    // The name as it is in the link.
+  }
+  const site = target.hostname.replace(/^www\./, '')
+  return { url, title: clean(title, MAX_TITLE) || site, site: clean(site, MAX_SITE), picture }
+}
+
 /** Makes the card of `url`; null when the page has none or cannot be read. */
 export async function makePreview(url: string): Promise<LinkDraft | null> {
   try {
-    const page = await fetchPage(url)
+    // As the network wants it: a name in other letters made ASCII
+    // ("İstanbul" as %C4%B0stanbul), which the fetching side requires.
+    const target = new URL(url)
+    if (PICTURE_LINK.test(target.pathname)) return await pictureCard(url, target)
+    const page = await fetchPage(target.href)
     const card = readCard(page.html, page.url)
-    if (!card) return null
+    if (!card || saysNothing(card, page.url)) return null
     let picture: Prepared | undefined
     if (card.image) {
       const blob = await fetchImage(card.image).catch(() => null)

@@ -10,6 +10,7 @@ import { GameConsent } from '../games/GameViews'
 import { RingCards } from '../voice/RingCards'
 import { Skeleton } from '../ui/Skeleton'
 import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
+import { HelpDialog } from '../help/HelpDialog'
 import { useAppShortcuts } from '../shortcuts/useAppShortcuts'
 import { skipToContent } from '../shortcuts/regions'
 import { recordVisit } from '../switcher/recent'
@@ -237,6 +238,7 @@ export function AppLayout({
       <QuickSwitcher currentUserId={user.id} />
       <CreateOrJoin />
       <ShortcutsDialog />
+      <HelpDialog />
       <Toaster />
       <RingCards />
       <GameConsent />
