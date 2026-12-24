@@ -38,7 +38,15 @@ import {
 } from '../watch/watchTogether'
 import { WatchView } from '../watch/WatchView'
 import { BoardView } from '../board/BoardView'
-import { attachBoard, BOARD_TOPIC, receiveBoard, someoneJoinedBoard } from '../board/board'
+import {
+  attachBoard,
+  BOARD_TOPIC,
+  receiveBoard,
+  rolesChanged,
+  someoneJoinedBoard,
+  someoneLeftBoard,
+} from '../board/board'
+import { listMembers } from '../api/communities'
 import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
@@ -232,13 +240,26 @@ export function VoiceRoom({
     }
   }, [room, join.identity])
 
-  // The call's whiteboard (ADR 0133): lines as encrypted data messages.
+  // The call's whiteboard (ADR 0133): lines as encrypted data messages. In a
+  // community, its owner and moderators may also end it (ADR 0135).
   useEffect(() => {
+    let moderators = new Set<string>()
+    let gone = false
+    const loadRoles = async () => {
+      if (!communityId) return
+      const members = await listMembers(communityId)
+      if (gone) return
+      moderators = new Set(members.filter((m) => m.role !== 'member').map((m) => m.user_id))
+      rolesChanged()
+    }
+    void loadRoles().catch(() => {})
     const detach = attachBoard({
       selfId: join.identity,
       selfName: () => room.localParticipant.name || '',
       others: () => [...room.remoteParticipants.keys()],
       nameOf: (id) => room.remoteParticipants.get(id)?.name || '',
+      isModerator: (id) => moderators.has(id),
+      refreshRoles: loadRoles,
       send: (data) =>
         room.localParticipant.publishData(data, { reliable: true, topic: BOARD_TOPIC }),
     })
@@ -251,14 +272,18 @@ export function VoiceRoom({
       if (topic === BOARD_TOPIC) receiveBoard(data, participant?.identity)
     }
     const joined = (p: { identity: string }) => someoneJoinedBoard(p.identity)
+    const left = (p: { identity: string }) => someoneLeftBoard(p.identity)
     room.on(RoomEvent.DataReceived, onData)
     room.on(RoomEvent.ParticipantConnected, joined)
+    room.on(RoomEvent.ParticipantDisconnected, left)
     return () => {
+      gone = true
       room.off(RoomEvent.DataReceived, onData)
       room.off(RoomEvent.ParticipantConnected, joined)
+      room.off(RoomEvent.ParticipantDisconnected, left)
       detach()
     }
-  }, [room, join.identity])
+  }, [room, join.identity, communityId])
 
   // Anonymous call quality, sent once when the call ends (ADR 0011).
   const [quality] = useState(() => new CallQuality())

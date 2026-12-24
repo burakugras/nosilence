@@ -12,13 +12,17 @@ import {
   getBoard,
   getStrokes,
   MAX_POINTS,
+  mayEnd,
+  mayIEnd,
   openBoard,
   receiveBoard,
   resetBoardForTests,
   someoneJoinedBoard,
+  someoneLeftBoard,
   strokesAt,
   undo,
 } from './board'
+import { pictureName } from './draw'
 
 const sent: Record<string, unknown>[] = []
 const encode = (m: unknown) => new TextEncoder().encode(JSON.stringify(m))
@@ -152,5 +156,122 @@ describe('the call whiteboard (ADR 0133)', () => {
     expect(strokesAt(50, 20, 10)).toEqual([id])
     expect(strokesAt(50, 500, 10)).toEqual([])
     expect(distanceToSegment(5, 5, 0, 0, 10, 0)).toBe(5)
+  })
+})
+
+describe('who may clear or end the board (ADR 0135)', () => {
+  let moderators = new Set<string>()
+  let afterRefresh = new Set<string>()
+  const refreshRoles = vi.fn(async () => {
+    moderators = afterRefresh
+  })
+  const attach = () =>
+    attachBoard({
+      selfId: 'me',
+      selfName: () => 'Me',
+      others: () => others,
+      nameOf: () => '',
+      isModerator: (id) => moderators.has(id),
+      refreshRoles,
+      send: (data) => {
+        sent.push(JSON.parse(new TextDecoder().decode(data)))
+        return Promise.resolve()
+      },
+    })
+  const board = { id: 'b1', by: 'zed', name: 'Zed', startedAt: 1 }
+  const zedOpens = () => receiveBoard(encode({ v: 1, t: 'open', board }), 'zed')
+  const line = (id: string) => ({
+    v: 1,
+    t: 'line',
+    board: 'b1',
+    id,
+    color: 0,
+    size: 'thin',
+    points: [1, 1, 2, 2],
+    done: true,
+  })
+
+  beforeEach(() => {
+    moderators = new Set()
+    afterRefresh = new Set()
+    refreshRoles.mockClear()
+    others = ['zed', 'amy', 'mod']
+    attach()
+  })
+
+  it('only the opener, a moderator or the owner; not the others', async () => {
+    zedOpens()
+    expect(mayIEnd()).toBe(false)
+    expect(mayEnd('zed')).toBe(true)
+    expect(mayEnd('amy')).toBe(false)
+
+    beginStroke(0, 'thin', 5, 5)
+    clearBoard()
+    endBoard()
+    expect(sent.filter((m) => m.t === 'clear' || m.t === 'close')).toEqual([])
+    expect(getBoard().board).not.toBeNull()
+    expect(getStrokes()).toHaveLength(1)
+
+    // Someone else's app sending a clear or an end anyway: nothing happens.
+    receiveBoard(encode({ v: 1, t: 'clear', board: 'b1' }), 'amy')
+    receiveBoard(encode({ v: 1, t: 'close', board: 'b1' }), 'amy')
+    await vi.runAllTimersAsync()
+    expect(refreshRoles).toHaveBeenCalled()
+    expect(getStrokes()).toHaveLength(1)
+    expect(getBoard().board?.id).toBe('b1')
+
+    // The opener clears it.
+    receiveBoard(encode({ v: 1, t: 'clear', board: 'b1' }), 'zed')
+    expect(getStrokes()).toEqual([])
+  })
+
+  it('a moderator ends it, also one made a moderator just now', async () => {
+    moderators = new Set(['me'])
+    zedOpens()
+    expect(mayIEnd()).toBe(true)
+
+    receiveBoard(encode(line('l1')), 'zed')
+    afterRefresh = new Set(['mod'])
+    receiveBoard(encode({ v: 1, t: 'clear', board: 'b1' }), 'mod')
+    expect(getStrokes()).toHaveLength(1)
+    await vi.runAllTimersAsync()
+    expect(getStrokes()).toEqual([])
+
+    receiveBoard(encode({ v: 1, t: 'close', board: 'b1' }), 'mod')
+    expect(getBoard().board).toBeNull()
+  })
+
+  it('once the opener has left, anyone may', () => {
+    zedOpens()
+    const before = getBoard().version
+    others = ['amy']
+    someoneLeftBoard('zed')
+    expect(getBoard().version).toBeGreaterThan(before)
+    expect(mayIEnd()).toBe(true)
+    receiveBoard(encode({ v: 1, t: 'close', board: 'b1' }), 'amy')
+    expect(getBoard().board).toBeNull()
+  })
+
+  it('the user who opened it may; the opener is whoever sent the opening', () => {
+    openBoard()
+    expect(mayIEnd()).toBe(true)
+    resetBoardForTests()
+    attach()
+
+    // An opening claiming to be someone else's is not taken.
+    receiveBoard(encode({ v: 1, t: 'open', board }), 'amy')
+    expect(getBoard().board).toBeNull()
+    zedOpens()
+    // A later copy cannot change who opened it.
+    receiveBoard(encode({ v: 1, t: 'state', board: { ...board, by: 'amy' }, strokes: [] }), 'amy')
+    expect(getBoard().board?.by).toBe('zed')
+  })
+})
+
+describe('the picture (ADR 0135)', () => {
+  it('is named for the local day and time', () => {
+    expect(pictureName('Whiteboard', new Date(2026, 11, 24, 9, 5))).toBe(
+      'Whiteboard 2026-12-24 09.05.png',
+    )
   })
 })

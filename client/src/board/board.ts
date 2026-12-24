@@ -4,10 +4,13 @@
  * board; lines travel as encrypted data messages of the call (like the video
  * played together, ADR 0127), in small pieces while they are drawn.
  *
- * There is no host: anyone opens it, draws, erases (whole lines), clears it
- * or ends it for everyone. Someone who joins later gets the board from one
- * person already there (the one with the smallest id, so only one sends).
- * Leaving the call forgets it.
+ * Anyone opens it, draws and erases (whole lines). Clearing it or ending it
+ * for everyone is for the one who opened it and, in a community, its owner
+ * and moderators; once the opener has left the call, for anyone (ADR 0135).
+ * Every device checks who sent a clear or an end (the call's server signs
+ * who is who), so a changed app cannot do either for the others.
+ * Someone who joins later gets the board from one person already there (the
+ * one with the smallest id, so only one sends). Leaving the call forgets it.
  *
  * Points are kept as whole numbers from 0 to SCALE across and down a 16:9
  * board, so every screen draws the same picture at its own size.
@@ -66,6 +69,10 @@ type Attached = {
   others: () => string[]
   /** Someone's name in the call. */
   nameOf: (identity: string) => string
+  /** The community's owner or a moderator (a conversation's call has none). */
+  isModerator?: (identity: string) => boolean
+  /** Loads the roles again (someone may have just been made a moderator). */
+  refreshRoles?: () => Promise<void>
   send: (data: Uint8Array<ArrayBuffer>) => Promise<void>
 }
 
@@ -135,9 +142,22 @@ export function openBoard() {
 /** Hides the board on this device only. */
 export const hideBoard = () => set({ open: false })
 
+/**
+ * Whether `identity` may clear the board or end it for everyone: the one who
+ * opened it, the community's owner and moderators, or anyone once the
+ * opener has left the call.
+ */
+export function mayEnd(identity: string) {
+  const board = state.board
+  if (!attached || !board) return false
+  if (identity === board.by || attached.isModerator?.(identity)) return true
+  return board.by !== attached.selfId && !attached.others().includes(board.by)
+}
+
 /** Ends the board for everyone. */
 export function endBoard() {
-  if (state.board) send({ v: 1, t: 'close', board: state.board.id })
+  if (!state.board || !attached || !mayEnd(attached.selfId)) return
+  send({ v: 1, t: 'close', board: state.board.id })
   reset()
 }
 
@@ -243,7 +263,7 @@ export function undo() {
 
 /** Empties the board for everyone. */
 export function clearBoard() {
-  if (!state.board) return
+  if (!state.board || !attached || !mayEnd(attached.selfId)) return
   strokes = []
   pending.clear()
   send({ v: 1, t: 'clear', board: state.board.id })
@@ -264,6 +284,9 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
 
   if (m.t === 'open' || m.t === 'state') {
     if (!validBoard(m.board)) return
+    // Who opened it is who sent the opening (a later copy keeps the first).
+    if (m.t === 'open' && m.board.by !== from) return
+    if (current?.id === m.board.id) m.board = current
     if (current && current.id !== m.board.id) {
       // Two opened at once: the earlier one stays.
       const earlier =
@@ -283,11 +306,7 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
   }
 
   if (!current || m.board !== current.id) return
-  if (m.t === 'close') return reset()
-  if (m.t === 'clear') {
-    strokes = []
-    return changed()
-  }
+  if (m.t === 'close' || m.t === 'clear') return allowed(from, current.id, () => apply(m.t))
   if (m.t === 'erase') {
     if (!Array.isArray(m.ids)) return
     const gone = new Set(m.ids)
@@ -308,6 +327,36 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
     s.done = m.done === true
     changed()
   }
+}
+
+function apply(t: 'close' | 'clear') {
+  if (t === 'close') return reset()
+  strokes = []
+  changed()
+}
+
+/**
+ * Runs `then` if `from` may clear or end the board, asking for the roles
+ * again first when they do not seem to (a moderator made just now).
+ */
+function allowed(from: string, board: string, then: () => void) {
+  if (mayEnd(from)) return then()
+  void attached
+    ?.refreshRoles?.()
+    .then(() => {
+      if (state.board?.id === board && mayEnd(from)) then()
+    })
+    .catch(() => {})
+}
+
+/** Someone left the call: once the opener has, anyone may end the board. */
+export function someoneLeftBoard(identity: string) {
+  if (state.board?.by === identity) changed()
+}
+
+/** The roles arrived or changed: who may end the board may have too. */
+export const rolesChanged = () => {
+  if (state.board) changed()
 }
 
 /**
@@ -422,6 +471,9 @@ const subscribe = (l: () => void) => {
 
 export const useBoard = () => useSyncExternalStore(subscribe, () => state)
 export const getBoard = () => state
+
+/** Whether the user may clear the board or end it for everyone. */
+export const mayIEnd = () => !!attached && mayEnd(attached.selfId)
 
 /** Tests: everything back to the start. */
 export function resetBoardForTests() {

@@ -23,6 +23,11 @@ export default {
   menuHint: 'Birlikte çizin; görüşmedeki herkes görür',
   whiteboardIsOpen: 'Görüşmede beyaz tahta açık',
   showIt: 'Beyaz tahtayı göster',
+  save: 'Resim olarak kaydet',
+  sendToTheChat: 'Resmi sohbete gönder',
+  sentToTheChat: 'Beyaz tahta sohbete gönderildi',
+  couldNotSave: 'Resim kaydedilemedi',
+  couldNotSend: 'Resim sohbete gönderilemedi',
   colours: {
     ink: 'Mürekkep',
     red: 'Kırmızı',

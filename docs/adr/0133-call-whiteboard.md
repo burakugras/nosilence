@@ -1,6 +1,6 @@
 # ADR 0133: A whiteboard in calls
 
-- Status: accepted
+- Status: accepted (who may clear or end it: [ADR 0135](0135-whiteboard-save-and-ending.md))
 - Date: 2026-12-24
 - Builds on: [ADR 0127](0127-watch-a-video-together.md) (data messages in a call, the stream's place)
 

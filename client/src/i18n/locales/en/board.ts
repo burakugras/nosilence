@@ -23,6 +23,11 @@ export default {
   menuHint: 'Draw together; everyone in the call sees it',
   whiteboardIsOpen: 'The whiteboard is open in the call',
   showIt: 'Show the whiteboard',
+  save: 'Save as a picture',
+  sendToTheChat: 'Send the picture to the chat',
+  sentToTheChat: 'The whiteboard was sent to the chat',
+  couldNotSave: 'Could not save the picture',
+  couldNotSend: 'Could not send the picture to the chat',
   colours: {
     ink: 'Ink',
     red: 'Red',
