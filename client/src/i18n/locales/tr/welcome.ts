@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  title: '{{name}} topluluğuna hoş geldin',
+  rules: 'Kurallar',
+  rulesHint: 'Yazmak ve tepki vermek için kabul et. Her şeyi şimdiden okuyabilirsin.',
+  accept: 'Kuralları okudum',
+  continue: 'Devam',
+  pickChannels: 'Neleri takip etmek istersin?',
+  pickHint: 'İşaretlemediğin kanallar senin için sessize alınır. Yine de açabilirsin.',
+  back: 'Geri',
+  finish: 'Tamam',
+  couldNotFinish: 'Kaydedilemedi. Yeniden dene.',
+  acceptToWrite: 'Burada yazmak için bu topluluğun kurallarını kabul et.',
+  readTheRules: 'Kuralları oku',
+  settingTitle: 'Karşılama ekranı',
+  settingHint:
+    'Yeni üyeler katılınca bunu görür. Kural varsa kabul edene kadar yalnız okuyabilirler.',
+  welcomeLabel: 'Karşılama yazısı',
+  rulesLabel: 'Kurallar',
+  ruleLabel: '{{n}}. kural',
+  addRule: 'Kural ekle',
+  removeRule: '{{n}}. kuralı kaldır',
+  save: 'Karşılama ekranını kaydet',
+  saved: 'Kaydedildi.',
+  couldNotSave: 'Kaydedilemedi. Yeniden dene.',
+}

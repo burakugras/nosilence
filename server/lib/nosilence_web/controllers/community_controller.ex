@@ -99,7 +99,11 @@ defmodule NosilenceWeb.CommunityController do
           color: c.color,
           role: m.role,
           sound_effects: c.sound_effects,
-          word_filter: AutoModeration.filter_json(c.word_filter, c.word_filter_version)
+          word_filter: AutoModeration.filter_json(c.word_filter, c.word_filter_version),
+          # The welcome screen (ADR 0125), and whether this member went through it.
+          welcome: c.welcome,
+          rules: c.rules,
+          onboarded: not is_nil(m.onboarded_at)
         },
         categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
@@ -122,6 +126,25 @@ defmodule NosilenceWeb.CommunityController do
                sound_effects: community.sound_effects
              }
            })
+  end
+
+  def set_welcome(conn, %{"id" => id} = params) do
+    case Communities.set_welcome(conn.assigns.current_user, id, params) do
+      {:ok, c} ->
+        json(conn, %{welcome: c.welcome, rules: c.rules})
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        conn |> put_status(:unprocessable_entity) |> json(ChangesetJSON.errors(changeset))
+
+      error ->
+        error
+    end
+  end
+
+  def finish_onboarding(conn, %{"id" => id} = params) do
+    with :ok <-
+           Communities.finish_onboarding(conn.assigns.current_user, id, params["muted"] || []),
+         do: send_resp(conn, :no_content, "")
   end
 
   def delete(conn, %{"id" => id}) do

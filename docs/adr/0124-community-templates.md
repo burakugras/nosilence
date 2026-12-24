@@ -53,3 +53,5 @@ screen (part two), where the community gets them.
 - The default is unchanged, so scripts and tests that make communities
   without a template see the same layout.
 - More templates are a layout and its strings each.
+
+> Note (2026-12-24): the templates now also draft a welcome text and rules ([ADR 0125](0125-welcome-screen.md)).

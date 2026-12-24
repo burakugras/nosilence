@@ -18,6 +18,11 @@ export type CommunitySummary = {
   sound_effects?: boolean
   /** The word filter (ADR 0053), sealed with the community's key; null: none. */
   word_filter?: SealedFilter | null
+  /** The welcome screen (ADR 0125), in the community's own details. */
+  welcome?: string | null
+  rules?: string[]
+  /** The user went through it; until then, with rules, they read only. */
+  onboarded?: boolean
 }
 /** A word list sealed with the community's key: only the members' apps read it. */
 export type SealedFilter = { ciphertext: string; key_version: number }
@@ -56,6 +61,17 @@ export type Invite = { id: string; expires_at: string; max_uses: number | null; 
 
 export const listCommunities = async () =>
   (await request<{ communities: CommunitySummary[] }>('/api/communities')).communities
+
+/** The owner sets the welcome text and rules (ADR 0125); blank rules are left out. */
+export const saveWelcome = (communityId: string, welcome: string, rules: string[]) =>
+  request<{ welcome: string | null; rules: string[] }>(`/api/communities/${communityId}/welcome`, {
+    method: 'PUT',
+    body: { welcome, rules },
+  })
+
+/** Through the welcome screen: the rules accepted, and the channels to mute. */
+export const finishOnboarding = (communityId: string, muted: string[]) =>
+  request<void>(`/api/communities/${communityId}/onboarding`, { method: 'POST', body: { muted } })
 
 /** A new community's starting layout (ADR 0124); "blank" is a text and a voice channel. */
 export type CommunityTemplate = 'blank' | 'gaming' | 'study' | 'friends'

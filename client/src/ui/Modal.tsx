@@ -88,14 +88,19 @@ export function Dialog({
   title,
   onClose,
   children,
+  first = 'input, textarea, select',
+  className,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  /** What takes the focus on opening (a selector); the first field by default. */
+  first?: string
+  className?: string
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
-  useTrappedFocus(ref, onClose, 'input, textarea, select')
+  useTrappedFocus(ref, onClose, first)
   return (
     <div
       className="modal-backdrop"
@@ -105,7 +110,7 @@ export function Dialog({
     >
       <div
         ref={ref}
-        className="modal small-dialog"
+        className={className ? `modal small-dialog ${className}` : 'modal small-dialog'}
         role="dialog"
         aria-modal="true"
         aria-label={title}

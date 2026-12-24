@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import type { CardPerson } from '../social/PersonCard'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { followThread, type Message } from '../api/messages'
 import { ApiError } from '../api/http'
 import type { CommunityLive } from '../gateway/useCommunityLive'
@@ -50,7 +50,7 @@ export function ThreadPanel({
   live: Pick<CommunityLive, 'generation' | 'subscribe'>
   people: Mentionable[]
   canMentionEveryone: boolean
-  closed?: string
+  closed?: ReactNode
   onClose: () => void
   onFollowChange: (following: boolean) => void
   onReport?: (m: Message) => void

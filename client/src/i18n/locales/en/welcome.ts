@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  title: 'Welcome to {{name}}',
+  rules: 'Rules',
+  rulesHint: 'Accept them to write and react here. You can read everything already.',
+  accept: 'I have read the rules',
+  continue: 'Continue',
+  pickChannels: 'What would you like to follow?',
+  pickHint: 'Channels you leave unticked are muted for you. You can still open them.',
+  back: 'Back',
+  finish: 'Done',
+  couldNotFinish: 'Could not save that. Try again.',
+  acceptToWrite: 'Accept the rules of this community to write here.',
+  readTheRules: 'Read the rules',
+  settingTitle: 'Welcome screen',
+  settingHint:
+    'New members see this when they join. With rules, they read only until they accept them.',
+  welcomeLabel: 'Welcome text',
+  rulesLabel: 'Rules',
+  ruleLabel: 'Rule {{n}}',
+  addRule: 'Add a rule',
+  removeRule: 'Remove rule {{n}}',
+  save: 'Save welcome screen',
+  saved: 'Saved.',
+  couldNotSave: 'Could not save. Try again.',
+}

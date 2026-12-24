@@ -105,7 +105,7 @@ msgstr "Nosilence hesabını onayla"
 msgid "Could not send a friend request to this user."
 msgstr "Bu kullanıcıya arkadaşlık isteği gönderilemedi."
 
-#: lib/nosilence/communities/templates.ex:25
+#: lib/nosilence/communities/templates.ex:61
 #, elixir-autogen, elixir-format
 msgid "General"
 msgstr "Genel"
@@ -178,10 +178,10 @@ msgid_plural "Slow mode is on. Try again in %{count} seconds."
 msgstr[0] "Yavaş mod açık. %{count} saniye sonra yeniden dene."
 msgstr[1] "Yavaş mod açık. %{count} saniye sonra yeniden dene."
 
-#: lib/nosilence/communities/templates.ex:24
-#: lib/nosilence/communities/templates.ex:30
-#: lib/nosilence/communities/templates.ex:46
-#: lib/nosilence/communities/templates.ex:61
+#: lib/nosilence/communities/templates.ex:60
+#: lib/nosilence/communities/templates.ex:66
+#: lib/nosilence/communities/templates.ex:82
+#: lib/nosilence/communities/templates.ex:97
 #, elixir-autogen, elixir-format
 msgid "Text channels"
 msgstr "Metin kanalları"
@@ -304,10 +304,10 @@ msgstr "İki adımlı doğrulama kapatılacak"
 msgid "Use Sign out for this device."
 msgstr "Bu cihaz için Çıkış yap'ı kullan."
 
-#: lib/nosilence/communities/templates.ex:25
-#: lib/nosilence/communities/templates.ex:36
-#: lib/nosilence/communities/templates.ex:52
-#: lib/nosilence/communities/templates.ex:67
+#: lib/nosilence/communities/templates.ex:61
+#: lib/nosilence/communities/templates.ex:72
+#: lib/nosilence/communities/templates.ex:88
+#: lib/nosilence/communities/templates.ex:103
 #, elixir-autogen, elixir-format
 msgid "Voice channels"
 msgstr "Ses kanalları"
@@ -322,7 +322,7 @@ msgstr "Ses şu anda kullanılamıyor."
 msgid "You are already friends."
 msgstr "Zaten arkadaşsınız."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:271
+#: lib/nosilence_web/controllers/fallback_controller.ex:280
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Bu topluluktan yasaklandın."
@@ -352,7 +352,7 @@ msgstr "Çok hızlı arama yapıyorsun."
 msgid "You are sending messages too fast."
 msgstr "Çok hızlı mesaj gönderiyorsun."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:267
+#: lib/nosilence_web/controllers/fallback_controller.ex:276
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Bu toplulukta zaman aşımındasın."
@@ -417,10 +417,10 @@ msgstr "Önce e-postanı onayla"
 msgid "email is required"
 msgstr "E-posta gerekli"
 
-#: lib/nosilence/communities/templates.ex:24
-#: lib/nosilence/communities/templates.ex:32
-#: lib/nosilence/communities/templates.ex:48
-#: lib/nosilence/communities/templates.ex:63
+#: lib/nosilence/communities/templates.ex:60
+#: lib/nosilence/communities/templates.ex:68
+#: lib/nosilence/communities/templates.ex:84
+#: lib/nosilence/communities/templates.ex:99
 #, elixir-autogen, elixir-format
 msgid "general"
 msgstr "genel"
@@ -545,67 +545,127 @@ msgstr "En çok %{count} zamanlanmış mesajın olabilir. Önce bazılarını g�
 msgid "A channel can have up to %{count} webhooks."
 msgstr "Bir kanalda en çok %{count} webhook olabilir."
 
-#: lib/nosilence/communities/templates.ex:55
+#: lib/nosilence/communities/templates.ex:91
 #, elixir-autogen, elixir-format
 msgid "Break room"
 msgstr "Mola odası"
 
-#: lib/nosilence/communities/templates.ex:54
+#: lib/nosilence/communities/templates.ex:90
 #, elixir-autogen, elixir-format
 msgid "Focus room"
 msgstr "Odak odası"
 
-#: lib/nosilence/communities/templates.ex:69
+#: lib/nosilence/communities/templates.ex:105
 #, elixir-autogen, elixir-format
 msgid "Hangout"
 msgstr "Sohbet odası"
 
-#: lib/nosilence/communities/templates.ex:70
+#: lib/nosilence/communities/templates.ex:106
 #, elixir-autogen, elixir-format
 msgid "Movie night"
 msgstr "Film gecesi"
 
-#: lib/nosilence/communities/templates.ex:39
+#: lib/nosilence/communities/templates.ex:75
 #, elixir-autogen, elixir-format
 msgid "Squad 1"
 msgstr "Takım 1"
 
-#: lib/nosilence/communities/templates.ex:40
+#: lib/nosilence/communities/templates.ex:76
 #, elixir-autogen, elixir-format
 msgid "Squad 2"
 msgstr "Takım 2"
 
-#: lib/nosilence/communities/templates.ex:34
+#: lib/nosilence/communities/templates.ex:70
 #, elixir-autogen, elixir-format
 msgid "clips-and-screenshots"
 msgstr "klipler-ve-görüntüler"
 
-#: lib/nosilence/communities/templates.ex:33
+#: lib/nosilence/communities/templates.ex:69
 #, elixir-autogen, elixir-format
 msgid "looking-for-group"
 msgstr "oyuncu-arıyorum"
 
-#: lib/nosilence/communities/templates.ex:64
+#: lib/nosilence/communities/templates.ex:100
 #, elixir-autogen, elixir-format
 msgid "photos"
 msgstr "fotoğraflar"
 
-#: lib/nosilence/communities/templates.ex:65
+#: lib/nosilence/communities/templates.ex:101
 #, elixir-autogen, elixir-format
 msgid "plans"
 msgstr "planlar"
 
-#: lib/nosilence/communities/templates.ex:50
+#: lib/nosilence/communities/templates.ex:86
 #, elixir-autogen, elixir-format
 msgid "questions"
 msgstr "sorular"
 
-#: lib/nosilence/communities/templates.ex:49
+#: lib/nosilence/communities/templates.ex:85
 #, elixir-autogen, elixir-format
 msgid "resources"
 msgstr "kaynaklar"
 
-#: lib/nosilence/communities/templates.ex:38
+#: lib/nosilence/communities/templates.ex:74
 #, elixir-autogen, elixir-format
 msgid "Game room"
 msgstr "Oyun odası"
+
+#: lib/nosilence/communities/templates.ex:54
+#, elixir-autogen, elixir-format
+msgid "Ask before sharing someone else's photos."
+msgstr "Başkasının fotoğrafını paylaşmadan önce sor."
+
+#: lib/nosilence/communities/templates.ex:53
+#, elixir-autogen, elixir-format
+msgid "Be kind to each other."
+msgstr "Birbirinize nazik olun."
+
+#: lib/nosilence/communities/templates.ex:35
+#, elixir-autogen, elixir-format
+msgid "Be kind, also when you lose."
+msgstr "Kaybettiğinde de nazik ol."
+
+#: lib/nosilence/communities/templates.ex:44
+#, elixir-autogen, elixir-format
+msgid "Be patient: everyone learns at their own pace."
+msgstr "Sabırlı ol: herkes kendi hızında öğrenir."
+
+#: lib/nosilence/communities/templates.ex:46
+#, elixir-autogen, elixir-format
+msgid "Help with understanding, not with cheating on exams."
+msgstr "Anlamaya yardım et, sınavda kopyaya değil."
+
+#: lib/nosilence/communities/templates.ex:37
+#, elixir-autogen, elixir-format
+msgid "Keep spoilers and clips of new games in #clips-and-screenshots."
+msgstr "Yeni oyunların sürprizlerini ve kliplerini #klipler-ve-görüntüler kanalında paylaş."
+
+#: lib/nosilence/communities/templates.ex:45
+#, elixir-autogen, elixir-format
+msgid "Keep the Focus room quiet; talk in the Break room."
+msgstr "Odak odasında sessiz ol; sohbeti Mola odasında yap."
+
+#: lib/nosilence/communities/templates.ex:36
+#, elixir-autogen, elixir-format
+msgid "No cheating, and no cheats shared here."
+msgstr "Hile yapma, burada hile paylaşma."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:269
+#, elixir-autogen, elixir-format
+msgid "Read and accept this community's rules first."
+msgstr "Önce bu topluluğun kurallarını oku ve kabul et."
+
+#: lib/nosilence/communities/templates.ex:33
+#, elixir-autogen, elixir-format
+msgid "Welcome! Find people to play with in #looking-for-group and jump into a squad."
+msgstr "Hoş geldin! #oyuncu-arıyorum kanalında oyun arkadaşı bul ve bir takıma katıl."
+
+#: lib/nosilence/communities/templates.ex:51
+#, elixir-autogen, elixir-format
+msgid "Welcome! Make yourself at home."
+msgstr "Hoş geldin! Kendini evinde hisset."
+
+#: lib/nosilence/communities/templates.ex:42
+#, elixir-autogen, elixir-format
+msgid "Welcome! Share what helps in #resources and ask anything in #questions."
+msgstr "Hoş geldin! İşe yarayanları #kaynaklar kanalında paylaş, aklına takılanı #sorular kanalında sor."

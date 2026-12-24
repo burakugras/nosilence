@@ -24,12 +24,16 @@ import { InboxButton } from '../inbox/InboxButton'
 import { closeRightPanels, useRightPanelOpen } from '../layout/rightPanel'
 import type { MessageSource } from '../forward/origin'
 import { ReportDialog, type ReportSubject } from '../reports/ReportDialog'
+import { WelcomeDialog } from './WelcomeDialog'
 
 /**
  * The middle of a community (ADR 0016): what members should know about its
  * ownership, then the open channel's messages: a text channel, or a voice
  * channel's chat (ADR 0037).
  */
+/** Communities whose welcome screen was closed in this session: not shown again on its own. */
+const closedWelcomes = new Set<string>()
+
 export function CommunityMain({
   menuButton,
   onToggleMembers,
@@ -86,6 +90,31 @@ export function CommunityMain({
   const rightPanel = useRightPanelOpen(view.community.id)
   // Timed out (ADR 0034): reading only until it ends.
   const timedOut = useTimeoutNote(view.members.find((m) => m.user_id === view.currentUserId))
+  // The welcome screen (ADR 0125): shown once on arriving; with rules not
+  // yet accepted, the composer says so and opens it again.
+  const { community } = view
+  const rulesPending = community.onboarded === false && (community.rules?.length ?? 0) > 0
+  const welcomeDue = community.onboarded === false && (rulesPending || !!community.welcome)
+  const [welcomeAsked, setWelcomeAsked] = useState<string>()
+  const [welcomeClosed, setWelcomeClosed] = useState<string>()
+  const showWelcome =
+    welcomeAsked === community.id ||
+    (welcomeDue && welcomeClosed !== community.id && !closedWelcomes.has(community.id))
+  const closeWelcome = () => {
+    closedWelcomes.add(community.id)
+    setWelcomeClosed(community.id)
+    setWelcomeAsked(undefined)
+  }
+  const closed =
+    timedOut ??
+    (rulesPending ? (
+      <>
+        {t('welcome.acceptToWrite')}{' '}
+        <button type="button" className="link-button" onClick={() => setWelcomeAsked(community.id)}>
+          {t('welcome.readTheRules')}
+        </button>
+      </>
+    ) : undefined)
   const close = useCallback(() => setOpen(null), [])
   // Reporting a message to the moderators (ADR 0053).
   const [reporting, setReporting] = useState<ReportSubject | null>(null)
@@ -151,6 +180,7 @@ export function CommunityMain({
         />
       )}
       {card && <CardFor {...card} onClose={() => setCard(null)} />}
+      {showWelcome && welcomeDue && <WelcomeDialog onClose={closeWelcome} />}
       {channel ? (
         <div
           className="channel-split"
@@ -180,7 +210,7 @@ export function CommunityMain({
             canPin={view.canModerate}
             onTyping={() => view.live.typing(channel.id)}
             canMentionEveryone={view.canModerate}
-            closed={timedOut}
+            closed={closed}
             onReport={report}
             onOpenPerson={openPerson}
             // A voice channel's page (ADR 0071): its room above its chat.
@@ -203,7 +233,7 @@ export function CommunityMain({
               live={view.live}
               people={view.people}
               canMentionEveryone={view.canModerate}
-              closed={timedOut}
+              closed={closed}
               onClose={close}
               onFollowChange={(following) => setFollowChange({ id: thread.rootId, following })}
               onReport={report}
