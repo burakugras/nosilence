@@ -82,7 +82,8 @@ conversations should work:
 - A server restart ends the calls going on without their line; the people
   in them see the call drop and can start it again.
 - Deferred (ROADMAP): a mark on conversations in the list while their call
-  goes on, and the desktop window's own ringing beyond the notification.
+  goes on, and the desktop window's own ringing beyond the notification
+  (done in [ADR 0129](0129-desktop-ringing.md)).
 - Tests: server tests for ringing, declining, joining, state, the line, the
   missed call, membership and blocks; unit tests for the call store, the ring
   sound, do not disturb, the card's Accept and Decline, and the line's

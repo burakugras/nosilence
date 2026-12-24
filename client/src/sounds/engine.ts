@@ -87,7 +87,7 @@ type Note = {
  * overtones, a slow attack (no click), the highs rolled off, a little room.
  * `filter`/`filterTo` close or open the tone over `sweep` seconds.
  */
-function soft(c: AudioContext, n: Note) {
+function soft(c: AudioContext, n: Note, out?: { dry: AudioNode; wet: AudioNode }) {
   const {
     at = 0,
     freq,
@@ -110,10 +110,10 @@ function soft(c: AudioContext, n: Note) {
   env.gain.linearRampToValueAtTime(gain, t + 0.022)
   env.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   lp.connect(env)
-  env.connect(master!)
+  env.connect(out?.dry ?? master!)
   const send = c.createGain()
   send.gain.value = 0.35
-  env.connect(send).connect(room!)
+  env.connect(send).connect(out?.wet ?? room!)
   for (const cents of [-4, 4])
     for (const [ratio, level] of [
       [1, 1],
@@ -224,4 +224,48 @@ export function synthesize(name: SoundName, volume: number) {
       .resume()
       .then(start)
       .catch(() => undefined)
+}
+
+/**
+ * Plays a sound `times` times, every `everyMs`, and returns what stops it
+ * (ADR 0129). The repeats are laid out on the audio clock at once, not with
+ * timers: a page out of sight (the desktop app in the tray) gets its timers
+ * slowed to once a minute, the audio clock never. Stopping fades the rest.
+ */
+export function synthesizeRepeated(
+  name: SoundName,
+  volume: number,
+  everyMs: number,
+  times: number,
+): () => void {
+  if (volume <= 0) return () => {}
+  const c = context()
+  if (!c) return () => {}
+  const dry = c.createGain()
+  const wet = c.createGain()
+  dry.connect(master!)
+  wet.connect(room!)
+  let stopped = false
+  const start = () => {
+    if (stopped) return
+    master!.gain.setTargetAtTime(volume, c.currentTime, 0.01)
+    for (let i = 0; i < times; i++)
+      for (const n of SOUNDS[name])
+        soft(c, { ...n, at: (n.at ?? 0) + (i * everyMs) / 1000 }, { dry, wet })
+  }
+  if (c.state === 'running') start()
+  else
+    void c
+      .resume()
+      .then(start)
+      .catch(() => undefined)
+  return () => {
+    if (stopped) return
+    stopped = true
+    for (const g of [dry, wet]) g.gain.setTargetAtTime(0, c.currentTime, 0.03)
+    window.setTimeout(() => {
+      dry.disconnect()
+      wet.disconnect()
+    }, 300)
+  }
 }

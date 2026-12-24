@@ -6,10 +6,12 @@ import { emitUserEventForTests } from '../gateway/userLive'
 import { clearMyProfile, setMyProfile } from '../presence/myProfile'
 import { refreshConversations } from '../social/conversationsStore'
 import { CallLine } from '../social/CallLine'
-import { setPlayerForTests, resetSoundSettingsForTests } from '../sounds/sounds'
+import { setRepeaterForTests, resetSoundSettingsForTests } from '../sounds/sounds'
+import { toggleDeafen, resetControlsForTests } from './callState'
 import { endCall, startCall } from './call'
 import {
   RING_EVERY_MS,
+  RING_TIMES,
   resetConversationCalls,
   setCallsUser,
   useConversationCall,
@@ -56,14 +58,22 @@ const join = { url: 'ws://x', token: 't', room: 'g1', identity: 'u1' }
 
 describe('calls in conversations (ADR 0110)', () => {
   const played: string[] = []
+  const stopped: string[] = []
+  let laidOut: [number, number] | undefined
   beforeEach(async () => {
-    setPlayerForTests((name) => played.push(name))
+    setRepeaterForTests((name, _volume, every, times) => {
+      played.push(name)
+      laidOut = [every, times]
+      return () => stopped.push(name)
+    })
     setCallsUser('u1')
     setMyProfile({ id: 'u1', status: 'online' })
     await refreshConversations(() => Promise.resolve([group]))
   })
   afterEach(() => {
     played.length = 0
+    stopped.length = 0
+    resetControlsForTests()
     resetConversationCalls()
     resetSoundSettingsForTests()
     clearMyProfile()
@@ -87,7 +97,6 @@ describe('calls in conversations (ADR 0110)', () => {
   })
 
   it('a ring sounds again and again until it ends; not while in that call already', () => {
-    vi.useFakeTimers()
     let rings: unknown[] = []
     function Probe() {
       rings = useRings()
@@ -96,13 +105,12 @@ describe('calls in conversations (ADR 0110)', () => {
     render(<Probe />)
     act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
     expect(rings).toHaveLength(1)
+    // Laid out on the audio clock at once (ADR 0129), not with timers.
     expect(played).toEqual(['ring'])
-    act(() => vi.advanceTimersByTime(RING_EVERY_MS * 2))
-    expect(played).toEqual(['ring', 'ring', 'ring'])
+    expect(laidOut).toEqual([RING_EVERY_MS, RING_TIMES])
     act(() => emitUserEventForTests('call_ring_end', { conversation_id: 'g1', missed: true }))
     expect(rings).toHaveLength(0)
-    act(() => vi.advanceTimersByTime(RING_EVERY_MS * 2))
-    expect(played).toHaveLength(3)
+    expect(stopped).toEqual(['ring'])
 
     act(() =>
       startCall({
@@ -238,5 +246,18 @@ describe('calls in conversations (ADR 0110)', () => {
     expect(line('u1', { duration_s: 0, missed: true })).toContain('Nobody answered your call')
     expect(callDuration(3_900)).toBe('1 h 5 min')
     expect(callDuration(60)).toBe('1 minute')
+  })
+
+  it('deafened while it rings: the sound stops, the card stays', () => {
+    let rings: unknown[] = []
+    function Probe() {
+      rings = useRings()
+      return null
+    }
+    render(<Probe />)
+    act(() => emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' }))
+    act(() => toggleDeafen())
+    expect(stopped).toEqual(['ring'])
+    expect(rings).toHaveLength(1)
   })
 })

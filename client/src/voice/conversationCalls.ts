@@ -11,11 +11,12 @@ import { useSyncExternalStore } from 'react'
 import type { ConversationCallState } from '../api/voice'
 import { onUserEvent } from '../gateway/userLive'
 import { t } from '../i18n'
-import { showNotification } from '../platform'
+import { setWindowRinging, showNotification } from '../platform'
 import { myStatusChoice } from '../presence/myProfile'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
-import { play } from '../sounds/sounds'
+import { playRepeated, soundAllowed } from '../sounds/sounds'
 import { getCall } from './call'
+import { onControlsChange } from './callState'
 
 export type ActiveConversationCall = Extract<ConversationCallState, { active: true }>
 export type Ring = { conversation_id: string; caller_id: string }
@@ -28,7 +29,10 @@ const changed = () => listeners.forEach((l) => l())
 
 /** How often the ring sound repeats while a call rings. */
 export const RING_EVERY_MS = 3_000
-let ringTimer: ReturnType<typeof setInterval> | undefined
+/** Repeats laid out at once (ADR 0129): the server ends a ring after 30 s. */
+export const RING_TIMES = 12
+let ringingNow = false
+let stopRing: (() => void) | undefined
 
 /** The signed-in user, for the notification's wording. */
 export const setCallsUser = (id: string | undefined) => {
@@ -89,18 +93,34 @@ export function dropRing(conversationId: string) {
 
 const quiet = () => myStatusChoice() === 'dnd'
 
-// The sound repeats while anything rings.
+// While anything rings, the sound repeats and the desktop window asks for
+// attention (ADR 0129).
 function ringing() {
-  if (rings.length > 0 && !ringTimer) {
-    if (!quiet()) play('ring')
-    ringTimer = setInterval(() => {
-      if (!quiet()) play('ring')
-    }, RING_EVERY_MS)
-  } else if (rings.length === 0 && ringTimer) {
-    clearInterval(ringTimer)
-    ringTimer = undefined
+  const on = rings.length > 0
+  if (on && !ringingNow) {
+    ringingNow = true
+    if (!quiet()) stopRing = playRepeated('ring', RING_EVERY_MS, RING_TIMES)
+    const { caller, title } = ringNames(rings[0])
+    void setWindowRinging(
+      title
+        ? t('voice.callsInGroup', { name: caller, group: title })
+        : t('voice.isCalling', { name: caller }),
+    )
+  } else if (!on && ringingNow) {
+    ringingNow = false
+    stopRing?.()
+    stopRing = undefined
+    void setWindowRinging(null)
   }
 }
+
+// Deafened while it rings: the sound stops (the card stays).
+onControlsChange(() => {
+  if (stopRing && !soundAllowed('ring')) {
+    stopRing()
+    stopRing = undefined
+  }
+})
 
 /** In the background, a system notification says who calls. */
 function announce(ring: Ring) {
@@ -146,7 +166,8 @@ export const useRings = () => useSyncExternalStore(subscribe, () => rings)
 export function resetConversationCalls() {
   calls = new Map()
   rings = []
-  if (ringTimer) clearInterval(ringTimer)
-  ringTimer = undefined
+  stopRing?.()
+  stopRing = undefined
+  ringingNow = false
   changed()
 }

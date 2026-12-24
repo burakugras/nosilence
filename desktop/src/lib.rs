@@ -237,7 +237,72 @@ fn quit_now(app: AppHandle) {
     app.exit(0);
 }
 
+/// The window came out of the tray for a ringing call (ADR 0129): it goes
+/// back there if the ring ends before the user opened it.
+static SHOWN_FOR_RING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+const TRAY_ID: &str = "main";
+
+/// A call rings (ADR 0129): the taskbar button flashes until the window is
+/// used, without taking the focus. From the tray the window comes back
+/// minimised, so there is a button to flash. The tray's tooltip says who
+/// calls. `None`: the ring is over, and all of it is undone.
+#[tauri::command]
+fn call_ringing(app: AppHandle, text: Option<String>) {
+    use std::sync::atomic::Ordering;
+    use tauri::UserAttentionType;
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let tray = app.tray_by_id(TRAY_ID);
+    match text {
+        Some(text) => {
+            if let Some(tray) = &tray {
+                let _ = tray.set_tooltip(Some(format!("Nosilence: {text}")));
+            }
+            if window.is_focused().unwrap_or(false) {
+                return;
+            }
+            if !window.is_visible().unwrap_or(true) {
+                show_minimised_quietly(&window);
+                SHOWN_FOR_RING.store(true, Ordering::SeqCst);
+            }
+            let _ = window.request_user_attention(Some(UserAttentionType::Critical));
+        }
+        None => {
+            if let Some(tray) = &tray {
+                let _ = tray.set_tooltip(Some("Nosilence"));
+            }
+            let _ = window.request_user_attention(None);
+            if SHOWN_FOR_RING.swap(false, Ordering::SeqCst)
+                && window.is_minimized().unwrap_or(false)
+            {
+                let _ = window.hide();
+            }
+        }
+    }
+}
+
+/// Shows the window minimised and without activating it, so whatever the
+/// user does goes on (Windows: SW_SHOWMINNOACTIVE).
+#[cfg(windows)]
+fn show_minimised_quietly(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SW_SHOWMINNOACTIVE, ShowWindow};
+    if let Ok(hwnd) = window.hwnd() {
+        // SAFETY: the handle is this process's own live window.
+        unsafe {
+            ShowWindow(hwnd.0 as _, SW_SHOWMINNOACTIVE);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn show_minimised_quietly(window: &tauri::WebviewWindow) {
+    let _ = window.minimize();
+}
+
 fn show_main(app: &AppHandle) {
+    SHOWN_FOR_RING.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
@@ -270,6 +335,7 @@ pub fn run() {
             open_link,
             request_quit,
             quit_now,
+            call_ringing,
             ptt::set_push_to_talk,
             games::steam_game,
             games::window_programs,
@@ -280,7 +346,7 @@ pub fn run() {
             let show = MenuItem::with_id(app, "show", "Show Nosilence", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id(TRAY_ID)
                 .icon(app.default_window_icon().cloned().expect("app icon"))
                 .tooltip("Nosilence")
                 .menu(&menu)
