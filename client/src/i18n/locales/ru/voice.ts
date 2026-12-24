@@ -82,6 +82,18 @@ export default {
   changeKeys: 'Изменить клавиши',
   soundOff: 'Звук выключен',
   microphoneOff: 'Микрофон выключен',
+  awayMicrophoneOff: 'Отошёл: микрофон выключен',
+  mutedWhileAway: 'Микрофон выключился после {{minutes}} минут вашего отсутствия.',
+  turnTheMicrophoneOn: 'Включить',
+  dismiss: 'Закрыть',
+  muteMeWhenAway: 'Выключать микрофон, когда я отошёл',
+  never: 'Никогда',
+  afterMinutes_one: 'Через {{count}} минуту',
+  afterMinutes_few: 'Через {{count}} минуты',
+  afterMinutes_many: 'Через {{count}} минут',
+  afterMinutes_other: 'Через {{count}} минуты',
+  awayHint:
+    'Отошёл — значит не говорите и не пользуетесь приложением (клавиатура, мышь). Другие видят луну рядом с вами; микрофон вы включаете сами.',
   ended_unsupported:
     'Этот браузер не может шифровать звонки сквозным шифрованием. Попробуйте свежий Chrome, Edge или Firefox.',
   ended_failed: 'Звонок не удалось зашифровать, поэтому вы отключены.',

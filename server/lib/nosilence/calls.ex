@@ -298,7 +298,7 @@ defmodule Nosilence.Calls do
       people:
         for {id, person} <- call.people do
           Map.merge(
-            %{muted: false, deafened: false, screen_sharing: false, watching: nil},
+            %{muted: false, deafened: false, away: false, screen_sharing: false, watching: nil},
             person.meta
           )
           |> Map.put(:id, id)

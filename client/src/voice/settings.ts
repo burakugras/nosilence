@@ -75,7 +75,12 @@ export type VoiceSettings = {
   streamVolume: number
   /** The watched stream's sound is off, its volume kept for later. */
   streamMuted: boolean
+  /** Minutes without a sign of the user before the microphone goes off (ADR 0134); 0: never. */
+  awayAfter: AwayAfter
 }
+
+export const AWAY_CHOICES = [0, 5, 10, 30] as const
+export type AwayAfter = (typeof AWAY_CHOICES)[number]
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
   microphoneId: '',
@@ -87,6 +92,7 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   shareQuality: 'smooth720',
   streamVolume: 1,
   streamMuted: false,
+  awayAfter: 10,
 }
 
 export const MAX_PUSH_KEYS = 3
@@ -167,6 +173,9 @@ function read(): VoiceSettings {
           ? Math.min(1, Math.max(0, raw.streamVolume))
           : 1,
       streamMuted: raw.streamMuted === true,
+      awayAfter: AWAY_CHOICES.includes(raw.awayAfter as AwayAfter)
+        ? (raw.awayAfter as AwayAfter)
+        : DEFAULT_SETTINGS.awayAfter,
     }
   } catch {
     return DEFAULT_SETTINGS

@@ -83,6 +83,16 @@ export default {
   changeKeys: 'Tasten ändern',
   soundOff: 'Ton aus',
   microphoneOff: 'Mikrofon aus',
+  awayMicrophoneOff: 'Abwesend: Mikrofon aus',
+  mutedWhileAway: 'Dein Mikrofon wurde nach {{minutes}} Minuten Abwesenheit ausgeschaltet.',
+  turnTheMicrophoneOn: 'Einschalten',
+  dismiss: 'Schließen',
+  muteMeWhenAway: 'Mein Mikrofon ausschalten, wenn ich abwesend bin',
+  never: 'Nie',
+  afterMinutes_one: 'Nach {{count}} Minute',
+  afterMinutes_other: 'Nach {{count}} Minuten',
+  awayHint:
+    'Abwesend heißt: nicht sprechen und die App nicht benutzen (Tastatur, Maus). Andere sehen einen Mond neben dir; das Mikrofon schaltest du selbst wieder ein.',
   ended_unsupported:
     'Dieser Browser kann Anrufe nicht Ende-zu-Ende verschlüsseln. Versuche ein aktuelles Chrome, Edge oder Firefox.',
   ended_failed: 'Der Anruf konnte nicht verschlüsselt werden, daher wurdest du getrennt.',

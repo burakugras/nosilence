@@ -84,13 +84,23 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
       else: {:reply, {:error, %{reason: "not_in_voice"}}, socket}
   end
 
-  # The microphone off, or the sound too (ADR 0082): shown next to the user
-  # in the voice channel. Only while in a voice channel.
-  def handle_in("voice_state", %{"muted" => muted, "deafened" => deafened}, socket)
+  # The microphone off, or the sound too (ADR 0082), and away (muted after a
+  # while without a sign of the user, ADR 0134): shown next to the user in
+  # the voice channel. Only while in a voice channel.
+  def handle_in("voice_state", %{"muted" => muted, "deafened" => deafened} = payload, socket)
       when is_boolean(muted) and is_boolean(deafened) do
-    if socket.assigns[:voice_channel_id],
-      do: {:reply, :ok, sync_presence(assign(socket, muted: muted, deafened: deafened))},
-      else: {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+    away = Map.get(payload, "away", false)
+
+    cond do
+      not is_boolean(away) ->
+        {:reply, {:error, %{reason: "invalid"}}, socket}
+
+      socket.assigns[:voice_channel_id] ->
+        {:reply, :ok, sync_presence(assign(socket, muted: muted, deafened: deafened, away: away))}
+
+      true ->
+        {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+    end
   end
 
   # Whose shared screen the user watches (or nil): shown to the call as the
@@ -194,6 +204,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     in_voice = assigns.voice_channel_id != nil
     muted = in_voice and assigns[:muted] == true
     deafened = in_voice and assigns[:deafened] == true
+    away = in_voice and assigns[:away] == true
 
     meta =
       if invisible,
@@ -208,7 +219,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
           screen_sharing: sharing,
           watching: watching,
           muted: muted,
-          deafened: deafened
+          deafened: deafened,
+          away: away
         },
         else:
           Map.merge(profile, %{
@@ -217,7 +229,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
             screen_sharing: sharing,
             watching: watching,
             muted: muted,
-            deafened: deafened
+            deafened: deafened,
+            away: away
           })
 
     cond do

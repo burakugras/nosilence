@@ -89,6 +89,7 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     meta = %{
       muted: payload["muted"] == true,
       deafened: payload["deafened"] == true,
+      away: payload["away"] == true,
       screen_sharing: payload["screen_sharing"] == true,
       watching: watching(payload["watching"])
     }

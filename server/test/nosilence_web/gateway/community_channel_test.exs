@@ -280,10 +280,20 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
       ref = push(socket, "voice_state", %{"muted" => "yes", "deafened" => true})
       assert_reply ref, :error
 
+      # Away (ADR 0134): muted after a while without a sign of them.
+      ref = push(socket, "voice_state", %{"muted" => true, "deafened" => false, "away" => true})
+      assert_reply ref, :ok
+
+      assert %{^member_id => %{metas: [%{muted: true, away: true}]}} =
+               NosilenceWeb.Gateway.Presence.list(socket.topic)
+
+      ref = push(socket, "voice_state", %{"muted" => true, "deafened" => false, "away" => "x"})
+      assert_reply ref, :error
+
       ref = push(socket, "voice_leave", %{})
       assert_reply ref, :ok
 
-      assert %{^member_id => %{metas: [%{muted: false, deafened: false}]}} =
+      assert %{^member_id => %{metas: [%{muted: false, deafened: false, away: false}]}} =
                NosilenceWeb.Gateway.Presence.list(socket.topic)
     end
   end

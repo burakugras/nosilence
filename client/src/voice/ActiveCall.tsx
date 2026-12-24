@@ -10,6 +10,7 @@ import type { OnlineMember } from '../gateway/types'
 import { play } from '../sounds/sounds'
 import { reportCallPeople, useScreenShare } from './screenShare'
 import { useControls } from './callState'
+import { watchAway } from './away'
 import { streamSounds, type StreamPresence } from './streamSounds'
 
 // LiveKit is large; load it only when the user joins a channel.
@@ -69,10 +70,12 @@ function CallHolder({ call }: { call: ChannelCall }) {
     connection.current?.setScreenSharing?.(screenShared)
   }, [screenShared])
   // Microphone and sound off show next to the user for the community (ADR 0082).
-  const { muted, deafened } = useControls()
+  const { muted, deafened, away } = useControls()
   useEffect(() => {
-    connection.current?.setVoiceState?.({ muted, deafened })
-  }, [muted, deafened])
+    connection.current?.setVoiceState?.({ muted, deafened, away })
+  }, [muted, deafened, away])
+  // Away after a while without a sign of the user (ADR 0134).
+  useEffect(() => watchAway(call.join.identity), [call.join.identity])
   // Whom the user watches: the sharer sees their viewers.
   useEffect(() => {
     connection.current?.setWatching?.(watching)
@@ -101,7 +104,8 @@ function CallHolder({ call }: { call: ChannelCall }) {
 function ConversationCallHolder({ call }: { call: ConversationCall }) {
   const state = useConversationCall(call.conversationId)
   const { sharing, watching } = useScreenShare()
-  const { muted, deafened } = useControls()
+  const { muted, deafened, away } = useControls()
+  useEffect(() => watchAway(call.join.identity), [call.join.identity])
 
   // The people in the call, shaped as a channel's, for the stream and its sounds.
   const before = useRef<StreamPresence[]>(undefined)
@@ -118,6 +122,7 @@ function ConversationCallHolder({ call }: { call: ConversationCall }) {
         screen_sharing: p.screen_sharing,
         muted: p.muted,
         deafened: p.deafened,
+        away: p.away,
         watching: p.watching,
         status: 'online',
         status_text: null,
@@ -136,7 +141,7 @@ function ConversationCallHolder({ call }: { call: ConversationCall }) {
         <VoiceRoom
           join={call.join}
           topic={`call:${call.conversationId}`}
-          report={{ muted, deafened, screen_sharing: sharing, watching }}
+          report={{ muted, deafened, away, screen_sharing: sharing, watching }}
           joinStartedAt={call.startedAt}
           onLeave={endCall}
         />

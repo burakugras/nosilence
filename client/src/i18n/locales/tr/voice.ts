@@ -80,6 +80,16 @@ export default {
   changeKeys: 'Tuşları değiştir',
   soundOff: 'Ses kapalı',
   microphoneOff: 'Mikrofon kapalı',
+  awayMicrophoneOff: 'Uzakta: mikrofon kapalı',
+  mutedWhileAway: '{{minutes}} dakika uzakta kaldığın için mikrofonun kapandı.',
+  turnTheMicrophoneOn: 'Aç',
+  dismiss: 'Kapat',
+  muteMeWhenAway: 'Uzaktayken mikrofonumu kapat',
+  never: 'Hiçbir zaman',
+  afterMinutes_one: '{{count}} dakika sonra',
+  afterMinutes_other: '{{count}} dakika sonra',
+  awayHint:
+    'Uzakta: konuşmamak ve uygulamayı kullanmamak (klavye, fare). Diğerleri yanında bir ay simgesi görür; mikrofonu yeniden sen açarsın.',
   ended_unsupported:
     'Bu tarayıcı aramaları uçtan uca şifreleyemiyor. Güncel bir Chrome, Edge ya da Firefox dene.',
   ended_failed: 'Arama şifrelenemedi, bu yüzden bağlantın kesildi.',

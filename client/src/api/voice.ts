@@ -22,6 +22,7 @@ export type CallPerson = {
   id: string
   muted: boolean
   deafened: boolean
+  away?: boolean
   screen_sharing: boolean
   watching: string | null
 }

@@ -151,12 +151,15 @@ describe('interaction sounds (ADR 0020)', () => {
 
 describe('sound rules', () => {
   it('what a switch change sounds like', () => {
-    const off = { muted: false, deafened: false }
-    expect(controlSound(off, { muted: true, deafened: false })).toBe('mute')
-    expect(controlSound(off, { muted: true, deafened: true })).toBe('deafen')
-    expect(controlSound({ muted: true, deafened: true }, { muted: true, deafened: false })).toBe(
-      'undeafen',
-    )
+    const off = { muted: false, deafened: false, away: false }
+    expect(controlSound(off, { muted: true, deafened: false, away: false })).toBe('mute')
+    expect(controlSound(off, { muted: true, deafened: true, away: false })).toBe('deafen')
+    expect(
+      controlSound(
+        { muted: true, deafened: true, away: false },
+        { muted: true, deafened: false, away: false },
+      ),
+    ).toBe('undeafen')
     expect(controlSound(off, off)).toBeUndefined()
   })
 
@@ -171,9 +174,9 @@ describe('sound rules', () => {
 
   it('allowed', () => {
     const s = { volume: 0.5, voice: true, messages: false, effects: true, effectsVolume: 0.5 }
-    expect(allowed('mute', s, { muted: false, deafened: false })).toBe(true)
-    expect(allowed('mention', s, { muted: false, deafened: false })).toBe(false)
-    expect(allowed('otherJoin', s, { muted: true, deafened: true })).toBe(false)
-    expect(allowed('deafen', s, { muted: true, deafened: true })).toBe(true)
+    expect(allowed('mute', s, { muted: false, deafened: false, away: false })).toBe(true)
+    expect(allowed('mention', s, { muted: false, deafened: false, away: false })).toBe(false)
+    expect(allowed('otherJoin', s, { muted: true, deafened: true, away: false })).toBe(false)
+    expect(allowed('deafen', s, { muted: true, deafened: true, away: false })).toBe(true)
   })
 })

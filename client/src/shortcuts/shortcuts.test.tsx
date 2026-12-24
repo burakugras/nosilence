@@ -72,9 +72,9 @@ describe('shortcuts anywhere', () => {
   it('mute, deafen and show the help', () => {
     render(<Shortcuts />)
     fireEvent.keyDown(document, { key: 'M', ctrlKey: true, shiftKey: true })
-    expect(getControls()).toEqual({ muted: true, deafened: false })
+    expect(getControls()).toEqual({ muted: true, deafened: false, away: false })
     fireEvent.keyDown(document, { key: 'D', ctrlKey: true, shiftKey: true })
-    expect(getControls()).toEqual({ muted: true, deafened: true })
+    expect(getControls()).toEqual({ muted: true, deafened: true, away: false })
 
     fireEvent.keyDown(document, { key: '/', ctrlKey: true })
     const help = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })

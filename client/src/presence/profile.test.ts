@@ -52,6 +52,7 @@ describe('status', () => {
       game: { name: 'Celeste', since: '2026-12-23T10:00:00Z' },
       muted: true,
       deafened: false,
+      away: false,
     })
   })
 

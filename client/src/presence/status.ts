@@ -28,6 +28,7 @@ export type PresenceMeta = {
   /** Microphone off, or the sound too, in the voice channel (ADR 0082). */
   muted?: boolean
   deafened?: boolean
+  away?: boolean
 }
 
 /**
