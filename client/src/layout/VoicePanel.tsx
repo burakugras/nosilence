@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { SoundboardButton } from '../soundboard/SoundboardViews'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { WatchButton } from '../watch/WatchButton'
 import { Icon } from '../ui/Icon'
 import { navigate } from '../router'
 import { endCall, useCall } from '../voice/call'
@@ -175,6 +176,7 @@ export function VoicePanel() {
               {t('layout.screen')}
             </button>
           )}
+          <WatchButton />
           <SoundboardButton />
         </div>
       )}

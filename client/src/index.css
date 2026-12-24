@@ -8336,6 +8336,102 @@ span.gif-still {
   padding: 0;
 }
 
+/* Watching a video together (ADR 0127). */
+.media-button.icon-only {
+  padding: 0;
+}
+
+.watch-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--on-color);
+}
+
+.watch-pill .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.stream-view-header .watch-host {
+  margin-left: var(--space-2);
+  color: var(--media-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.watch-player {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.watch-resume {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  transform: translate(-50%, -50%);
+}
+
+.watch-choose,
+.watch-problem {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--media-bg);
+  color: var(--on-color);
+  text-align: center;
+}
+
+.watch-choose > .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.watch-choose p {
+  max-width: 440px;
+  margin: 0;
+}
+
+.watch-choose .muted {
+  color: var(--media-text);
+  font-size: var(--text-s);
+}
+
+.attachment-video-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.watch-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+}
+
+.watch-sent .icon {
+  width: 14px;
+  height: 14px;
+}
+
 .popover.soundboard {
   width: 340px;
   padding: var(--space-3);

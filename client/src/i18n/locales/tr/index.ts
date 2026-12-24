@@ -17,6 +17,7 @@ import reminders from './reminders'
 import scheduled from './scheduled'
 import editHistory from './editHistory'
 import webhooks from './webhooks'
+import watch from './watch'
 import welcome from './welcome'
 import updates from './updates'
 import shortcuts from './shortcuts'
@@ -56,6 +57,7 @@ export default {
   scheduled,
   editHistory,
   webhooks,
+  watch,
   welcome,
   home,
   inbox,
