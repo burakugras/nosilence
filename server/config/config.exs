@@ -128,7 +128,9 @@ config :nosilence, Nosilence.RateLimit,
   # reports a member may make (ADR 0053)
   report: [limit: 10, window: 3_600_000],
   # pages and pictures fetched for link previews per user (ADR 0041)
-  link_preview: [limit: 20, window: 60_000]
+  link_preview: [limit: 20, window: 60_000],
+  # posts through one webhook (ADR 0123): 30 a minute
+  webhook: [limit: 30, window: 60_000]
 
 # Text messages (limits are configuration, see docs/ROADMAP.md rule 6).
 config :nosilence, Nosilence.Messaging, max_message_length: 2000, page_size: 50

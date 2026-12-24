@@ -41,7 +41,7 @@ export function PinsPanel({
       ) : (
         <ol>
           {pins.map((m) => {
-            const name = m.author?.display_name ?? t('communities.deletedUser')
+            const name = m.webhook?.name ?? m.author?.display_name ?? t('communities.deletedUser')
             const text = plainText(m.text) || filesLabel(m)
             return (
               <li key={m.id}>
@@ -108,7 +108,7 @@ export function PinnedBar({ pins, onJump }: { pins: Message[]; onJump: (id: stri
     return () => window.clearTimeout(t)
   }, [step, pins.length, held])
   const m = pins[at]
-  const name = m.author?.display_name ?? t('communities.deletedUser')
+  const name = m.webhook?.name ?? m.author?.display_name ?? t('communities.deletedUser')
   const shown = (plainText(m.text) || filesLabel(m)).replace(/\s+/g, ' ')
   return (
     <div

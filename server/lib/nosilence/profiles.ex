@@ -92,10 +92,11 @@ defmodule Nosilence.Profiles do
     end
   end
 
-  defp check_avatar(image) when byte_size(image) > @max_avatar_bytes,
+  @doc false
+  def check_avatar(image) when byte_size(image) > @max_avatar_bytes,
     do: {:error, :image_too_large}
 
-  defp check_avatar(image) do
+  def check_avatar(image) do
     case Webp.dimensions(image) do
       {:ok, {w, h}} when w in @min_avatar_px..@avatar_px and h in @min_avatar_px..@avatar_px ->
         :ok

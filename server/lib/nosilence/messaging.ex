@@ -40,7 +40,12 @@ defmodule Nosilence.Messaging do
     with {:ok, channel, _} <- message_channel(user, channel_id, :view),
          {:ok, root} <- thread_root(channel.id, opts["thread"], user.id),
          {:ok, page} <- page_of(channel, root, Map.delete(opts, "thread")) do
-      messages = with_threads(with_reply_previews(page.messages, Message), user.id)
+      messages =
+        page.messages
+        |> with_reply_previews(Message)
+        |> with_threads(user.id)
+        |> with_webhook_avatars()
+
       shown = if root, do: [root | messages], else: messages
 
       extra =
@@ -404,6 +409,9 @@ defmodule Nosilence.Messaging do
   end
 
   @max_edits 3
+
+  @doc "The longest a message's text may be."
+  def max_message_length, do: limits()[:max_message_length]
 
   @doc "The number of times a message can be edited."
   def max_edits, do: @max_edits
@@ -911,6 +919,24 @@ defmodule Nosilence.Messaging do
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
     })
+    |> Map.merge(webhook_payload(m))
+  end
+
+  # A webhook's post (ADR 0123): who posted it, its picture and its card.
+  defp webhook_payload(%Message{webhook_name: nil}), do: %{}
+
+  defp webhook_payload(%Message{} = m),
+    do: %{
+      webhook: %{id: m.webhook_id, name: m.webhook_name, avatar: m.webhook_avatar},
+      embed: m.embed
+    }
+
+  # The pictures of the webhooks that posted some of `messages`.
+  defp with_webhook_avatars(messages) do
+    versions =
+      Nosilence.Webhooks.avatar_versions(for m <- messages, m.webhook_id, do: m.webhook_id)
+
+    for m <- messages, do: %{m | webhook_avatar: versions[m.webhook_id]}
   end
 
   defp thread_payload(nil), do: nil
@@ -923,6 +949,8 @@ defmodule Nosilence.Messaging do
   `key_version` it was sealed with, which only members' apps can open
   (ADR 0030, 0031).
   """
+  def content_payload(%{content: content, key_version: nil}), do: %{text: content}
+
   def content_payload(%{content: content, key_version: version}),
     do: %{ciphertext: Base.encode64(content), key_version: version}
 

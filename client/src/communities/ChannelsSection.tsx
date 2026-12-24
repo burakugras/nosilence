@@ -371,7 +371,7 @@ export function ChannelsSection() {
  * A name edited in place (ADR 0097), not in the browser's prompt: Enter or
  * the check saves, Escape or the cross puts the name back.
  */
-function NameEditor({
+export function NameEditor({
   label,
   initial,
   maxLength,
@@ -435,7 +435,7 @@ function NameEditor({
  * Rename or delete on a row (ADR 0095): a small icon button, named for the
  * row it acts on; a delete turns red only when pointed at or focused.
  */
-function RowTool({
+export function RowTool({
   icon,
   label,
   danger,

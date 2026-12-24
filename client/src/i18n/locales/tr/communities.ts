@@ -514,6 +514,10 @@ export default {
   setSlowModeInTo: '{{actor}}, {{channel}} kanalında yavaş modu {{value}} yaptı',
   turnedOffSlowModeIn: '{{actor}}, {{channel}} kanalında yavaş modu kapattı',
   changedTheWordFilter: '{{actor}} kelime filtresini değiştirdi',
+  createdWebhook: "{{actor}}, #{{channel}} kanalında {{name}} webhook'unu oluşturdu",
+  renewedWebhook:
+    "{{actor}}, #{{channel}} kanalındaki {{name}} webhook'u için yeni bağlantı oluşturdu",
+  deletedWebhook: "{{actor}}, #{{channel}} kanalındaki {{name}} webhook'unu sildi",
   turnedOffTheWordFilter: '{{actor}} kelime filtresini kapattı',
   couldNotLoadTheLog: 'Günlük yüklenemedi.',
   nothingYet: 'Henüz bir şey yok.',

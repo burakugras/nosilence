@@ -57,6 +57,14 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     refute_push "notify", %{ciphertext: "bWluZQ=="}
   end
 
+  test "a webhook's post is told by the webhook's name (ADR 0123)", ctx do
+    join_own(ctx.member)
+    {:ok, hook, secret} = Nosilence.Webhooks.create(ctx.owner, ctx.text_channel.id, "CI")
+    {:ok, _} = Nosilence.Webhooks.execute(hook.id, secret, %{"content" => "Build passed"})
+
+    assert_push "notify", %{author_name: "CI", text: "Build passed", ciphertext: nil}
+  end
+
   test "a community joined later is followed; a removed member hears nothing more", ctx do
     socket = join_own(ctx.member)
     other = community_fixture(ctx.owner, "Second")

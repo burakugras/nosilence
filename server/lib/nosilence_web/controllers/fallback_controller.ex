@@ -66,6 +66,16 @@ defmodule NosilenceWeb.FallbackController do
   def call(conn, {:error, :preview_failed}),
     do: error(conn, :unprocessable_entity, gettext("No preview for this link."))
 
+  def call(conn, {:error, :too_many_webhooks}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("A channel can have up to %{count} webhooks.",
+          count: Nosilence.Webhooks.max_per_channel()
+        )
+      )
+
   def call(conn, {:error, :too_many_scheduled}),
     do:
       error(

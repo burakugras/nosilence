@@ -87,6 +87,7 @@ import { PinnedBar, PinnedMark, PinsPanel } from './PinsPanel'
 import { dayLabel, dayOf, when, whenAhead } from './when'
 import { mentionsIn, suggestions, typingMention, type Mentionable } from './mentions'
 import { MessageText } from './MessageText'
+import { WebhookCard, WebhookTag } from './WebhookPost'
 import type { CardPerson } from '../social/PersonCard'
 import { formatShortcut, plainText } from './format'
 import { applyReaction, reactorsText } from './reactions'
@@ -1772,6 +1773,8 @@ export function TextChannel({
                 prev.id !== thread &&
                 !newDay &&
                 prev.author?.id === m.author?.id &&
+                // A webhook's posts group by the name they came with (ADR 0123).
+                prev.webhook?.name === m.webhook?.name &&
                 m.id !== firstUnseenId &&
                 new Date(m.inserted_at).getTime() - new Date(prev.inserted_at).getTime() < GROUP_MS
               // A mention from someone the reader blocked does not stand out.
@@ -2636,7 +2639,7 @@ const MessageRow = memo(function MessageRow({
   const { t } = useTranslation()
   const name = m.deleted
     ? t('communities.deletedMessage')
-    : (m.author?.display_name ?? t('communities.deletedUser'))
+    : (m.webhook?.name ?? m.author?.display_name ?? t('communities.deletedUser'))
   return (
     <li
       data-message-id={m.id}
@@ -2666,12 +2669,22 @@ const MessageRow = memo(function MessageRow({
           <time dateTime={m.inserted_at}>{formatTime(m.inserted_at)}</time>
         ) : (
           <AuthorButton m={m} enabled={canOpenPerson} open={actions.openPerson} picture>
-            <Avatar
-              id={m.author?.id ?? 'deleted'}
-              name={name}
-              size="large"
-              avatar={m.author?.avatar}
-            />
+            {m.webhook ? (
+              <Avatar
+                id={m.webhook.id ?? m.webhook.name}
+                name={name}
+                size="large"
+                avatar={m.webhook.id ? m.webhook.avatar : null}
+                of="webhook"
+              />
+            ) : (
+              <Avatar
+                id={m.author?.id ?? 'deleted'}
+                name={name}
+                size="large"
+                avatar={m.author?.avatar}
+              />
+            )}
           </AuthorButton>
         )}
       </div>
@@ -2682,6 +2695,7 @@ const MessageRow = memo(function MessageRow({
             <AuthorButton m={m} enabled={canOpenPerson} open={actions.openPerson}>
               <strong>{name}</strong>
             </AuthorButton>
+            {m.webhook && !m.deleted && <WebhookTag />}
             <time dateTime={m.inserted_at}>{when(m.inserted_at)}</time>
             {m.pinned && <PinnedMark />}
             {saved && <SavedMark />}
@@ -2896,6 +2910,7 @@ const MessageRow = memo(function MessageRow({
                   ))}
               </MessageText>
             ) : null}
+            {m.embed && !m.deleted && !isHidden && <WebhookCard embed={m.embed} />}
             {m.link && !m.deleted && !isHidden && <LinkCard link={m.link} />}
             {(m.attachments?.length ?? 0) > 0 && !isHidden && (
               <Attachments files={m.attachments!} />

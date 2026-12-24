@@ -15,6 +15,7 @@ import groups from './groups'
 import reminders from './reminders'
 import scheduled from './scheduled'
 import editHistory from './editHistory'
+import webhooks from './webhooks'
 import home from './home'
 import inbox from './inbox'
 import keys from './keys'
@@ -53,6 +54,7 @@ const en = {
   reminders,
   scheduled,
   editHistory,
+  webhooks,
   home,
   inbox,
   keys,

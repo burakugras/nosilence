@@ -71,3 +71,5 @@ text (a fingerprint covers only a word's first 12 letters).
 Since ADR 0032 the server keeps an escrow of account and message keys, so a forgotten
 password loses nothing and new members never wait: text is encrypted, but not end to
 end.
+
+> Amended by [ADR 0123](0123-webhooks.md) (2026-12-24): a webhook's posts are stored as sent, not sealed, and say so.

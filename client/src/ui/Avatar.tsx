@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react'
 import type { Status } from '../presence/status'
-import { useAvatarSrc } from './avatars'
+import { useAvatarSrc, type PictureOf } from './avatars'
 import { figureFor } from './colors'
 
 /**
@@ -15,6 +15,7 @@ export function Avatar({
   size,
   avatar,
   status,
+  of,
 }: {
   id: string
   name: string
@@ -22,8 +23,10 @@ export function Avatar({
   /** Picture version, or null/undefined for none. */
   avatar?: number | null
   status?: Status
+  /** A webhook's picture (ADR 0123) rather than a person's. */
+  of?: PictureOf
 }) {
-  const src = useAvatarSrc(id, avatar)
+  const src = useAvatarSrc(id, avatar, of)
   return (
     <span
       className={size ? `avatar ${size}` : 'avatar'}
