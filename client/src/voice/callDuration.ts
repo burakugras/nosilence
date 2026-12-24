@@ -15,7 +15,7 @@ export function callDuration(seconds: number) {
  */
 export function callLineText(
   message: {
-    call?: { duration_s: number; missed: boolean } | null
+    call?: { duration_s: number; missed: boolean; declined?: boolean } | null
     author: { id: string; display_name: string } | null
   },
   currentUserId: string,
@@ -23,6 +23,8 @@ export function callLineText(
   const call = message.call!
   const mine = message.author?.id === currentUserId
   const name = message.author?.display_name ?? t('voice.someone')
+  // Turned down by the user (ADR 0130): not missed, just declined.
+  if (call.declined && !mine) return t('voice.youDeclinedTheCall', { name })
   if (call.missed)
     return mine ? t('voice.nobodyAnsweredYourCall') : t('voice.missedCallFrom', { name })
   const duration = callDuration(call.duration_s)

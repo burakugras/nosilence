@@ -58,7 +58,8 @@ Trying calls (ADR 0110, 0111) by hand showed three things:
 
 - Declining a call also leaves it in the inbox as missed: the user was not
   in it. Telling a declined call from one that rang out would need the
-  server to keep the decliners as well. That is not done.
+  server to keep the decliners as well. Done in
+  [ADR 0130](0130-declined-calls.md) (2026-12-24).
 - `joined_ids` goes to the conversation's members with the line. They could
   already see who was in the call while it was going on.
 - The e2e calls scenario now opens B's inbox, picks Missed calls, finds the

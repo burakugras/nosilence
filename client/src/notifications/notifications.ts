@@ -109,16 +109,26 @@ type DirectMessage = {
   author: { id: string; display_name: string } | null
   mentions?: string[]
   /** A call's line (ADR 0110). */
-  call?: { duration_s: number; missed: boolean } | null
+  call?: { duration_s: number; missed: boolean; declined?: boolean } | null
 }
 
-/** A missed call (ADR 0110), like a direct message's notice; nothing for one that was answered. */
+/**
+ * A missed call (ADR 0110), like a direct message's notice; nothing for one
+ * that was answered, or that the user declined (ADR 0130).
+ */
 export function missedCallNotification(
   message: DirectMessage,
   settings: NotificationSettings,
   appFocused: boolean,
 ): { title: string; body: string } | null {
-  if (!settings.enabled || appFocused || !message.call?.missed || !message.author) return null
+  if (
+    !settings.enabled ||
+    appFocused ||
+    !message.call?.missed ||
+    message.call.declined ||
+    !message.author
+  )
+    return null
   return {
     title: t('voice.missedCall'),
     body: t('voice.missedCallFrom', { name: message.author.display_name }),

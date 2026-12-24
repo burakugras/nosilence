@@ -55,7 +55,12 @@ import { awayFor } from './lastSeen'
 const PREVIEWS = 6
 
 /** `call`: the newest is a call's line (ADR 0110), not a message to answer. */
-type Preview = { id: string; who: string; text: string; call?: 'answered' | 'missed' }
+type Preview = {
+  id: string
+  who: string
+  text: string
+  call?: 'answered' | 'missed' | 'declined'
+}
 
 const KEY = 'catch-up'
 type KeptCatchUp = {
@@ -81,7 +86,7 @@ async function newest(source: Source, currentUserId: string): Promise<Preview | 
       id: m.id,
       who: '',
       text: callLineText(m, currentUserId),
-      call: m.call.missed ? 'missed' : 'answered',
+      call: m.call.declined ? 'declined' : m.call.missed ? 'missed' : 'answered',
     }
   const text = m.locked
     ? t('home.anEncryptedMessageItsKey')
@@ -329,7 +334,11 @@ export function CatchUp({
                       {preview.call ? (
                         <>
                           <span
-                            className={preview.call === 'missed' ? 'call-icon missed' : 'call-icon'}
+                            className={
+                              preview.call === 'answered'
+                                ? 'call-icon'
+                                : `call-icon ${preview.call}`
+                            }
                           >
                             <Icon name="phone" />
                           </span>{' '}
