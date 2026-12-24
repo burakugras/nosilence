@@ -52,3 +52,5 @@ community's structure.
 - Overlapping reloads of a community now keep only the latest answer; an older one
   arriving last could undo a change on the owner's screen (found while testing this).
 - e2e: `19-categories`.
+
+> Amended by [ADR 0124](0124-community-templates.md) (2026-12-24): this layout is now the "blank" template; a new community can start from others.

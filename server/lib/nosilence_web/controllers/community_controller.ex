@@ -71,7 +71,10 @@ defmodule NosilenceWeb.CommunityController do
   end
 
   def create(conn, params) do
-    case Communities.create_community(conn.assigns.current_user, Map.take(params, ["name"])) do
+    case Communities.create_community(
+           conn.assigns.current_user,
+           Map.take(params, ["name", "template"])
+         ) do
       {:ok, community} ->
         conn
         |> put_status(:created)

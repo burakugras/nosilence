@@ -57,11 +57,14 @@ export type Invite = { id: string; expires_at: string; max_uses: number | null; 
 export const listCommunities = async () =>
   (await request<{ communities: CommunitySummary[] }>('/api/communities')).communities
 
-export const createCommunity = async (name: string) =>
+/** A new community's starting layout (ADR 0124); "blank" is a text and a voice channel. */
+export type CommunityTemplate = 'blank' | 'gaming' | 'study' | 'friends'
+
+export const createCommunity = async (name: string, template: CommunityTemplate = 'blank') =>
   (
     await request<{ community: { id: string; name: string } }>('/api/communities', {
       method: 'POST',
-      body: { name },
+      body: { name, template },
     })
   ).community
 

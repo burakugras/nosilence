@@ -661,4 +661,17 @@ export default {
   notAPicture: 'This file is not a picture that can be used.',
   pictureTooDetailed: 'This picture is too detailed; try a simpler one.',
   movingStickerTooBig: 'A moving sticker can be at most 512 KB.',
+  /** New community templates (ADR 0124). */
+  templates: {
+    startFrom: 'Start from',
+    hint: 'template',
+    blank: 'Blank',
+    blankChannels: '#general · General',
+    gaming: 'Gaming group',
+    gamingChannels: '#looking-for-group · squads of 5',
+    study: 'Study group',
+    studyChannels: '#resources · Focus room',
+    friends: 'Friends',
+    friendsChannels: '#photos · #plans · Movie night',
+  },
 }

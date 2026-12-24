@@ -21,7 +21,8 @@ defmodule Nosilence.Communities do
     Community,
     Invite,
     Membership,
-    Policy
+    Policy,
+    Templates
   }
 
   alias Nosilence.Events
@@ -33,53 +34,65 @@ defmodule Nosilence.Communities do
   ## Communities
 
   @doc """
-  Creates a community owned by `user`: a "Text channels" category with a text
-  channel and a "Voice channels" category with a voice channel (ADR 0036),
+  Creates a community owned by `user`, laid out by `attrs["template"]`
+  (ADR 0124; "blank" when missing: a text and a voice channel, ADR 0036),
   named in the owner's language (ADR 0084).
   """
   def create_community(%User{} = user, attrs) do
-    names = starting_names(user)
+    template = attrs["template"] || "blank"
 
-    Multi.new()
-    |> Multi.insert(:community, Community.changeset(%Community{}, attrs))
-    |> Multi.insert(:membership, fn %{community: c} ->
-      %Membership{community_id: c.id, user_id: user.id, role: "owner"}
-    end)
-    |> Multi.insert(:text_category, fn %{community: c} ->
-      %Category{community_id: c.id, name: names.text_category, position: 1}
-    end)
-    |> Multi.insert(:voice_category, fn %{community: c} ->
-      %Category{community_id: c.id, name: names.voice_category, position: 2}
-    end)
-    |> Multi.insert(:channel, fn %{community: c, voice_category: cat} ->
-      %Channel{community_id: c.id, category_id: cat.id, position: 2}
-      |> Channel.changeset(%{"name" => names.voice, "kind" => "voice"})
-    end)
-    |> Multi.insert(:text_channel, fn %{community: c, text_category: cat} ->
-      %Channel{community_id: c.id, category_id: cat.id, position: 1}
-      |> Channel.changeset(%{"name" => names.text, "kind" => "text"})
-    end)
-    |> Repo.transaction()
-    |> case do
-      {:ok, %{community: community}} ->
-        Events.memberships_changed(user.id)
-        {:ok, community}
+    if template in Templates.names() do
+      user
+      |> creation(attrs, Templates.layout(template, user.locale))
+      |> Repo.transaction()
+      |> case do
+        {:ok, %{community: community}} ->
+          Events.memberships_changed(user.id)
+          {:ok, community}
 
-      {:error, :community, changeset, _} ->
-        {:error, changeset}
+        {:error, :community, changeset, _} ->
+          {:error, changeset}
+      end
+    else
+      {:error,
+       %Community{}
+       |> Community.changeset(attrs)
+       |> Ecto.Changeset.add_error(:template, "is invalid")}
     end
   end
 
-  defp starting_names(%User{locale: locale}) do
-    Gettext.with_locale(NosilenceWeb.Gettext, locale || "en", fn ->
-      %{
-        text_category: gettext("Text channels"),
-        voice_category: gettext("Voice channels"),
-        # The text channel's name is lower case, like a #tag.
-        text: gettext("general"),
-        voice: gettext("General")
-      }
-    end)
+  defp creation(user, attrs, layout) do
+    base =
+      Multi.new()
+      |> Multi.insert(:community, Community.changeset(%Community{}, attrs))
+      |> Multi.insert(:membership, fn %{community: c} ->
+        %Membership{community_id: c.id, user_id: user.id, role: "owner"}
+      end)
+
+    # Channels are numbered across the community, as the layout shows them.
+    {multi, _} =
+      layout
+      |> Enum.with_index(1)
+      |> Enum.reduce({base, 1}, fn {{category, channels}, at}, {multi, next} ->
+        multi =
+          Multi.insert(multi, {:category, at}, fn %{community: c} ->
+            %Category{community_id: c.id, name: category, position: at}
+          end)
+
+        channels
+        |> Enum.with_index(next)
+        |> Enum.reduce({multi, next}, fn {{kind, name, capacity}, position}, {m, _} ->
+          m =
+            Multi.insert(m, {:channel, position}, fn %{:community => c, {:category, ^at} => cat} ->
+              %Channel{community_id: c.id, category_id: cat.id, position: position}
+              |> Channel.changeset(%{"name" => name, "kind" => kind, "capacity" => capacity})
+            end)
+
+          {m, position + 1}
+        end)
+      end)
+
+    multi
   end
 
   @doc "Communities the user belongs to, each with the user's role."
