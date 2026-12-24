@@ -76,6 +76,8 @@ export default {
   yourStream2: 'Ваша трансляция',
   quality: 'Качество',
   noOneIsWatchingYet: 'Пока никто не смотрит',
+  sharingTheSound: 'Звук тоже транслируется',
+  withoutSound: 'Без звука: в следующий раз отметьте «Поделиться звуком» в окне выбора',
   stopSharing: 'Остановить показ',
   measuringTheConnection: 'Измеряем соединение…',
   goodConnection: 'Хорошее соединение',

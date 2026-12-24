@@ -46,6 +46,6 @@ describe('screen sharing (ADR 0026)', () => {
       watchScreen('b')
       resetScreenShare()
     })
-    expect(result.current).toEqual({ sharing: false, watching: null, problem: null })
+    expect(result.current).toEqual({ sharing: false, sound: false, watching: null, problem: null })
   })
 })

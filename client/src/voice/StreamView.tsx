@@ -17,6 +17,7 @@ import {
   useStreamSlot,
   viewersOf,
 } from './screenShare'
+import { updateVoiceSettings, useVoiceSettings } from './settings'
 import { resizeStage, useStageShare } from './stage'
 import { Viewers } from './Viewers'
 
@@ -34,6 +35,8 @@ export function StreamView() {
   const screens = useTracks([Track.Source.ScreenShare], { onlySubscribed: false })
   const screen = screens.find((t) => t.participant.identity === watching)
   const people = useCallPeople()
+  const sounds = useTracks([Track.Source.ScreenShareAudio], { onlySubscribed: false })
+  const hasSound = sounds.some((t) => t.participant.identity === watching)
 
   // The person stopped sharing (or left): nothing left to watch. Counted only
   // once connected, then a few seconds more: someone who just joined to watch
@@ -58,6 +61,7 @@ export function StreamView() {
         </span>
         <strong>{t('voice.sScreen', { name })}</strong>
         <Viewers viewers={viewersOf(people, watching)} />
+        {hasSound && <StreamSound />}
         <button
           type="button"
           className="icon-button"
@@ -89,5 +93,49 @@ export function StreamView() {
       />
     </section>,
     slot,
+  )
+}
+
+/**
+ * The watched stream's sound (ADR 0126): on and off, and how loud, for this
+ * user only; kept for the next stream.
+ */
+export function StreamSound() {
+  const { t } = useTranslation()
+  const { streamVolume, streamMuted } = useVoiceSettings()
+  const percent = Math.round(streamVolume * 100)
+  const silent = streamMuted || streamVolume === 0
+  const label = silent ? t('voice.turnOnStreamSound') : t('voice.turnOffStreamSound')
+  return (
+    <div className="stream-sound">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={label}
+        title={label}
+        aria-pressed={silent}
+        onClick={() =>
+          updateVoiceSettings(
+            silent && streamVolume === 0
+              ? { streamMuted: false, streamVolume: 1 }
+              : { streamMuted: !streamMuted },
+          )
+        }
+      >
+        <Icon name={silent ? 'speakerOff' : 'speaker'} />
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={streamMuted ? 0 : percent}
+        aria-label={t('voice.streamVolume')}
+        aria-valuetext={`${streamMuted ? 0 : percent}%`}
+        onChange={(e) =>
+          updateVoiceSettings({ streamVolume: Number(e.target.value) / 100, streamMuted: false })
+        }
+      />
+    </div>
   )
 }

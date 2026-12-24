@@ -25,7 +25,20 @@ describe('voice settings', () => {
       pushKeys: ['Ctrl', 'Shift'],
       noise: 'standard',
       shareQuality: 'smooth720',
+      streamVolume: 1,
+      streamMuted: false,
     })
+  })
+
+  it('keeps the stream volume between 0 and 1', () => {
+    localStorage.setItem(
+      'nosilence.voice-settings',
+      JSON.stringify({ streamVolume: 4, streamMuted: 'yes' }),
+    )
+    expect(getVoiceSettings()).toMatchObject({ streamVolume: 1, streamMuted: false })
+    resetVoiceSettingsForTests()
+    localStorage.setItem('nosilence.voice-settings', JSON.stringify({ streamVolume: -1 }))
+    expect(getVoiceSettings().streamVolume).toBe(0)
   })
 
   it('keeps the settings on this device', () => {

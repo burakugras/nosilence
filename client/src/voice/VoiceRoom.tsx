@@ -8,11 +8,13 @@ import {
   useTracks,
 } from '@livekit/components-react'
 import {
+  AudioPresets,
   ConnectionState,
   createLocalAudioTrack,
   isE2EESupported,
   LocalAudioTrack,
   RemoteAudioTrack,
+  RemoteTrackPublication,
   Room,
   RoomEvent,
   Track,
@@ -39,8 +41,10 @@ import { DEFAULT_AUDIO, usePeopleAudio } from './peopleAudio'
 import {
   endScreenShare,
   reportSharing,
+  reportSharingSound,
   setQualityHandler,
   setScreenShareHandler,
+  useScreenShare,
 } from './screenShare'
 import {
   captureFor,
@@ -243,6 +247,7 @@ export function VoiceRoom({
           <ConnectionReporter />
           <SpeakerReporter />
           <CallAudio deafened={deafened} />
+          <StreamAudio deafened={deafened} />
           <ScreenShare />
           <StreamView />
           <Camera />
@@ -394,10 +399,10 @@ async function applyNoiseFilter(mic: LocalAudioTrack, level: NoiseLevel) {
  */
 function CallAudio({ deafened }: { deafened: boolean }) {
   const people = usePeopleAudio()
-  const tracks = useTracks(
-    [Track.Source.Microphone, Track.Source.ScreenShareAudio, Track.Source.Unknown],
-    { updateOnlyOn: [], onlySubscribed: true },
-  ).filter((t) => !t.participant.isLocal && t.publication.kind === Track.Kind.Audio)
+  const tracks = useTracks([Track.Source.Microphone, Track.Source.Unknown], {
+    updateOnlyOn: [],
+    onlySubscribed: true,
+  }).filter((t) => !t.participant.isLocal && t.publication.kind === Track.Kind.Audio)
   return (
     <div style={{ display: 'none' }}>
       {tracks.map((t) => {
@@ -416,8 +421,36 @@ function CallAudio({ deafened }: { deafened: boolean }) {
 }
 
 /**
+ * The sound of the stream being watched (ADR 0126), at the stream volume of
+ * the settings. Only that stream's sound is received: someone who does not
+ * watch a stream does not hear it, and its audio is not sent to them.
+ */
+function StreamAudio({ deafened }: { deafened: boolean }) {
+  const { watching } = useScreenShare()
+  const { streamVolume, streamMuted } = useVoiceSettings()
+  const sounds = useTracks([Track.Source.ScreenShareAudio], { onlySubscribed: false }).filter(
+    (t) => !t.participant.isLocal,
+  )
+  useEffect(() => {
+    for (const s of sounds) {
+      const pub = s.publication
+      const want = s.participant.identity === watching
+      if (pub instanceof RemoteTrackPublication && pub.isDesired !== want) pub.setSubscribed(want)
+    }
+  })
+  const sound = sounds.find((s) => s.participant.identity === watching && s.publication.track)
+  if (!sound) return null
+  return (
+    <div style={{ display: 'none' }}>
+      <AudioTrack trackRef={sound} volume={streamVolume} muted={deafened || streamMuted} />
+    </div>
+  )
+}
+
+/**
  * Shares the screen when the voice panel asks (ADR 0026), at the quality of
- * the settings, without its sound. A stop from the browser's own bar ends
+ * the settings, with its sound when the picker's "share audio" is ticked
+ * (ADR 0126). A stop from the browser's own bar ends
  * the share as well.
  */
 function ScreenShare() {
@@ -432,7 +465,16 @@ function ScreenShare() {
       await room.localParticipant.setScreenShareEnabled(
         true,
         {
-          audio: false,
+          // The shared tab's or the system's sound, as it is: no voice
+          // processing, and without this app's own sound (the call), which
+          // the others would hear back as an echo.
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            restrictOwnAudio: true,
+          },
+          systemAudio: 'include',
           resolution: q.resolution,
           contentHint: q.contentHint,
           selfBrowserSurface: 'exclude',
@@ -440,6 +482,11 @@ function ScreenShare() {
         },
         {
           simulcast: false,
+          // Music quality in stereo for the sound; DTX (silence skipping) and
+          // RED (redundancy for speech) are for voices, not for films.
+          audioPreset: AudioPresets.musicHighQualityStereo,
+          dtx: false,
+          red: false,
           screenShareEncoding: {
             maxBitrate: q.maxBitrate,
             maxFramerate: q.resolution.frameRate,
@@ -469,10 +516,14 @@ function ScreenShare() {
       }
       await sender.setParameters(params)
     })
-    const published = (pub: { source: Track.Source }) =>
-      pub.source === Track.Source.ScreenShare && reportSharing(true)
-    const unpublished = (pub: { source: Track.Source }) =>
-      pub.source === Track.Source.ScreenShare && reportSharing(false)
+    const published = (pub: { source: Track.Source }) => {
+      if (pub.source === Track.Source.ScreenShare) reportSharing(true)
+      if (pub.source === Track.Source.ScreenShareAudio) reportSharingSound(true)
+    }
+    const unpublished = (pub: { source: Track.Source }) => {
+      if (pub.source === Track.Source.ScreenShare) reportSharing(false)
+      if (pub.source === Track.Source.ScreenShareAudio) reportSharingSound(false)
+    }
     room.on(RoomEvent.LocalTrackPublished, published)
     room.on(RoomEvent.LocalTrackUnpublished, unpublished)
     return () => {

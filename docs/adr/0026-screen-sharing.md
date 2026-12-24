@@ -72,4 +72,5 @@ the view covers the main column exactly; stopping closes it for the watcher and 
 - What is watched is cleared when a call starts or ends, not when the call's effects
   are taken down (React may do that while the call goes on).
 - The desktop app uses WebView2's screen picker (tried by Burak on 0.1.20: sharing, watching, live quality).
-- Not yet: the shared screen's sound, the camera (deferred, Burak 2026-11-30), watching one's own share.
+- Not yet: the camera (deferred, Burak 2026-11-30), watching one's own share.
+- The shared screen's sound: [ADR 0126](0126-stream-sound.md) (2026-12-24).

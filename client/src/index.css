@@ -5275,6 +5275,19 @@ button.live-pill:hover {
   color: var(--media-text);
 }
 
+/* The watched stream's sound (ADR 0126): on/off and a short slider. */
+.stream-sound {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stream-sound input[type='range'] {
+  width: 96px;
+  accent-color: var(--accent);
+}
+
 .stream-video {
   flex: 1;
   min-height: 0;
@@ -5638,6 +5651,12 @@ button.live-pill:hover {
   flex: none;
   width: 14px;
   height: 14px;
+}
+
+/* The sound line and the viewers line read as one block (ADR 0126). */
+.live-menu-viewers + .live-menu-viewers {
+  margin-top: calc(-1 * var(--space-1));
+  border-top: 0;
 }
 
 .stream-resize {

@@ -190,6 +190,7 @@ export function VoicePanel() {
           <LiveMenu
             viewers={viewersOf(people, call.join.identity)}
             quality={settings.shareQuality}
+            sound={share.sound}
             onStop={() => {
               setLiveAnchor(null)
               void toggleScreenShare()
@@ -203,15 +204,18 @@ export function VoicePanel() {
 
 /**
  * The user's stream while live (ADR 0026): its quality, changed at once
- * without stopping it; who watches; and Stop sharing.
+ * without stopping it; whether its sound goes too (ADR 0126); who watches;
+ * and Stop sharing.
  */
 function LiveMenu({
   viewers,
   quality,
+  sound,
   onStop,
 }: {
   viewers: OnlineMember[]
   quality: ShareQuality
+  sound: boolean
   onStop: () => void
 }) {
   const { t } = useTranslation()
@@ -232,6 +236,10 @@ function LiveMenu({
           </button>
         ))}
       </div>
+      <p className="live-menu-viewers">
+        <Icon name={sound ? 'speaker' : 'speakerOff'} />
+        {sound ? t('layout.sharingTheSound') : t('layout.withoutSound')}
+      </p>
       <p className="live-menu-viewers">
         <Icon name="eye" />
         {viewers.length === 0
