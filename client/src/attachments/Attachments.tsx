@@ -11,6 +11,7 @@ import {
   useFavoriteGifs,
   type AddResult,
 } from '../gifs/favorites'
+import { WatchSentButton } from '../watch/WatchButton'
 import { Icon } from '../ui/Icon'
 import { VoicePlayer } from '../voiceMessages/VoicePlayer'
 import {
@@ -209,13 +210,36 @@ function FavoriteStar({ meta, src }: { meta: AttachmentMeta; src: string }) {
 }
 
 function Video({ meta }: { meta: AttachmentMeta }) {
-  const { t } = useTranslation()
   // Videos are fetched only when played.
   const [play, setPlay] = useState(false)
   const { src, failed } = useOpened(meta, play)
-  if (src) return <video className="attachment-video" src={src} controls autoPlay />
   return (
-    <button type="button" className="attachment-file" onClick={() => setPlay(true)}>
+    <div className="attachment-video-box">
+      {src ? (
+        <video className="attachment-video" src={src} controls autoPlay />
+      ) : (
+        <VideoCard meta={meta} play={play} failed={failed} onPlay={() => setPlay(true)} />
+      )}
+      {/* In a call: play it for everyone there (ADR 0127). */}
+      <WatchSentButton meta={meta} />
+    </div>
+  )
+}
+
+function VideoCard({
+  meta,
+  play,
+  failed,
+  onPlay,
+}: {
+  meta: AttachmentMeta
+  play: boolean
+  failed: boolean
+  onPlay: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <button type="button" className="attachment-file" onClick={onPlay}>
       <Icon name="play" />
       <span className="attachment-name">{meta.name}</span>
       <span className="muted">

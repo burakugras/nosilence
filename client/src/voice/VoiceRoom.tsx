@@ -29,6 +29,14 @@ import { attachSoundboard, receiveSound, SOUND_TOPIC } from '../soundboard/sound
 import { loadMls } from '../e2ee/mls'
 import { VoiceSession } from '../e2ee/session'
 import { openVoiceTopic } from '../gateway/phoenixGateway'
+import {
+  attachWatch,
+  receiveWatch,
+  someoneJoined,
+  someoneLeft,
+  WATCH_TOPIC,
+} from '../watch/watchTogether'
+import { WatchView } from '../watch/WatchView'
 import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
@@ -192,6 +200,36 @@ export function VoiceRoom({
     }
   }, [room, communityId, join.identity, join.sound_effects])
 
+  // Watching a video together (ADR 0127): the host's play, pause and
+  // position as encrypted data messages, in channel and conversation calls.
+  useEffect(() => {
+    const detach = attachWatch({
+      selfId: join.identity,
+      selfName: () => room.localParticipant.name || '',
+      send: (data) =>
+        room.localParticipant.publishData(data, { reliable: true, topic: WATCH_TOPIC }),
+    })
+    const onData = (
+      data: Uint8Array,
+      participant?: { identity: string },
+      _kind?: unknown,
+      topic?: string,
+    ) => {
+      if (topic === WATCH_TOPIC) receiveWatch(data, participant?.identity)
+    }
+    const joined = () => someoneJoined()
+    const left = (p: { identity: string }) => someoneLeft(p.identity)
+    room.on(RoomEvent.DataReceived, onData)
+    room.on(RoomEvent.ParticipantConnected, joined)
+    room.on(RoomEvent.ParticipantDisconnected, left)
+    return () => {
+      room.off(RoomEvent.DataReceived, onData)
+      room.off(RoomEvent.ParticipantConnected, joined)
+      room.off(RoomEvent.ParticipantDisconnected, left)
+      detach()
+    }
+  }, [room, join.identity])
+
   // Anonymous call quality, sent once when the call ends (ADR 0011).
   const [quality] = useState(() => new CallQuality())
   useEffect(() => {
@@ -250,6 +288,7 @@ export function VoiceRoom({
           <StreamAudio deafened={deafened} />
           <ScreenShare />
           <StreamView />
+          <WatchView />
           <Camera />
           <CameraStage selfId={join.identity} />
         </>
