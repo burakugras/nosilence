@@ -79,6 +79,16 @@ export default {
   changeKeys: 'Change keys',
   soundOff: 'Sound off',
   microphoneOff: 'Microphone off',
+  awayMicrophoneOff: 'Away: microphone off',
+  mutedWhileAway: 'Your microphone went off after {{minutes}} minutes away.',
+  turnTheMicrophoneOn: 'Turn it on',
+  dismiss: 'Dismiss',
+  muteMeWhenAway: 'Turn my microphone off when I am away',
+  never: 'Never',
+  afterMinutes_one: 'After {{count}} minute',
+  afterMinutes_other: 'After {{count}} minutes',
+  awayHint:
+    'Away means not speaking and not using the app (keyboard, mouse). Others see a moon next to you; you turn the microphone back on yourself.',
   ended_unsupported:
     'This browser cannot encrypt calls end to end. Try a current Chrome, Edge or Firefox.',
   ended_failed: 'The call could not be encrypted, so you were disconnected.',

@@ -8,6 +8,7 @@ import { CameraSettings } from './CameraSettings'
 import { LevelMeter } from './LevelMeter'
 import { canFilterNoise, filterNoise, type NoiseFilter } from './noiseFilter'
 import {
+  AWAY_CHOICES,
   captureFor,
   formatKeys,
   keyId,
@@ -16,6 +17,7 @@ import {
   normalizeKeys,
   updateVoiceSettings,
   useVoiceSettings,
+  type AwayAfter,
   type NoiseLevel,
   type ShareQuality,
   type TalkMode,
@@ -241,6 +243,20 @@ export function VoiceSettingsPanel({
           </>
         )}
       </ChoiceCards>
+      <label className="stack-label">
+        {t('voice.muteMeWhenAway')}
+        <select
+          value={settings.awayAfter}
+          onChange={(e) => updateVoiceSettings({ awayAfter: Number(e.target.value) as AwayAfter })}
+        >
+          {AWAY_CHOICES.map((m) => (
+            <option key={m} value={m}>
+              {m === 0 ? t('voice.never') : t('voice.afterMinutes', { count: m })}
+            </option>
+          ))}
+        </select>
+        <span className="muted">{t('voice.awayHint')}</span>
+      </label>
       {message && (
         <p className="form-message" role="alert">
           {message}

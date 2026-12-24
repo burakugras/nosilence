@@ -6,7 +6,8 @@ import { WatchButton } from '../watch/WatchButton'
 import { Icon } from '../ui/Icon'
 import { navigate } from '../router'
 import { endCall, useCall } from '../voice/call'
-import { CALL_ENDED, connectionQuality, useCallState } from '../voice/callState'
+import { CALL_ENDED, connectionQuality, toggleMute, useCallState } from '../voice/callState'
+import { dismissAwayNote, useMutedForAway } from '../voice/away'
 import { toggleCamera, useCamera } from '../voice/camera'
 import {
   changeQuality,
@@ -34,6 +35,8 @@ export function VoicePanel() {
   const settings = useVoiceSettings()
   const share = useScreenShare()
   const camera = useCamera()
+  const mutedForAway = useMutedForAway()
+  const awayAfter = settings.awayAfter
   const [liveAnchor, setLiveAnchor] = useState<HTMLElement | null>(null)
   const people = useCallPeople()
   const [bubble, setBubble] = useState<'hover' | 'pinned' | null>(null)
@@ -120,6 +123,26 @@ export function VoicePanel() {
         {state.micFailed && <p className="problem">{t('layout.theMicrophoneCouldNotBe')}</p>}
         {share.problem && <p className="problem">{share.problem}</p>}
         {camera.problem && <p className="problem">{camera.problem}</p>}
+        {mutedForAway && (
+          <p className="away-note" role="status">
+            <Icon name="moon" />
+            <span>
+              {t('voice.mutedWhileAway', { minutes: awayAfter })}{' '}
+              <button type="button" className="link-button" onClick={toggleMute}>
+                {t('voice.turnTheMicrophoneOn')}
+              </button>
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('voice.dismiss')}
+              title={t('voice.dismiss')}
+              onClick={dismissAwayNote}
+            >
+              <Icon name="close" />
+            </button>
+          </p>
+        )}
       </div>
       <button
         type="button"

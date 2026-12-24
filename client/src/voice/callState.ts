@@ -30,12 +30,16 @@ export type CallState = {
   talking: boolean
 }
 
-export type Controls = { muted: boolean; deafened: boolean }
+/**
+ * `away`: the app muted the microphone after a while without a sign of the
+ * user (ADR 0134); the others see it, until the user is back.
+ */
+export type Controls = { muted: boolean; deafened: boolean; away: boolean }
 
 const IDLE: CallState = { status: null, speaking: [], micFailed: false, talking: false }
 
 let state: CallState = IDLE
-let controls: Controls = { muted: false, deafened: false }
+let controls: Controls = { muted: false, deafened: false, away: false }
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
 
@@ -52,7 +56,9 @@ export function resetCallState() {
 
 export function toggleMute() {
   // Unmuting also undeafens: you cannot talk without hearing.
-  controls = controls.muted ? { muted: false, deafened: false } : { ...controls, muted: true }
+  controls = controls.muted
+    ? { muted: false, deafened: false, away: false }
+    : { ...controls, muted: true, away: false }
   notify()
 }
 
@@ -61,11 +67,25 @@ let mutedBeforeDeafen = false
 
 export function toggleDeafen() {
   if (controls.deafened) {
-    controls = { muted: mutedBeforeDeafen, deafened: false }
+    controls = { muted: mutedBeforeDeafen, deafened: false, away: false }
   } else {
     mutedBeforeDeafen = controls.muted
-    controls = { muted: true, deafened: true }
+    controls = { muted: true, deafened: true, away: false }
   }
+  notify()
+}
+
+/** Away (ADR 0134): the microphone goes off, and the others see why. */
+export function goAway() {
+  if (controls.muted) return
+  controls = { ...controls, muted: true, away: true }
+  notify()
+}
+
+/** A sign of the user: no longer away (the microphone stays off). */
+export function backFromAway() {
+  if (!controls.away) return
+  controls = { ...controls, away: false }
   notify()
 }
 
@@ -81,6 +101,21 @@ export function onControlsChange(listener: (controls: Controls) => void) {
     if (controls !== last) {
       last = controls
       listener(controls)
+    }
+  }
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+/** Calls `listener` with the call's state whenever it changes (away, ADR 0134). */
+export function subscribeCall(listener: (state: CallState) => void) {
+  let last = state
+  const l = () => {
+    if (state !== last) {
+      last = state
+      listener(state)
     }
   }
   listeners.add(l)
@@ -124,7 +159,7 @@ export const getControls = () => controls
 
 /** Tests only. */
 export function resetControlsForTests() {
-  controls = { muted: false, deafened: false }
+  controls = { muted: false, deafened: false, away: false }
   mutedBeforeDeafen = false
   state = IDLE
 }

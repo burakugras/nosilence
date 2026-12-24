@@ -83,6 +83,7 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     // From the connection in the call.
     muted: metas.find((m) => m.voice_channel_id)?.muted === true,
     deafened: metas.find((m) => m.voice_channel_id)?.deafened === true,
+    away: metas.find((m) => m.voice_channel_id)?.away === true,
     avatar: first.avatar ?? null,
     status: statusOf(metas),
     status_text: first.status_text ?? null,
@@ -96,9 +97,10 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
   let voiceChannelId: string | null = null
   let screenSharing = false
   let watching: string | null = null
-  let voiceState = { muted: false, deafened: false }
+  let voiceState = { muted: false, deafened: false, away: false }
   const pushVoiceState = () => {
-    if (voiceState.muted || voiceState.deafened) channel?.push('voice_state', voiceState)
+    if (voiceState.muted || voiceState.deafened || voiceState.away)
+      channel?.push('voice_state', voiceState)
   }
   let channel: ReturnType<Socket['channel']> | undefined
 

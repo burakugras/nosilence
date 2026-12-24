@@ -15,6 +15,8 @@ export type OnlineMember = {
   /** Their microphone off, or the sound too, in that channel (ADR 0082). */
   muted?: boolean
   deafened?: boolean
+  /** Muted after a while without a sign of them (ADR 0134). */
+  away?: boolean
   /** Whose shared screen they watch, if any. */
   watching?: string | null
   /** Profile picture version (ADR 0017), or null. */
@@ -84,7 +86,7 @@ export type CommunityConnection = {
   /** Whose shared screen the user watches, or null (ADR 0026). */
   setWatching?: (userId: string | null) => void
   /** The user's microphone off, or the sound too, in their voice channel (ADR 0082). */
-  setVoiceState?: (state: { muted: boolean; deafened: boolean }) => void
+  setVoiceState?: (state: { muted: boolean; deafened: boolean; away: boolean }) => void
   close: () => void
 }
 

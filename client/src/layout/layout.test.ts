@@ -44,20 +44,20 @@ describe('mute and deafen', () => {
 
   it('deafening also mutes; undeafening brings back the earlier mute', () => {
     toggleDeafen()
-    expect(getControls()).toEqual({ muted: true, deafened: true })
+    expect(getControls()).toEqual({ muted: true, deafened: true, away: false })
     toggleDeafen()
-    expect(getControls()).toEqual({ muted: false, deafened: false })
+    expect(getControls()).toEqual({ muted: false, deafened: false, away: false })
 
     toggleMute()
     toggleDeafen()
     toggleDeafen()
-    expect(getControls()).toEqual({ muted: true, deafened: false })
+    expect(getControls()).toEqual({ muted: true, deafened: false, away: false })
   })
 
   it('unmuting while deafened undeafens too: talking needs hearing', () => {
     toggleDeafen()
     toggleMute()
-    expect(getControls()).toEqual({ muted: false, deafened: false })
+    expect(getControls()).toEqual({ muted: false, deafened: false, away: false })
   })
 })
 

@@ -45,6 +45,7 @@ export function ConversationCallScene({
       screen_sharing: p.screen_sharing,
       muted: p.muted,
       deafened: p.deafened,
+      away: p.away,
       watching: p.watching,
       status: 'online',
       status_text: null,
