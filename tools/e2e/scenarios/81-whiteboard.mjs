@@ -2,7 +2,11 @@
 // The call's whiteboard (ADR 0133): A opens it from the panel's menu and
 // draws; B sees the line with A's name at the pen; B erases it, and A's
 // board empties too. B draws, Ctrl+Z takes it back. A draws again; B leaves
-// and comes back and gets the board from A. A ends it for everyone.
+// and comes back and gets the board from A. B, a member who did not open
+// it, cannot clear or end it (ADR 0135); A, its opener and the owner, saves
+// it as a picture and sends it to the call's chat, then ends it.
+import { readFileSync } from "node:fs";
+import { freshCommunity } from "../lib/api.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
 /** How many pixels of the board are drawn on (not the paper). */
@@ -34,8 +38,9 @@ export default {
   async run(t) {
     const { A, B } = t;
     const aName = t.a.user.display_name;
-    await joinVoice(t, A);
-    await joinVoice(t, B);
+    const c = await freshCommunity(t.a, t.b, `E2E board ${Date.now().toString(36)}`);
+    await joinVoice(t, A, c);
+    await joinVoice(t, B, c);
 
     await A.getByRole("button", {
       name: "Together: a video or the whiteboard",
@@ -77,12 +82,49 @@ export default {
     await drag(A, [0.3, 0.2], [0.3, 0.8]);
     await t.until(async () => (await inked(B)) > 200, "B sees the new line");
     await B.getByRole("button", { name: "Leave call" }).click();
-    await joinVoice(t, B);
+    await joinVoice(t, B, c);
     await boardB.waitFor({ timeout: 10_000 });
     await t.until(
       async () => (await inked(B)) > 200,
       "B gets the board on joining",
     );
+
+    // B is a member and did not open it: no clearing it or ending it.
+    t.expect(
+      (await boardB.getByRole("button", { name: "End the whiteboard for everyone" }).count()) ===
+        0 && (await boardB.getByRole("button", { name: "Clear the board" }).count()) === 0,
+      "B cannot clear or end A's board",
+    );
+    t.expect(
+      (await boardA.getByRole("button", { name: "Clear the board" }).count()) === 1,
+      "A, who opened it, can",
+    );
+
+    // A saves it as a picture: a PNG named for the day.
+    const [download] = await Promise.all([
+      A.waitForEvent("download"),
+      boardA.getByRole("button", { name: "Save as a picture" }).click(),
+    ]);
+    t.expect(
+      /^Whiteboard \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.png$/.test(download.suggestedFilename()),
+      `the picture's name (${download.suggestedFilename()})`,
+    );
+    const png = readFileSync(await download.path());
+    t.expect(
+      png.subarray(1, 4).toString() === "PNG" && png.readUInt32BE(16) === 1920,
+      "the picture is a 1920 wide PNG",
+    );
+
+    // A sends it to the call's chat; B finds it there.
+    await boardA.getByRole("button", { name: "Send the picture to the chat" }).click();
+    await A.getByText("The whiteboard was sent to the chat").waitFor({ timeout: 15_000 });
+    await B.getByRole("navigation", { name: `${c.name} channels` })
+      .getByRole("link", { name: /^General chat/ })
+      .click();
+    await B.getByRole("list", { name: "Messages" })
+      .locator("li img")
+      .first()
+      .waitFor({ timeout: 15_000 });
 
     // A ends it for everyone.
     await boardA

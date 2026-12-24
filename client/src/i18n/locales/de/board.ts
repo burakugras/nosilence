@@ -23,6 +23,11 @@ export default {
   menuHint: 'Gemeinsam zeichnen; alle im Anruf sehen es',
   whiteboardIsOpen: 'Im Anruf ist das Whiteboard offen',
   showIt: 'Whiteboard zeigen',
+  save: 'Als Bild speichern',
+  sendToTheChat: 'Bild in den Chat senden',
+  sentToTheChat: 'Das Whiteboard wurde in den Chat gesendet',
+  couldNotSave: 'Das Bild konnte nicht gespeichert werden',
+  couldNotSend: 'Das Bild konnte nicht in den Chat gesendet werden',
   colours: {
     ink: 'Tinte',
     red: 'Rot',

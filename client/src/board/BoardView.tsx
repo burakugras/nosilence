@@ -7,6 +7,10 @@ import { confirmAction } from '../ui/confirm'
 import { useScreenShare, useStreamSlot } from '../voice/screenShare'
 import { resizeStage, useStageShare } from '../voice/stage'
 import { useWatch } from '../watch/watchTogether'
+import { toast } from '../ui/toasts'
+import { useCall } from '../voice/call'
+import { boardPicture, drawStroke, inksOf, pictureName } from './draw'
+import { sendToCallChat } from './share'
 import {
   beginStroke,
   clearBoard,
@@ -17,14 +21,26 @@ import {
   extendStroke,
   getStrokes,
   hideBoard,
+  mayIEnd,
   nameOf,
   SCALE,
   strokesAt,
   undo,
   useBoard,
-  WIDTH,
   type Stroke,
 } from './board'
+
+/** Opens the "save as" of the browser (or the desktop app) for a picture. */
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
 
 /** How long a finished line keeps its author's name. */
 const TAG_MS = 1500
@@ -43,6 +59,8 @@ export function BoardView() {
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen')
   const [color, setColor] = useState(0)
   const [size, setSize] = useState<Stroke['size']>('thin')
+  const [sending, setSending] = useState(false)
+  const call = useCall()
   // A video played together goes first; the board waits behind it.
   const video = !!useWatch().session
   const shown = !!board && open && !watching && !video && !!slot
@@ -64,6 +82,31 @@ export function BoardView() {
   }, [shown])
 
   if (!shown || !board || !slot) return null
+  const mayEnd = mayIEnd()
+  const empty = getStrokes().length === 0
+  const picture = () => boardPicture(box.current ?? document.documentElement)
+  const name = () => pictureName(t('board.whiteboard'))
+
+  async function save() {
+    try {
+      download(await picture(), name())
+    } catch {
+      toast(t('board.couldNotSave'), 'error')
+    }
+  }
+
+  async function share() {
+    if (!call || sending) return
+    setSending(true)
+    try {
+      await sendToCallChat(call, await picture(), name())
+      toast(t('board.sentToTheChat'))
+    } catch {
+      toast(t('board.couldNotSend'), 'error')
+    } finally {
+      setSending(false)
+    }
+  }
   return createPortal(
     <section className="stream-view board-view" aria-label={t('board.whiteboard')} ref={box}>
       <header className="stream-view-header">
@@ -83,16 +126,18 @@ export function BoardView() {
         >
           <Icon name="fullscreen" />
         </button>
-        <button
-          type="button"
-          className="board-end"
-          title={t('board.endForEveryone')}
-          onClick={async () => {
-            if (await confirmAction(t('board.endTheWhiteboard'), t('board.end'))) endBoard()
-          }}
-        >
-          {t('board.endForEveryone')}
-        </button>
+        {mayEnd && (
+          <button
+            type="button"
+            className="board-end"
+            title={t('board.endForEveryone')}
+            onClick={async () => {
+              if (await confirmAction(t('board.endTheWhiteboard'), t('board.end'))) endBoard()
+            }}
+          >
+            {t('board.endForEveryone')}
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -173,16 +218,40 @@ export function BoardView() {
           >
             <Icon name="undo" />
           </button>
+          {mayEnd && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('board.clear')}
+              title={t('board.clear')}
+              onClick={async () => {
+                if (await confirmAction(t('board.clearForEveryone'), t('board.clear'))) clearBoard()
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          )}
+        </div>
+        <div className="board-group board-save">
           <button
             type="button"
             className="icon-button"
-            aria-label={t('board.clear')}
-            title={t('board.clear')}
-            onClick={async () => {
-              if (await confirmAction(t('board.clearForEveryone'), t('board.clear'))) clearBoard()
-            }}
+            aria-label={t('board.save')}
+            title={t('board.save')}
+            disabled={empty}
+            onClick={() => void save()}
           >
-            <Icon name="trash" />
+            <Icon name="download" />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('board.sendToTheChat')}
+            title={t('board.sendToTheChat')}
+            disabled={empty || sending || !call}
+            onClick={() => void share()}
+          >
+            <Icon name="chat" />
           </button>
         </div>
       </div>
@@ -248,8 +317,7 @@ function Canvas({
       }
       const ctx = canvas.getContext('2d')
       if (!ctx) return
-      const css = getComputedStyle(canvas)
-      const inks = COLORS.map((c) => css.getPropertyValue(`--board-${c}`).trim() || '#888')
+      const inks = inksOf(canvas)
       ctx.clearRect(0, 0, w, h)
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
@@ -344,28 +412,4 @@ function Canvas({
       </div>
     </div>
   )
-}
-
-function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number, h: number, ink: string) {
-  const p = s.points
-  if (p.length < 2) return
-  ctx.strokeStyle = ink
-  ctx.fillStyle = ink
-  ctx.lineWidth = Math.max(1, WIDTH[s.size] * w)
-  const x = (i: number) => (p[i] / SCALE) * w
-  const y = (i: number) => (p[i + 1] / SCALE) * h
-  if (p.length === 2) {
-    ctx.beginPath()
-    ctx.arc(x(0), y(0), ctx.lineWidth / 2, 0, Math.PI * 2)
-    ctx.fill()
-    return
-  }
-  // Smoothed through the midpoints between points.
-  ctx.beginPath()
-  ctx.moveTo(x(0), y(0))
-  for (let i = 2; i < p.length - 2; i += 2) {
-    ctx.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 2)) / 2, (y(i) + y(i + 2)) / 2)
-  }
-  ctx.lineTo(x(p.length - 2), y(p.length - 2))
-  ctx.stroke()
 }
