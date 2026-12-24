@@ -114,6 +114,7 @@ export default {
   callFrom: 'Call from {{name}}',
   nobodyAnsweredYourCall: 'Nobody answered your call',
   missedCallFrom: 'Missed call from {{name}}',
+  youDeclinedTheCall: "You declined {{name}}'s call",
   youStartedACall: 'You started a call · {{duration}}',
   startedACall: '{{name}} started a call · {{duration}}',
   underAMinute: 'under a minute',

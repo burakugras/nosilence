@@ -137,6 +137,52 @@ defmodule NosilenceWeb.Gateway.CallTest do
     assert_receive %Broadcast{event: "dm_created", payload: %{call: %{"missed" => true}}}
   end
 
+  test "a declined call is not missed for who declined it, and the caller is not told (ADR 0130)",
+       ctx do
+    Application.put_env(:nosilence, Nosilence.Calls, ring_ms: 50)
+    on_exit(fn -> Application.delete_env(:nosilence, Nosilence.Calls) end)
+    id = ctx.group.id
+    listen(ctx.member)
+    call(ctx.owner, id)
+    {:ok, _, owner_socket} = join_call(ctx.owner, id)
+    assert response(authed(ctx.member) |> post("/api/conversations/#{id}/call/decline"), 204)
+    # The other one lets it ring out.
+    Process.sleep(120)
+    listen(ctx.owner)
+    listen(ctx.other)
+    leave_and_wait(owner_socket)
+
+    # Each one's own line: only the member's says they declined; nobody gets the list.
+    member_id = ctx.member.id
+    payloads = for _ <- 1..3, do: assert_receive(%Broadcast{event: "dm_created", payload: p}) && p
+    assert Enum.all?(payloads, &(not Map.has_key?(&1.call, "declined_ids")))
+    assert Enum.count(payloads, &(&1.call["declined"] == true)) == 1
+
+    own_view = fn user ->
+      json_response(authed(user) |> get("/api/conversations/#{id}/messages"), 200)["messages"]
+      |> Enum.find(& &1["call"])
+      |> Map.fetch!("call")
+    end
+
+    assert %{"missed" => true, "declined" => true} = own_view.(ctx.member)
+    refute Map.has_key?(own_view.(ctx.owner), "declined")
+    refute Map.has_key?(own_view.(ctx.owner), "declined_ids")
+    refute Map.has_key?(own_view.(ctx.other), "declined")
+
+    # Missed for the other, not for the member who declined it.
+    [line] = Nosilence.Repo.all(Nosilence.Social.ConversationMessage)
+    assert line.call["declined_ids"] == [member_id]
+
+    calls = fn user ->
+      {:ok, page} = Nosilence.Inbox.list(user, %{"kind" => "calls"})
+      page.items
+    end
+
+    assert calls.(ctx.member) == []
+    assert [%{message: %{id: line_id}}] = calls.(ctx.other)
+    assert line_id == line.id
+  end
+
   test "only during a call, only its members; leaving the group leaves the call", ctx do
     id = ctx.group.id
     assert {:error, %{reason: "not_found"}} = join_call(ctx.owner, id)

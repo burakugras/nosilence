@@ -706,7 +706,11 @@ defmodule Nosilence.Social do
          {:ok, c} <- member_of(user, m.conversation_id),
          :ok <- may_still_write(user, c),
          {:ok, m, changed?} <- Messaging.set_pin(ConversationMessage, :conversation_id, m, pin?) do
-      if changed?, do: tell_members(c.id, "dm_updated", to_payload(Repo.preload(m, :author)))
+      if changed? do
+        m = Repo.preload(m, :author)
+        tell_each_member(c.id, "dm_updated", &to_payload(m, nil, nil, &1))
+      end
+
       :ok
     else
       {:error, _} = error -> error
@@ -721,7 +725,12 @@ defmodule Nosilence.Social do
   end
 
   @doc "The client-facing shape of a conversation message (`reactions` as in `Messaging.to_payload/2`)."
-  def to_payload(%ConversationMessage{} = m, reactions \\ nil, poll_votes \\ nil) do
+  def to_payload(
+        %ConversationMessage{} = m,
+        reactions \\ nil,
+        poll_votes \\ nil,
+        viewer_id \\ nil
+      ) do
     m
     |> Messaging.content_payload()
     |> Map.merge(%{
@@ -736,7 +745,7 @@ defmodule Nosilence.Social do
       reactions: reactions,
       poll: m.poll,
       poll_votes: poll_votes,
-      call: m.call,
+      call: call_payload(m.call, viewer_id),
       pinned: not is_nil(m.pinned_at),
       attachments: Nosilence.Attachments.to_payload(m.attachments),
       inserted_at: m.inserted_at
@@ -903,7 +912,14 @@ defmodule Nosilence.Social do
   `joined_ids` were in it (ADR 0112): for the others it is a missed call in
   their inbox.
   """
-  def record_call(conversation_id, author_id, duration_s, missed, joined_ids \\ []) do
+  def record_call(
+        conversation_id,
+        author_id,
+        duration_s,
+        missed,
+        joined_ids \\ [],
+        declined_ids \\ []
+      ) do
     if Repo.get(Conversation, conversation_id) do
       message =
         Repo.insert!(%ConversationMessage{
@@ -911,11 +927,16 @@ defmodule Nosilence.Social do
           author_id: author_id,
           content: <<>>,
           encryption: "call",
-          call: %{"duration_s" => duration_s, "missed" => missed, "joined_ids" => joined_ids}
+          call: %{
+            "duration_s" => duration_s,
+            "missed" => missed,
+            "joined_ids" => joined_ids,
+            "declined_ids" => declined_ids
+          }
         })
         |> Repo.preload(:author)
 
-      tell_members(conversation_id, "dm_created", to_payload(message))
+      tell_each_member(conversation_id, "dm_created", &to_payload(message, nil, nil, &1))
       Nosilence.Inbox.call_recorded(message)
       {:ok, message}
     end
@@ -1022,6 +1043,19 @@ defmodule Nosilence.Social do
 
   defp tell_members(conversation_id, event, payload),
     do: Enum.each(member_ids_of(conversation_id), &Events.to_user(&1, event, payload))
+
+  # Each member gets their own payload (a call's line says whether they declined it).
+  defp tell_each_member(conversation_id, event, payload_for),
+    do: Enum.each(member_ids_of(conversation_id), &Events.to_user(&1, event, payload_for.(&1)))
+
+  # Who declined a call stays on the server (ADR 0130): the caller is not
+  # told. Each person learns only whether they themselves declined it.
+  defp call_payload(nil, _viewer_id), do: nil
+
+  defp call_payload(call, viewer_id) do
+    {declined, call} = Map.pop(call, "declined_ids", [])
+    if viewer_id && viewer_id in declined, do: Map.put(call, "declined", true), else: call
+  end
 
   defp group_name(nil), do: {:ok, nil}
 

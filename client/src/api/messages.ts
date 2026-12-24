@@ -134,7 +134,8 @@ export type Message = {
   /** Forwarded from elsewhere (ADR 0043). */
   forwarded?: Forwarded
   /** A call's line in a conversation (ADR 0110); the author started it. */
-  call?: { duration_s: number; missed: boolean } | null
+  /** `declined`: the user turned it down (ADR 0130); only they are told. */
+  call?: { duration_s: number; missed: boolean; declined?: boolean } | null
   /**
    * Posted by a webhook (ADR 0123), not end-to-end encrypted: the name it
    * posted with, and its picture. `author` is null then.

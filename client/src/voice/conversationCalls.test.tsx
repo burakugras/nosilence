@@ -211,10 +211,17 @@ describe('calls in conversations (ADR 0110)', () => {
     })
     expect(missedCallNotification(line(false), settings, false)).toBeNull()
     expect(missedCallNotification(line(true), settings, true)).toBeNull()
+    // Declined by the user (ADR 0130): nothing to tell them.
+    const declined = { ...line(true), call: { duration_s: 0, missed: true, declined: true } }
+    expect(missedCallNotification(declined, settings, false)).toBeNull()
   })
 
   it("a call's line: who started it and how long, or that it was missed", () => {
-    const line = (author: string, call: { duration_s: number; missed: boolean }) => {
+    let missedLook = false
+    const line = (
+      author: string,
+      call: { duration_s: number; missed: boolean; declined?: boolean },
+    ) => {
       const author_ = group.members.find((m) => m.id === author)!
       const { container, unmount } = render(
         <ul>
@@ -233,6 +240,7 @@ describe('calls in conversations (ADR 0110)', () => {
         </ul>,
       )
       const text = container.textContent
+      missedLook = !!container.querySelector('.call-line.missed')
       unmount()
       return text
     }
@@ -243,7 +251,13 @@ describe('calls in conversations (ADR 0110)', () => {
       'You started a call · under a minute',
     )
     expect(line('u2', { duration_s: 0, missed: true })).toContain('Missed call from Elif')
+    expect(missedLook).toBe(true)
     expect(line('u1', { duration_s: 0, missed: true })).toContain('Nobody answered your call')
+    // The user declined it (ADR 0130): said so, and not red.
+    expect(line('u2', { duration_s: 0, missed: true, declined: true })).toContain(
+      "You declined Elif's call",
+    )
+    expect(missedLook).toBe(false)
     expect(callDuration(3_900)).toBe('1 h 5 min')
     expect(callDuration(60)).toBe('1 minute')
   })

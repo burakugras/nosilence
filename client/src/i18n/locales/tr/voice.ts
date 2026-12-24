@@ -115,6 +115,7 @@ export default {
   callFrom: '{{name}} arıyor',
   nobodyAnsweredYourCall: 'Aramanı kimse açmadı',
   missedCallFrom: '{{name}} adlı kişiden cevapsız arama',
+  youDeclinedTheCall: '{{name}} adlı kişinin aramasını reddettin',
   youStartedACall: 'Bir arama başlattın · {{duration}}',
   startedACall: '{{name}} bir arama başlattı · {{duration}}',
   underAMinute: 'bir dakikadan kısa',

@@ -118,6 +118,7 @@ export default {
   callFrom: 'Anruf von {{name}}',
   nobodyAnsweredYourCall: 'Niemand hat deinen Anruf angenommen',
   missedCallFrom: 'Verpasster Anruf von {{name}}',
+  youDeclinedTheCall: 'Du hast den Anruf von {{name}} abgelehnt',
   youStartedACall: 'Du hast einen Anruf gestartet · {{duration}}',
   startedACall: '{{name}} hat einen Anruf gestartet · {{duration}}',
   underAMinute: 'unter einer Minute',

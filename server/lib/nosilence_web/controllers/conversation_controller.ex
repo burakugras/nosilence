@@ -54,7 +54,8 @@ defmodule NosilenceWeb.ConversationController do
             &Social.to_payload(
               &1,
               Map.get(page.reactions, &1.id, []),
-              Map.get(page.poll_votes, &1.id)
+              Map.get(page.poll_votes, &1.id),
+              conn.assigns.current_user.id
             )
           ),
         has_more: page.has_more,
@@ -133,7 +134,11 @@ defmodule NosilenceWeb.ConversationController do
 
   def pinned(conn, %{"id" => id}) do
     with {:ok, messages} <- Social.list_pinned(conn.assigns.current_user, id),
-         do: json(conn, %{messages: Enum.map(messages, &Social.to_payload/1)})
+         do:
+           json(conn, %{
+             messages:
+               Enum.map(messages, &Social.to_payload(&1, nil, nil, conn.assigns.current_user.id))
+           })
   end
 
   def pin(conn, %{"message_id" => id}) do

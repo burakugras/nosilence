@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Calls in a direct conversation (ADR 0110): A calls, B's card rings on
 // another page, B accepts and hears A through the call's encryption; when
-// both leave, the call leaves its line. A second call B declines is missed,
-// and in B's inbox (ADR 0112).
-import { APP } from "../lib/api.mjs";
+// both leave, the call leaves its line. A second call that A gives up on is
+// missed, and in B's inbox (ADR 0112). A third one B declines is not missed
+// for B, and A is not told (ADR 0130).
+import { APP, call as get } from "../lib/api.mjs";
 import { heard } from "../lib/voice.mjs";
 
 export default {
@@ -69,14 +70,13 @@ export default {
       "the call's place goes when it ends",
     );
 
-    // A calls again while B is elsewhere; B declines: missed.
+    // A calls again while B is elsewhere, and gives up before B answers: missed.
     await B.goto(APP + t.channelUrl());
     await A.getByRole("button", { name: "Start a call" }).click();
     const again = B.getByRole("alertdialog", { name: `Call from ${aName}` });
     await again.waitFor({ timeout: 10_000 });
-    await again.getByRole("button", { name: "Decline" }).click();
-    await scene(A).getByText("Nobody answered").waitFor({ timeout: 10_000 });
     await scene(A).getByRole("button", { name: "Leave the call" }).click();
+    await again.waitFor({ state: "detached", timeout: 10_000 });
     await messages(A)
       .getByText("Nobody answered your call")
       .last()
@@ -111,5 +111,39 @@ export default {
       .getByText(`Missed call from ${aName}`)
       .last()
       .waitFor({ timeout: 10_000 });
+
+    // A third call, which B declines (ADR 0130): A sees only that nobody
+    // answered; B's line says B declined it, and the inbox does not count it.
+    const inboxCalls = async () =>
+      (await get("/api/inbox?kind=calls", { cookie: t.b.cookie })).items.map(
+        (i) => i.message.id,
+      );
+    const before = await inboxCalls();
+    await A.getByRole("button", { name: "Start a call" }).click();
+    const third = B.getByRole("alertdialog", { name: `Call from ${aName}` });
+    await third.waitFor({ timeout: 10_000 });
+    await third.getByRole("button", { name: "Decline" }).click();
+    await scene(A).getByText("Nobody answered").waitFor({ timeout: 10_000 });
+    await scene(A).getByRole("button", { name: "Leave the call" }).click();
+    const declined = messages(B).locator(".call-line").last();
+    await declined
+      .getByText(`You declined ${aName}'s call`)
+      .waitFor({ timeout: 10_000 });
+    t.expect(
+      !(await declined.evaluate((li) => li.classList.contains("missed"))),
+      "a declined call is not shown as missed to B",
+    );
+    await t.until(
+      async () =>
+        (await messages(A).locator(".call-line").last().textContent()).includes(
+          "Nobody answered your call",
+        ),
+      "A is told only that nobody answered",
+      10_000,
+    );
+    t.expect(
+      JSON.stringify(await inboxCalls()) === JSON.stringify(before),
+      "the declined call is not in B's inbox",
+    );
   },
 };

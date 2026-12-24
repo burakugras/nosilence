@@ -32,6 +32,8 @@ defmodule Nosilence.Calls do
       ringing: MapSet.new(),
       # Everyone who was ever in it: answered when more than the caller.
       joined: MapSet.new(),
+      # Who turned it down while it rang (ADR 0130); kept from the others.
+      declined: MapSet.new(),
       # user_id => %{pids: %{pid => monitor ref}, meta: map}
       people: %{}
     ]
@@ -106,6 +108,11 @@ defmodule Nosilence.Calls do
         {:reply, :ok, calls}
 
       call ->
+        call =
+          if MapSet.member?(call.ringing, user_id),
+            do: %{call | declined: MapSet.put(call.declined, user_id)},
+            else: call
+
         call = stop_ringing(call, user_id)
         tell(call)
         {:reply, :ok, Map.put(calls, id, call)}
@@ -256,7 +263,9 @@ defmodule Nosilence.Calls do
         call.started_by,
         if(missed, do: 0, else: seconds),
         missed,
-        MapSet.to_list(call.joined)
+        MapSet.to_list(call.joined),
+        # One who declined and then joined after all was in it.
+        MapSet.to_list(MapSet.difference(call.declined, call.joined))
       )
     end)
   end

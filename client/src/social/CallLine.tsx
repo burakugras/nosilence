@@ -12,7 +12,11 @@ export function CallLine({ message, currentUserId }: { message: Message; current
   const call = message.call!
   const text = callLineText(message, currentUserId)
   return (
-    <li className={call.missed ? 'call-line missed' : 'call-line'}>
+    <li
+      className={
+        call.declined ? 'call-line declined' : call.missed ? 'call-line missed' : 'call-line'
+      }
+    >
       <Icon name="phone" />
       <span>{text}</span>
       <time dateTime={message.inserted_at}>{when(message.inserted_at)}</time>

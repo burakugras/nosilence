@@ -187,11 +187,12 @@ defmodule Nosilence.Inbox do
   def group_message_sent(_conversation, _message), do: :ok
 
   @doc """
-  A call's line was written (ADR 0112): the members who were not in it, and
-  did not block whoever called, have a missed call; their badge grows.
+  A call's line was written (ADR 0112): the members who were not in it, did
+  not decline it (ADR 0130) and did not block whoever called, have a missed
+  call; their badge grows.
   """
   def call_recorded(%ConversationMessage{call: %{} = call} = m) do
-    joined = Map.get(call, "joined_ids", [])
+    joined = Map.get(call, "joined_ids", []) ++ Map.get(call, "declined_ids", [])
 
     Repo.all(
       from cm in ConversationMember,
@@ -338,6 +339,7 @@ defmodule Nosilence.Inbox do
 
   # The calls the user was not in, in any of their conversations, newest
   # first. Lines from before ADR 0112 have no `joined_ids`: missed ones only.
+  # A call the user declined is not missed (ADR 0130).
   defp call_items(%User{id: user_id}) do
     blocked = Social.blocked_ids(user_id)
 
@@ -356,6 +358,12 @@ defmodule Nosilence.Inbox do
           m.call,
           ^user_id,
           m.call
+        ),
+      where:
+        not fragment(
+          "coalesce((?->'declined_ids') @> to_jsonb(?::text), false)",
+          m.call,
+          ^user_id
         ),
       order_by: [desc: m.inserted_at, desc: m.id],
       preload: :author,

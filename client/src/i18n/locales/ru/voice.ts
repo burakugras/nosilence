@@ -119,6 +119,7 @@ export default {
   callFrom: 'Звонок от {{name}}',
   nobodyAnsweredYourCall: 'На ваш звонок никто не ответил',
   missedCallFrom: 'Пропущенный звонок от {{name}}',
+  youDeclinedTheCall: 'Вы отклонили звонок от {{name}}',
   youStartedACall: 'Вы начали звонок · {{duration}}',
   startedACall: '{{name}} начал(а) звонок · {{duration}}',
   underAMinute: 'меньше минуты',
