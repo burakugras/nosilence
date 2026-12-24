@@ -125,7 +125,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
         <ol className="search-hits">
           {items.map((s) => {
             const m = s.message
-            const name = m.author?.display_name ?? t('saved.deletedUser')
+            const name = m.webhook?.name ?? m.author?.display_name ?? t('saved.deletedUser')
             const files = m.attachments?.length ?? 0
             return (
               <li key={s.entry} className="saved-item">

@@ -89,7 +89,7 @@ async function newest(source: Source, currentUserId: string): Promise<Preview | 
       (m.sticker ? t('home.sentASticker') : m.attachments?.length ? t('home.sentAFile') : '…')
   return {
     id: m.id,
-    who: m.author?.display_name ?? t('home.deletedUser'),
+    who: m.webhook?.name ?? m.author?.display_name ?? t('home.deletedUser'),
     text: (m.mentions?.length ? namesForMentions(text, await mentionable(source)) : text).slice(
       0,
       160,

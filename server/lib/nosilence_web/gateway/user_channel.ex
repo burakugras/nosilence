@@ -223,9 +223,11 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   def handle_info(%Broadcast{event: "message_created", payload: message}, socket) do
     me = socket.assigns.user.id
 
-    # Nothing from people the user blocked (ADR 0019).
-    if message.author && message.author.id != me &&
-         not MapSet.member?(socket.assigns.blocked, message.author.id) do
+    # Nothing from people the user blocked (ADR 0019). A webhook's post
+    # (ADR 0123) comes from no one: it is told by the webhook's name.
+    from = message.author || message[:webhook]
+
+    if from && from.id != me && not MapSet.member?(socket.assigns.blocked, from.id) do
       {names, socket} = names(socket, message.channel_id)
 
       mentioned =
@@ -263,7 +265,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
           thread_id: thread,
           channel_name: names.channel_name,
           channel_kind: names.channel_kind,
-          author_name: message.author.display_name,
+          author_name: from[:display_name] || from[:name],
           text: message[:text],
           ciphertext: message[:ciphertext],
           key_version: message[:key_version],

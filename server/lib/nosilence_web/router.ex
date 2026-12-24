@@ -24,6 +24,18 @@ defmodule NosilenceWeb.Router do
   pipeline :livekit_webhook do
   end
 
+  # Outside services posting through a webhook (ADR 0123): JSON, no session;
+  # the secret in the link is the key.
+  pipeline :webhook_post do
+    plug :accepts, ["json"]
+    plug :require_json
+  end
+
+  scope "/api/hooks", NosilenceWeb do
+    pipe_through :webhook_post
+    post "/:id/:secret", WebhookController, :execute
+  end
+
   scope "/api/livekit", NosilenceWeb do
     pipe_through :livekit_webhook
     post "/webhook", LiveKitWebhookController, :receive
@@ -167,6 +179,14 @@ defmodule NosilenceWeb.Router do
     get "/reminders", ReminderController, :index
     put "/reminders", ReminderController, :update
     delete "/reminders", ReminderController, :delete
+    get "/channels/:channel_id/webhooks", WebhookController, :index
+    post "/channels/:channel_id/webhooks", WebhookController, :create
+    patch "/webhooks/:id", WebhookController, :update
+    post "/webhooks/:id/renew", WebhookController, :renew
+    put "/webhooks/:id/avatar", WebhookController, :set_avatar
+    delete "/webhooks/:id/avatar", WebhookController, :remove_avatar
+    get "/webhooks/:id/avatar", WebhookController, :avatar
+    delete "/webhooks/:id", WebhookController, :delete
     get "/scheduled", ScheduledMessageController, :index
     post "/scheduled", ScheduledMessageController, :create
     patch "/scheduled/:id", ScheduledMessageController, :update

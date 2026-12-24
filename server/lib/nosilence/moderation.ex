@@ -189,7 +189,8 @@ defmodule Nosilence.Moderation do
              "end_timeout",
              "resolve_report",
              "slow_mode",
-             "word_filter"
+             "word_filter",
+             "webhook"
            ] do
     Repo.insert!(%Action{
       community_id: community_id,

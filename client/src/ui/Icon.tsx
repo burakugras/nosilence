@@ -80,6 +80,8 @@ const PATHS = {
     'M3 3l18 18M8.7 3.7A6 6 0 0118 8c0 3 .6 5 1.3 6.4M17 17H3s3-2 3-9c0-.5 0-1 .1-1.4M10.3 21a1.9 1.9 0 003.4 0',
   // A channel's or conversation's notification level; the bell stays for the
   // list of notifications.
+  // A plug: another service, connected (webhooks, ADR 0123).
+  plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',
   megaphone:
     'M4 9.5h2.5L16 5v14l-9.5-4.5H4a1 1 0 01-1-1v-3a1 1 0 011-1zM7.5 15v3.5a1.5 1.5 0 003 0V16.2M19.5 9.5a3.5 3.5 0 010 5',
   megaphoneOff:

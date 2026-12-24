@@ -135,6 +135,23 @@ export type Message = {
   forwarded?: Forwarded
   /** A call's line in a conversation (ADR 0110); the author started it. */
   call?: { duration_s: number; missed: boolean } | null
+  /**
+   * Posted by a webhook (ADR 0123), not end-to-end encrypted: the name it
+   * posted with, and its picture. `author` is null then.
+   */
+  webhook?: { id: string | null; name: string; avatar: number | null } | null
+  /** A webhook post's card. */
+  embed?: WebhookEmbed | null
+}
+
+/** A webhook post's card (ADR 0123): a Discord-like embed's simple part. */
+export type WebhookEmbed = {
+  title?: string
+  description?: string
+  /** http or https only. */
+  url?: string
+  /** 0xRRGGBB. */
+  color?: number
 }
 
 export type ThreadSummary = {

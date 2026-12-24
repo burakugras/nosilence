@@ -41,11 +41,17 @@ export function rememberAvatars(people: { id: string; avatar?: number | null }[]
   if (any) changed()
 }
 
-function load(id: string, version: number) {
-  const key = `${id}:${version}`
+/** Whose picture: a person's, or a webhook's (ADR 0123). */
+export type PictureOf = 'user' | 'webhook'
+
+const keyOf = (of: PictureOf, id: string, version: number) =>
+  of === 'user' ? `${id}:${version}` : `${of}:${id}:${version}`
+
+function load(of: PictureOf, id: string, version: number) {
+  const key = keyOf(of, id, version)
   if (pictures.has(key)) return
   pictures.set(key, { loading: true })
-  void fetchBlob(`/api/users/${id}/avatar?v=${version}`).then((blob) => {
+  void fetchBlob(`/api/${of}s/${id}/avatar?v=${version}`).then((blob) => {
     pictures.set(key, {
       loading: false,
       url: blob && blob.type === 'image/webp' ? URL.createObjectURL(blob) : undefined,
@@ -58,13 +64,17 @@ function load(id: string, version: number) {
  * The address of a person's picture to show, or undefined (no picture, not
  * loaded yet, or not allowed): the initial is shown then.
  */
-export function useAvatarSrc(id: string, version: number | null | undefined): string | undefined {
+export function useAvatarSrc(
+  id: string,
+  version: number | null | undefined,
+  of: PictureOf = 'user',
+): string | undefined {
   useSyncExternalStore(subscribe, () => tick)
-  const current = latest.has(id) ? latest.get(id) : version
+  const current = of === 'user' && latest.has(id) ? latest.get(id) : version
   useEffect(() => {
-    if (current) load(id, current)
-  }, [id, current])
-  return current ? pictures.get(`${id}:${current}`)?.url : undefined
+    if (current) load(of, id, current)
+  }, [of, id, current])
+  return current ? pictures.get(keyOf(of, id, current))?.url : undefined
 }
 
 /** Tests: forget everything. */

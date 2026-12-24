@@ -11856,3 +11856,97 @@ button.edited.link-button:hover {
 .edit-history-problem {
   color: var(--danger);
 }
+
+/* ---- Webhooks (ADR 0123) ------------------------------------------------- */
+/* Beside the name: a service posted it, and the server could read it. */
+.webhook-tag {
+  display: inline-flex;
+  gap: var(--space-1-5);
+  align-items: baseline;
+  font-size: var(--text-xs);
+}
+
+.webhook-badge {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.webhook-plain {
+  color: var(--text-faint);
+}
+
+.webhook-card {
+  display: grid;
+  gap: var(--space-0-5);
+  max-width: 480px;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.webhook-card-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.webhook-card-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.webhooks-plain {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 560px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.webhook-list {
+  max-width: 640px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.webhook-list > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.webhook-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.webhook-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.webhook-who .muted {
+  font-size: var(--text-xs);
+}
+
+.webhook-list .actions {
+  display: flex;
+  gap: var(--space-1);
+}

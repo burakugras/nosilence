@@ -100,6 +100,7 @@ const LOG_LOOK: Record<
   resolve_report: { icon: 'flag', tone: 'accent' },
   slow_mode: { icon: 'clock', tone: 'calm' },
   word_filter: { icon: 'shield', tone: 'calm' },
+  webhook: { icon: 'plug', tone: 'accent' },
 }
 
 function sentence(e: LogEntry) {
@@ -143,6 +144,12 @@ function sentence(e: LogEntry) {
       return e.details.on
         ? t('communities.changedTheWordFilter', { actor })
         : t('communities.turnedOffTheWordFilter', { actor })
+    case 'webhook': {
+      const what = { actor, name: e.details.name, channel: e.details.channel }
+      if (e.details.change === 'renewed') return t('communities.renewedWebhook', what)
+      if (e.details.change === 'deleted') return t('communities.deletedWebhook', what)
+      return t('communities.createdWebhook', what)
+    }
   }
 }
 

@@ -31,6 +31,7 @@ defmodule Nosilence.Communities.Policy do
           | :review_reports
           | :auto_moderate
           | :manage_events
+          | :manage_webhooks
           | :disconnect_voice
           | :create_channel
           | :manage_channels
@@ -55,7 +56,8 @@ defmodule Nosilence.Communities.Policy do
                  :manage_sounds,
                  :review_reports,
                  :auto_moderate,
-                 :manage_events
+                 :manage_events,
+                 :manage_webhooks
                ]
 
   @spec can?(Membership.t() | nil, action()) :: boolean()

@@ -23,6 +23,7 @@ import { EmojiSection } from './EmojiSection'
 import { StickersSection } from './StickersSection'
 import { SoundsSection } from '../soundboard/SoundsSection'
 import { InvitesSection } from './InvitesSection'
+import { WebhooksSection } from './WebhooksSection'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
@@ -33,7 +34,8 @@ import { confirmAction } from '../ui/confirm'
 /**
  * Everything about running a community, out of the way of the chat (ADR
  * 0016). Sections depend on the role: channels and ownership for the owner,
- * members, reports, emoji, stickers, invites, bans and the moderation log for moderators too.
+ * members, reports, emoji, stickers, invites, webhooks, bans and the moderation log for
+ * moderators too.
  */
 export function CommunitySettingsDialog({ section }: { section: string }) {
   const { t } = useTranslation()
@@ -73,6 +75,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
     ...(canModerate
       ? [{ id: 'invites', icon: 'invite' as const, label: t('communities.invites') }]
       : []),
+    ...(canModerate ? [{ id: 'webhooks', icon: 'plug' as const, label: t('webhooks.title') }] : []),
     ...(canModerate ? [{ id: 'bans', icon: 'ban' as const, label: t('communities.bans') }] : []),
     ...(canModerate
       ? [{ id: 'moderation-log', icon: 'clock' as const, label: t('communities.moderationLog') }]
@@ -151,6 +154,12 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
         <>
           <h2>{t('communities.invites')}</h2>
           <InvitesSection communityId={community.id} />
+        </>
+      )}
+      {current === 'webhooks' && (
+        <>
+          <h2>{t('webhooks.title')}</h2>
+          <WebhooksSection />
         </>
       )}
       {current === 'ownership' && (

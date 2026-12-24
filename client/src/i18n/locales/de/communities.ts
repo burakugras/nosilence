@@ -518,6 +518,10 @@ export default {
   setSlowModeInTo: '{{actor}} hat den langsamen Modus in {{channel}} auf {{value}} gesetzt',
   turnedOffSlowModeIn: '{{actor}} hat den langsamen Modus in {{channel}} ausgeschaltet',
   changedTheWordFilter: '{{actor}} hat den Wortfilter geändert',
+  createdWebhook: '{{actor}} hat den Webhook {{name}} in #{{channel}} erstellt',
+  renewedWebhook:
+    '{{actor}} hat einen neuen Link für den Webhook {{name}} in #{{channel}} erstellt',
+  deletedWebhook: '{{actor}} hat den Webhook {{name}} in #{{channel}} gelöscht',
   turnedOffTheWordFilter: '{{actor}} hat den Wortfilter ausgeschaltet',
   couldNotLoadTheLog: 'Das Protokoll konnte nicht geladen werden.',
   nothingYet: 'Noch nichts.',

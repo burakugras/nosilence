@@ -160,4 +160,3 @@ Postponed on purpose. Reviewed at the start of every phase.
 | A conversation call's ring on the desktop app's own window (taskbar flash, a sound while minimised to the tray) beyond the system notification (ADR 0110) | Calls in conversations (2026-12-22) | With the next desktop update |
 | Missed calls in the inbox told apart from declined ones: the server keeps who declined, and the inbox leaves them out or marks them (ADR 0112) | Polish round 22 (2026-12-22) | If declined calls in the inbox turn out to be noise |
 | The game being played on macOS and Linux: Steam keeps the running game elsewhere there, and the open windows need other system calls; Windows only for now (ADR 0117) | Playing now (2026-12-23) | After the MVP |
-| Webhooks: outside services (a bot, a build server, a feed) posting into a channel through a secret link (Burak, 2026-12-23) | Reminders (2026-12-23) | After reminders, scheduled messages and edit history |

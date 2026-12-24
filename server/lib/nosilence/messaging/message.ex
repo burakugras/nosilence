@@ -3,7 +3,8 @@ defmodule Nosilence.Messaging.Message do
   @moduledoc """
   A channel message. `content` is the ciphertext the author's app sealed with
   the community's key version `key_version` (`encryption` "community",
-  ADR 0030).
+  ADR 0030), or, for a webhook's post (ADR 0123), its text (`encryption`
+  "webhook", no key version, no author).
   """
   use Ecto.Schema
 
@@ -19,7 +20,8 @@ defmodule Nosilence.Messaging.Message do
     field :search_tokens, {:array, :string}, default: []
     # Order within the channel, assigned by the database (never by clock time).
     field :seq, :integer, read_after_writes: true
-    # Set when the author edits the text; the previous text is not kept.
+    # Set when the author edits the text; the previous one goes into the
+    # edit history (ADR 0122).
     field :edited_at, :utc_datetime_usec
     field :edit_count, :integer, default: 0
     # The message this one answers (ADR 0021), and its preview for the app.
@@ -41,6 +43,11 @@ defmodule Nosilence.Messaging.Message do
     field :deleted_at, :utc_datetime_usec
     # Its thread's reply count and the viewer's state, for the app.
     field :thread_summary, :map, virtual: true
+    # A webhook's post (ADR 0123): the webhook, the name shown, a card.
+    field :webhook_id, :binary_id
+    field :webhook_name, :string
+    field :embed, :map
+    field :webhook_avatar, :integer, virtual: true
     belongs_to :channel, Nosilence.Communities.Channel
     belongs_to :author, Nosilence.Accounts.User
     timestamps(type: :utc_datetime_usec, updated_at: false)

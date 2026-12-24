@@ -20,6 +20,7 @@ export type LogEntry = {
     | 'resolve_report'
     | 'slow_mode'
     | 'word_filter'
+    | 'webhook'
   /** Who did it (null: their account is gone). */
   actor: string | null
   target: { id: string | null; display_name: string | null; username: string | null }
@@ -35,6 +36,9 @@ export type LogEntry = {
     seconds?: number
     /** The word filter was saved (true) or turned off (false). */
     on?: boolean
+    /** A webhook (ADR 0123) made, given a new link, or deleted; its name. */
+    change?: 'created' | 'renewed' | 'deleted'
+    name?: string
   }
   at: string
 }

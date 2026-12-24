@@ -299,7 +299,9 @@ defmodule Nosilence.Reports do
           %{
             id: r.message_id,
             channel_id: r.channel_id,
-            ciphertext: r.content && Base.encode64(r.content),
+            # Sealed, or a webhook's text (ADR 0123).
+            ciphertext: r.content && r.key_version && Base.encode64(r.content),
+            text: r.content && is_nil(r.key_version) && r.content,
             key_version: r.key_version,
             inserted_at: r.message_at,
             # Still in the channel, and where (a thread's reply opens its thread).
