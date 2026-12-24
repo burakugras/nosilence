@@ -15,6 +15,7 @@ import { isVoice, type AttachmentMeta } from '../attachments/files'
 import type { LinkPreview } from '../links/preview'
 import {
   conversationApi,
+  conversationMessageHistory,
   editConversationSealed,
   sendConversationSealed,
 } from '../api/conversations'
@@ -32,6 +33,7 @@ import {
   listPollVoters,
   listReactors,
   markRead,
+  messageHistory,
   pinMessage,
   reactToMessage,
   sendSealed,
@@ -39,6 +41,7 @@ import {
   type Forwarded,
   type Mentions,
   type Message,
+  type MessageVersion,
   type ReplyPreview,
   type SealedBody,
 } from '../api/messages'
@@ -346,9 +349,10 @@ const sealedBody = (mentions: Mentions) => ({
 })
 
 /** How a place's messages reach the server, sealed. */
-type Transport = Omit<MessageApi, 'send' | 'edit'> & {
+type Transport = Omit<MessageApi, 'send' | 'edit' | 'history'> & {
   sendSealed: (where: string, body: SealedBody) => Promise<Message>
   editSealed: (messageId: string, body: SealedBody) => Promise<Message>
+  versions: (messageId: string) => Promise<MessageVersion[]>
 }
 
 const CHANNEL: Transport = {
@@ -364,12 +368,14 @@ const CHANNEL: Transport = {
   pollVoters: listPollVoters,
   pins: listPins,
   pin: pinMessage,
+  versions: messageHistory,
 }
 
 const conversationTransport = (): Transport => ({
   ...conversationApi,
   sendSealed: sendConversationSealed,
   editSealed: editConversationSealed,
+  versions: conversationMessageHistory,
 })
 
 const apis = new Map<string, MessageApi>()
@@ -415,6 +421,17 @@ function sealedApi(
   const api: MessageApi = {
     ...transport,
     scheduling: { place, where, ...(thread ? { thread } : {}) },
+    history: async (messageId) =>
+      Promise.all(
+        (await transport.versions(messageId)).map(
+          async ({ written_at, replaced_at, ...sealed }) => ({
+            text: await openText(place, where, sealed).catch(() => null),
+            written_at,
+            replaced_at,
+          }),
+        ),
+      ),
+    historyShownTo: place.kind === 'community' ? 'moderators' : 'author',
     list: async (id, before) => {
       const page = await transport.list(id, before)
       return { ...page, messages: await Promise.all(page.messages.map(open)) }

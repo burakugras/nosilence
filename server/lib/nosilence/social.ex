@@ -544,6 +544,19 @@ defmodule Nosilence.Social do
     end
   end
 
+  @doc "A conversation message's earlier versions (ADR 0122), for its author only."
+  def edit_history(%User{} = user, message_id) do
+    with {:ok, id} <- Ecto.UUID.cast(message_id),
+         %ConversationMessage{} = m <- Repo.get(ConversationMessage, id),
+         {:ok, _} <- member_of(user, m.conversation_id) do
+      if m.author_id == user.id,
+        do: {:ok, Nosilence.EditHistory.versions(:conversation_message_id, m.id)},
+        else: {:error, :forbidden}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
   @doc "Deletes the user's own message."
   def delete_message(%User{} = user, message_id) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
@@ -1039,24 +1052,17 @@ defmodule Nosilence.Social do
 
   defp cast_ids(_), do: {:error, {:invalid, "members"}}
 
+  # Locked while it changes; the version it had goes into the edit history (ADR 0122).
   defp count_edit(id, sealed, mentions) do
-    from(m in ConversationMessage,
-      where: m.id == ^id and m.edit_count < ^Messaging.max_edits(),
-      select: m
-    )
-    # `log: false`: the query log would print the new content.
-    |> Repo.update_all(
-      [
-        set: [
-          content: sealed.content,
-          key_version: sealed.key_version,
-          search_tokens: sealed.search_tokens,
-          edited_at: DateTime.utc_now(),
-          mentions: mentions
-        ],
-        inc: [edit_count: 1]
-      ],
-      log: false
+    Nosilence.EditHistory.edit(
+      ConversationMessage,
+      :conversation_message_id,
+      id,
+      Messaging.max_edits(),
+      content: sealed.content,
+      key_version: sealed.key_version,
+      search_tokens: sealed.search_tokens,
+      mentions: mentions
     )
   end
 

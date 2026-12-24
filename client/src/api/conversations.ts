@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageApi } from '../communities/TextChannel'
 import { request } from './http'
-import { cursorQuery, type Message, type MessagePage, type SealedBody } from './messages'
+import {
+  cursorQuery,
+  type Message,
+  type MessagePage,
+  type MessageVersion,
+  type SealedBody,
+} from './messages'
 import type { Person } from './social'
 
 export type ConversationSummary = {
@@ -110,6 +116,11 @@ export const sendConversationSealed = async (id: string, body: SealedBody) =>
       })
     ).message,
   )
+
+/** A conversation message's earlier versions (ADR 0122): its author only. */
+export const conversationMessageHistory = async (messageId: string) =>
+  (await request<{ versions: MessageVersion[] }>(`/api/conversation-messages/${messageId}/history`))
+    .versions
 
 export const editConversationSealed = async (messageId: string, body: SealedBody) =>
   asMessage(

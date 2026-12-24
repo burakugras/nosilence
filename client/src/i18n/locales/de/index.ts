@@ -15,6 +15,7 @@ import gifs from './gifs'
 import groups from './groups'
 import reminders from './reminders'
 import scheduled from './scheduled'
+import editHistory from './editHistory'
 import updates from './updates'
 import shortcuts from './shortcuts'
 import reports from './reports'
@@ -51,6 +52,7 @@ export default {
   groups,
   reminders,
   scheduled,
+  editHistory,
   home,
   inbox,
   keys,

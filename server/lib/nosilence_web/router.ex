@@ -186,6 +186,7 @@ defmodule NosilenceWeb.Router do
     put "/channels/:channel_id/threads/:thread_id/follow", MessageController, :follow_thread
     delete "/channels/:channel_id/threads/:thread_id/follow", MessageController, :follow_thread
     patch "/messages/:id", MessageController, :update
+    get "/messages/:id/history", MessageController, :history
     delete "/messages/:id", MessageController, :delete
     put "/messages/:id/reactions/:emoji", MessageController, :add_reaction
     delete "/messages/:id/reactions/:emoji", MessageController, :remove_reaction
@@ -235,6 +236,7 @@ defmodule NosilenceWeb.Router do
     post "/conversations/:id/call", VoiceController, :start_call
     post "/conversations/:id/call/decline", VoiceController, :decline_call
     patch "/conversation-messages/:message_id", ConversationController, :update_message
+    get "/conversation-messages/:message_id/history", ConversationController, :history
     delete "/conversation-messages/:message_id", ConversationController, :delete_message
 
     put "/conversation-messages/:message_id/reactions/:emoji",

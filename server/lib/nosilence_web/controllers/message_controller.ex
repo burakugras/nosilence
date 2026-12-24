@@ -62,6 +62,11 @@ defmodule NosilenceWeb.MessageController do
     end
   end
 
+  def history(conn, %{"id" => id}) do
+    with {:ok, versions} <- Messaging.edit_history(conn.assigns.current_user, id),
+         do: json(conn, %{versions: versions})
+  end
+
   def update(conn, %{"id" => id} = params) do
     with {:ok, message} <-
            Messaging.edit_message(

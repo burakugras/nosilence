@@ -240,6 +240,18 @@ export const sendSealed = async (channelId: string, body: SealedBody) =>
 export const editSealed = async (id: string, body: SealedBody) =>
   (await request<{ message: Message }>(`/api/messages/${id}`, { method: 'PATCH', body })).message
 
+/** What a message said before an edit (ADR 0122), sealed as it was. */
+export type MessageVersion = {
+  ciphertext: string
+  key_version: number
+  written_at: string
+  replaced_at: string
+}
+
+/** A channel message's earlier versions, oldest first: its author and moderators only. */
+export const messageHistory = async (id: string) =>
+  (await request<{ versions: MessageVersion[] }>(`/api/messages/${id}/history`)).versions
+
 /** Moves the user's read position forward to `messageId` (never back). */
 export const markRead = (channelId: string, messageId: string) =>
   request<void>(`/api/channels/${channelId}/read`, {
