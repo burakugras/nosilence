@@ -84,6 +84,10 @@ const PATHS = {
   plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',
   // Bars: a community's statistics (ADR 0132).
   chart: 'M4 20h16M6.5 16v-4M11 16V6M15.5 16v-7M20 16v-2.5',
+  // The whiteboard's tools (ADR 0133).
+  eraser:
+    'M8 20h12M5.5 14.5l8-8a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L12 18H8.5l-3-3a.7.7 0 010-.5zM9 11l5 5',
+  undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   megaphone:
     'M4 9.5h2.5L16 5v14l-9.5-4.5H4a1 1 0 01-1-1v-3a1 1 0 011-1zM7.5 15v3.5a1.5 1.5 0 003 0V16.2M19.5 9.5a3.5 3.5 0 010 5',
   megaphoneOff:

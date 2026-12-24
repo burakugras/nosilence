@@ -17,7 +17,7 @@ export default {
   opening: 'Açılıyor…',
   couldNotOpen: 'Video açılamadı.',
   video: 'Video',
-  watchVideoTogether: 'Birlikte video izle',
+  watchVideoTogether: 'Birlikte: video ya da beyaz tahta',
   openTheVideo: 'Birlikte oynatılan videoyu aç',
   watchTogether: 'Görüşmede birlikte izle',
   alreadyPlaying: '{{name}} görüşmede zaten bir video oynatıyor.',

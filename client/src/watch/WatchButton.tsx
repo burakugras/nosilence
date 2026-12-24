@@ -9,12 +9,13 @@ import { useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { videoLength } from './video'
 import { amHost, openWatch, startWatch, useWatch } from './watchTogether'
+import { openBoard, useBoard } from '../board/board'
 import { parseYouTube, youTubeAllowed } from './youtube'
 
 /**
- * The voice panel's play button (ADR 0127, 0128): with nothing playing, a
- * small menu: a video file on this device, or a YouTube link. While a video
- * plays, it shows the video again.
+ * The voice panel's play button (ADR 0127, 0128, 0133): with nothing going
+ * on, a small menu: a video file on this device, a YouTube link, or the
+ * whiteboard. While a video plays or the board is there, it shows it again.
  */
 export function WatchButton() {
   const { t } = useTranslation()
@@ -37,8 +38,13 @@ export function WatchButton() {
     }
   }
 
-  const playing = !!watch.session
-  const label = playing ? t('watch.openTheVideo') : t('watch.watchVideoTogether')
+  const board = useBoard().board
+  const playing = !!watch.session || !!board
+  const label = watch.session
+    ? t('watch.openTheVideo')
+    : board
+      ? t('board.showIt')
+      : t('watch.watchVideoTogether')
   return (
     <>
       <input
@@ -60,7 +66,13 @@ export function WatchButton() {
         aria-haspopup={playing ? undefined : 'dialog'}
         aria-expanded={playing ? undefined : !!anchor}
         title={problem ? t('watch.cannotPlay') : label}
-        onClick={(e) => (playing ? openWatch(true) : setAnchor(anchor ? null : e.currentTarget))}
+        onClick={(e) =>
+          watch.session
+            ? openWatch(true)
+            : board
+              ? openBoard()
+              : setAnchor(anchor ? null : e.currentTarget)
+        }
       >
         <Icon name="play" />
       </button>
@@ -140,6 +152,18 @@ function WatchMenu({ onFile, onDone }: { onFile: () => void; onDone: () => void 
           </p>
         )}
       </form>
+      <hr />
+      <button
+        type="button"
+        className="watch-menu-item"
+        onClick={() => {
+          openBoard()
+          onDone()
+        }}
+      >
+        <strong>{t('board.menuItem')}</strong>
+        <span>{t('board.menuHint')}</span>
+      </button>
     </>
   )
 }
@@ -153,6 +177,7 @@ export function WatchSentButton({ meta }: { meta: AttachmentMeta }) {
   const call = useCall()
   const secured = useCallState().status?.state === 'secured'
   const watch = useWatch()
+  const board = useBoard().board
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   if (!call || !secured || !meta.url) return null
   const other = watch.session && !amHost() ? watch.session.hostName : null
@@ -160,8 +185,14 @@ export function WatchSentButton({ meta }: { meta: AttachmentMeta }) {
     <button
       type="button"
       className="link-button watch-sent"
-      disabled={state === 'busy' || !!other}
-      title={other ? t('watch.alreadyPlaying', { name: other }) : undefined}
+      disabled={state === 'busy' || !!other || !!board}
+      title={
+        other
+          ? t('watch.alreadyPlaying', { name: other })
+          : board
+            ? t('board.whiteboardIsOpen')
+            : undefined
+      }
       onClick={async () => {
         setState('busy')
         try {

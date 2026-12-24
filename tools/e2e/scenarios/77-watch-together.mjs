@@ -132,7 +132,7 @@ export default {
     // A stops it for everyone.
     await viewA.getByRole("button", { name: "Stop the video for everyone" }).click();
     await viewB.waitFor({ state: "detached", timeout: 10_000 });
-    await B.getByRole("button", { name: "Watch a video together" }).waitFor();
+    await B.getByRole("button", { name: "Together: a video or the whiteboard" }).waitFor();
 
     // A video sent in the channel, played for the call.
     await A.locator(".composer-area input[type=file]").setInputFiles({

@@ -17,7 +17,7 @@ export default {
   opening: 'Открывается…',
   couldNotOpen: 'Не удалось открыть видео.',
   video: 'Видео',
-  watchVideoTogether: 'Смотреть видео вместе',
+  watchVideoTogether: 'Вместе: видео или доска',
   openTheVideo: 'Открыть совместное видео',
   watchTogether: 'Смотреть вместе в звонке',
   alreadyPlaying: '{{name}} уже показывает видео в звонке.',

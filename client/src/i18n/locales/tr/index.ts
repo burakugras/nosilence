@@ -19,6 +19,7 @@ import editHistory from './editHistory'
 import webhooks from './webhooks'
 import watch from './watch'
 import stats from './stats'
+import board from './board'
 import welcome from './welcome'
 import updates from './updates'
 import shortcuts from './shortcuts'
@@ -60,6 +61,7 @@ export default {
   webhooks,
   watch,
   stats,
+  board,
   welcome,
   home,
   inbox,
