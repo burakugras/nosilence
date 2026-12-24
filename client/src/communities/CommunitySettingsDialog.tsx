@@ -24,6 +24,7 @@ import { StickersSection } from './StickersSection'
 import { SoundsSection } from '../soundboard/SoundsSection'
 import { InvitesSection } from './InvitesSection'
 import { WebhooksSection } from './WebhooksSection'
+import { WelcomeSetting } from './WelcomeSetting'
 import { MembersSection } from './MembersSection'
 import { BansSection, ModerationLogSection } from './ModerationSections'
 import { OwnershipSection } from './OwnershipSection'
@@ -209,6 +210,15 @@ function Overview() {
       {isOwner && <RenameCommunity id={community.id} name={community.name} />}
       {isOwner && <ColorSetting id={community.id} color={community.color} />}
       {isOwner && <SoundEffectsSetting id={community.id} on={community.sound_effects !== false} />}
+      {isOwner && (
+        <WelcomeSetting
+          // Saved elsewhere (another device): start again from what is stored.
+          key={JSON.stringify([community.welcome, community.rules])}
+          id={community.id}
+          welcome={community.welcome}
+          rules={community.rules}
+        />
+      )}
       <dl className="overview">
         {!isOwner && (
           <>

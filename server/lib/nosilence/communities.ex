@@ -42,8 +42,13 @@ defmodule Nosilence.Communities do
     template = attrs["template"] || "blank"
 
     if template in Templates.names() do
+      {welcome, rules} = Templates.welcome(template, user.locale)
+
       user
-      |> creation(attrs, Templates.layout(template, user.locale))
+      |> creation(
+        Map.merge(attrs, %{"welcome" => welcome, "rules" => rules}),
+        Templates.layout(template, user.locale)
+      )
       |> Repo.transaction()
       |> case do
         {:ok, %{community: community}} ->
@@ -64,9 +69,20 @@ defmodule Nosilence.Communities do
   defp creation(user, attrs, layout) do
     base =
       Multi.new()
-      |> Multi.insert(:community, Community.changeset(%Community{}, attrs))
+      |> Multi.insert(
+        :community,
+        %Community{}
+        |> Community.changeset(attrs)
+        |> Community.welcome_changeset(Map.take(attrs, ["welcome", "rules"]))
+      )
+      # The owner wrote (or kept) the rules: no welcome screen for them.
       |> Multi.insert(:membership, fn %{community: c} ->
-        %Membership{community_id: c.id, user_id: user.id, role: "owner"}
+        %Membership{
+          community_id: c.id,
+          user_id: user.id,
+          role: "owner",
+          onboarded_at: DateTime.utc_now(:second)
+        }
       end)
 
     # Channels are numbered across the community, as the layout shows them.
@@ -169,6 +185,72 @@ defmodule Nosilence.Communities do
   """
   def rename_community(%User{} = user, community_id, name),
     do: update_community(user, community_id, %{"name" => name})
+
+  @doc """
+  The owner sets the welcome text and the rules (ADR 0125). Members' apps
+  load the community again. Rules hold for those who join after they first
+  came; nobody is asked to accept changed rules again.
+  """
+  def set_welcome(%User{} = user, community_id, attrs) do
+    with {:ok, membership} <- authorize(user, community_id, :rename_community),
+         before = Repo.get!(Community, membership.community_id),
+         {:ok, community} <-
+           before
+           |> Community.welcome_changeset(Map.take(attrs, ["welcome", "rules"]))
+           |> Repo.update() do
+      # The first rules hold for those who join from now on, not for those
+      # already in.
+      if before.rules == [] and community.rules != [] do
+        Repo.update_all(
+          from(m in Membership,
+            where: m.community_id == ^community.id and is_nil(m.onboarded_at)
+          ),
+          set: [onboarded_at: DateTime.utc_now(:second)]
+        )
+      end
+
+      Events.broadcast(community.id, "community_updated", %{
+        community_id: community.id,
+        name: community.name
+      })
+
+      {:ok, community}
+    end
+  end
+
+  @doc """
+  The member went through the welcome screen (ADR 0125): they may write now,
+  and the channels in `muted` (theirs to skip) are set to no notifications.
+  """
+  def finish_onboarding(%User{} = user, community_id, muted) when is_list(muted) do
+    with {:ok, membership} <- authorize(user, community_id, :view) do
+      ids =
+        Repo.all(
+          from c in Channel,
+            where: c.community_id == ^membership.community_id,
+            select: c.id
+        )
+
+      for id <- muted,
+          id in ids,
+          do: Nosilence.NotificationSettings.put(user, "channel", id, %{"level" => "none"})
+
+      Repo.update_all(
+        from(m in Membership, where: m.id == ^membership.id and is_nil(m.onboarded_at)),
+        set: [onboarded_at: DateTime.utc_now(:second)]
+      )
+
+      :ok
+    end
+  end
+
+  def finish_onboarding(_user, _community_id, _muted), do: {:error, {:invalid, "muted"}}
+
+  @doc "Whether the member still has the rules to accept (ADR 0125)."
+  def rules_pending?(%Membership{onboarded_at: nil, community_id: id}),
+    do: Repo.exists?(from c in Community, where: c.id == ^id and c.rules != ^[])
+
+  def rules_pending?(%Membership{}), do: false
 
   @doc """
   Changes the community's name, colour (ADR 0072) or whether its calls have
@@ -657,6 +739,10 @@ defmodule Nosilence.Communities do
         action in @timed_out_cannot and Nosilence.Moderation.timed_out?(membership) ->
           {:error, {:timed_out, membership.timed_out_until}}
 
+        # The welcome screen's rules first (ADR 0125); reading is open.
+        action == :send_message and rules_pending?(membership) ->
+          {:error, :rules_not_accepted}
+
         true ->
           {:ok, membership}
       end
@@ -674,6 +760,7 @@ defmodule Nosilence.Communities do
     else
       {:error, :forbidden} -> {:error, :forbidden}
       {:error, {:timed_out, _}} = error -> error
+      {:error, :rules_not_accepted} = error -> error
       _ -> {:error, :not_found}
     end
   end

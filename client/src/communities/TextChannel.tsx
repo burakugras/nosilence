@@ -239,7 +239,7 @@ type Props = {
   /** Moderators and owners may mention @everyone and @here. */
   canMentionEveryone?: boolean
   /** Writing is not possible here: why, shown instead of the composer. */
-  closed?: string
+  closed?: ReactNode
   /** Tells the others the user is typing (ADR 0022); throttled here. */
   onTyping?: () => void
   /** May pin and unpin messages (ADR 0023). */

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  title: 'Willkommen bei {{name}}',
+  rules: 'Regeln',
+  rulesHint: 'Akzeptiere sie, um hier zu schreiben und zu reagieren. Lesen kannst du schon alles.',
+  accept: 'Ich habe die Regeln gelesen',
+  continue: 'Weiter',
+  pickChannels: 'Was möchtest du verfolgen?',
+  pickHint: 'Kanäle ohne Häkchen werden für dich stummgeschaltet. Öffnen kannst du sie trotzdem.',
+  back: 'Zurück',
+  finish: 'Fertig',
+  couldNotFinish: 'Konnte nicht gespeichert werden. Versuche es erneut.',
+  acceptToWrite: 'Akzeptiere die Regeln dieser Community, um hier zu schreiben.',
+  readTheRules: 'Regeln lesen',
+  settingTitle: 'Willkommensbildschirm',
+  settingHint:
+    'Neue Mitglieder sehen ihn beim Beitritt. Mit Regeln können sie nur lesen, bis sie sie akzeptieren.',
+  welcomeLabel: 'Willkommenstext',
+  rulesLabel: 'Regeln',
+  ruleLabel: 'Regel {{n}}',
+  addRule: 'Regel hinzufügen',
+  removeRule: 'Regel {{n}} entfernen',
+  save: 'Willkommensbildschirm speichern',
+  saved: 'Gespeichert.',
+  couldNotSave: 'Konnte nicht gespeichert werden. Versuche es erneut.',
+}

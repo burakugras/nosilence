@@ -105,7 +105,7 @@ msgstr "Bestätige dein Nosilence-Konto"
 msgid "Could not send a friend request to this user."
 msgstr "Diesem Benutzer konnte keine Freundschaftsanfrage gesendet werden."
 
-#: lib/nosilence/communities/templates.ex:25
+#: lib/nosilence/communities/templates.ex:61
 #, elixir-autogen, elixir-format
 msgid "General"
 msgstr "Allgemein"
@@ -178,10 +178,10 @@ msgid_plural "Slow mode is on. Try again in %{count} seconds."
 msgstr[0] "Der langsame Modus ist an. Versuche es in %{count} Sekunde erneut."
 msgstr[1] "Der langsame Modus ist an. Versuche es in %{count} Sekunden erneut."
 
-#: lib/nosilence/communities/templates.ex:24
-#: lib/nosilence/communities/templates.ex:30
-#: lib/nosilence/communities/templates.ex:46
-#: lib/nosilence/communities/templates.ex:61
+#: lib/nosilence/communities/templates.ex:60
+#: lib/nosilence/communities/templates.ex:66
+#: lib/nosilence/communities/templates.ex:82
+#: lib/nosilence/communities/templates.ex:97
 #, elixir-autogen, elixir-format
 msgid "Text channels"
 msgstr "Textkanäle"
@@ -304,10 +304,10 @@ msgstr "Die Zwei-Schritt-Verifizierung wird ausgeschaltet"
 msgid "Use Sign out for this device."
 msgstr "Nutze „Abmelden“ für dieses Gerät."
 
-#: lib/nosilence/communities/templates.ex:25
-#: lib/nosilence/communities/templates.ex:36
-#: lib/nosilence/communities/templates.ex:52
-#: lib/nosilence/communities/templates.ex:67
+#: lib/nosilence/communities/templates.ex:61
+#: lib/nosilence/communities/templates.ex:72
+#: lib/nosilence/communities/templates.ex:88
+#: lib/nosilence/communities/templates.ex:103
 #, elixir-autogen, elixir-format
 msgid "Voice channels"
 msgstr "Sprachkanäle"
@@ -322,7 +322,7 @@ msgstr "Sprache ist gerade nicht verfügbar."
 msgid "You are already friends."
 msgstr "Ihr seid bereits befreundet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:271
+#: lib/nosilence_web/controllers/fallback_controller.ex:280
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Du bist aus dieser Community verbannt."
@@ -352,7 +352,7 @@ msgstr "Du suchst zu schnell."
 msgid "You are sending messages too fast."
 msgstr "Du sendest Nachrichten zu schnell."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:267
+#: lib/nosilence_web/controllers/fallback_controller.ex:276
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Du bist in dieser Community stummgeschaltet."
@@ -417,10 +417,10 @@ msgstr "Bestätige zuerst deine E-Mail-Adresse"
 msgid "email is required"
 msgstr "E-Mail-Adresse ist erforderlich"
 
-#: lib/nosilence/communities/templates.ex:24
-#: lib/nosilence/communities/templates.ex:32
-#: lib/nosilence/communities/templates.ex:48
-#: lib/nosilence/communities/templates.ex:63
+#: lib/nosilence/communities/templates.ex:60
+#: lib/nosilence/communities/templates.ex:68
+#: lib/nosilence/communities/templates.ex:84
+#: lib/nosilence/communities/templates.ex:99
 #, elixir-autogen, elixir-format
 msgid "general"
 msgstr "allgemein"
@@ -545,67 +545,127 @@ msgstr "Du kannst höchstens %{count} geplante Nachrichten haben. Sende oder ent
 msgid "A channel can have up to %{count} webhooks."
 msgstr "Ein Kanal kann bis zu %{count} Webhooks haben."
 
-#: lib/nosilence/communities/templates.ex:55
+#: lib/nosilence/communities/templates.ex:91
 #, elixir-autogen, elixir-format
 msgid "Break room"
 msgstr "Pausenraum"
 
-#: lib/nosilence/communities/templates.ex:54
+#: lib/nosilence/communities/templates.ex:90
 #, elixir-autogen, elixir-format
 msgid "Focus room"
 msgstr "Fokusraum"
 
-#: lib/nosilence/communities/templates.ex:69
+#: lib/nosilence/communities/templates.ex:105
 #, elixir-autogen, elixir-format
 msgid "Hangout"
 msgstr "Treffpunkt"
 
-#: lib/nosilence/communities/templates.ex:70
+#: lib/nosilence/communities/templates.ex:106
 #, elixir-autogen, elixir-format
 msgid "Movie night"
 msgstr "Filmabend"
 
-#: lib/nosilence/communities/templates.ex:39
+#: lib/nosilence/communities/templates.ex:75
 #, elixir-autogen, elixir-format
 msgid "Squad 1"
 msgstr "Squad 1"
 
-#: lib/nosilence/communities/templates.ex:40
+#: lib/nosilence/communities/templates.ex:76
 #, elixir-autogen, elixir-format
 msgid "Squad 2"
 msgstr "Squad 2"
 
-#: lib/nosilence/communities/templates.ex:34
+#: lib/nosilence/communities/templates.ex:70
 #, elixir-autogen, elixir-format
 msgid "clips-and-screenshots"
 msgstr "clips-und-screenshots"
 
-#: lib/nosilence/communities/templates.ex:33
+#: lib/nosilence/communities/templates.ex:69
 #, elixir-autogen, elixir-format
 msgid "looking-for-group"
 msgstr "mitspieler-gesucht"
 
-#: lib/nosilence/communities/templates.ex:64
+#: lib/nosilence/communities/templates.ex:100
 #, elixir-autogen, elixir-format
 msgid "photos"
 msgstr "fotos"
 
-#: lib/nosilence/communities/templates.ex:65
+#: lib/nosilence/communities/templates.ex:101
 #, elixir-autogen, elixir-format
 msgid "plans"
 msgstr "pläne"
 
-#: lib/nosilence/communities/templates.ex:50
+#: lib/nosilence/communities/templates.ex:86
 #, elixir-autogen, elixir-format
 msgid "questions"
 msgstr "fragen"
 
-#: lib/nosilence/communities/templates.ex:49
+#: lib/nosilence/communities/templates.ex:85
 #, elixir-autogen, elixir-format
 msgid "resources"
 msgstr "material"
 
-#: lib/nosilence/communities/templates.ex:38
+#: lib/nosilence/communities/templates.ex:74
 #, elixir-autogen, elixir-format
 msgid "Game room"
 msgstr "Spielraum"
+
+#: lib/nosilence/communities/templates.ex:54
+#, elixir-autogen, elixir-format
+msgid "Ask before sharing someone else's photos."
+msgstr "Frag, bevor du Fotos von anderen teilst."
+
+#: lib/nosilence/communities/templates.ex:53
+#, elixir-autogen, elixir-format
+msgid "Be kind to each other."
+msgstr "Seid nett zueinander."
+
+#: lib/nosilence/communities/templates.ex:35
+#, elixir-autogen, elixir-format
+msgid "Be kind, also when you lose."
+msgstr "Sei freundlich, auch wenn du verlierst."
+
+#: lib/nosilence/communities/templates.ex:44
+#, elixir-autogen, elixir-format
+msgid "Be patient: everyone learns at their own pace."
+msgstr "Sei geduldig: Jeder lernt in seinem Tempo."
+
+#: lib/nosilence/communities/templates.ex:46
+#, elixir-autogen, elixir-format
+msgid "Help with understanding, not with cheating on exams."
+msgstr "Hilf beim Verstehen, nicht beim Schummeln in Prüfungen."
+
+#: lib/nosilence/communities/templates.ex:37
+#, elixir-autogen, elixir-format
+msgid "Keep spoilers and clips of new games in #clips-and-screenshots."
+msgstr "Spoiler und Clips neuer Spiele gehören in #clips-und-screenshots."
+
+#: lib/nosilence/communities/templates.ex:45
+#, elixir-autogen, elixir-format
+msgid "Keep the Focus room quiet; talk in the Break room."
+msgstr "Im Fokusraum ist es still; geredet wird im Pausenraum."
+
+#: lib/nosilence/communities/templates.ex:36
+#, elixir-autogen, elixir-format
+msgid "No cheating, and no cheats shared here."
+msgstr "Kein Cheaten und keine Cheats teilen."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:269
+#, elixir-autogen, elixir-format
+msgid "Read and accept this community's rules first."
+msgstr "Lies und akzeptiere zuerst die Regeln dieser Community."
+
+#: lib/nosilence/communities/templates.ex:33
+#, elixir-autogen, elixir-format
+msgid "Welcome! Find people to play with in #looking-for-group and jump into a squad."
+msgstr "Willkommen! Finde Mitspieler in #mitspieler-gesucht und spring in einen Squad."
+
+#: lib/nosilence/communities/templates.ex:51
+#, elixir-autogen, elixir-format
+msgid "Welcome! Make yourself at home."
+msgstr "Willkommen! Fühl dich wie zu Hause."
+
+#: lib/nosilence/communities/templates.ex:42
+#, elixir-autogen, elixir-format
+msgid "Welcome! Share what helps in #resources and ask anything in #questions."
+msgstr "Willkommen! Teile Hilfreiches in #material und frag alles in #fragen."

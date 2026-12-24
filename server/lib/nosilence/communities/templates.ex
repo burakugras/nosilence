@@ -18,6 +18,42 @@ defmodule Nosilence.Communities.Templates do
   def layout(name, locale) when name in @names,
     do: Gettext.with_locale(NosilenceWeb.Gettext, locale || "en", fn -> layout(name) end)
 
+  @doc """
+  A template's draft welcome text and rules (ADR 0125), in the owner's
+  language; the owner changes them in Community settings. Blank has none,
+  so its members see no welcome screen.
+  """
+  def welcome(name, locale) when name in @names,
+    do: Gettext.with_locale(NosilenceWeb.Gettext, locale || "en", fn -> welcome(name) end)
+
+  defp welcome("blank"), do: {nil, []}
+
+  defp welcome("gaming"),
+    do:
+      {gettext("Welcome! Find people to play with in #looking-for-group and jump into a squad."),
+       [
+         gettext("Be kind, also when you lose."),
+         gettext("No cheating, and no cheats shared here."),
+         gettext("Keep spoilers and clips of new games in #clips-and-screenshots.")
+       ]}
+
+  defp welcome("study"),
+    do:
+      {gettext("Welcome! Share what helps in #resources and ask anything in #questions."),
+       [
+         gettext("Be patient: everyone learns at their own pace."),
+         gettext("Keep the Focus room quiet; talk in the Break room."),
+         gettext("Help with understanding, not with cheating on exams.")
+       ]}
+
+  defp welcome("friends"),
+    do:
+      {gettext("Welcome! Make yourself at home."),
+       [
+         gettext("Be kind to each other."),
+         gettext("Ask before sharing someone else's photos.")
+       ]}
+
   # Text channel names are lower case, like a #tag; voice rooms are titled.
   defp layout("blank"),
     do: [
