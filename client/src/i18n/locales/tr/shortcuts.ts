@@ -19,6 +19,7 @@ export default {
   deafen: 'Hoparlörü kapat ya da aç',
   showShortcuts: 'Klavye kısayollarını göster',
   showHelp: 'Uygulamanın yapabildikleri (yardım)',
+  clip: 'Görüşmenin son 30 saniyesi',
   area: 'Sonraki ya da önceki alan',
   messageMove: 'Mesajlar arasında gezin',
   messageReply: 'Mesajı yanıtla',

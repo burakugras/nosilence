@@ -100,6 +100,11 @@ export default {
       text: 'Görüşmede Ses efektleri düğmesi topluluğun kısa seslerinden birini herkese çalar.',
       words: 'ses efekti ses panosu soundboard çal',
     },
+    clips: {
+      title: 'Klipler',
+      text: 'Görüşmede makas düğmesi (ya da Ctrl+Shift+S) sesin son 30 saniyesini dosya olarak kaydeder; diğerlerine haber verilir.',
+      words: 'klip kayıt kaydet an ses son 30 saniye',
+    },
     away: {
       title: 'Görüşmede uzakta',
       text: 'Birkaç dakika etkinlik olmazsa mikrofonun kapanır, diğerleri bir ay görür. Süre Ses ayarlarında.',

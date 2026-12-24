@@ -19,6 +19,7 @@ export default {
   deafen: 'Deafen or undeafen',
   showShortcuts: 'Show keyboard shortcuts',
   showHelp: 'What the app can do (help)',
+  clip: 'The call’s last 30 seconds',
   area: 'Next or previous area',
   messageMove: 'Move between messages',
   messageReply: 'Reply to the message',

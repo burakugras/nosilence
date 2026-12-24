@@ -50,6 +50,7 @@ export const FEATURES: Feature[] = [
   { id: 'watchTogether', group: 'voice', icon: 'play' },
   { id: 'whiteboard', group: 'voice', icon: 'eraser' },
   { id: 'soundboard', group: 'voice', icon: 'music' },
+  { id: 'clips', group: 'voice', icon: 'clip' },
   { id: 'away', group: 'voice', icon: 'moon', action: { kind: 'user', section: 'voice' } },
   {
     id: 'invite',

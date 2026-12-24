@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { SoundboardButton } from '../soundboard/SoundboardViews'
+import { ClipButton } from '../voice/ClipButton'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WatchButton } from '../watch/WatchButton'
 import { Icon } from '../ui/Icon'
@@ -144,6 +145,8 @@ export function VoicePanel() {
           </p>
         )}
       </div>
+      {/* The last 30 seconds (ADR 0138), by the leave button: the row below is full. */}
+      {secured && !ended && <ClipButton />}
       <button
         type="button"
         className="icon-button"

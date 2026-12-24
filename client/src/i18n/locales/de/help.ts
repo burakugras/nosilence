@@ -100,6 +100,11 @@ export default {
       text: 'Im Anruf spielt die Schaltfläche Soundeffekte einen kurzen Sound der Community für alle.',
       words: 'soundboard soundeffekt klang abspielen',
     },
+    clips: {
+      title: 'Clips',
+      text: 'Im Anruf speichert die Scheren-Schaltfläche (oder Strg+Umschalt+S) die letzten 30 Sekunden Ton als Datei; die anderen erfahren es.',
+      words: 'clip aufnahme speichern moment ton letzte 30 sekunden',
+    },
     away: {
       title: 'Abwesend im Anruf',
       text: 'Nach einigen Minuten ohne dich geht dein Mikrofon aus und andere sehen einen Mond. Die Zeit stellst du unter Sprache ein.',
