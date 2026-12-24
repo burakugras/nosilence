@@ -2,8 +2,8 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openDirect } from '../api/conversations'
-import { listPlaces, type Places } from '../api/places'
-import { listFriends, type Person } from '../api/social'
+import type { Places } from '../api/places'
+import type { Person } from '../api/social'
 import { navigate, useLocation } from '../router'
 import { useConversations } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
@@ -12,9 +12,18 @@ import { Icon } from '../ui/Icon'
 import { buildPlaces, rankPlaces, type Ranked } from './places'
 import { recentPlaces } from './recent'
 import { setSwitcherOpen, useSwitcherOpen } from './switcherStore'
+import { cachedFriends, cachedPlaces, forgetSwitcherData, loadSwitcherData } from './data'
 
 /** The quick switcher (ADR 0051), while it is open. */
 export function QuickSwitcher({ currentUserId }: { currentUserId: string }) {
+  // Loaded once soon after signing in, so the first opening is full too.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadSwitcherData(), 1500)
+    return () => {
+      window.clearTimeout(timer)
+      forgetSwitcherData()
+    }
+  }, [currentUserId])
   return useSwitcherOpen() ? <SwitcherPanel currentUserId={currentUserId} /> : null
 }
 
@@ -57,8 +66,8 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
   const { t } = useTranslation()
   const [typed, setTyped] = useState('')
   const [active, setActive] = useState(0)
-  const [places, setPlaces] = useState<Places>()
-  const [friends, setFriends] = useState<Person[]>([])
+  const [places, setPlaces] = useState<Places | undefined>(cachedPlaces)
+  const [friends, setFriends] = useState<Person[]>(() => cachedFriends() ?? [])
   const conversations = useConversations()
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -66,14 +75,11 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
 
   useEffect(() => {
     let live = true
-    listPlaces().then(
-      (p) => live && setPlaces(p),
-      () => undefined,
-    )
-    listFriends().then(
-      (f) => live && setFriends(f.friends),
-      () => undefined,
-    )
+    void loadSwitcherData().then((got) => {
+      if (!live) return
+      if (got.places) setPlaces(got.places)
+      if (got.friends) setFriends(got.friends)
+    })
     const opener = document.activeElement
     input.current?.focus()
     return () => {
@@ -105,15 +111,33 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
     } else navigate(place.key)
   }
 
+  // Keys pressed before the list has come: done once it has (ADR 0136).
+  const waiting = useRef<{ step: number; enter: boolean }>({ step: 0, enter: false })
+  useEffect(() => {
+    if (rows.length === 0 || !places) return
+    const { step, enter } = waiting.current
+    if (!step && !enter) return
+    waiting.current = { step: 0, enter: false }
+    const at = (((current + step) % rows.length) + rows.length) % rows.length
+    setActive(at)
+    if (enter) void go(rows[at])
+    // Only when the list changes; `current` and `go` follow it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, places])
+
   function onKey(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      if (rows.length === 0) return
       const step = e.key === 'ArrowDown' ? 1 : -1
+      if (rows.length === 0 || !places) {
+        waiting.current.step += step
+        return
+      }
       setActive((current + step + rows.length) % rows.length)
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      void go(rows[current])
+      if (!places && (rows.length === 0 || typed.trim())) waiting.current.enter = true
+      else void go(rows[current])
     } else if (e.key === 'Escape') {
       e.preventDefault()
       close()

@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MembersSection } from './MembersSection'
+import { setFriendshipsForTests } from '../social/friendsStore'
 
 const calls: string[] = []
 vi.mock('../api/communities', () => ({
@@ -99,5 +100,27 @@ describe('MembersSection', () => {
     expect(await screen.findByText('Friend request sent to Ayşe.')).toBeInTheDocument()
     expect(calls).toEqual(['friend:u2'])
     expect(within(await row('Cem')).queryByRole('button', { name: 'Message' })).toBeNull()
+  })
+
+  it('no "Add friend" for friends or people already asked; "Accept" for those who asked', async () => {
+    setFriendshipsForTests([
+      ['u1', 'friend'],
+      ['u2', 'asked'],
+    ])
+    render(
+      <MembersSection
+        communityId="c1"
+        currentUserId="u3"
+        myRole="member"
+        online={new Set()}
+        refreshKey={0}
+      />,
+    )
+    expect(within(await row('Burak')).queryByRole('button', { name: 'Add friend' })).toBeNull()
+    expect(within(await row('Burak')).getByRole('button', { name: 'Message' })).toBeInTheDocument()
+    expect(
+      within(await row('Ayşe')).getByRole('button', { name: 'Accept friend request' }),
+    ).toBeInTheDocument()
+    setFriendshipsForTests([])
   })
 })

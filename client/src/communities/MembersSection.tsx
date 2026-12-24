@@ -19,6 +19,7 @@ import { isTimedOut } from './timeouts'
 import { fold } from '../switcher/match'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
+import { useFriendship } from '../social/friendsStore'
 
 export function MembersSection({
   communityId,
@@ -183,15 +184,7 @@ export function MembersSection({
                       >
                         <Icon name="chat" />
                       </button>
-                      <button
-                        type="button"
-                        className="member-action"
-                        aria-label={t('communities.addFriend')}
-                        title={t('communities.addFriend')}
-                        onClick={() => befriend(m)}
-                      >
-                        <Icon name="invite" />
-                      </button>
+                      <AddFriendButton userId={m.user_id} onClick={() => befriend(m)} />
                     </>
                   )}
                   {myRole === 'owner' && m.role === 'member' && (
@@ -286,5 +279,28 @@ export function MembersSection({
         />
       )}
     </>
+  )
+}
+
+/**
+ * "Add friend", or "Accept friend request" when they asked; nothing once
+ * friends or asked by the user (as the person card, ADR 0015).
+ */
+function AddFriendButton({ userId, onClick }: { userId: string; onClick: () => void }) {
+  const { t } = useTranslation()
+  const friendship = useFriendship(userId)
+  if (friendship === 'friend' || friendship === 'sent') return null
+  const label =
+    friendship === 'asked' ? t('social.acceptFriendRequest') : t('communities.addFriend')
+  return (
+    <button
+      type="button"
+      className="member-action"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon name="invite" />
+    </button>
   )
 }

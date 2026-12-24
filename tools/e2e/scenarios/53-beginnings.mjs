@@ -84,7 +84,7 @@ export default {
     // The rail: the open community's row starts on a row's edge.
     const edge = await A.locator(".community-nav-list").evaluate((box) => {
       const el = box.querySelector('[aria-current="page"]');
-      const stride = el.offsetHeight + 2;
+      const stride = el.offsetHeight + parseFloat(getComputedStyle(box).rowGap);
       return Math.round(box.scrollTop) % stride;
     });
     t.expect(edge === 0, `no community row shows cut (offset ${edge})`);

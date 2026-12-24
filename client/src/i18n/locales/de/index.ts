@@ -20,6 +20,7 @@ import webhooks from './webhooks'
 import watch from './watch'
 import stats from './stats'
 import board from './board'
+import help from './help'
 import welcome from './welcome'
 import updates from './updates'
 import shortcuts from './shortcuts'
@@ -62,6 +63,7 @@ export default {
   watch,
   stats,
   board,
+  help,
   welcome,
   home,
   inbox,

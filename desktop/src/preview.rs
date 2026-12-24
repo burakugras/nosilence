@@ -13,7 +13,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-const PAGE_BYTES: usize = 512 * 1024;
+// Some pages put their card's tags late (YouTube's start near 830 KB): read
+// up to 2 MB, and stop once the head has ended.
+const PAGE_BYTES: usize = 2 * 1024 * 1024;
 const IMAGE_BYTES: usize = 3 * 1024 * 1024;
 const IMAGE_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 const MAX_URL: usize = 2000;
@@ -122,6 +124,12 @@ fn client() -> Result<&'static reqwest::Client, String> {
         .map_err(|e| e.clone())
 }
 
+/// Whether a piece of a page closes its head (a tag split across two pieces
+/// only reads on, to the limit).
+fn head_ended(chunk: &[u8]) -> bool {
+    chunk.windows(7).any(|w| w.eq_ignore_ascii_case(b"</head>"))
+}
+
 /// The body, at most `limit` bytes; `cut` keeps the start of a longer one.
 async fn get(
     url: &str,
@@ -157,6 +165,9 @@ async fn get(
             break;
         }
         body.extend_from_slice(&chunk);
+        if cut && head_ended(&chunk) {
+            break;
+        }
     }
     Ok((final_url, kind, body))
 }

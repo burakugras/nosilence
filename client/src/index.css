@@ -1182,7 +1182,7 @@ kbd {
 .community-nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
   padding: var(--space-3) var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--border);
   flex: none;
@@ -1223,9 +1223,9 @@ kbd {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
-  /* Six rows exactly (38 px and a 2 px gap): no row shows cut in half. */
-  max-height: 238px;
+  gap: var(--space-1);
+  /* Six rows exactly (38 px and a 4 px gap): no row shows cut in half. */
+  max-height: 248px;
   overflow-y: auto;
   /* Scrolling stops on a row's edge (ADR 0074). */
   scroll-snap-type: y proximity;
@@ -2984,6 +2984,22 @@ button.mention:hover {
   height: 32px;
 }
 
+/* An empty place for a tool a row does not have (ADR 0131's switch). */
+.row-tool-space {
+  flex: none;
+  width: 32px;
+}
+
+/* As wide as the new channel's fields below it. */
+.new-category {
+  max-width: 420px;
+}
+
+.new-category input {
+  flex: 1;
+  min-width: 0;
+}
+
 .row-tool svg {
   width: 16px;
   height: 16px;
@@ -3019,8 +3035,9 @@ button.mention:hover {
   color: var(--text-muted);
 }
 
+/* One width for every row's category, so the buttons after it line up. */
 .channel-row .actions select {
-  max-width: 180px;
+  width: 180px;
   padding: var(--space-1) calc(var(--space-2) + 20px) var(--space-1) var(--space-2);
   text-overflow: ellipsis;
 }
@@ -12363,8 +12380,14 @@ button.edited.link-button:hover {
   font-size: 0.8rem;
 }
 
-.stat-chart {
+/* Each chart and list in its own light frame, as the tiles: one block, one
+   subject. */
+.stat-chart,
+.stat-list {
   margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
 }
 
 .stat-chart figcaption {
@@ -12752,4 +12775,172 @@ button.edited.link-button:hover {
 .voice-state.away,
 .voice-state.away .icon {
   color: var(--warning);
+}
+
+/* The app's help (ADR 0137): a search over what the app does, in groups;
+   each feature in a line or two, with a way there where it has one. */
+.brand-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.help-button {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+}
+
+.help-dialog {
+  width: min(640px, calc(100vw - 2 * var(--space-4)));
+}
+
+.help-intro {
+  margin: 0 0 var(--space-3);
+}
+
+.help-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+}
+
+.help-field:focus-within {
+  border-color: var(--accent);
+}
+
+.help-field svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.help-field input,
+.help-field input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+
+.help-list,
+.help-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.help-list {
+  max-height: min(56vh, 520px);
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+
+.help-group + .help-group {
+  margin-top: var(--space-3);
+}
+
+.help-group h3 {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.help-row.still {
+  cursor: default;
+}
+
+.help-row[aria-selected='true'] {
+  background: var(--bg-active);
+}
+
+.help-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.help-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.help-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.help-words strong {
+  font-weight: 600;
+}
+
+.help-text,
+.help-note {
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.help-note {
+  font-style: italic;
+}
+
+.help-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.help-go svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
+}
+
+.help-row[aria-selected='true'] .help-go {
+  color: var(--accent);
+}
+
+.help-none {
+  margin: var(--space-3) 0 0;
+}
+
+.help-hint {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+}
+
+.help-hint kbd {
+  font-size: var(--text-xs);
 }

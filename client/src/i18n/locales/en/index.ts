@@ -19,6 +19,7 @@ import webhooks from './webhooks'
 import watch from './watch'
 import stats from './stats'
 import board from './board'
+import help from './help'
 import welcome from './welcome'
 import home from './home'
 import inbox from './inbox'
@@ -62,6 +63,7 @@ const en = {
   watch,
   stats,
   board,
+  help,
   welcome,
   home,
   inbox,

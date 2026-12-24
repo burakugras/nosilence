@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { firstLink, readCard } from './preview'
+import { firstLink, readCard, saysNothing } from './preview'
 
 describe('which link (ADR 0041)', () => {
   it('the first https link, outside code and spoilers', () => {
@@ -62,5 +62,27 @@ describe('reading a card from a page', () => {
     expect([...card!.title]).toHaveLength(200)
     expect(card!.image).toBeUndefined()
     expect((window as unknown as { ran?: boolean }).ran).toBeUndefined()
+  })
+})
+
+describe('a card that says nothing', () => {
+  it("only the site's name, without a line or a picture: no card", () => {
+    expect(saysNothing({ title: 'Reddit', site: 'reddit.com' }, 'https://www.reddit.com/r/x')).toBe(
+      true,
+    )
+    expect(saysNothing({ title: 'X', site: 'x.com' }, 'https://x.com/github')).toBe(true)
+    expect(saysNothing({ title: 'GitHub', site: 'GitHub' }, 'https://github.com/')).toBe(true)
+    expect(
+      saysNothing(
+        { title: 'Reddit', description: 'The front page', site: 'reddit.com' },
+        'https://reddit.com',
+      ),
+    ).toBe(false)
+    expect(
+      saysNothing(
+        { title: 'Discord - Wikipedia', site: 'en.wikipedia.org' },
+        'https://en.wikipedia.org/wiki/Discord',
+      ),
+    ).toBe(false)
   })
 })

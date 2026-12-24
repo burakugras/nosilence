@@ -14,14 +14,17 @@ defmodule Nosilence.LinkPreviews do
 
   @max_redirects 3
   @timeout 5_000
-  @page_bytes 512 * 1024
+  # Some pages put their card's tags late (YouTube's start near 830 KB):
+  # read up to 2 MB, and stop once the head has ended.
+  @page_bytes 2 * 1024 * 1024
   @image_bytes 3 * 1024 * 1024
   @image_types ~w(image/png image/jpeg image/gif image/webp)
   @max_url 2_000
 
   @doc """
   Fetches `url` as `kind` (`:page` or `:image`) for `user`. `{:ok, %{url:
-  final_url, type: content_type, body: bytes}}` (a page cut at 512 KB), or
+  final_url, type: content_type, body: bytes}}` (a page cut after its head
+  or at 2 MB), or
   `{:error, reason}`.
   """
   def fetch(user, url, kind) when kind in [:page, :image] do
@@ -226,6 +229,9 @@ defmodule Nosilence.LinkPreviews do
         size = acc.size + byte_size(data)
 
         cond do
+          kind == :page and size <= limit and head_ended?(data) ->
+            {:done, %{acc | body: [data | acc.body], size: size}}
+
           size <= limit ->
             collect(rest, ref, %{acc | body: [data | acc.body], size: size}, limit, kind)
 
@@ -244,4 +250,8 @@ defmodule Nosilence.LinkPreviews do
         collect(rest, ref, acc, limit, kind)
     end
   end
+
+  # The card's tags are all in the head (a tag split across two pieces only
+  # reads on, to the limit).
+  defp head_ended?(data), do: :binary.match(data, ["</head>", "</HEAD>"]) != :nomatch
 end
