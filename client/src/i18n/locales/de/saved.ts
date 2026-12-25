@@ -8,7 +8,7 @@ export default {
   close: 'Schließen',
   nothingSavedYet: 'Noch nichts gespeichert.',
   saveAMessageToFind:
-    'Zeige auf eine Nachricht und wähle das Lesezeichen, Nachricht speichern: Sie wartet hier. Nur du siehst sie.',
+    'Um eine Nachricht hier aufzuheben, zeige auf sie und wähle das Lesezeichen (Nachricht speichern). Nur du siehst, was du speicherst.',
   deletedUser: 'Gelöschter Benutzer',
   thisMessageCannotBeOpened: 'Diese Nachricht kann auf diesem Gerät noch nicht geöffnet werden.',
   sticker: 'Sticker',

@@ -8,7 +8,7 @@ export default {
   close: 'Close',
   nothingSavedYet: 'Nothing saved yet.',
   saveAMessageToFind:
-    'Point at a message and choose the bookmark, Save message: it waits here. Only you see these.',
+    'To keep a message here, point at it and choose the bookmark (Save message). Only you see what you save.',
   deletedUser: 'Deleted user',
   thisMessageCannotBeOpened: 'This message cannot be opened on this device yet.',
   sticker: 'Sticker',

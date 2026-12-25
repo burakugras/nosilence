@@ -8,7 +8,7 @@ export default {
   close: 'Kapat',
   nothingSavedYet: 'Henüz kaydedilen bir şey yok.',
   saveAMessageToFind:
-    "Bir mesajın üzerine gel ve yer imi simgesini, Mesajı kaydet'i seç: burada bekler. Bunları yalnızca sen görürsün.",
+    'Bir mesajı burada saklamak için üzerine gel ve yer imini (Mesajı kaydet) seç. Kaydettiklerini yalnızca sen görürsün.',
   deletedUser: 'Silinmiş kullanıcı',
   thisMessageCannotBeOpened: 'Bu mesaj bu cihazda henüz açılamıyor.',
   sticker: 'Çıkartma',

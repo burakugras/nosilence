@@ -1938,6 +1938,9 @@ button.voice-person:focus-visible {
 
 .main-scroll > section {
   max-width: 760px;
+  /* A narrow page (new group, invite, not found) sits in the middle of a
+     wide window, as Friends does (ADR 0140, 0143). */
+  margin-inline: auto;
 }
 
 .empty {
@@ -7209,6 +7212,16 @@ span.gif-still {
   height: 16px;
 }
 
+/* Empty, the message and its button sit in the middle of the dialog: as much
+   room under the button as over the mark (ADR 0143). */
+.events-dialog > .empty-state {
+  padding-block: var(--space-4);
+}
+
+.events-dialog > .empty-state .events-new {
+  margin-bottom: 0;
+}
+
 .events-empty {
   margin: var(--space-3) 0;
   text-align: center;
@@ -11070,6 +11083,11 @@ fieldset.choice-cards > p {
 .group-chosen {
   display: grid;
   gap: var(--space-2);
+}
+
+/* The count lines up with the cards under it (ADR 0143). */
+.group-chosen > .section-title {
+  padding-inline: 0;
 }
 
 .group-chips {
