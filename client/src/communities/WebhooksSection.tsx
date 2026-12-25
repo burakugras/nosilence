@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/http'
@@ -197,7 +198,11 @@ export function WebhooksSection() {
         }}
       />
 
-      {hooks && hooks.length === 0 && <p className="muted">{t('webhooks.none')}</p>}
+      {hooks && hooks.length === 0 && (
+        <EmptyState className="compact">
+          <p>{t('webhooks.none')}</p>
+        </EmptyState>
+      )}
       {hooks && hooks.length > 0 && (
         <ul className="webhook-list" aria-label={t('webhooks.list', { channel: channel.name })}>
           {hooks.map((h) => (
