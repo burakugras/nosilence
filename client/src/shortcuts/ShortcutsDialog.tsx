@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 /** The keyboard shortcuts, listed (Ctrl+/, and in the settings; ADR 0054). */
-import { Fragment } from 'react'
+import { Fragment, useRef } from 'react'
 import { Dialog } from '../ui/Modal'
+import { useScrollEdges } from '../ui/scrollEdges'
 import { setShortcutsOpen, useShortcutsOpen } from './helpStore'
 import { helpGroups, keyLabels } from './keys'
 
@@ -13,9 +14,13 @@ import { helpGroups, keyLabels } from './keys'
  */
 export function ShortcutsList({ scrolls = true }: { scrolls?: boolean }) {
   const { t } = useTranslation()
+  // In its own dialog the list's foot fades while more is below (ADR 0144).
+  const box = useRef<HTMLDivElement>(null)
+  useScrollEdges(box)
   return (
     <div
-      className={scrolls ? 'shortcuts scrolls' : 'shortcuts'}
+      ref={scrolls ? box : undefined}
+      className={scrolls ? 'shortcuts scrolls fade-foot' : 'shortcuts'}
       role="region"
       aria-label={t('shortcuts.keyboardShortcuts')}
       tabIndex={scrolls ? 0 : undefined}
