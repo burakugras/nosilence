@@ -10,7 +10,7 @@ import {
   useLevels,
 } from '../notifications/levels'
 import { NotificationMenu } from '../notifications/NotificationMenu'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useListKeys } from '../ui/listKeys'
 import { useScrollEdges } from '../ui/scrollEdges'
 import { deleteCommunity, disconnectVoice, leaveCommunity, type Channel } from '../api/communities'
@@ -78,6 +78,19 @@ export function CommunitySidebar({
   const waitingReports = useOpenReports(community.id, canModerate)
   const [bell, setBell] = useState<{ channel: Channel; anchor: HTMLElement } | null>(null)
   const { call, joining, message, joinChannel } = useJoinVoice(community, join)
+  // Once the user is in a voice channel's list, the list scrolls to show
+  // that channel and the people in it: in a short window the voice panel
+  // takes room below and they could be out of sight (ADR 0140).
+  const callChannelId = channelOf(call)?.id
+  const listed =
+    callChannelId !== undefined &&
+    live.online.some((m) => m.id === currentUserId && m.voice_channel_id === callChannelId)
+  useEffect(() => {
+    if (!listed) return
+    sideList.current
+      ?.querySelector('.voice-entry.current')
+      ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [listed, callChannelId])
   const { speaking } = useCallState()
   // Someone's volume card (ADR 0024), opened from their line in a voice channel.
   const [audioFor, setAudioFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
@@ -160,7 +173,7 @@ export function CommunitySidebar({
     const shownCount = mentioned > 0 ? mentioned : muted ? 0 : count
     const own = settingOf('channel', c.id)
     return (
-      <li key={c.id} className="voice-entry">
+      <li key={c.id} className={current ? 'voice-entry current' : 'voice-entry'}>
         <div className={own ? 'voice-line has-level' : 'voice-line'} data-keys-row>
           <button
             type="button"

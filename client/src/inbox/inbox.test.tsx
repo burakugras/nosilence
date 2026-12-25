@@ -236,3 +236,31 @@ describe('the inbox panel', () => {
     expect(await screen.findByText(/When you miss a call/)).toBeInTheDocument()
   })
 })
+
+describe('mentions in the inbox (ADR 0140)', () => {
+  it('shows a mention by the display name, asking for each place once', async () => {
+    const people = vi.fn(async () => [{ username: 'burak', display_name: 'Burak' }])
+    const items = [
+      item({}, { id: 'm1', text: '@burak can you lead?', mentions: ['me'] }),
+      item({}, { id: 'm2', text: '@burak and again', mentions: ['me'] }),
+      item({ kind: 'reply' }, { id: 'm3', text: 'no mention @burak here' }),
+    ]
+    act(() => setInboxOpen(true))
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items, next: null, group_chats: true })}
+        open={async (i) => i.message as Message}
+        people={people}
+      />,
+    )
+    const list = await screen.findByRole('list')
+    const [first, second, third] = within(list).getAllByRole('listitem')
+    expect(first).toHaveTextContent('@Burak can you lead?')
+    expect(second).toHaveTextContent('@Burak and again')
+    // Without mentions the text is left as written.
+    expect(third).toHaveTextContent('no mention @burak here')
+    expect(people).toHaveBeenCalledTimes(1)
+    expect(people).toHaveBeenCalledWith({ communityId: 'c1' })
+  })
+})

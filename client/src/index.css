@@ -1442,6 +1442,13 @@ button.side-header:hover {
   padding: var(--space-2);
 }
 
+/* The voice channel the user is in, scrolled into sight on joining (ADR
+   0140), comes with the list's padding and the gap below its people, so no
+   edge fades over them. */
+.side-list .voice-entry.current {
+  scroll-margin-block: var(--space-3);
+}
+
 /* More rows past an edge: that edge fades, so a cut row reads as "more this
    way" (ADR 0088, as the community list, ADR 0074). */
 .side-list[data-more='below'] {
@@ -1685,6 +1692,7 @@ button.side-header:hover {
 /* A person in a voice channel; others are buttons (their volume card) that
    look exactly like the line itself (ADR 0024). */
 .voice-person {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
@@ -1701,6 +1709,14 @@ button.side-header:hover {
   font-weight: inherit;
   line-height: inherit;
   text-align: left;
+}
+
+/* Its words for screen readers ("is speaking") sit in its own line: out of
+   the flow below it, they made the channel list taller than its rows and
+   kept its foot fading (ADR 0140). */
+.voice-person .visually-hidden {
+  top: 0;
+  left: 0;
 }
 
 button.voice-person {
@@ -3898,6 +3914,8 @@ button.mention:hover {
   grid-template-columns: minmax(0, 1fr) 280px;
   column-gap: var(--space-6);
   max-width: 1040px;
+  /* The page takes the room it has, up to its width, in the middle (ADR 0140). */
+  margin-inline: auto;
 }
 
 .friends-page > * {
@@ -7899,17 +7917,43 @@ span.gif-still {
 }
 
 /* All / Mentions / Replies: a quiet segmented row, the chosen one raised. */
-/* Five filters (ADR 0118) do not fit on one line in every language: the row
-   takes the panel's width and, when it must, goes on to a second line, the
-   buttons sharing each line evenly. */
+/* Six filters (ADR 0118, 0120) do not fit the panel in every language: the
+   row stays one line and scrolls sideways, its ends fading where more
+   filters are (ADR 0140). Where they fit, they share the line evenly. */
 .inbox-kinds {
+  --fade: 24px;
   display: flex;
   flex: 1 1 100%;
-  flex-wrap: wrap;
+  min-width: 0;
   gap: var(--space-0-5);
   padding: var(--space-0-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
   border-radius: var(--radius-s);
   background: var(--bg-hover);
+}
+
+.inbox-kinds::-webkit-scrollbar {
+  display: none;
+}
+
+.inbox-kinds[data-more='end'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+
+.inbox-kinds[data-more='start'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+}
+
+.inbox-kinds[data-more='both'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade),
+    #000 calc(100% - var(--fade)),
+    transparent
+  );
 }
 
 .inbox-kinds button {
