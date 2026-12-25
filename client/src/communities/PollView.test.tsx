@@ -70,4 +70,16 @@ describe('a poll (ADR 0114)', () => {
     expect(screen.getByText('3 votes')).toBeInTheDocument()
     expect(container.querySelectorAll('.poll-mark')).toHaveLength(2)
   })
+
+  it('no votes yet: no "0% · 0" on the options (ADR 0145)', () => {
+    const { container, unmount } = show(
+      { choices: ['Chess', 'Go'] },
+      { counts: [0, 0], voters: 0, mine: [] },
+    )
+    expect(container.querySelectorAll('.poll-count')).toHaveLength(0)
+    expect(screen.getByRole('radio', { name: 'Chess' })).toBeInTheDocument()
+    unmount()
+    const again = show({ choices: ['Chess', 'Go'] }, { counts: [1, 0], voters: 1, mine: [] })
+    expect(again.container.querySelectorAll('.poll-count')).toHaveLength(2)
+  })
 })

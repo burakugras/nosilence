@@ -242,6 +242,7 @@ function FriendTabs({
           (online.length > 0 ? (
             <People
               title={t('social.online2', { length: online.length })}
+              heading={false}
               people={online}
               withStatus
             >
@@ -260,6 +261,7 @@ function FriendTabs({
           (list.friends.length > 0 ? (
             <People
               title={t('social.friends2', { length: list.friends.length })}
+              heading={false}
               people={[...list.friends].sort(
                 (a, b) => Number(presence.has(b.id)) - Number(presence.has(a.id)),
               )}
@@ -314,7 +316,7 @@ function FriendTabs({
         )}
         {tab === 'blocked' &&
           (list.blocked.length > 0 ? (
-            <People title={t('social.blocked')} people={list.blocked}>
+            <People title={t('social.blocked')} heading={false} people={list.blocked}>
               {(p) => (
                 <button
                   type="button"
@@ -337,11 +339,15 @@ function FriendTabs({
 
 function People({
   title,
+  heading = true,
   people,
   withStatus = false,
   children,
 }: {
   title: string
+  /** A tab with one list: the tab names it, so no heading repeats it; the
+   *  list keeps the name for screen readers (ADR 0145). Pending has two. */
+  heading?: boolean
   people: Person[]
   /** Friends: their status, live (ADR 0018). */
   withStatus?: boolean
@@ -350,7 +356,7 @@ function People({
   const presence = useFriendsPresence()
   return (
     <>
-      <h3>{title}</h3>
+      {heading && <h3>{title}</h3>}
       <ul className="plain-list friend-rows" aria-label={title}>
         {people.map((p) => {
           const live = withStatus ? presence.get(p.id) : undefined

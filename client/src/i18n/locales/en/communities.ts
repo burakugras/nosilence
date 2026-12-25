@@ -347,6 +347,7 @@ export default {
   editMessage: 'Edit message',
   enterToSaveEscapeTo: 'Enter to save, Escape to cancel.',
   deletedMessage: 'Deleted message',
+  newMark: 'New',
   reply: 'Reply',
   openThread: 'Open thread',
   startAThread: 'Start a thread',

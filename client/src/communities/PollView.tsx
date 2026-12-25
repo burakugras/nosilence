@@ -81,6 +81,7 @@ export function PollView({
             label={label}
             count={votes.counts[i] ?? 0}
             percent={share(votes.counts[i] ?? 0, votes.voters)}
+            anyVotes={votes.voters > 0}
             picked={votes.mine.includes(i)}
             winner={winners.includes(i)}
             ended={ended}
@@ -134,6 +135,7 @@ function PollChoice({
   label,
   count,
   percent,
+  anyVotes,
   picked,
   winner,
   ended,
@@ -145,6 +147,8 @@ function PollChoice({
   label: string
   count: number
   percent: number
+  /** Before the first vote no option shows "0% · 0" (ADR 0145). */
+  anyVotes: boolean
   picked: boolean
   winner: boolean
   /** Ended: no marks to pick with; the winner has a check (ADR 0114). */
@@ -175,7 +179,7 @@ function PollChoice({
         className={classes.join(' ')}
         role={multiple ? 'checkbox' : 'radio'}
         aria-checked={picked}
-        aria-label={`${label}, ${count} (${percent}%)`}
+        aria-label={anyVotes ? `${label}, ${count} (${percent}%)` : label}
         aria-describedby={open && who ? tip : undefined}
         disabled={disabled}
         onClick={onPick}
@@ -193,9 +197,11 @@ function PollChoice({
           <span className={multiple ? 'poll-mark square' : 'poll-mark'} aria-hidden="true" />
         )}
         <span className="poll-label">{label}</span>
-        <span className="poll-count" aria-hidden="true">
-          {percent}% · {count}
-        </span>
+        {anyVotes && (
+          <span className="poll-count" aria-hidden="true">
+            {percent}% · {count}
+          </span>
+        )}
       </button>
       {open && who && (
         <span id={tip} role="tooltip" className="reaction-tooltip">

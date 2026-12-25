@@ -13,7 +13,6 @@ export default {
   show: 'Göster',
   markAllRead: 'Hepsini okundu işaretle',
   loadingWhatIsNew: 'Yenilikler yükleniyor…',
-  youAreAllCaughtUp: 'Her şeyi gördün.',
   nothingHereRightNow: 'Şu an burada bir şey yok.',
   whatIsNew: 'Neler yeni',
   joining: 'Katılınıyor…',

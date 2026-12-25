@@ -348,6 +348,7 @@ export default {
   editMessage: 'Mesajı düzenle',
   enterToSaveEscapeTo: 'Kaydetmek için Enter, iptal için Escape.',
   deletedMessage: 'Silinmiş mesaj',
+  newMark: 'Yeni',
   reply: 'Yanıtla',
   openThread: 'Başlığı aç',
   startAThread: 'Başlık aç',

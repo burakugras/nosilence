@@ -361,6 +361,7 @@ export default {
   editMessage: 'Изменить сообщение',
   enterToSaveEscapeTo: 'Enter — сохранить, Escape — отменить.',
   deletedMessage: 'Удалённое сообщение',
+  newMark: 'Новые',
   reply: 'Ответить',
   openThread: 'Открыть ветку',
   startAThread: 'Начать ветку',

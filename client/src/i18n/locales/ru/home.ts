@@ -13,7 +13,6 @@ export default {
   show: 'Показать',
   markAllRead: 'Отметить всё прочитанным',
   loadingWhatIsNew: 'Загрузка нового…',
-  youAreAllCaughtUp: 'Вы всё просмотрели.',
   nothingHereRightNow: 'Сейчас здесь пусто.',
   whatIsNew: 'Что нового',
   joining: 'Подключение…',

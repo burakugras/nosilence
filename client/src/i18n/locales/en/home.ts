@@ -13,7 +13,6 @@ export default {
   show: 'Show',
   markAllRead: 'Mark all read',
   loadingWhatIsNew: 'Loading what is new…',
-  youAreAllCaughtUp: 'You are all caught up.',
   nothingHereRightNow: 'Nothing here right now.',
   whatIsNew: 'What is new',
   joining: 'Joining…',
