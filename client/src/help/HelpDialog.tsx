@@ -153,28 +153,32 @@ function HelpPanel() {
           onKeyDown={onKey}
         />
       </div>
-      <ul id={listId} role="listbox" aria-label={t('help.features2')} className="help-list">
-        {typed.trim()
-          ? rows.map((f, i) => option(f, i))
-          : GROUPS.map((g) => {
-              const items = rows.filter((f) => f.group === g)
-              // Rows are in group order: a group's first is its place in them.
-              const start = rows.indexOf(items[0])
-              return (
-                <li key={g} role="presentation" className="help-group">
-                  <h3 aria-hidden="true">{t(`help.groups.${g}`)}</h3>
-                  <ul role="group" aria-label={t(`help.groups.${g}`)}>
-                    {items.map((f, i) => option(f, start + i))}
-                  </ul>
-                </li>
-              )
-            })}
-      </ul>
-      {rows.length === 0 && (
-        <p className="muted help-none" role="status">
-          {t('help.nothingFound', { typed: typed.trim() })}
-        </p>
-      )}
+      {/* One height whatever is found, so the dialog does not change size as
+          the user types (ADR 0142). */}
+      <div className="help-results">
+        <ul id={listId} role="listbox" aria-label={t('help.features2')} className="help-list">
+          {typed.trim()
+            ? rows.map((f, i) => option(f, i))
+            : GROUPS.map((g) => {
+                const items = rows.filter((f) => f.group === g)
+                // Rows are in group order: a group's first is its place in them.
+                const start = rows.indexOf(items[0])
+                return (
+                  <li key={g} role="presentation" className="help-group">
+                    <h3 aria-hidden="true">{t(`help.groups.${g}`)}</h3>
+                    <ul role="group" aria-label={t(`help.groups.${g}`)}>
+                      {items.map((f, i) => option(f, start + i))}
+                    </ul>
+                  </li>
+                )
+              })}
+        </ul>
+        {rows.length === 0 && (
+          <p className="muted help-none" role="status">
+            {t('help.nothingFound', { typed: typed.trim() })}
+          </p>
+        )}
+      </div>
       <p className="help-hint muted" aria-hidden="true">
         <kbd>↑</kbd> <kbd>↓</kbd> {t('help.move')} · <kbd>Enter</kbd> {t('help.openIt')} ·{' '}
         <kbd>Esc</kbd> {t('help.close')}
