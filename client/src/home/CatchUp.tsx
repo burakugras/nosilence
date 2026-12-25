@@ -12,7 +12,7 @@ import { toast } from '../ui/toasts'
 import { keep, recall } from '../data/memoryCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations } from '../api/conversations'
-import { listMembers } from '../api/communities'
+import { mentionable } from '../communities/mentionNames'
 import { namesForMentions } from '../communities/mentions'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { listPlaces, type Places } from '../api/places'
@@ -28,7 +28,6 @@ import { useFriendsPresence } from '../presence/friendsPresence'
 import { activeChannels, useFriendsActivity } from '../presence/friendsActivity'
 import {
   conversationTitle,
-  conversationsNow,
   refreshConversations,
   useConversations,
 } from '../social/conversationsStore'
@@ -100,13 +99,6 @@ async function newest(source: Source, currentUserId: string): Promise<Preview | 
       160,
     ),
   }
-}
-
-/** Who can be mentioned where a message is: to show their names (ADR 0089). */
-async function mentionable(source: Source) {
-  if (source.kind === 'conversation')
-    return conversationsNow()?.find((c) => c.id === source.conversationId)?.members ?? []
-  return listMembers(source.communityId).catch(() => [])
 }
 
 export function CatchUp({

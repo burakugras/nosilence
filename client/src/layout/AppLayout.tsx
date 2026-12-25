@@ -354,6 +354,7 @@ export function AppLayout({
         title={t('layout.friends')}
         icon="people"
         menuButton={menuButton}
+        wide
         headerEnd={
           <>
             <SearchBox

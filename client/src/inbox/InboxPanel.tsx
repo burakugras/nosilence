@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mentionable, mentionNamer } from '../communities/mentionNames'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useKeptState } from '../data/useKeptState'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
@@ -31,6 +32,13 @@ const opened = (item: InboxItem): Promise<Message> =>
     : openMessage({ kind: 'conversation', id: item.conversation_id }, asMessage(item.message))
 
 /** Why a group post is here: a join, and how full it is now (ADR 0118). */
+/** Which ends of a sideways row hide more of it: "start", "end", "both" or none. */
+function edges(row: HTMLElement) {
+  const start = row.scrollLeft > 2
+  const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 2
+  return start && end ? 'both' : start ? 'start' : end ? 'end' : undefined
+}
+
 function groupWhy(g: { count: number; size: number }) {
   return g.count >= g.size
     ? t('inbox.why_groupFull', { count: g.count, size: g.size })
@@ -65,11 +73,14 @@ export function InboxPanel({
   load = listInbox,
   open = opened,
   setGroupChats = setInboxGroupChats,
+  people = mentionable,
 }: {
   currentUserId: string
   load?: typeof listInbox
   open?: (item: InboxItem) => Promise<Message>
   setGroupChats?: (on: boolean) => Promise<void>
+  /** Who can be mentioned where an item is: mentions show their names. */
+  people?: typeof mentionable
 }) {
   const { t } = useTranslation()
   const version = useInboxVersion()
@@ -80,16 +91,38 @@ export function InboxPanel({
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
+  // The filters are one row that scrolls sideways when they do not fit; its
+  // ends fade where more of them are (ADR 0140).
+  const kinds = useRef<HTMLDivElement>(null)
+  const [fades, setFades] = useState<string>()
+  useLayoutEffect(() => {
+    const row = kinds.current
+    if (!row) return
+    const update = () => setFades(edges(row))
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(update)
+    watch.observe(row)
+    return () => watch.disconnect()
+  }, [])
 
   const page = useCallback(
     async (before?: string) => {
       const p = await load({ kind: filter, unread: unreadOnly, before })
+      const name = mentionNamer(people)
       const items = await Promise.all(
-        p.items.map(async (item) => ({ item, message: await open(item) })),
+        p.items.map(async (item) => {
+          const m = await open(item)
+          const place =
+            item.place === 'channel'
+              ? { communityId: item.community_id }
+              : { conversationId: item.conversation_id }
+          return { item, message: { ...m, text: await name(place, m.text, m.mentions) } }
+        }),
       )
       return { items, next: p.next, groupChats: p.group_chats }
     },
-    [load, open, filter, unreadOnly],
+    [load, open, people, filter, unreadOnly],
   )
 
   useEffect(() => {
@@ -148,9 +181,28 @@ export function InboxPanel({
         </button>
       </header>
       <div className="inbox-filters">
-        <div className="inbox-kinds" role="group" aria-label={t('inbox.show')}>
+        <div
+          ref={kinds}
+          className="inbox-kinds"
+          role="group"
+          aria-label={t('inbox.show')}
+          data-more={fades}
+          onScroll={(e) => setFades(edges(e.currentTarget))}
+          // A mouse wheel turns the row too.
+          onWheel={(e) => {
+            if (e.deltaY && !e.deltaX) e.currentTarget.scrollLeft += e.deltaY
+          }}
+        >
           {FILTERS.map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={(e) => {
+                setFilter(f)
+                e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+              }}
+            >
               {t(`inbox.filter_${f}`)}
             </button>
           ))}

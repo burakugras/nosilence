@@ -4,6 +4,7 @@
  * through the blind index (ADR 0030), conversations by the server reading
  * their text until they are encrypted too. Both give the same shape.
  */
+import { mentionable, mentionNamer } from '../communities/mentionNames'
 import { searchCommunity, searchConversations } from '../api/search'
 import { channelPlace } from '../communities/channelName'
 import { openMessage, searchTokens } from '../keys/sealedMessages'
@@ -34,7 +35,7 @@ export type SearchSource = (query: string, before?: string) => Promise<HitPage>
  * are checked against the opened text.
  */
 export const communitySource =
-  (communityId: string): SearchSource =>
+  (communityId: string, people = mentionable): SearchSource =>
   async (query, before) => {
     const terms = searchTerms(query)
     const filters = (query.match(FILTERS) ?? []).join(' ')
@@ -45,19 +46,21 @@ export const communitySource =
     if (terms.length > 0 && Object.keys(tokens).length === 0) return { hits: [], hasMore: false }
     const page = await searchCommunity(communityId, filters, tokens, before)
     const opened = await Promise.all(page.results.map((m) => openMessage(place, m)))
+    const name = mentionNamer(people)
+    const found = opened
+      .map((m, i) => ({ m, channel: page.results[i].channel }))
+      .filter(({ m }) => !m.locked && matches(m.text, terms))
+    const texts = await Promise.all(found.map(({ m }) => name({ communityId }, m.text, m.mentions)))
     return {
-      hits: opened
-        .map((m, i) => ({ m, channel: page.results[i].channel }))
-        .filter(({ m }) => !m.locked && matches(m.text, terms))
-        .map(({ m, channel }) => ({
-          id: m.id,
-          text: m.text,
-          author: m.author,
-          inserted_at: m.inserted_at,
-          place: channelPlace(channel.name, channel.kind),
-          href:
-            `/c/${communityId}/${channel.id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
-        })),
+      hits: found.map(({ m, channel }, i) => ({
+        id: m.id,
+        text: texts[i],
+        author: m.author,
+        inserted_at: m.inserted_at,
+        place: channelPlace(channel.name, channel.kind),
+        href:
+          `/c/${communityId}/${channel.id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
+      })),
       hasMore: page.has_more,
     }
   }
@@ -76,7 +79,11 @@ const matches = (text: string, terms: string[]) => {
  * conversation's name as the list shows it.
  */
 export const conversationsSource =
-  (name: (conversationId: string) => string, ids: () => string[]): SearchSource =>
+  (
+    name: (conversationId: string) => string,
+    ids: () => string[],
+    people = mentionable,
+  ): SearchSource =>
   async (query, before) => {
     const terms = searchTerms(query)
     const filters = (query.match(FILTERS) ?? []).join(' ')
@@ -97,17 +104,20 @@ export const conversationsSource =
         openMessage({ kind: 'conversation', id: m.conversation_id }, asMessage(m)),
       ),
     )
+    const named = mentionNamer(people)
+    const found = opened.filter((m) => !m.locked && matches(m.text, terms))
+    const texts = await Promise.all(
+      found.map((m) => named({ conversationId: m.channel_id }, m.text, m.mentions)),
+    )
     return {
-      hits: opened
-        .filter((m) => !m.locked && matches(m.text, terms))
-        .map((m) => ({
-          id: m.id,
-          text: m.text,
-          author: m.author,
-          inserted_at: m.inserted_at,
-          place: name(m.channel_id),
-          href: `/messages/${m.channel_id}?m=${m.id}`,
-        })),
+      hits: found.map((m, i) => ({
+        id: m.id,
+        text: texts[i],
+        author: m.author,
+        inserted_at: m.inserted_at,
+        place: name(m.channel_id),
+        href: `/messages/${m.channel_id}?m=${m.id}`,
+      })),
       hasMore: page.has_more,
     }
   }
