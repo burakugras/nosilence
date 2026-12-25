@@ -91,6 +91,24 @@ export function CommunitySidebar({
       ?.querySelector('.voice-entry.current')
       ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [listed, callChannelId])
+  // Someone joining later makes the list longer at the foot (ADR 0143): it
+  // follows them, but only while the user still has the channel in sight,
+  // so reading other channels is not pulled away.
+  const inCallHere = live.online.filter(
+    (m) => callChannelId !== undefined && m.voice_channel_id === callChannelId,
+  ).length
+  useEffect(() => {
+    if (!listed) return
+    const list = sideList.current
+    const entry = list?.querySelector('.voice-entry.current')
+    if (!list || !entry) return
+    const top = entry.getBoundingClientRect().top
+    const view = list.getBoundingClientRect()
+    if (top < view.top || top > view.bottom) return
+    entry.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    // Only the count matters here; joining is the effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inCallHere])
   const { speaking } = useCallState()
   // Someone's volume card (ADR 0024), opened from their line in a voice channel.
   const [audioFor, setAudioFor] = useState<{ person: OnlineMember; anchor: HTMLElement } | null>(
