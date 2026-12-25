@@ -14,7 +14,6 @@ export default {
   show: 'Anzeigen',
   markAllRead: 'Alles als gelesen markieren',
   loadingWhatIsNew: 'Neuigkeiten werden geladen…',
-  youAreAllCaughtUp: 'Du bist auf dem neuesten Stand.',
   nothingHereRightNow: 'Gerade gibt es hier nichts.',
   whatIsNew: 'Was ist neu',
   joining: 'Beitreten…',

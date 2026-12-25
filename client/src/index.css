@@ -2302,6 +2302,36 @@ button.voice-person:focus-visible {
   background: var(--border);
 }
 
+/* "New" on the day's line when the day starts with the first message not
+   seen: one red line instead of two lines 20px apart (ADR 0145). */
+.messages li.day-divider.with-new::before,
+.messages li.day-divider.with-new::after {
+  background: var(--danger);
+}
+
+.messages li.day-divider.with-new::after {
+  order: 1;
+}
+
+.messages li.day-divider .day-new {
+  order: 2;
+  color: var(--danger);
+  font-family: var(--font);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.messages li.day-divider.with-new + li.first-unseen {
+  margin-top: 0;
+}
+
+.messages li.day-divider.with-new + li.first-unseen::before,
+.messages li.day-divider.with-new + li.first-unseen::after {
+  content: none;
+}
+
 /* The first message the reader had not seen. */
 .messages li.first-unseen {
   margin-top: var(--space-5);
@@ -2319,7 +2349,8 @@ button.voice-person:focus-visible {
 }
 
 .messages li.first-unseen::after {
-  content: 'New';
+  /* In the reader's language (ADR 0145). */
+  content: attr(data-new);
   position: absolute;
   left: 50%;
   top: -21px;

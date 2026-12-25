@@ -350,6 +350,7 @@ export default {
   editMessage: 'Nachricht bearbeiten',
   enterToSaveEscapeTo: 'Enter zum Speichern, Escape zum Abbrechen.',
   deletedMessage: 'Gelöschte Nachricht',
+  newMark: 'Neu',
   reply: 'Antworten',
   openThread: 'Thread öffnen',
   startAThread: 'Thread starten',

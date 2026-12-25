@@ -1796,8 +1796,14 @@ export function TextChannel({
                   {newDay && (
                     // A list item of its own (a list may hold only those),
                     // read out as the day; not a message, so no message id.
-                    <li className="day-divider">
+                    // The day's first message the reader had not seen: "New"
+                    // sits on the day's line, not on a second line under it
+                    // (ADR 0145).
+                    <li className={m.id === firstUnseenId ? 'day-divider with-new' : 'day-divider'}>
                       <span>{dayLabel(m.inserted_at)}</span>
+                      {m.id === firstUnseenId && (
+                        <span className="day-new">{t('communities.newMark')}</span>
+                      )}
                     </li>
                   )}
                   {m.call ? (
@@ -2652,6 +2658,7 @@ const MessageRow = memo(function MessageRow({
   return (
     <li
       data-message-id={m.id}
+      data-new={firstUnseen ? t('communities.newMark') : undefined}
       tabIndex={-1}
       className={
         [

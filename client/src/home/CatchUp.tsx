@@ -290,12 +290,12 @@ export function CatchUp({
           !error && <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
         ) : shown.length === 0 ? (
           <>
-            {/* New: the welcome already says where to start; no "caught up". */}
-            {!(fresh && filter === 'all') && (
+            {/* All: the band over the filters already says "caught up" (or,
+                new, where to start); saying it again here was a repeat (ADR
+                0145). A filter with nothing says so. */}
+            {filter !== 'all' && (
               <EmptyState>
-                <p>
-                  {filter === 'all' ? t('home.youAreAllCaughtUp') : t('home.nothingHereRightNow')}
-                </p>
+                <p>{t('home.nothingHereRightNow')}</p>
               </EmptyState>
             )}
             {filter === 'all' && <Ideas />}
