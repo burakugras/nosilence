@@ -99,8 +99,11 @@ const confirmWith = async (action: string) =>
   )
 
 describe('social pages', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     calls.length = 0
+    // The list is kept between renders: start each test from the server's one,
+    // not what the test before left (ADR 0147).
+    await refreshConversations(() => Promise.resolve([direct]))
   })
 
   it('a username is checked before it is sent', async () => {

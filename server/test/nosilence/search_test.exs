@@ -5,7 +5,7 @@ defmodule Nosilence.SearchTest do
   import Nosilence.AccountsFixtures
   import Nosilence.CommunitiesFixtures
 
-  alias Nosilence.{Communities, Messaging, Search, Social}
+  alias Nosilence.{Communities, Search, Social}
   alias Nosilence.Messaging.Message
   alias Nosilence.Social.ConversationMessage
 
@@ -15,8 +15,8 @@ defmodule Nosilence.SearchTest do
     fixture = community_fixture(owner)
     :ok = join_fixture(owner, fixture.community, member)
 
-    for {u, name} <- [{owner, "owner"}, {member, "ayse"}],
-        do: {:ok, _} = Social.set_username(u, name)
+    username_fixture(owner, "owner")
+    ayse = username_fixture(member, "ayse")
 
     {:ok, other} =
       Communities.create_channel(owner, fixture.community.id, %{
@@ -24,7 +24,7 @@ defmodule Nosilence.SearchTest do
         "kind" => "text"
       })
 
-    Map.merge(fixture, %{owner: owner, member: member, other: other})
+    Map.merge(fixture, %{owner: owner, member: member, ayse: ayse, other: other})
   end
 
   # The apps send keyed fingerprints of words (ADR 0030); here a stand-in.
@@ -95,8 +95,8 @@ defmodule Nosilence.SearchTest do
       message(ctx.text_channel, ctx.member, "plan B", 2)
       message(ctx.other, ctx.member, "plan C", 3)
 
-      assert texts(find(ctx, ctx.owner, ["plan"], "from:@ayse")) == ["plan C", "plan B"]
-      assert texts(find(ctx, ctx.owner, [], "from:ayse in:#oyun")) == ["plan C"]
+      assert texts(find(ctx, ctx.owner, ["plan"], "from:@#{ctx.ayse}")) == ["plan C", "plan B"]
+      assert texts(find(ctx, ctx.owner, [], "from:#{ctx.ayse} in:#oyun")) == ["plan C"]
       assert texts(find(ctx, ctx.owner, ["plan"], "from:@nobody")) == []
 
       {:ok, news} =
@@ -149,7 +149,7 @@ defmodule Nosilence.SearchTest do
 
   describe "in conversations (ADR 0025)" do
     test "only the user's own conversations", ctx do
-      {:ok, :requested} = Social.request_friend(ctx.owner, "ayse")
+      {:ok, :requested} = Social.request_friend(ctx.owner, ctx.ayse)
       :ok = Social.accept_friend(ctx.member, ctx.owner.id)
       {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
 

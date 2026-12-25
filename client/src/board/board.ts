@@ -105,6 +105,9 @@ function send(message: Message) {
 function reset() {
   strokes = []
   pending.clear()
+  // A piece waiting to go out belonged to the board that is gone (ADR 0147).
+  window.clearTimeout(flushTimer)
+  flushTimer = undefined
   set({ ...IDLE, version: state.version + 1 })
 }
 

@@ -3,7 +3,7 @@
 // usernames; the reply bar shows what is answered; a new thread takes the
 // cursor and its first message is not "new"; a click leaves no second toolbar.
 import { APP } from "../lib/api.mjs";
-import { messageAction, say } from "../lib/ui.mjs";
+import { messageAction, say, settled } from "../lib/ui.mjs";
 
 export default {
   name: "message-surroundings",
@@ -48,7 +48,7 @@ export default {
       .locator("li", { hasText: `you said you would ${stamp}` })
       .last();
     await other.hover();
-    await A.waitForTimeout(200);
+    await settled(A);
     const toolbars = await A.locator(".message-actions:visible").count();
     t.expect(toolbars === 1, `one toolbar on screen, not ${toolbars}`);
 

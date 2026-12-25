@@ -17,6 +17,16 @@ defmodule Nosilence.PollsTest do
     Map.merge(fixture, %{owner: owner, member: member, other: other})
   end
 
+  # `iso` is `seconds` after a moment between `before` and now: a slow machine
+  # cannot make it fail (ADR 0147). Stored times drop the fraction of a second.
+  defp assert_between(iso, before, seconds) do
+    {:ok, at, _} = DateTime.from_iso8601(iso)
+    from = before |> DateTime.add(seconds) |> DateTime.truncate(:second)
+    to = DateTime.utc_now() |> DateTime.add(seconds)
+    assert DateTime.compare(at, from) != :lt and DateTime.compare(at, to) != :gt
+    at
+  end
+
   defp poll(ctx, by, poll) do
     {:ok, m} = send_text(by, ctx.text_channel.id, "Saturday or Sunday?", %{"poll" => poll})
     m
@@ -29,10 +39,10 @@ defmodule Nosilence.PollsTest do
 
   describe "making a poll" do
     test "keeps only its option count, kind and end", ctx do
+      before = DateTime.utc_now()
       m = poll(ctx, ctx.owner, %{"options" => 3, "multiple" => true, "duration" => 3600})
       assert %{"options" => 3, "multiple" => true, "ends_at" => ends, "ended_at" => nil} = m.poll
-      {:ok, at, _} = DateTime.from_iso8601(ends)
-      assert_in_delta DateTime.diff(at, DateTime.utc_now()), 3600, 5
+      assert_between(ends, before, 3600)
 
       assert %{counts: [0, 0, 0], voters: 0, mine: []} = votes(ctx.member, ctx, m)
       assert %{poll: %{"options" => 3}, poll_votes: nil} = Messaging.to_payload(m)
@@ -148,18 +158,19 @@ defmodule Nosilence.PollsTest do
     end
 
     test "keep their size, start and an end two hours later", ctx do
+      before = DateTime.utc_now()
       m = group(ctx, 4)
 
       assert %{"kind" => "lfg", "size" => 4, "options" => 1, "starts_at" => starts} = m.poll
-      {:ok, at, _} = DateTime.from_iso8601(starts)
-      assert_in_delta DateTime.diff(at, DateTime.utc_now()), 0, 5
+      at = assert_between(starts, before, 0)
       {:ok, ends, _} = DateTime.from_iso8601(m.poll["ends_at"])
       assert DateTime.diff(ends, at) == 7200
 
-      later = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
-      assert %{"starts_at" => s} = group(ctx, 2, later).poll
+      later = DateTime.utc_now() |> DateTime.add(3600)
+      assert %{"starts_at" => s} = group(ctx, 2, DateTime.to_iso8601(later)).poll
       {:ok, s, _} = DateTime.from_iso8601(s)
-      assert_in_delta DateTime.diff(s, DateTime.utc_now()), 3600, 5
+      # The asked start is kept (less its fraction of a second).
+      assert DateTime.diff(later, s, :millisecond) in 0..999
 
       for bad <- [
             %{"kind" => "lfg", "size" => 1},
@@ -210,10 +221,9 @@ defmodule Nosilence.PollsTest do
 
   describe "in conversations" do
     setup ctx do
-      for {u, name} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
-          do: {:ok, _} = Social.set_username(u, name)
-
-      {:ok, :requested} = Social.request_friend(ctx.owner, "member")
+      username_fixture(ctx.owner, "owner")
+      member = username_fixture(ctx.member, "member")
+      {:ok, :requested} = Social.request_friend(ctx.owner, member)
       :ok = Social.accept_friend(ctx.member, ctx.owner.id)
       {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
       %{conversation: c}

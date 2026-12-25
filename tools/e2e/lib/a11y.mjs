@@ -2,6 +2,7 @@
 // Accessibility checks (ADR 0059): axe-core runs inside the page and reports
 // what breaks WCAG 2.2 level A and AA rules: missing names, contrast, roles,
 // keyboard traps it can see. Development only; nothing of it ships.
+import { settled } from "./ui.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -55,5 +56,5 @@ export async function setLook(page, theme, tone) {
     { theme, tone },
   );
   // Let transitions settle before colours are measured.
-  await page.waitForTimeout(400);
+  await settled(page);
 }

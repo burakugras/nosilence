@@ -30,6 +30,10 @@ config :nosilence, Nosilence.Accounts.Google,
   client_secret: "test-client-secret",
   req_options: [plug: {Req.Test, Nosilence.Accounts.Google}]
 
+# Daily metrics share one row per day: off, so tests running side by side do
+# not queue on its lock. The metrics tests turn them on (ADR 0147).
+config :nosilence, Nosilence.Metrics, enabled: false
+
 # Cheap password hashing keeps the test suite fast. Never use these values elsewhere.
 config :argon2_elixir, t_cost: 1, m_cost: 8
 

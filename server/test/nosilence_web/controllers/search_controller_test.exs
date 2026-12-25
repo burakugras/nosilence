@@ -6,7 +6,7 @@ defmodule NosilenceWeb.SearchControllerTest do
   import Nosilence.AccountsFixtures
   import Nosilence.CommunitiesFixtures
 
-  alias Nosilence.{Accounts, Messaging}
+  alias Nosilence.{Accounts}
 
   defp authed(user) do
     build_conn()

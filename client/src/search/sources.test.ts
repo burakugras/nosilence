@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { communitySource } from './sources'
 
 const asked: unknown[] = []
@@ -17,6 +17,11 @@ vi.mock('../keys/sealedMessages', () => ({
 }))
 
 describe('communitySource (ADR 0098)', () => {
+  // Each test reads only what it asked: the order they run in does not matter.
+  beforeEach(() => {
+    asked.length = 0
+  })
+
   it('words with no key to fingerprint them find nothing, without asking the server', async () => {
     await expect(communitySource('c1')('hello')).resolves.toEqual({ hits: [], hasMore: false })
     expect(asked).toEqual([])

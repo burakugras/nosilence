@@ -7,7 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { APP } from "../lib/api.mjs";
 import { axeViolations, setLook } from "../lib/a11y.mjs";
-import { say } from "../lib/ui.mjs";
+import { say, settled } from "../lib/ui.mjs";
 
 const LOOKS = ["dark", "light"].flatMap((theme) =>
   ["violet", "ocean", "matcha", "peach", "graphite"].map((tone) => ({ theme, tone })),
@@ -32,7 +32,7 @@ export default {
       }
       await setLook(page, "dark", "violet");
     };
-    const settle = () => A.waitForTimeout(600);
+    const settle = () => settled(A);
 
     // Catch up, in every look.
     await A.goto(`${APP}/`);
@@ -110,6 +110,8 @@ export default {
 
     // Windows over the app: quick switcher, create or join.
     await A.goto(`${APP}${t.channelUrl()}`);
+    // The shortcut works once the app is up: its composer shows.
+    await A.locator("form.composer, .composer-area").first().waitFor();
     await settle();
     await A.keyboard.press("Control+k");
     await A.getByRole("dialog").first().waitFor();
@@ -176,7 +178,7 @@ export default {
     for (const path of ["/login", "/register", "/forgot-password"]) {
       await out.goto(`${APP}${path}`);
       await out.getByRole("heading").first().waitFor();
-      await out.waitForTimeout(600);
+      await settled(out);
       if (path === "/login") await everyLook("sign in", out);
       else await check(path, out);
     }

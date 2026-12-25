@@ -188,6 +188,7 @@ describe('a community', () => {
     disconnectError = undefined
     sent.length = 0
     extraMembers.length = 0
+    renamed.length = 0
     stored.length = 0
     act(closeDialog)
     act(closeSearch)

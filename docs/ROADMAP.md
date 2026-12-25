@@ -158,3 +158,4 @@ Postponed on purpose. Reviewed at the start of every phase.
 | German and Russian checked by a native speaker: Claude wrote them; Turkish is checked by Burak (ADR 0084) | Languages (2026-12-13) | Before Phase 12 |
 | A display font with Cyrillic letters for Russian headings: Bricolage Grotesque has none, so they fall back to the system's sans-serif (ADR 0084) | Languages (2026-12-13) | When the translation is complete |
 | The game being played on macOS and Linux: Steam keeps the running game elsewhere there, and the open windows need other system calls; Windows only for now (ADR 0117) | Playing now (2026-12-23) | After the MVP |
+| The end-to-end suite in CI: it needs Postgres, LiveKit and storage in the runner, and two browsers; run on this machine before each merge until then (ADR 0147) | Test stability (2026-12-26) | Before Phase 12 |

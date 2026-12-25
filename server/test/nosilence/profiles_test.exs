@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Nosilence.ProfilesTest do
-  use Nosilence.DataCase, async: true
+  # These tests are about usernames and take fixed ones ("ayse", "cem"): run on
+  # their own, so tests side by side never wait on each other's names (ADR 0147).
+  use Nosilence.DataCase, async: false
 
   import Nosilence.AccountsFixtures
   import Nosilence.CommunitiesFixtures

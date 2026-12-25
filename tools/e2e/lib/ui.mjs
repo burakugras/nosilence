@@ -41,3 +41,27 @@ export async function messageAction(row, name, tries = 5) {
     }
   }
 }
+
+/**
+ * Waits until the page has stopped moving: no transition or animation running
+ * (endless ones, such as a spinner or a speaking ring, do not count), then two
+ * frames. In place of a fixed pause before a screenshot or a measure: as long
+ * as needed, no longer (ADR 0147).
+ */
+export async function settled(page, timeout = 5_000) {
+  await page.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every(
+          (a) =>
+            a.playState !== "running" ||
+            a.effect?.getComputedTiming().iterations === Infinity,
+        ),
+    null,
+    { timeout, polling: "raf" },
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}

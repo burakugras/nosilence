@@ -5,7 +5,7 @@
 // opens the card outside a community.
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { setLook } from "../lib/a11y.mjs";
-import { say } from "../lib/ui.mjs";
+import { say, settled } from "../lib/ui.mjs";
 
 export default {
   name: "person card",
@@ -79,7 +79,7 @@ export default {
       (await dmCard.textContent()).includes(`@${t.b.user.username}`),
       "in a direct conversation the card opens as well",
     );
-    await A.waitForTimeout(300);
+    await settled(A);
     const box = await dmCard.boundingBox();
     const name = await direct
       .getByRole("button", { name: t.b.user.display_name })

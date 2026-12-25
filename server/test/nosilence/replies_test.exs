@@ -85,10 +85,9 @@ defmodule Nosilence.RepliesTest do
   end
 
   test "replies in conversations", ctx do
-    for {u, name} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
-        do: {:ok, _} = Social.set_username(u, name)
-
-    {:ok, :requested} = Social.request_friend(ctx.owner, "member")
+    username_fixture(ctx.owner, "owner")
+    member = username_fixture(ctx.member, "member")
+    {:ok, :requested} = Social.request_friend(ctx.owner, member)
     :ok = Social.accept_friend(ctx.member, ctx.owner.id)
     {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
     {:ok, original} = send_dm(ctx.owner, c.id, "hey")

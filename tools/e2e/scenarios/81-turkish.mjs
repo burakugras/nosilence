@@ -26,7 +26,8 @@ export default {
       const c = await freshCommunity(me, t.b, "Oyun gecesi");
       const url = `${APP}/c/${c.id}/${c.text.id}`;
       await P.goto(url);
-      await P.waitForTimeout(1000);
+      // The account's language comes with its settings: wait for it, briefly.
+      await P.waitForFunction(() => document.documentElement.lang === "tr", null, { timeout: 3_000 }).catch(() => {});
       if ((await P.evaluate(() => document.documentElement.lang)) !== "tr") {
         await P.getByRole("button", { name: "Settings" }).click();
         const s = P.getByRole("dialog", { name: "Settings" });

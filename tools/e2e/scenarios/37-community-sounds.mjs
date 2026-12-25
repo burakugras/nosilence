@@ -4,6 +4,7 @@
 // silence and runs 7 s: the app keeps 5 s from the first sound); in a call
 // it shows under "This community" in the grid, and B sees its emoji on A's
 // card when A plays it.
+import { settled } from "../lib/ui.mjs";
 import { APP, call } from "../lib/api.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
@@ -85,7 +86,7 @@ export default {
         .getByRole("img", { name: "E2E A played 🎺" })
         .waitFor({ timeout: 10_000 });
       t.expect(true, "B sees the community sound on A's card");
-      await A.waitForTimeout(400);
+      await settled(A);
       await A.screenshot({ path: `${t.results}/community-sounds-grid.png` });
       await A.keyboard.press("Escape");
     } finally {

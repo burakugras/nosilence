@@ -257,7 +257,7 @@ defmodule Nosilence.Calls do
     seconds = DateTime.diff(DateTime.utc_now(), call.started_at)
     missed = not answered?(call)
     # Apart, so a failing write never takes the other calls down with it.
-    Task.start(fn ->
+    Task.Supervisor.start_child(Nosilence.TaskSupervisor, fn ->
       Social.record_call(
         call.id,
         call.started_by,

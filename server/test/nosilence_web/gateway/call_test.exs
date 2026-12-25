@@ -29,7 +29,21 @@ defmodule NosilenceWeb.Gateway.CallTest do
 
     {:ok, group} = Social.create_group(owner, [member.id, other.id], "Weekend")
     room_with([])
+    on_exit(&forget_calls/0)
     %{owner: owner, member: member, other: other, group: group}
+  end
+
+  # Calls live in one process for the whole suite. A test that leaves one going
+  # must not have it end, and write its line, after the test's database is gone
+  # (ADR 0147): drop what is left and wait for lines being written.
+  defp forget_calls do
+    :sys.get_state(Nosilence.Calls)
+    :sys.replace_state(Nosilence.Calls, fn _ -> %{} end)
+
+    for pid <- Task.Supervisor.children(Nosilence.TaskSupervisor) do
+      ref = Process.monitor(pid)
+      assert_receive {:DOWN, ^ref, _, _, _}, 5_000
+    end
   end
 
   defp authed(user) do
@@ -139,22 +153,38 @@ defmodule NosilenceWeb.Gateway.CallTest do
 
   test "a declined call is not missed for who declined it, and the caller is not told (ADR 0130)",
        ctx do
-    Application.put_env(:nosilence, Nosilence.Calls, ring_ms: 50)
+    # Long enough that the member declines while it still rings, on a busy
+    # machine too (ADR 0147).
+    Application.put_env(:nosilence, Nosilence.Calls, ring_ms: 500)
     on_exit(fn -> Application.delete_env(:nosilence, Nosilence.Calls) end)
     id = ctx.group.id
     listen(ctx.member)
+    listen(ctx.other)
     call(ctx.owner, id)
     {:ok, _, owner_socket} = join_call(ctx.owner, id)
     assert response(authed(ctx.member) |> post("/api/conversations/#{id}/call/decline"), 204)
     # The other one lets it ring out.
-    Process.sleep(120)
+    other_topic = Events.user_topic(ctx.other.id)
+
+    assert_receive %Broadcast{
+                     topic: ^other_topic,
+                     event: "call_ring_end",
+                     payload: %{missed: true}
+                   },
+                   2_000
+
     listen(ctx.owner)
-    listen(ctx.other)
     leave_and_wait(owner_socket)
 
     # Each one's own line: only the member's says they declined; nobody gets the list.
     member_id = ctx.member.id
-    payloads = for _ <- 1..3, do: assert_receive(%Broadcast{event: "dm_created", payload: p}) && p
+
+    payloads =
+      for _ <- 1..3 do
+        assert_receive %Broadcast{event: "dm_created", payload: p}
+        p
+      end
+
     assert Enum.all?(payloads, &(not Map.has_key?(&1.call, "declined_ids")))
     assert Enum.count(payloads, &(&1.call["declined"] == true)) == 1
 

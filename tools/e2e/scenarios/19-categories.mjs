@@ -41,9 +41,15 @@ export default {
       // By the grip: the middle of the row is its category menu.
       .dragTo(oyun, { sourcePosition: { x: 6, y: 12 } });
     await oyun.locator(".channel-row", { hasText: "General" }).waitFor({ timeout: 10_000 });
+    // Each move waits for the order it makes, not for a fixed time (ADR 0147).
+    const placeOfOyun = () =>
+      settings
+        .getByRole("region")
+        .evaluateAll((all) => all.map((r) => r.getAttribute("aria-label")).indexOf("Oyun"));
     for (let i = 0; i < 2; i++) {
+      const before = await placeOfOyun();
       await settings.getByRole("button", { name: "Move category Oyun up" }).click();
-      await A.waitForTimeout(400);
+      await t.until(async () => (await placeOfOyun()) === before - 1, "Oyun moved up one place", 5000);
     }
     // The text channel out of every category, with its menu.
     await settings.getByRole("combobox", { name: "Category of general", exact: true }).selectOption("");
