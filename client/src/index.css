@@ -2187,7 +2187,8 @@ button.voice-person:focus-visible {
 }
 
 .spoiler:not(.shown)::after {
-  content: 'SPOILER';
+  /* In the reader's language (ADR 0146). */
+  content: attr(data-mark);
   position: absolute;
   inset: 0;
   display: grid;

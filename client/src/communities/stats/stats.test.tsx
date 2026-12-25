@@ -59,6 +59,21 @@ describe('community statistics (ADR 0132)', () => {
     expect(screen.getByText('2 joined')).toBeInTheDocument()
   })
 
+  it('nothing written or said yet: no empty charts, the invites still (ADR 0146)', async () => {
+    const quiet = {
+      ...stats,
+      days: days.map((d) => ({ ...d, messages: 0, active: 0, voice_minutes: 0 })),
+      hours: Array.from({ length: 24 }, () => 0),
+      channels: [],
+    }
+    getStats.mockImplementationOnce(() => Promise.resolve(quiet))
+    render(<StatsSection communityId="k2" />)
+    expect(await screen.findByText(/Nothing yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /per day/ })).toBeNull()
+    expect(screen.queryByText(/No messages yet/)).toBeNull()
+    expect(screen.getByText(/Made by Ayşe/)).toBeInTheDocument()
+  })
+
   it('arrow keys pick a bar, said aloud; the table holds every value', async () => {
     render(<StatsSection communityId="k1" />)
     const plot = await screen.findByRole('img', { name: /^Messages per day/ })

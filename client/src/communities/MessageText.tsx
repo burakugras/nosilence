@@ -140,6 +140,7 @@ function Spoiler({ children }: { children: ReactNode }) {
       role="button"
       tabIndex={0}
       aria-label={t('communities.spoilerSelectToShow')}
+      data-mark={t('communities.spoilerMark')}
       onClick={() => setShown(true)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
