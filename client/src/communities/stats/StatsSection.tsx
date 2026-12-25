@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cameAndWent } from './cameAndWent'
 import { ApiError } from '../../api/http'
 import { getStats, type CommunityStats } from '../../api/stats'
 import { FormMessage } from '../../components/Field'
@@ -52,7 +53,7 @@ export function StatsSection({ communityId }: { communityId: string }) {
         <Tile
           label={t('stats.members')}
           value={stats.members}
-          note={t('stats.joinedAndLeft', { joined: sum('joined'), left: sum('left') })}
+          note={cameAndWent(sum('joined'), sum('left'))}
         />
         <Tile
           label={t('stats.activeMembers')}

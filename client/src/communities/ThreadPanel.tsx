@@ -105,7 +105,7 @@ export function ThreadPanel({
         onRoot={setRoot}
         followChange={followChange}
         title={title}
-        composerName={t('communities.thisThread')}
+        composerLabel={t('communities.messageThisThread')}
         icon={<Icon name="thread" />}
         notice={
           error && (

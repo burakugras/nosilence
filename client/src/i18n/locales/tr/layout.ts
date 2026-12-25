@@ -54,7 +54,7 @@ export default {
   save: 'Kaydet',
   clear: 'Temizle',
   callEnded: 'Arama bitti',
-  voiceConnected: 'Sese bağlanıldı',
+  voiceConnected: 'Sese bağlandın',
   connecting: 'Bağlanıyor…',
   voiceCall: 'Sesli arama',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Odayı aç',

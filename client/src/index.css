@@ -876,6 +876,13 @@ section.stack-form > :not(p) {
   white-space: nowrap;
 }
 
+/* The field gives way so the button fits beside it in Turkish too (ADR
+   0141); only when even that is not enough does the button go below. */
+.inline-form > input {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
 .voice-settings fieldset {
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
@@ -4139,7 +4146,6 @@ button.mention:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-s);
 }
 
 .notification-prompt {

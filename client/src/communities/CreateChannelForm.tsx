@@ -67,7 +67,11 @@ export function CreateChannelForm({
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="auto">{t('communities.withTheOtherChannels', { kind })}</option>
+            <option value="auto">
+              {kind === 'voice'
+                ? t('communities.withTheOtherVoiceChannels')
+                : t('communities.withTheOtherTextChannels')}
+            </option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

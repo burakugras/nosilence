@@ -170,6 +170,7 @@ export function ConversationPage({
         api={api}
         source={conversation.kind === 'group' ? GROUP : DIRECT}
         title={title}
+        composerLabel={t('communities.messageConversation', { name: title })}
         icon={
           conversation.kind === 'direct' && other ? (
             <Avatar id={other.id} name={other.display_name} size="small" avatar={other.avatar} />

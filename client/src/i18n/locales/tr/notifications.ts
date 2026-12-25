@@ -41,7 +41,7 @@ export default {
   allMessages: 'Tüm mesajlar',
   everyNewMessage: 'Her yeni mesaj',
   onlyMentions: 'Yalnız bahsetmeler',
-  mentionsHint: '@sen, @everyone ve @here',
+  mentionsHint: 'Senden bahsedilince, @everyone ve @here',
   nothing: 'Hiçbiri',
   noNotificationsAtAll: 'Hiç bildirim yok',
   duration_1h: '1 saat',

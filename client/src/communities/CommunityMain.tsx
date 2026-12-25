@@ -197,7 +197,9 @@ export function CommunityMain({
             api={channelApi(view.community.id, channel.id)}
             title={channel.name}
             // A voice channel's chat (ADR 0037): its speaker, not a hash.
-            composerName={channelPlace(channel.name, channel.kind)}
+            composerLabel={t('communities.message2', {
+              composerName: channelPlace(channel.name, channel.kind),
+            })}
             icon={<Icon name={channelIcon(channel)} />}
             headerStart={menuButton}
             headerEnd={tools}

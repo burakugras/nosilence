@@ -18,7 +18,7 @@ export default {
   findAChannelOrPerson: 'Bir kanal ya da kişi bul ({{SHORTCUT}})',
   findAChannelOrPerson2: 'Bir kanal ya da kişi bul',
   kind_community: 'Topluluk',
-  kind_text: 'Yazı kanalı',
+  kind_text: 'Metin kanalı',
   kind_voice: 'Ses kanalı',
   kind_direct: 'Özel mesaj',
   kind_group: 'Grup',
