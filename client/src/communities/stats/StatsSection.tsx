@@ -75,60 +75,69 @@ export function StatsSection({ communityId }: { communityId: string }) {
         />
       </div>
       {quiet && <p className="muted stats-quiet">{t('stats.nothingYet')}</p>}
-      <BarChart
-        title={t('stats.activeMembersPerDay')}
-        summary={t('stats.activeSummary', { count: stats.active_30 })}
-        bars={dayBars('active')}
-        format={(n) => t('stats.peopleCount', { count: n, value: formatNumber(n) })}
-        ticks={dayTicks}
-      />
-      <BarChart
-        title={t('stats.messagesPerDay')}
-        summary={t('stats.messagesSummary', { count: messages, value: formatNumber(messages) })}
-        bars={dayBars('messages')}
-        format={(n) => t('stats.messagesCount', { count: n, value: formatNumber(n) })}
-        ticks={dayTicks}
-      />
-      <BarChart
-        title={t('stats.minutesInVoicePerDay')}
-        summary={t('stats.minutesSummary', { count: voice, value: formatNumber(voice) })}
-        bars={dayBars('voice_minutes')}
-        format={(n) => t('stats.minutesCount', { count: n, value: formatNumber(n) })}
-        ticks={dayTicks}
-      />
-      <BarChart
-        title={t('stats.busiestHours')}
-        summary={t('stats.busiestHoursSummary')}
-        bars={stats.hours.map((v, h) => ({ key: String(h), label: hour(h), value: v }))}
-        format={(n) => t('stats.minutesCount', { count: n, value: formatNumber(n) })}
-        ticks={[0, 6, 12, 18, 23]}
-      />
-      <section className="stat-list" aria-labelledby="stat-channels">
-        <h3 id="stat-channels">{t('stats.liveliestChannels')}</h3>
-        {stats.channels.length === 0 ? (
-          <p className="muted">{t('stats.noMessagesYet')}</p>
-        ) : (
-          <ol className="plain-list">
-            {stats.channels.map((c) => (
-              <li key={c.id}>
-                <span className="stat-list-name">
-                  <Icon name={c.kind === 'voice' ? 'speaker' : 'hash'} />
-                  {c.name}
-                </span>
-                <span className="stat-meter" aria-hidden="true">
-                  <span style={{ width: `${(c.messages / stats.channels[0].messages) * 100}%` }} />
-                </span>
-                <span className="stat-list-value">
-                  {t('stats.messagesCount', {
-                    count: c.messages,
-                    value: formatNumber(c.messages),
-                  })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      {/* Nothing written or said yet: the line above says so; empty charts
+          on a "1" scale and "No messages yet" would only say it again (ADR
+          0146). Who came by which invite still shows. */}
+      {!quiet && (
+        <>
+          <BarChart
+            title={t('stats.activeMembersPerDay')}
+            summary={t('stats.activeSummary', { count: stats.active_30 })}
+            bars={dayBars('active')}
+            format={(n) => t('stats.peopleCount', { count: n, value: formatNumber(n) })}
+            ticks={dayTicks}
+          />
+          <BarChart
+            title={t('stats.messagesPerDay')}
+            summary={t('stats.messagesSummary', { count: messages, value: formatNumber(messages) })}
+            bars={dayBars('messages')}
+            format={(n) => t('stats.messagesCount', { count: n, value: formatNumber(n) })}
+            ticks={dayTicks}
+          />
+          <BarChart
+            title={t('stats.minutesInVoicePerDay')}
+            summary={t('stats.minutesSummary', { count: voice, value: formatNumber(voice) })}
+            bars={dayBars('voice_minutes')}
+            format={(n) => t('stats.minutesCount', { count: n, value: formatNumber(n) })}
+            ticks={dayTicks}
+          />
+          <BarChart
+            title={t('stats.busiestHours')}
+            summary={t('stats.busiestHoursSummary')}
+            bars={stats.hours.map((v, h) => ({ key: String(h), label: hour(h), value: v }))}
+            format={(n) => t('stats.minutesCount', { count: n, value: formatNumber(n) })}
+            ticks={[0, 6, 12, 18, 23]}
+          />
+          <section className="stat-list" aria-labelledby="stat-channels">
+            <h3 id="stat-channels">{t('stats.liveliestChannels')}</h3>
+            {stats.channels.length === 0 ? (
+              <p className="muted">{t('stats.noMessagesYet')}</p>
+            ) : (
+              <ol className="plain-list">
+                {stats.channels.map((c) => (
+                  <li key={c.id}>
+                    <span className="stat-list-name">
+                      <Icon name={c.kind === 'voice' ? 'speaker' : 'hash'} />
+                      {c.name}
+                    </span>
+                    <span className="stat-meter" aria-hidden="true">
+                      <span
+                        style={{ width: `${(c.messages / stats.channels[0].messages) * 100}%` }}
+                      />
+                    </span>
+                    <span className="stat-list-value">
+                      {t('stats.messagesCount', {
+                        count: c.messages,
+                        value: formatNumber(c.messages),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
       <section className="stat-list" aria-labelledby="stat-invites">
         <h3 id="stat-invites">{t('stats.invitesPeopleCameBy')}</h3>
         {stats.invites.length === 0 ? (

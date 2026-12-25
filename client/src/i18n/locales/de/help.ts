@@ -22,8 +22,8 @@ export default {
   features: {
     formatting: {
       title: 'Formatierung',
-      text: '**fett**, *kursiv*, `Code`, ||Spoiler||, Listen und Zitate in jeder Nachricht.',
-      words: 'fett kursiv code spoiler zitat liste text stil markdown',
+      text: '**fett**, *kursiv*, __unterstrichen__, ~~durchgestrichen~~, `Code`, ||Spoiler||, ``` Codeblöcke und > Zitate in jeder Nachricht.',
+      words: 'fett kursiv unterstrichen durchgestrichen code spoiler zitat text stil markdown',
     },
     replies: {
       title: 'Antworten und Threads',

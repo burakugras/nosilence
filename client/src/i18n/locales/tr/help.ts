@@ -22,8 +22,9 @@ export default {
   features: {
     formatting: {
       title: 'Biçimlendirme',
-      text: '**kalın**, *eğik*, `kod`, ||sürpriz bozan||, liste ve alıntı her mesajda kullanılabilir.',
-      words: 'kalın eğik italik kod spoiler sürpriz alıntı liste yazı biçim markdown',
+      text: '**kalın**, *eğik*, __altı çizili__, ~~üstü çizili~~, `kod`, ||sürpriz bozan||, ``` kod bloğu ve > alıntı her mesajda kullanılabilir.',
+      words:
+        'kalın eğik italik altı çizili üstü çizili kod spoiler sürpriz alıntı yazı biçim markdown',
     },
     replies: {
       title: 'Yanıtlar ve alt konular',

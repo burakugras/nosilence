@@ -52,7 +52,11 @@ export default {
       () => /^Nothing, until \d/.test(document.querySelector("li.has-level .channel-bell")?.title),
     );
     const timed = await bell.getAttribute("title");
-    t.expect(/^Nothing, until \d{1,2}:\d{2}/.test(timed), `a timed level says its end: ${timed}`);
+    // An hour from late evening ends tomorrow: then the day comes first.
+    t.expect(
+      /^Nothing, until (\d{1,2} \w+ \d{4}, )?\d{1,2}:\d{2}/.test(timed),
+      `a timed level says its end: ${timed}`,
+    );
 
     await pick(bell, "Default");
     await A.locator("li.channel-entry.has-level").waitFor({ state: "detached" });

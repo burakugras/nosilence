@@ -22,8 +22,8 @@ export default {
   features: {
     formatting: {
       title: 'Formatting',
-      text: '**bold**, *italic*, `code`, ||spoilers||, lists and quotes in any message.',
-      words: 'bold italic code spoiler markdown quote list text style',
+      text: '**bold**, *italic*, __underline__, ~~strike~~, `code`, ||spoilers||, ``` code blocks and > quotes in any message.',
+      words: 'bold italic underline strike code spoiler markdown quote text style',
     },
     replies: {
       title: 'Replies and threads',

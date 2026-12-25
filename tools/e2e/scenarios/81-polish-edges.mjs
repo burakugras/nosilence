@@ -37,8 +37,8 @@ export default {
       await A.keyboard.press("Control+/");
       const list = A.locator(".shortcuts.scrolls");
       await list.waitFor();
-      t.expect(
-        ((await list.getAttribute("data-more")) ?? "").includes("below"),
+      await t.until(
+        async () => ((await list.getAttribute("data-more")) ?? "").includes("below"),
         `the shortcuts fade at the foot (${theme})`,
       );
       t.expect(

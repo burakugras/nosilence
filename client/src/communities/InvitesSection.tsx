@@ -10,9 +10,10 @@ import { LIFETIMES, USES } from './inviteChoices'
 import { useKeptState } from '../data/useKeptState'
 
 /** Owner only: time-limited, use-limited invite links. */
-/** "1 of 5 uses", or "3 uses" without a limit. */
+/** "Used 1 of 5 times", or "Used once, no limit": "1 use" read as a
+ *  one-use link (ADR 0146). */
 const uses = (n: number, max: number | null) =>
-  max ? t('communities.ofUses', { n, max }) : t('communities.usesCount', { count: n })
+  max ? t('communities.usedOf', { n, max }) : t('communities.usedCount', { count: n })
 
 export function InvitesSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
