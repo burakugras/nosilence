@@ -55,7 +55,8 @@ export default {
       `three messages (${await tile("Messages")})`,
     );
     t.expect((await tile("Active this week")) === "1", "one active member");
-    await settings.getByText("+1 joined, −0 left").waitFor();
+    // Nobody left: only who joined (ADR 0141).
+    await settings.getByText("+1 joined", { exact: true }).waitFor();
     await settings
       .getByRole("img", { name: /^Messages per day: 3 messages/ })
       .waitFor();

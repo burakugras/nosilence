@@ -214,7 +214,8 @@ type Props = {
   /** The heading and the composer's label; "#<channel name>" by default. */
   title?: string
   /** The composer's label when it differs from the title ("#general"). */
-  composerName?: string
+  /** The composer's label and placeholder; "Message #general" by default. */
+  composerLabel?: string
   /** Shown under the heading (for example "not end-to-end encrypted"). */
   notice?: ReactNode
   /** The top of the history (ADR 0074), once nothing older is left to load. */
@@ -285,7 +286,7 @@ export function TextChannel({
   channel,
   api = CHANNEL_API,
   title = `#${channel.name}`,
-  composerName = title,
+  composerLabel,
   notice,
   intro,
   icon,
@@ -2196,8 +2197,8 @@ export function TextChannel({
                   }}
                   ref={composer}
                   data-region="composer"
-                  aria-label={t('communities.message2', { composerName })}
-                  placeholder={t('communities.message2', { composerName })}
+                  aria-label={composerLabel ?? t('communities.message2', { composerName: title })}
+                  placeholder={composerLabel ?? t('communities.message2', { composerName: title })}
                   value={text}
                   maxLength={MAX_MESSAGE}
                   rows={1}
