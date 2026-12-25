@@ -200,7 +200,7 @@ export function InboxPanel({
               aria-pressed={filter === f}
               onClick={(e) => {
                 setFilter(f)
-                e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
               }}
             >
               {t(`inbox.filter_${f}`)}
