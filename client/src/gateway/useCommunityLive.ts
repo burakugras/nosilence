@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { accountKeys } from '../keys/accountKeys'
 import { refreshKeyring } from '../keys/groupKeys'
 import { openMessage } from '../keys/sealedMessages'
@@ -74,7 +82,9 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
   const handlers = useRef(new Set<Handler>())
   const removed = useRef(onRemoved)
 
-  useEffect(() => {
+  // Set as the page changes, not after it is drawn: a removal arriving just as
+  // the community's name shows must still say which community it was (ADR 0147).
+  useLayoutEffect(() => {
     removed.current = onRemoved
   }, [onRemoved])
 

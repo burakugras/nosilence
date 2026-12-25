@@ -146,10 +146,9 @@ defmodule Nosilence.ReactionsMentionsTest do
 
   describe "conversations" do
     setup ctx do
-      for {u, name} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
-          do: {:ok, _} = Social.set_username(u, name)
-
-      {:ok, :requested} = Social.request_friend(ctx.owner, "member")
+      username_fixture(ctx.owner, "owner")
+      member = username_fixture(ctx.member, "member")
+      {:ok, :requested} = Social.request_friend(ctx.owner, member)
       :ok = Social.accept_friend(ctx.member, ctx.owner.id)
       {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
       %{conversation: c}

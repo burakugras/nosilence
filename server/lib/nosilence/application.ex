@@ -25,6 +25,9 @@ defmodule Nosilence.Application do
       # One process per voice channel in use, ordering its MLS group changes.
       {Registry, keys: :unique, name: Nosilence.Voice.GroupRegistry},
       {DynamicSupervisor, name: Nosilence.Voice.GroupSupervisor, strategy: :one_for_one},
+      # Writes done apart from the process that asked for them; on shutdown
+      # they are waited for (ADR 0147).
+      {Task.Supervisor, name: Nosilence.TaskSupervisor},
       # Calls in conversations, while they go on (ADR 0110).
       Nosilence.Calls,
       # Start a worker by calling: Nosilence.Worker.start_link(arg)

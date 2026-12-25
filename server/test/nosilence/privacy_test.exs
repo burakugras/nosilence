@@ -6,7 +6,7 @@ defmodule Nosilence.PrivacyTest do
   import Nosilence.CommunitiesFixtures
   import Nosilence.LiveKitStub
 
-  alias Nosilence.{Accounts, Communities, Messaging, Privacy, TrafficLog}
+  alias Nosilence.{Accounts, Communities, Privacy, TrafficLog}
   alias Nosilence.Accounts.User
   alias Nosilence.Communities.Community
   alias Nosilence.Messaging.Message

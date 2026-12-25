@@ -3,6 +3,7 @@
 // the channel list; the new group page sits in the middle with its count in
 // line with the cards; the empty saved messages say how to save; the empty
 // events dialog is as roomy under its button as over its mark.
+import { settled } from "../lib/ui.mjs";
 import { APP } from "../lib/api.mjs";
 import { setLook } from "../lib/a11y.mjs";
 import { joinVoice } from "../lib/voice.mjs";
@@ -78,7 +79,7 @@ export default {
     // In a call, someone joining later stays in sight.
     await joinVoice(t, A);
     await A.locator(".voice-entry.current").waitFor();
-    await A.waitForTimeout(800);
+    await settled(A);
     await joinVoice(t, B);
     const bName = t.b.user.display_name;
     const row = A.locator(".voice-entry.current .voice-person", {

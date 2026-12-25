@@ -11,6 +11,7 @@ import {
   directConversation,
   freshCommunity,
   madeCommunities,
+  sweep,
 } from "./lib/api.mjs";
 import { launch, signedInPage } from "./lib/browser.mjs";
 
@@ -56,6 +57,12 @@ const errors = [];
 const A = await signedInPage(browser, a, errors);
 const B = await signedInPage(browser, b, errors);
 
+// What earlier runs left behind goes first (ADR 0147).
+for (const who of [a, b]) {
+  const was = await sweep(who);
+  if (was.communities > 0 || was.saved > 0)
+    console.log(`(cleared ${who.key}: ${was.communities} communities, ${was.saved} saved)`);
+}
 const community = await freshCommunity(a, b, `E2E ${stamp}`);
 const second = await freshCommunity(a, b, `E2E other ${stamp}`);
 const dm = await directConversation(a, b);
@@ -108,6 +115,8 @@ for (const s of scenarios) {
       error: e.message,
     });
     console.log(`  FAILED: ${e.message.split("\n")[0]}`);
+    // E2E_DEBUG=1: the whole message (what was waited for) and where.
+    if (process.env.E2E_DEBUG) console.log(e.stack);
     const safe = s.name.replace(/[^\w-]+/g, "-");
     await A.screenshot({ path: join(results, `${safe}-A.png`) }).catch(
       () => {},

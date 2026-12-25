@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule NosilenceWeb.SocialControllerTest do
-  use NosilenceWeb.ConnCase, async: true
+  # These tests are about usernames and take fixed ones ("ayse", "cem"): run on
+  # their own, so tests side by side never wait on each other's names (ADR 0147).
+  use NosilenceWeb.ConnCase, async: false
 
   import Nosilence.AccountsFixtures
 

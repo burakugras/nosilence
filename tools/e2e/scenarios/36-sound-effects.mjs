@@ -4,6 +4,7 @@
 // (data encryption on), and B sees 🎉 on A's card. The grid waits a moment
 // before the next one. The owner turns effects off for the community: B's
 // button goes, during the call.
+import { settled } from "../lib/ui.mjs";
 import { call } from "../lib/api.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
@@ -37,7 +38,7 @@ export default {
     await button.click();
     const grid = A.getByRole("dialog", { name: "Sound effects" });
     await grid.getByRole("button", { name: /Ta-da/ }).waitFor();
-    await A.waitForTimeout(400); // the panel's fade
+    await settled(A); // the panel's fade
     await A.screenshot({ path: `${t.results}/sounds-grid.png` });
     await grid.getByRole("button", { name: /Ta-da/ }).click();
 
@@ -45,7 +46,7 @@ export default {
       .getByRole("img", { name: "E2E A played 🎉" })
       .waitFor({ timeout: 10_000 });
     t.expect(true, "B sees the effect on A's card");
-    await B.waitForTimeout(400); // the emoji's pop
+    await settled(B); // the emoji's pop
     await B.screenshot({ path: `${t.results}/sounds-card-B.png` });
     t.expect(
       await grid.getByRole("button", { name: /Ding/ }).isDisabled(),

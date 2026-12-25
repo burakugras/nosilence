@@ -33,6 +33,8 @@ export default {
 
       // Shortcuts: the list's foot fades while more is below, not at the end.
       await A.goto(APP + t.channelUrl());
+      // The shortcut works once the app is up: its composer shows.
+      await A.locator("form.composer, .composer-area").first().waitFor();
       await setLook(A, theme);
       await A.keyboard.press("Control+/");
       const list = A.locator(".shortcuts.scrolls");

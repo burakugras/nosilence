@@ -3,6 +3,7 @@
 // width and the fields keep the form width; an empty list is the same empty
 // box everywhere; the slow mode box has a single line at its foot.
 import { APP } from "../lib/api.mjs";
+import { settled } from "../lib/ui.mjs";
 
 const measure = (page) =>
   page.evaluate(() => {
@@ -25,7 +26,7 @@ async function section(page, dialog, name) {
     .getByRole("button", { name, exact: true })
     .click();
   await dialog.getByRole("heading", { name, level: 2 }).waitFor();
-  await page.waitForTimeout(200);
+  await settled(page);
   return measure(page);
 }
 

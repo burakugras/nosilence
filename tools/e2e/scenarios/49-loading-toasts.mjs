@@ -4,7 +4,7 @@
 // say so in a toast at the bottom, which goes by itself.
 import { APP, freshCommunity } from "../lib/api.mjs";
 import { setLook } from "../lib/a11y.mjs";
-import { messageAction, say } from "../lib/ui.mjs";
+import { messageAction, say, settled } from "../lib/ui.mjs";
 
 const slow = (page, pattern) =>
   page.route(pattern, async (route) => {
@@ -62,7 +62,7 @@ export default {
     // The pinned bar moves the list down: point at the row once it settled
     // (a click's focus no longer keeps the toolbar, ADR 0076).
     await A.locator(".pinned-bar").waitFor({ timeout: 5_000 });
-    await A.waitForTimeout(300);
+    await settled(A);
     await messageAction(row, "Save message");
     await A.locator(".toast", { hasText: "Saved" }).waitFor({ timeout: 5_000 });
     t.expect(true, "saving says Saved");

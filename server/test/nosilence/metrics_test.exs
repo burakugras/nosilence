@@ -6,6 +6,12 @@ defmodule Nosilence.MetricsTest do
 
   alias Nosilence.{Accounts, Metrics, Repo}
 
+  # Off for the rest of the suite (config/test.exs); these tests run on their own.
+  setup do
+    Application.put_env(:nosilence, Metrics, enabled: true)
+    on_exit(fn -> Application.put_env(:nosilence, Metrics, enabled: false) end)
+  end
+
   defp authed(user) do
     build_conn()
     |> put_req_header("content-type", "application/json")

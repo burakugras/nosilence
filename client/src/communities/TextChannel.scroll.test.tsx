@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import type { LiveEvent } from '../gateway/types'
@@ -86,6 +86,9 @@ async function setup() {
 
 describe('TextChannel scrolling', () => {
   afterEach(() => {
+    // Unmount first: leaving a channel saves the reader's place, and that call
+    // must land in this test's record, not the next one's (ADR 0147).
+    cleanup()
     readUpTo = 2
     marked.length = 0
     vi.useRealTimers()

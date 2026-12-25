@@ -145,6 +145,35 @@ export async function freshCommunity(owner, member, name) {
   };
 }
 
+/**
+ * Clears what earlier runs left on a kept account: communities it owns (a run
+ * cut short does not delete its own), groups it is in, and saved messages.
+ * Every run then starts from the same place, whatever the last one did: lists
+ * that cover all of a user's communities stay short, and an empty saved list
+ * is empty (ADR 0147). Only e2e accounts call this; their direct conversation
+ * stays.
+ */
+export async function sweep(who) {
+  const { communities } = await call("/api/communities", { cookie: who.cookie });
+  const owned = communities.filter((c) => c.role === "owner");
+  for (const c of owned)
+    await api(`/api/communities/${c.id}`, { method: "DELETE", cookie: who.cookie });
+  const { conversations } = await call("/api/conversations", { cookie: who.cookie });
+  for (const c of conversations.filter((c) => c.kind === "group"))
+    await api(`/api/conversations/${c.id}/members/${who.user.id}`, {
+      method: "DELETE",
+      cookie: who.cookie,
+    });
+  const { saved } = await call("/api/saved/ids", { cookie: who.cookie });
+  for (const s of saved)
+    await api("/api/saved", {
+      method: "PUT",
+      cookie: who.cookie,
+      body: { kind: s.kind, id: s.id, saved: false },
+    });
+  return { communities: owned.length, saved: saved.length };
+}
+
 /** `a` and `b` as friends (once), and their direct conversation. */
 export async function directConversation(a, b) {
   // Friends, requests and blocks: whichever lists b, a is already linked.

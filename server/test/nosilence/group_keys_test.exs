@@ -188,13 +188,12 @@ defmodule Nosilence.GroupKeysTest do
 
   describe "conversations (ADR 0031)" do
     setup ctx do
-      for {u, n} <- [{ctx.owner, "owner"}, {ctx.member, "member"}],
-          do: {:ok, _} = Nosilence.Social.set_username(u, n)
-
+      username_fixture(ctx.owner, "owner")
+      member = username_fixture(ctx.member, "member")
       third = confirmed_user_fixture() |> give_keys(3)
-      {:ok, _} = Nosilence.Social.set_username(third, "third")
+      third_name = username_fixture(third, "third")
 
-      for {other, name} <- [{ctx.member, "member"}, {third, "third"}] do
+      for {other, name} <- [{ctx.member, member}, {third, third_name}] do
         {:ok, :requested} = Nosilence.Social.request_friend(ctx.owner, name)
         :ok = Nosilence.Social.accept_friend(other, ctx.owner.id)
       end
@@ -229,8 +228,10 @@ defmodule Nosilence.GroupKeysTest do
 
       # Someone new is added: pending until a member's app gives them version 1.
       fourth = confirmed_user_fixture() |> give_keys(4)
-      {:ok, _} = Nosilence.Social.set_username(fourth, "fourth")
-      {:ok, :requested} = Nosilence.Social.request_friend(ctx.owner, "fourth")
+
+      {:ok, :requested} =
+        Nosilence.Social.request_friend(ctx.owner, username_fixture(fourth, "fourth"))
+
       :ok = Nosilence.Social.accept_friend(fourth, ctx.owner.id)
       :ok = Nosilence.Social.add_members(ctx.owner, ctx.group.id, [fourth.id])
       assert_receive %Phoenix.Socket.Broadcast{event: "conversation_keys_needed"}

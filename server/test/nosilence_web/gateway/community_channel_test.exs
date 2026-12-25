@@ -6,7 +6,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
   import Nosilence.AccountsFixtures
   import Nosilence.CommunitiesFixtures
 
-  alias Nosilence.{Communities, Messaging}
+  alias Nosilence.{Communities}
   alias NosilenceWeb.Gateway.Socket
 
   setup do

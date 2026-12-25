@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MessageText } from './MessageText'
 
 const opened: string[] = []
 vi.mock('../platform', () => ({ openLink: (url: string) => opened.push(url) }))
 
 describe('drawing a formatted message (ADR 0035)', () => {
+  beforeEach(() => {
+    opened.length = 0
+  })
+
   it('HTML in a message stays text', () => {
     const { container } = render(
       <MessageText

@@ -40,6 +40,14 @@ defmodule Nosilence.Metrics do
   end
 
   defp bump(name, bucket, n) do
+    if enabled?(), do: write(name, bucket, n), else: :ok
+  end
+
+  # Every message adds to one shared row per day. The test suite turns this
+  # off: tests running side by side would queue on that row's lock (ADR 0147).
+  defp enabled?, do: Keyword.get(Application.get_env(:nosilence, __MODULE__, []), :enabled, true)
+
+  defp write(name, bucket, n) do
     Repo.insert_all(
       "daily_metrics",
       [%{day: Date.utc_today(), name: name, bucket: bucket, count: n}],

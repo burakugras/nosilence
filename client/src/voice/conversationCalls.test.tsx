@@ -61,6 +61,10 @@ describe('calls in conversations (ADR 0110)', () => {
   const stopped: string[] = []
   let laidOut: [number, number] | undefined
   beforeEach(async () => {
+    // Emptied here, not after: the resets below stop a ring still sounding,
+    // and that stop must not count in the next test (ADR 0147).
+    played.length = 0
+    stopped.length = 0
     setRepeaterForTests((name, _volume, every, times) => {
       played.push(name)
       laidOut = [every, times]
@@ -71,8 +75,6 @@ describe('calls in conversations (ADR 0110)', () => {
     await refreshConversations(() => Promise.resolve([group]))
   })
   afterEach(() => {
-    played.length = 0
-    stopped.length = 0
     resetControlsForTests()
     resetConversationCalls()
     resetSoundSettingsForTests()
