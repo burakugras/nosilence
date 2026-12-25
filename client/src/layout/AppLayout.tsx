@@ -422,7 +422,7 @@ function Page({
       </header>
       <StreamSlot />
       <div className="main-scroll">
-        <section aria-label={title} className={wide ? 'wide' : undefined}>
+        <section aria-label={title} className={wide ? 'page wide' : 'page'}>
           {children}
         </section>
       </div>

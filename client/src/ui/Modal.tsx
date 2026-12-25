@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useScrollEdges } from './scrollEdges'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon, type IconName } from './Icon'
@@ -37,6 +38,9 @@ export function SettingsModal({
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const nav = useRef<HTMLElement>(null)
+  // The page scrolls; its foot fades while more is below (ADR 0144).
+  const page = useRef<HTMLElement>(null)
+  useScrollEdges(page)
   useTrappedFocus(ref, onClose, 'nav button[aria-current="page"]')
   // One stop for Tab, ↑/↓ and Home/End between the sections, as in the side
   // lists (ADR 0090, 0103); Enter opens one.
@@ -66,7 +70,11 @@ export function SettingsModal({
               </button>
             ))}
           </nav>
-          <section aria-label={sections.find((s) => s.id === current)?.label}>
+          <section
+            ref={page}
+            className="fade-foot"
+            aria-label={sections.find((s) => s.id === current)?.label}
+          >
             <button
               type="button"
               className="icon-button close"

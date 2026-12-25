@@ -1008,6 +1008,17 @@ section.stack-form > :not(p) {
   max-width: none;
 }
 
+/* The links under the form follow the room kept for its message, with no
+   margin of their own: the button and the links stood 50px apart. The last
+   line sits on the card's padding, as the heading does on top (ADR 0144). */
+.auth-card .stack-form + p {
+  margin-top: 0;
+}
+
+.auth-card section > :last-child {
+  margin-bottom: 0;
+}
+
 .auth-card .stack-form > button[type='submit'] {
   padding: 10px 18px;
   font-weight: 700;
@@ -1476,6 +1487,13 @@ button.side-header:hover {
   );
 }
 
+/* A scrolling dialog's page or list (settings, shortcuts): its foot fades
+   while more is below (ADR 0144). The top stays sharp: the close button
+   sits there. */
+.fade-foot[data-more~='below'] {
+  mask-image: linear-gradient(to top, transparent 0, #000 28px);
+}
+
 .section-title {
   display: flex;
   align-items: center;
@@ -1938,8 +1956,12 @@ button.voice-person:focus-visible {
 
 .main-scroll > section {
   max-width: 760px;
-  /* A narrow page (new group, invite, not found) sits in the middle of a
-     wide window, as Friends does (ADR 0140, 0143). */
+}
+
+/* A narrow page (new group, invite, not found) sits in the middle of a wide
+   window, as Friends does (ADR 0140, 0143). Only a page: the lobby's own
+   sections keep their margins (ADR 0144). */
+.main-scroll > section.page {
   margin-inline: auto;
 }
 
@@ -2223,6 +2245,12 @@ button.voice-person:focus-visible {
 .messages li:focus-visible .message-actions,
 .messages li:has(:focus-visible) .message-actions {
   display: flex;
+}
+
+/* The day's first message: its bar sits lower, clear of the day's line
+   above instead of crowding it (ADR 0144). */
+.messages li.day-divider + li .message-actions {
+  top: -8px;
 }
 
 /* While a message is edited its box is the tool: the bar sat over the box's
