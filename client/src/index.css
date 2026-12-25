@@ -720,6 +720,16 @@ kbd {
   max-width: 420px;
 }
 
+/* A settings section that is one form: its words run the width of the page
+   like every other section's, its controls keep the form width. */
+section.stack-form {
+  max-width: none;
+}
+
+section.stack-form > :not(p) {
+  max-width: 420px;
+}
+
 .stack-form label,
 .stack-label {
   display: grid;
@@ -738,6 +748,10 @@ kbd {
 
 .stack-form > button {
   justify-self: start;
+}
+
+.display-name-form > h3 {
+  margin: 0;
 }
 
 /* A file field in the app's look (ADR 0087): the real input is hidden but
@@ -869,7 +883,7 @@ kbd {
 }
 
 .voice-settings.stack-form {
-  max-width: 480px;
+  max-width: 420px;
 }
 
 .meter-row {
@@ -3862,8 +3876,19 @@ button.mention:hover {
   height: 36px;
   margin-bottom: var(--space-1);
   border-radius: var(--radius-m);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  /* Each way on wears one of the pattern's colours, its mark a deep shade of
+     the same colour, so the cards are not grey on grey. */
+  --idea: var(--pattern-2);
+  background: var(--idea);
+  color: color-mix(in oklab, var(--idea) 35%, black);
+}
+
+.catch-up-ideas li:nth-child(2) .catch-up-idea-icon {
+  --idea: var(--pattern-4);
+}
+
+.catch-up-ideas li:nth-child(3) .catch-up-idea-icon {
+  --idea: var(--pattern-1);
 }
 
 /* Friends, with a card of the user's own @username beside the form above the
@@ -5719,7 +5744,7 @@ button.live-pill:hover {
 .rename-community {
   display: grid;
   gap: var(--space-1-5);
-  max-width: 440px;
+  max-width: 420px;
   margin-bottom: var(--space-4);
 }
 
@@ -8774,6 +8799,8 @@ span.gif-still {
   align-items: center;
   gap: var(--space-1) var(--space-3);
   padding: var(--space-2) var(--space-3);
+  /* The box draws the edges; rows only draw the line between them. */
+  border-bottom: 0;
 }
 
 .slow-mode-list > li.slow-mode-row + li.slow-mode-row {
@@ -9802,8 +9829,9 @@ button.lobby-tag.action {
 
 .catch-up-panel {
   padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
   border-radius: var(--radius-l);
-  background: var(--bg-page);
+  background: var(--bg-raised);
 }
 
 .catch-up-panel h2 {
@@ -12290,6 +12318,14 @@ button.edited.link-button:hover {
 
 .welcome-setting textarea {
   resize: vertical;
+}
+
+/* These labels look like every other field's label. */
+.welcome-setting > label,
+.welcome-rule-list legend,
+.automod-part form > label {
+  font-size: var(--text-s);
+  color: var(--text-muted);
 }
 
 .welcome-rule-list {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmptyState } from '../ui/EmptyState'
 import { t } from '../i18n'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
@@ -133,9 +134,9 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
       {groups === undefined ? (
         <Skeleton kind="lines" rows={3} />
       ) : groups.length === 0 ? (
-        <p className="muted">
-          {status === 'open' ? t('reports.nothingWaiting') : t('reports.noClosedReports')}
-        </p>
+        <EmptyState className="compact">
+          <p>{status === 'open' ? t('reports.nothingWaiting') : t('reports.noClosedReports')}</p>
+        </EmptyState>
       ) : (
         <ul className="plain-list report-list" aria-label={t('reports.reports')}>
           {groups.map((g) => {
