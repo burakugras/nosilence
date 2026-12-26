@@ -2911,6 +2911,9 @@ button.mention:hover {
   position: relative;
   padding: var(--space-6);
   overflow-y: auto;
+  /* Its pages fit their rows to the room they have, not the window's
+     (ADR 0154). */
+  container: settings / inline-size;
 }
 
 /* In a settings page laid out as a grid, the gap spaces the parts: the
@@ -2993,6 +2996,24 @@ button.mention:hover {
   gap: var(--space-1);
 }
 
+/* In a narrow window a row's tools go under its name, at the right, on one
+   line, the category list giving way, rather than past the edge (ADR 0154). */
+.channel-row {
+  flex-wrap: wrap;
+}
+
+.channel-row .actions {
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.channel-row .actions select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .channel-row .actions button {
   padding: var(--space-1) var(--space-3);
 }
@@ -3000,6 +3021,8 @@ button.mention:hover {
 /* The owner's channel layout (ADR 0036): drag by the grip, or the buttons. */
 .channel-layout {
   display: grid;
+  /* No wider than the page, so a row's category list gives way (ADR 0154). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
@@ -3947,6 +3970,11 @@ button.mention:hover {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-3);
+  /* The page's width, up to 760px: centred by its auto margins alone, the
+     list took its three-in-a-row width and ran past a narrow window's edge,
+     the third tile cut off (ADR 0154). */
+  width: 100%;
+  min-width: 0;
   max-width: 760px;
 }
 
@@ -9634,6 +9662,23 @@ button.lobby-tag.action {
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* Too narrow for three columns (a small window): the name and role on one
+   line, the tools under them (ADR 0154). */
+@container settings (max-width: 600px) {
+  .member-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .member-table > li.member-row {
+    row-gap: var(--space-2);
+  }
+
+  .member-table > li.member-row > span.member-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
 }
 
 .member-action {
