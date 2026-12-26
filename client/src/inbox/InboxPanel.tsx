@@ -3,7 +3,7 @@ import { mentionable, mentionNamer } from '../communities/mentionNames'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { Skeleton } from '../ui/Skeleton'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useKeptState } from '../data/useKeptState'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
@@ -35,13 +35,6 @@ const opened = (item: InboxItem): Promise<Message> =>
     : openMessage({ kind: 'conversation', id: item.conversation_id }, asMessage(item.message))
 
 /** Why a group post is here: a join, and how full it is now (ADR 0118). */
-/** Which ends of a sideways row hide more of it: "start", "end", "both" or none. */
-function edges(row: HTMLElement) {
-  const start = row.scrollLeft > 2
-  const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 2
-  return start && end ? 'both' : start ? 'start' : end ? 'end' : undefined
-}
-
 function groupWhy(g: { count: number; size: number }) {
   return g.count >= g.size
     ? t('inbox.why_groupFull', { count: g.count, size: g.size })
@@ -100,20 +93,6 @@ export function InboxPanel({
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
-  // The filters are one row that scrolls sideways when they do not fit; its
-  // ends fade where more of them are (ADR 0140).
-  const kinds = useRef<HTMLDivElement>(null)
-  const [fades, setFades] = useState<string>()
-  useLayoutEffect(() => {
-    const row = kinds.current
-    if (!row) return
-    const update = () => setFades(edges(row))
-    update()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(update)
-    watch.observe(row)
-    return () => watch.disconnect()
-  }, [])
 
   // Items opened on the device, with mentions named.
   const show = useCallback(
@@ -214,27 +193,15 @@ export function InboxPanel({
         </button>
       </header>
       <div className="inbox-filters">
-        <div
-          ref={kinds}
-          className="inbox-kinds"
-          role="group"
-          aria-label={t('inbox.show')}
-          data-more={fades}
-          onScroll={(e) => setFades(edges(e.currentTarget))}
-          // A mouse wheel turns the row too.
-          onWheel={(e) => {
-            if (e.deltaY && !e.deltaX) e.currentTarget.scrollLeft += e.deltaY
-          }}
-        >
+        <div className="inbox-kinds" role="group" aria-label={t('inbox.show')}>
           {FILTERS.map((f) => (
             <button
               key={f}
               type="button"
               aria-pressed={filter === f}
-              onClick={(e) => {
-                setFilter(f)
-                e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-              }}
+              // The whole name, should a long language cut it short.
+              title={t(`inbox.filter_${f}`)}
+              onClick={() => setFilter(f)}
             >
               {t(`inbox.filter_${f}`)}
             </button>

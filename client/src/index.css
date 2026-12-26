@@ -8015,50 +8015,27 @@ span.gif-still {
   padding: var(--space-3) var(--space-4) 0;
 }
 
-/* All / Mentions / Replies: a quiet segmented row, the chosen one raised. */
-/* Six filters (ADR 0118, 0120) do not fit the panel in every language: the
-   row stays one line and scrolls sideways, its ends fading where more
-   filters are (ADR 0140). Where they fit, they share the line evenly. */
+/* All / Mentions / Replies: a quiet segmented control, the chosen one
+   raised. Six filters do not fit one line of the panel in every language;
+   a row that scrolled sideways (ADR 0140) left the end ones half hidden and
+   hard to press, so they sit in two rows of three, all whole (ADR 0153). */
 .inbox-kinds {
-  --fade: 24px;
-  display: flex;
+  display: grid;
   flex: 1 1 100%;
-  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-0-5);
+  min-width: 0;
   padding: var(--space-0-5);
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
   border-radius: var(--radius-s);
   background: var(--bg-hover);
 }
 
-.inbox-kinds::-webkit-scrollbar {
-  display: none;
-}
-
-.inbox-kinds[data-more='end'] {
-  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
-}
-
-.inbox-kinds[data-more='start'] {
-  mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
-}
-
-.inbox-kinds[data-more='both'] {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--fade),
-    #000 calc(100% - var(--fade)),
-    transparent
-  );
-}
-
 .inbox-kinds button {
-  flex: 1 0 auto;
-  height: 26px;
-  padding: 0 var(--space-2);
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   border-radius: var(--radius-xs);
   background: none;
