@@ -6,6 +6,12 @@ import { WebhookCard, WebhookTag } from './WebhookPost'
 import { WebhooksSection } from './WebhooksSection'
 
 const calls: string[] = []
+const opened: string[] = []
+
+vi.mock('../platform', async (original) => ({
+  ...(await original<typeof import('../platform')>()),
+  openLink: (url: string) => opened.push(url),
+}))
 let hooks: Webhook[] = []
 const hook = (id: string, name: string): Webhook => ({
   id,
@@ -142,8 +148,17 @@ describe('a webhook post', () => {
     const link = screen.getByRole('link', { name: 'main #42' })
     expect(link).toHaveAttribute('href', 'https://ci.example/42')
     expect(link).toHaveAttribute('rel', 'noreferrer noopener')
+    opened.length = 0
+    fireEvent.click(link)
+    expect(opened).toEqual(['https://ci.example/42'])
     expect(screen.getByText('All green')).toBeInTheDocument()
     expect((container.firstChild as HTMLElement).style.borderLeftColor).toBe('rgb(46, 160, 67)')
+  })
+
+  it('a link that is not http(s) is shown as plain text', () => {
+    render(<WebhookCard embed={{ title: 'Trap', url: 'javascript:alert(1)' }} />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('Trap')).toBeInTheDocument()
   })
 
   it('without a link the title is plain text', () => {

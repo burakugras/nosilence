@@ -8,6 +8,17 @@ defmodule NosilenceWeb.RateLimited do
   @doc "The client's IP address as a string (a key for per-IP limits)."
   def ip(conn), do: conn.remote_ip |> :inet.ntoa() |> to_string()
 
+  @doc """
+  A function plug: halts with 429 when `rule` is used up for the client's
+  address. `plug :per_ip, :token_ip when action in [...]`.
+  """
+  def per_ip(conn, rule) do
+    case check(conn, [{rule, ip(conn)}]) do
+      :ok -> conn
+      {:halted, conn} -> halt(conn)
+    end
+  end
+
   @doc "`:ok` if every `{rule, key}` allows one more hit, or the 429 response."
   def check(conn, rules) do
     Enum.reduce_while(rules, :ok, fn {rule, key}, :ok ->

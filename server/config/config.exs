@@ -101,6 +101,9 @@ config :nosilence, Nosilence.RateLimit,
   # salts asked before signing in (ADR 0029), per IP address
   login_salt: [limit: 30, window: 60_000],
   invite_preview: [limit: 30, window: 60_000],
+  # links from emails and sign-in hand-offs tried, per IP address (ADR 0149):
+  # their tokens cannot be guessed; this keeps the database from being asked
+  token_ip: [limit: 30, window: 60_000],
   # emails sent to one address (confirmation, password reset)
   email_address: [limit: 3, window: 60 * 60_000],
   # requests that send email, per IP address

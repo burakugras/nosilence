@@ -167,8 +167,10 @@ defmodule NosilenceWeb.UserAuth do
 
   @doc "Records a sign-in in the legally required traffic log (IP address and port)."
   def log_sign_in(conn, user) do
-    %{address: ip, port: port} = get_peer_data(conn)
-    Nosilence.TrafficLog.record(user.id, "sign_in", {ip, port})
+    # Behind a trusted proxy: the client's address and port (ADR 0149).
+    %{port: peer_port} = get_peer_data(conn)
+    port = conn.private[:client_port] || peer_port
+    Nosilence.TrafficLog.record(user.id, "sign_in", {conn.remote_ip, port})
     Nosilence.Metrics.count("sign_ins")
     conn
   end

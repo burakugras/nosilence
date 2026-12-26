@@ -7,6 +7,11 @@ defmodule NosilenceWeb.TwoFactorRecoveryController do
   """
   use NosilenceWeb, :controller
 
+  import NosilenceWeb.RateLimited, only: [per_ip: 2]
+
+  # Links from emails, tried per IP address (ADR 0149).
+  plug :per_ip, :token_ip when action in [:confirm, :cancel]
+
   alias Nosilence.AccountSecurity
 
   def confirm(conn, %{"token" => token}) do

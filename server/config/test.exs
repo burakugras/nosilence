@@ -74,6 +74,7 @@ config :nosilence, Nosilence.RateLimit,
   sign_in_ip: [limit: 100_000, window: 60_000],
   email_address: [limit: 3, window: 60 * 60_000],
   email_ip: [limit: 100_000, window: 60 * 60_000],
+  token_ip: [limit: 100_000, window: 60_000],
   message: [
     limit: 10,
     window: 10_000,

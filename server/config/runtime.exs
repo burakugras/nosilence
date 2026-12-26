@@ -61,6 +61,17 @@ if config_env() == :prod do
     app_url: System.fetch_env!("APP_URL"),
     secure_cookies: true
 
+  # Behind a reverse proxy (ADR 0149): its addresses or ranges, comma separated
+  # ("10.0.0.0/8,fd00::/8"), so the client's address is read from
+  # X-Forwarded-For; and the header it puts the client's port in, for the
+  # traffic log (nginx: proxy_set_header X-Client-Port $remote_port).
+  config :nosilence,
+    trusted_proxies:
+      System.get_env("TRUSTED_PROXIES", "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&String.trim/1),
+    client_port_header: System.get_env("CLIENT_PORT_HEADER")
+
   # 32 random bytes, base64. Generate: elixir -e "IO.puts Base.encode64(:crypto.strong_rand_bytes(32))"
   # Keep it out of the database host's backups; losing it makes old records unreadable.
   config :nosilence, Nosilence.TrafficLog, key: System.fetch_env!("TRAFFIC_LOG_KEY")

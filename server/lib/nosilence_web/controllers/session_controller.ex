@@ -5,6 +5,11 @@ defmodule NosilenceWeb.SessionController do
   alias Nosilence.{Accounts, AccountSecurity}
   alias NosilenceWeb.{RateLimited, UserAuth}
 
+  import RateLimited, only: [per_ip: 2]
+
+  # Sign-in tickets, tried per IP address (ADR 0149).
+  plug :per_ip, :token_ip when action in [:two_factor_recover]
+
   @doc """
   The salt to derive the login key with, before signing in (ADR 0029). Every
   email gets one, so the answer does not reveal which emails have an account.
