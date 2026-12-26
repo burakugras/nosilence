@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Polish (ADR 0140): a mention shows the person's display name in the inbox
-// and in search results, as in the channel; the inbox filters stay one row;
+// and in search results, as in the channel; the inbox filters sit in two
+// rows, all whole (ADR 0153);
 // joining a call scrolls the channel list to the people in it; the friends
 // page sits in the middle of a wide window.
 import { APP } from "../lib/api.mjs";
@@ -29,16 +30,31 @@ export default {
       !text.includes(t.a.user.username),
       `no username in the inbox (${text})`,
     );
-    const row = await panel.locator(".inbox-kinds").evaluate((r) => ({
-      h: r.getBoundingClientRect().height,
-      tops: new Set(
-        [...r.children].map((b) => Math.round(b.getBoundingClientRect().top)),
-      ).size,
-    }));
+    // The filters: two rows of three, every one whole and pressable, the
+    // ones at the ends too (ADR 0153).
+    const row = await panel.locator(".inbox-kinds").evaluate((r) => {
+      const box = r.getBoundingClientRect();
+      const buttons = [...r.children].map((b) => b.getBoundingClientRect());
+      return {
+        rows: new Set(buttons.map((b) => Math.round(b.top))).size,
+        inside: buttons.every(
+          (b) => b.left >= box.left - 0.5 && b.right <= box.right + 0.5,
+        ),
+        whole: [...r.children].every((b) => b.scrollWidth <= b.clientWidth),
+      };
+    });
     t.expect(
-      row.tops === 1,
-      `the filters are one row (${JSON.stringify(row)})`,
+      row.rows === 2 && row.inside && row.whole,
+      `the filters are two rows, whole (${JSON.stringify(row)})`,
     );
+    for (const name of ["Reminders", "Replies", "Calls", "All"]) {
+      const button = panel.getByRole("button", { name, exact: true });
+      await button.click();
+      t.expect(
+        (await button.getAttribute("aria-pressed")) === "true",
+        `${name} is chosen with a click`,
+      );
+    }
     await A.getByRole("button", { name: "Close the inbox" }).click();
 
     // Search: the display name too.
