@@ -60,8 +60,14 @@ export function EditHistory({
         <ol className="edit-history-list">
           <li className="now">
             <p className="edit-history-when">
+              {/* "Current · Today 15:01": the version shown, then when it was written. */}
               <strong>{t('editHistory.now')}</strong>
-              {message.edited_at && <span>{when(message.edited_at)}</span>}
+              {message.edited_at && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{when(message.edited_at)}</span>
+                </>
+              )}
             </p>
             <p className="edit-history-text">{toTyped(message.text)}</p>
           </li>

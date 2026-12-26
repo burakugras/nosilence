@@ -2,7 +2,7 @@
 export default {
   title: 'Bearbeitungsverlauf',
   open: 'Bearbeitungsverlauf ansehen',
-  now: 'Jetzt',
+  now: 'Aktuell',
   loading: 'Wird geladen…',
   couldNotLoad: 'Der Bearbeitungsverlauf konnte nicht geladen werden.',
   locked: 'Diese Fassung lässt sich auf diesem Gerät nicht öffnen.',

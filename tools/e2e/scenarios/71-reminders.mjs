@@ -32,6 +32,18 @@ export default {
     const mark = row.getByRole("img", { name: /^Reminder / });
     await mark.waitFor({ timeout: 10_000 });
 
+    // Not due yet, it waits in the inbox under "Coming up" (ADR 0152).
+    await B.getByRole("button", { name: /^Inbox/ })
+      .first()
+      .click();
+    const panel = B.getByRole("complementary", { name: "Inbox" });
+    await panel.getByRole("button", { name: "Reminders", exact: true }).click();
+    await panel
+      .getByRole("region", { name: "Coming up" })
+      .locator(".inbox-item", { hasText: text })
+      .waitFor({ timeout: 10_000 });
+    await B.getByRole("button", { name: "Close the inbox" }).click();
+
     // Open again: it says when, and takes it off.
     await messageAction(row, "Change reminder");
     await remind.getByText(/^Reminder /).waitFor();

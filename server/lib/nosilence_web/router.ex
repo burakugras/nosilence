@@ -181,6 +181,7 @@ defmodule NosilenceWeb.Router do
     get "/saved/ids", SavedController, :ids
     put "/saved", SavedController, :update
     get "/reminders", ReminderController, :index
+    get "/reminders/upcoming", ReminderController, :upcoming
     put "/reminders", ReminderController, :update
     delete "/reminders", ReminderController, :delete
     get "/channels/:channel_id/webhooks", WebhookController, :index

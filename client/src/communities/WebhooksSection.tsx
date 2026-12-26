@@ -238,7 +238,7 @@ export function WebhooksSection() {
                   onClick={() => setRenaming(h.id)}
                 />
                 <RowTool
-                  icon="camera"
+                  icon="image"
                   label={t('webhooks.picture', { name: h.name })}
                   onClick={() => {
                     pictureFor.current = h.id

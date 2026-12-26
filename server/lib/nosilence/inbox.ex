@@ -490,9 +490,41 @@ defmodule Nosilence.Inbox do
 
   defp cursor_of(row), do: message_of(row).id
 
-  # The user's fired reminders of the last 30 days, on messages they can
-  # still read (ADR 0120), newest fired first.
-  defp channel_reminders(%User{id: user_id}) do
+  @doc """
+  The user's reminders not yet due (ADR 0120, 0152), as inbox items with
+  `reminder.fired_at` nil, soonest first: on messages they can still read.
+  """
+  def upcoming(%User{} = user) do
+    pending =
+      &(&1 |> pending() |> limit(^Reminders.max_pending()) |> Repo.all() |> with_authors())
+
+    rows =
+      (Enum.map(pending.(channel_reminders(user, :any)), &{:reminder_channel, &1}) ++
+         Enum.map(pending.(conversation_reminders(user, :any)), &{:reminder_conversation, &1}))
+      |> Enum.sort_by(fn {_, {_, _, r}} ->
+        {DateTime.to_unix(r.remind_at, :microsecond), r.id}
+      end)
+
+    shown(user, rows, nil)
+  end
+
+  defp pending(query),
+    do:
+      query
+      |> where([reminder: r], is_nil(r.fired_at))
+      |> exclude(:order_by)
+      |> order_by([reminder: r], asc: r.remind_at, asc: r.id)
+
+  defp fired(query),
+    do: where(query, [reminder: r], not is_nil(r.fired_at) and r.fired_at >= ^since())
+
+  # The user's reminders on messages they can still read (ADR 0120): by
+  # default those fired in the last 30 days, newest fired first.
+  defp channel_reminders(user, which \\ :fired)
+
+  defp channel_reminders(user, :fired), do: user |> channel_reminders(:any) |> fired()
+
+  defp channel_reminders(%User{id: user_id}, :any) do
     from r in Reminders.Entry,
       as: :reminder,
       join: m in Message,
@@ -501,14 +533,17 @@ defmodule Nosilence.Inbox do
       on: ch.id == m.channel_id,
       join: mem in Membership,
       on: mem.community_id == ch.community_id and mem.user_id == ^user_id,
-      where:
-        r.user_id == ^user_id and not is_nil(r.fired_at) and r.fired_at >= ^since() and
-          is_nil(m.deleted_at),
+      where: r.user_id == ^user_id and is_nil(m.deleted_at),
       order_by: [desc: r.fired_at, desc: r.id],
       select: {m, ch, r}
   end
 
-  defp conversation_reminders(%User{id: user_id}) do
+  defp conversation_reminders(user, which \\ :fired)
+
+  defp conversation_reminders(user, :fired),
+    do: user |> conversation_reminders(:any) |> fired()
+
+  defp conversation_reminders(%User{id: user_id}, :any) do
     from r in Reminders.Entry,
       as: :reminder,
       join: m in ConversationMessage,
@@ -517,7 +552,7 @@ defmodule Nosilence.Inbox do
       on: c.id == m.conversation_id,
       join: cm in ConversationMember,
       on: cm.conversation_id == c.id and cm.user_id == ^user_id,
-      where: r.user_id == ^user_id and not is_nil(r.fired_at) and r.fired_at >= ^since(),
+      where: r.user_id == ^user_id,
       order_by: [desc: r.fired_at, desc: r.id],
       select: {m, c, r}
   end
@@ -728,6 +763,7 @@ defmodule Nosilence.Inbox do
     }
   end
 
+  defp reminder_new?(%{fired_at: nil}, _seen), do: false
   defp reminder_new?(r, seen), do: is_nil(seen) or DateTime.compare(r.fired_at, seen) == :gt
 
   defp kind_of(user_id, m, original_author) do

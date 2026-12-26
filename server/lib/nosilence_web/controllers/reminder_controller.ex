@@ -10,6 +10,10 @@ defmodule NosilenceWeb.ReminderController do
   def index(conn, _params),
     do: json(conn, %{reminders: Reminders.pending(conn.assigns.current_user)})
 
+  @doc "The reminders not yet due, as inbox items (ADR 0152)."
+  def upcoming(conn, _params),
+    do: json(conn, %{items: Nosilence.Inbox.upcoming(conn.assigns.current_user)})
+
   def update(conn, params) do
     with :ok <-
            Reminders.set(conn.assigns.current_user, params["kind"], params["id"], params["at"]),

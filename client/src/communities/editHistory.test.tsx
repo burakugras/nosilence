@@ -38,7 +38,7 @@ describe('edit history (ADR 0122)', () => {
       'second',
       'first',
     ])
-    expect(items[0]).toHaveTextContent('Now')
+    expect(items[0]).toHaveTextContent(/^Current·/)
     expect(screen.getByText(/the author and the moderators/)).toBeInTheDocument()
     expect(screen.queryByText(/were not kept/)).toBeNull()
   })

@@ -50,7 +50,7 @@ export function ColorSetting({ id, color }: { id: string; color?: string | null 
 
   return (
     <fieldset className="stack-form look-form community-color-setting">
-      <legend className="section-title">{t('communities.colour')}</legend>
+      <legend className="setting-heading">{t('communities.colour')}</legend>
       <div className="tone-cards community-colors">
         {(Object.keys(COMMUNITY_COLORS) as CommunityColor[]).map((name) => (
           <label

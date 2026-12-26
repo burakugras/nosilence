@@ -264,3 +264,53 @@ describe('mentions in the inbox (ADR 0140)', () => {
     expect(people).toHaveBeenCalledWith({ communityId: 'c1' })
   })
 })
+
+describe('reminders still to come (ADR 0152)', () => {
+  const inAnHour = new Date(Date.now() + 3_600_000).toISOString()
+  const upcoming = [
+    item(
+      { kind: 'reminder', unread: false, reminder: { at: inAnHour, fired_at: null } },
+      { id: 'u1', text: 'pay the server' },
+    ),
+  ]
+  const due = item(
+    { kind: 'reminder', reminder: { at: inAnHour, fired_at: inAnHour } },
+    { id: 'd1', text: 'call the bank' },
+  )
+
+  function show(dueItems: InboxItem[], cancel = vi.fn(async () => {})) {
+    act(() => setInboxOpen(true))
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items: dueItems, next: null, group_chats: true })}
+        open={async (i) => i.message as Message}
+        loadUpcoming={async () => upcoming}
+        cancel={cancel}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reminders' }))
+    return cancel
+  }
+
+  it('shows them over the due ones, with when; the empty note waits for both', async () => {
+    show([due])
+    const coming = await screen.findByRole('region', { name: 'Coming up' })
+    expect(coming).toHaveTextContent('pay the server')
+    expect(coming).toHaveTextContent(/Reminder today|Reminder tomorrow/)
+    expect(screen.getByRole('heading', { name: 'Due' })).toBeInTheDocument()
+    expect(await screen.findByText('call the bank')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing here yet.')).toBeNull()
+  })
+
+  it('with nothing due, the reminders to come are the list; one can be cancelled', async () => {
+    const cancel = show([])
+    const coming = await screen.findByRole('region', { name: 'Coming up' })
+    expect(screen.queryByRole('heading', { name: 'Due' })).toBeNull()
+    expect(screen.queryByText(/Nothing here yet/)).toBeNull()
+    fireEvent.click(within(coming).getByRole('button', { name: 'Cancel reminder' }))
+    expect(cancel).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.objectContaining({ id: 'u1' }) }),
+    )
+  })
+})

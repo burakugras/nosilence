@@ -2,7 +2,7 @@
 export default {
   title: 'Düzenleme geçmişi',
   open: 'Düzenleme geçmişini gör',
-  now: 'Şimdi',
+  now: 'Güncel',
   loading: 'Yükleniyor…',
   couldNotLoad: 'Düzenleme geçmişi yüklenemedi.',
   locked: 'Bu hâl bu cihazda açılamıyor.',

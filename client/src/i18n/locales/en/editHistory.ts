@@ -2,7 +2,7 @@
 export default {
   title: 'Edit history',
   open: 'See the edit history',
-  now: 'Now',
+  now: 'Current',
   loading: 'Loading…',
   couldNotLoad: 'Could not load the edit history.',
   locked: 'This version cannot be opened on this device.',

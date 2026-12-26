@@ -21,6 +21,28 @@ describe('toasts (ADR 0070)', () => {
     expect(screen.queryByText('Saved')).toBeNull()
   })
 
+  it('sits over the composer area, and over what opens above it (ADR 0152)', () => {
+    const area = document.createElement('div')
+    area.className = 'composer-area'
+    document.body.append(area)
+    const top = vi.spyOn(area, 'getBoundingClientRect')
+    try {
+      // A plain composer: the usual place.
+      top.mockReturnValue({ top: window.innerHeight - 100 } as DOMRect)
+      const { container } = render(<Toaster />)
+      act(() => void toast('Scheduled'))
+      const toaster = container.querySelector<HTMLElement>('.toaster')!
+      expect(toaster.style.bottom).toBe('136px')
+      act(() => clearToastsForTests())
+      // The scheduled messages open over it: the toast goes above them.
+      top.mockReturnValue({ top: window.innerHeight - 240 } as DOMRect)
+      act(() => void toast('Scheduled'))
+      expect(toaster.style.bottom).toBe('252px')
+    } finally {
+      area.remove()
+    }
+  })
+
   it('keeps at most three, never the same twice, and Dismiss closes one', () => {
     render(<Toaster />)
     act(() => {
