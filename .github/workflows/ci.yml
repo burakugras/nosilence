@@ -52,6 +52,8 @@ jobs:
       - run: mix deps.unlock --check-unused
       # Fails on dependencies with published security advisories or retired versions.
       - run: mix hex.audit
+      # Security static analysis; reviewed findings are skipped in the code (ADR 0150).
+      - run: mix sobelow
       - run: mix test
 
   client:

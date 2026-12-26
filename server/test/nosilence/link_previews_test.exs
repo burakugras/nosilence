@@ -65,6 +65,14 @@ defmodule Nosilence.LinkPreviewsTest do
           do: assert(LinkPreviews.public?(ip), inspect(ip))
     end
 
+    test "pictures only as raster types: never SVG, HTML or anything else" do
+      for type <- ~w(image/png image/jpeg image/gif image/webp),
+          do: assert(LinkPreviews.acceptable?(:image, type), type)
+
+      for type <- ["image/svg+xml", "text/html", "application/xhtml+xml", "text/xml", ""],
+          do: refute(LinkPreviews.acceptable?(:image, type), type)
+    end
+
     test "names and addresses of this machine and its network are refused" do
       user = confirmed_user_fixture()
 

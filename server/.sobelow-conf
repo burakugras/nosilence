@@ -1,0 +1,19 @@
+[
+  exit: :low,
+  format: "compact",
+  # The gateway's Origin check is a function Sobelow cannot follow; a test
+  # holds it (test/nosilence_web/attack_surface_test.exs, ADR 0150).
+  ignore: ["Config.CSWH"],
+  ignore_files: [],
+  only: [],
+  include_mix_tasks: false,
+  include_scripts: false,
+  out: nil,
+  private: false,
+  router: nil,
+  # Reviewed findings carry a `# sobelow_skip [...]` comment and a reason.
+  skip: true,
+  summary: false,
+  threshold: :low,
+  verbose: false
+]

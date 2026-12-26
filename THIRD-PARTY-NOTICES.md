@@ -44,6 +44,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | plug_crypto | 2.2.1 | Apache-2.0 |
 | postgrex | 0.22.4 | Apache-2.0 |
 | req | 0.7.5 | Apache-2.0 |
+| sobelow | 0.19.0 | Apache-2.0 (development and CI only) |
 | swoosh | 1.30.0 | MIT |
 | telemetry | 1.4.3 | Apache-2.0 |
 | telemetry_metrics | 1.2.0 | Apache-2.0 |
