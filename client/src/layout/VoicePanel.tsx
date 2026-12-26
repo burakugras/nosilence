@@ -46,8 +46,21 @@ export function VoicePanel() {
   useEffect(() => {
     if (bubble !== 'pinned') return
     const timer = window.setTimeout(() => setBubble(null), KEEP_OPEN_MS)
-    return () => window.clearTimeout(timer)
-  }, [bubble])
+    // A click anywhere else or Escape closes it at once.
+    const outside = (e: PointerEvent) => {
+      if (!info?.contains(e.target as Node)) setBubble(null)
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBubble(null)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [bubble, info])
 
   if (!call) return null
   const status = state.status
@@ -63,6 +76,27 @@ export function VoicePanel() {
 
   return (
     <div className="voice-panel" role="region" aria-label={t('layout.voiceCall')}>
+      {/* Above "Voice connected", the first thing seen in the panel. */}
+      {mutedForAway && (
+        <p className="away-note" role="status">
+          <Icon name="moon" />
+          <span>
+            {t('voice.mutedWhileAway', { minutes: awayAfter })}{' '}
+            <button type="button" className="link-button" onClick={toggleMute}>
+              {t('voice.turnTheMicrophoneOn')}
+            </button>
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('voice.dismiss')}
+            title={t('voice.dismiss')}
+            onClick={dismissAwayNote}
+          >
+            <Icon name="close" />
+          </button>
+        </p>
+      )}
       <div className="voice-panel-text">
         <button
           ref={setInfo}
@@ -124,26 +158,6 @@ export function VoicePanel() {
         {state.micFailed && <p className="problem">{t('layout.theMicrophoneCouldNotBe')}</p>}
         {share.problem && <p className="problem">{share.problem}</p>}
         {camera.problem && <p className="problem">{camera.problem}</p>}
-        {mutedForAway && (
-          <p className="away-note" role="status">
-            <Icon name="moon" />
-            <span>
-              {t('voice.mutedWhileAway', { minutes: awayAfter })}{' '}
-              <button type="button" className="link-button" onClick={toggleMute}>
-                {t('voice.turnTheMicrophoneOn')}
-              </button>
-            </span>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('voice.dismiss')}
-              title={t('voice.dismiss')}
-              onClick={dismissAwayNote}
-            >
-              <Icon name="close" />
-            </button>
-          </p>
-        )}
       </div>
       {/* The last 30 seconds (ADR 0138), by the leave button: the row below is full. */}
       {secured && !ended && <ClipButton />}

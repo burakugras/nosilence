@@ -35,6 +35,17 @@ export default {
     });
     await note.waitFor({ timeout: 10_000 });
     await moon.waitFor({ timeout: 10_000 });
+    // The note is the panel's first row, above "Voice connected".
+    const bPanel = B.getByRole("region", { name: "Voice call" });
+    const noteBox = await note.boundingBox();
+    const infoBox = await bPanel
+      .getByRole("button", { name: /Open the room$/ })
+      .boundingBox();
+    t.expect(
+      noteBox.y + noteBox.height <= infoBox.y + 1,
+      `the away note is above "Voice connected" (${Math.round(noteBox.y + noteBox.height)} / ${Math.round(infoBox.y)})`,
+    );
+    await bPanel.screenshot({ path: "results/away-panel.png" });
 
     await note.getByRole("button", { name: "Turn it on" }).click();
     await note.waitFor({ state: "detached" });
@@ -46,6 +57,23 @@ export default {
         .count()) === 0,
       "no mute icon next to B any more",
     );
+    // In the room, a click pins the connection bubble; pressing another
+    // button (Together) closes it at once.
+    const aPanel = A.getByRole("region", { name: "Voice call" });
+    const aInfo = aPanel.getByRole("button", { name: /Open the room$/ });
+    // The first click takes A to the room, the second pins the bubble.
+    await aInfo.click();
+    await A.waitForURL(/\/c\/[^/]+\/[^/]+$/);
+    await aInfo.click();
+    const bubble = A.locator("#call-bubble");
+    await bubble.waitFor();
+    await A.mouse.move(600, 400);
+    t.expect(await bubble.isVisible(), "a click keeps the bubble open");
+    await aPanel
+      .getByRole("button", { name: "Together: a video or the whiteboard" })
+      .click();
+    await bubble.waitFor({ state: "detached", timeout: 1_000 });
+    await A.keyboard.press("Escape");
     await A.getByRole("button", { name: "Leave call" }).click();
     await B.getByRole("button", { name: "Leave call" }).click();
     await B.evaluate(() => {
