@@ -5,7 +5,7 @@
 // tools clear of the day's line.
 import { APP } from "../lib/api.mjs";
 import { setLook } from "../lib/a11y.mjs";
-import { say } from "../lib/ui.mjs";
+import { say, settled } from "../lib/ui.mjs";
 
 const rect = (locator) =>
   locator.evaluate((e) => {
@@ -40,7 +40,8 @@ export default {
       const list = A.locator(".shortcuts.scrolls");
       await list.waitFor();
       await t.until(
-        async () => ((await list.getAttribute("data-more")) ?? "").includes("below"),
+        async () =>
+          ((await list.getAttribute("data-more")) ?? "").includes("below"),
         `the shortcuts fade at the foot (${theme})`,
       );
       t.expect(
@@ -99,6 +100,11 @@ export default {
     try {
       for (const path of ["/login", "/register"]) {
         await L.goto(APP + path);
+        // Measured once the card is whole (the Google button comes with the
+        // providers' answer), has come in, and the fonts are there.
+        await L.waitForLoadState("networkidle");
+        await L.evaluate(() => document.fonts.ready);
+        await settled(L);
         const button = await rect(
           L.locator(".auth-card form button[type=submit]"),
         );

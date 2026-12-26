@@ -133,13 +133,20 @@ defmodule Nosilence.LinkPreviews do
   def public?({0, 0, 0, 0, 0, 0xFFFF, hi, lo}),
     do: public?({div(hi, 256), rem(hi, 256), div(lo, 256), rem(lo, 256)})
 
-  def public?({a, b, _, _, _, _, _, _} = ip) when tuple_size(ip) == 8 do
+  # Tunnels (6to4, Teredo) carry an IPv4 address that may be private; the
+  # site-local and discard ranges are not on the internet (ADR 0149).
+  def public?({a, b, c, d, _, _, _, _} = ip) when tuple_size(ip) == 8 do
     not (ip == {0, 0, 0, 0, 0, 0, 0, 0} or ip == {0, 0, 0, 0, 0, 0, 0, 1} or
            Bitwise.band(a, 0xFE00) == 0xFC00 or
            Bitwise.band(a, 0xFFC0) == 0xFE80 or
+           Bitwise.band(a, 0xFFC0) == 0xFEC0 or
            Bitwise.band(a, 0xFF00) == 0xFF00 or
            (a == 0x2001 and b == 0x0DB8) or
+           (a == 0x2001 and b == 0x0000) or
+           (a == 0x2001 and b == 0x0002 and c == 0) or
+           a == 0x2002 or
            (a == 0x0064 and b == 0xFF9B) or
+           (a == 0x0100 and b == 0 and c == 0 and d == 0) or
            a == 0)
   end
 

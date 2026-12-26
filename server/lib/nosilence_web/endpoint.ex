@@ -18,7 +18,7 @@ defmodule NosilenceWeb.Endpoint do
     websocket: [
       check_origin: {NosilenceWeb.Endpoint, :allowed_origin?, []},
       # For the traffic log: the connection's IP address and port.
-      connect_info: [:peer_data]
+      connect_info: [:peer_data, :x_headers]
     ],
     longpoll: false
 
@@ -41,12 +41,20 @@ defmodule NosilenceWeb.Endpoint do
     plug Phoenix.Ecto.CheckRepoStatus, otp_app: :nosilence
   end
 
+  # The client's address behind a reverse proxy, before anything uses it (ADR 0149).
+  plug NosilenceWeb.Plugs.RemoteIp
+  plug NosilenceWeb.Plugs.SecurityHeaders
   plug NosilenceWeb.DesktopCors
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # JSON only (ADR 0149): the API takes nothing else, and a form or multipart
+  # body would otherwise be parsed (multipart written to disk) before the
+  # router refuses it. The largest body is a key version for a big community,
+  # one sealed envelope per member; configuration, like every limit.
   plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:json],
+    length: Application.compile_env(:nosilence, :max_body_bytes, 8_000_000),
     pass: ["*/*"],
     json_decoder: Phoenix.json_library(),
     # LiveKit webhook signatures cover the raw body.

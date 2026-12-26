@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import type { WebhookEmbed } from '../api/messages'
+import { openLink } from '../platform'
 
 /**
  * The tag beside a webhook post's name (ADR 0123): who posted it is a
@@ -16,14 +17,26 @@ export function WebhookTag() {
   )
 }
 
-/** A webhook post's card: its colour on the edge, a title (a link if given), a text. */
+/**
+ * A webhook post's card: its colour on the edge, a title (a link if given), a
+ * text. The link opens like every other one (in the browser, from the desktop
+ * app too), and only if it is http(s) (ADR 0149).
+ */
 export function WebhookCard({ embed }: { embed: WebhookEmbed }) {
   const colour =
     typeof embed.color === 'number' ? `#${embed.color.toString(16).padStart(6, '0')}` : undefined
   const title = embed.title && (
     <strong className="webhook-card-title">
-      {embed.url ? (
-        <a href={embed.url} target="_blank" rel="noreferrer noopener">
+      {embed.url && /^https?:\/\//i.test(embed.url) ? (
+        <a
+          href={embed.url}
+          target="_blank"
+          rel="noreferrer noopener"
+          onClick={(e) => {
+            e.preventDefault()
+            openLink(embed.url!)
+          }}
+        >
           {embed.title}
         </a>
       ) : (

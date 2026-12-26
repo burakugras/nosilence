@@ -44,7 +44,13 @@ defmodule Nosilence.LinkPreviewsTest do
             {0xFC00, 0, 0, 0, 0, 0, 0, 1},
             {0xFE80, 0, 0, 0, 0, 0, 0, 1},
             {0, 0, 0, 0, 0, 0xFFFF, 0x7F00, 1},
-            {0x2001, 0x0DB8, 0, 0, 0, 0, 0, 1}
+            {0x2001, 0x0DB8, 0, 0, 0, 0, 0, 1},
+            # 6to4 of 127.0.0.1, Teredo, site-local, discard, benchmarking
+            {0x2002, 0x7F00, 0x0001, 0, 0, 0, 0, 1},
+            {0x2001, 0, 0x4136, 0xE378, 0x8000, 0x63BF, 0x3FFF, 0xFDD2},
+            {0xFEC0, 0, 0, 0, 0, 0, 0, 1},
+            {0x0100, 0, 0, 0, 0, 0, 0, 1},
+            {0x2001, 0x0002, 0, 0, 0, 0, 0, 1}
           ],
           do: refute(LinkPreviews.public?(ip), inspect(ip))
 
@@ -52,7 +58,9 @@ defmodule Nosilence.LinkPreviewsTest do
             {93, 184, 216, 34},
             {1, 1, 1, 1},
             {172, 32, 0, 1},
-            {0x2606, 0x4700, 0, 0, 0, 0, 0, 1}
+            {0x2606, 0x4700, 0, 0, 0, 0, 0, 1},
+            {0x2001, 0x4860, 0x4860, 0, 0, 0, 0, 0x8888},
+            {0x2001, 0x0002, 0x0001, 0, 0, 0, 0, 1}
           ],
           do: assert(LinkPreviews.public?(ip), inspect(ip))
     end

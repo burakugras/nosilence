@@ -5,6 +5,11 @@ defmodule NosilenceWeb.AccountController do
   alias Nosilence.Accounts
   alias NosilenceWeb.{ChangesetJSON, RateLimited}
 
+  import NosilenceWeb.RateLimited, only: [per_ip: 2]
+
+  # Links from emails, tried per IP address (ADR 0149).
+  plug :per_ip, :token_ip when action in [:confirm, :reset_password]
+
   # Every action here may send an email: limit them per IP address.
   plug :limit_by_ip when action in [:register, :resend_confirmation, :request_password_reset]
 

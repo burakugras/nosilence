@@ -20,6 +20,11 @@ defmodule NosilenceWeb.GoogleAuthController do
   """
   use NosilenceWeb, :controller
 
+  import NosilenceWeb.RateLimited, only: [per_ip: 2]
+
+  # Sign-in hand-offs and pending sign-ups, tried per IP address (ADR 0149).
+  plug :per_ip, :token_ip when action in [:exchange, :complete, :complete_desktop]
+
   alias Nosilence.Accounts
   alias Nosilence.Accounts.Google
   alias NosilenceWeb.{ChangesetJSON, UserAuth}

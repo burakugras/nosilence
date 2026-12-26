@@ -31,8 +31,12 @@ defmodule NosilenceWeb.Gateway.Socket do
            Phoenix.Token.verify(socket, @salt, ticket, max_age: @max_age),
          %Accounts.User{} = user <- Accounts.get_user(user_id) do
       # Legally required traffic record of the connection (ADR 0009).
-      with %{address: ip, port: port} <- info[:peer_data],
-           do: Nosilence.TrafficLog.record(user.id, "connect", {ip, port})
+      # Behind a trusted proxy: the client's address and port (ADR 0149).
+      with %{address: ip, port: port} <- info[:peer_data] do
+        headers = for {name, value} <- info[:x_headers] || [], do: {String.downcase(name), value}
+        {client_ip, client_port} = NosilenceWeb.Plugs.RemoteIp.client(ip, port, headers)
+        Nosilence.TrafficLog.record(user.id, "connect", {client_ip, client_port || port})
+      end
 
       Nosilence.Metrics.count("connections")
 

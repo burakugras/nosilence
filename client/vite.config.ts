@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { cspPlugin } from './csp.ts'
 
 // `--mode desktop` builds the client for the Tauri app (desktop/): its own output
 // folder and port, and the server URL from .env.desktop (no proxy: the app calls
 // the API on its origin, as it will in production).
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  // The web build gets a Content Security Policy; the desktop app has its own
+  // (desktop/tauri.conf.json), which Tauri adds itself.
+  plugins: [
+    react(),
+    ...(mode === 'desktop' ? [] : [cspPlugin(loadEnv(mode, '.', 'VITE_').VITE_CSP_CONNECT)]),
+  ],
   server: {
     // Loopback only, like the Docker services in infra/.
     host: '127.0.0.1',
@@ -23,6 +29,9 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === 'desktop' ? 'dist-desktop' : 'dist',
     // The LiveKit SDK is one ~600 kB chunk; it is loaded lazily when joining a room.
     chunkSizeWarningLimit: 700,
+    // Fonts and scripts (audio worklets) stay files: inlined as data: URLs the
+    // CSP would refuse them (ADR 0149).
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf|m?js)$/.test(file) ? false : undefined),
   },
   test: {
     environment: 'jsdom',

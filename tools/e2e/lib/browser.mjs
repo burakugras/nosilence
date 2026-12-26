@@ -74,6 +74,13 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
   watch(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${who.key}: ${e.message}`));
+  // E2E_DEBUG: the browser console's errors too (a CSP refusal shows only there).
+  if (process.env.E2E_DEBUG) {
+    ctx.on("console", (m) => {
+      if (m.type() === "error")
+        console.log(`    [${who.key} console] ${m.text().slice(0, 300)}`);
+    });
+  }
   // The app asks in its own dialog (ADR 0097): a browser one is a mistake.
   page.on("dialog", (d) => {
     errors.push(`${who.key}: a browser dialog: ${d.message()}`);
