@@ -17,7 +17,7 @@ type Common = {
   /** For a group post: who joined last, first; how many are in it, the author too. */
   group?: { joined: GroupJoiner[]; count: number; size: number }
   /** For a reminder (ADR 0120): when it was for, and when it fired. */
-  reminder?: { at: string; fired_at: string }
+  reminder?: { at: string; fired_at: string | null }
 }
 
 export type GroupJoiner = { id: string; display_name: string; avatar: number | null }

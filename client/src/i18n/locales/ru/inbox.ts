@@ -24,6 +24,9 @@ export default {
   filter_calls: 'Звонки',
   filter_groups: 'Группы',
   filter_reminders: 'Напоминания',
+  /** Reminders not yet due, over the due ones (ADR 0152). */
+  upcoming: 'Скоро',
+  due: 'Наступили',
   why_mention: 'Упомянул(а) вас',
   why_reply: 'Ответил(а) вам',
   why_call: 'Пропущенный звонок',

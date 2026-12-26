@@ -19,6 +19,9 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { EmptyState } from '../ui/EmptyState'
 import { setInboxOpen, useInboxVersion } from './inboxStore'
+import { listUpcomingReminders } from '../api/reminders'
+import { changeReminder, useRemindersVersion } from '../reminders/remindersStore'
+import { whenAhead } from '../communities/when'
 
 type Shown = { item: InboxItem; message: Message }
 
@@ -74,9 +77,15 @@ export function InboxPanel({
   open = opened,
   setGroupChats = setInboxGroupChats,
   people = mentionable,
+  loadUpcoming = listUpcomingReminders,
+  cancel = (s: Shown) =>
+    changeReminder(s.item.place === 'channel' ? 'channel' : 'conversation', s.message.id, null),
 }: {
   currentUserId: string
   load?: typeof listInbox
+  /** The reminders not yet due, shown over the due ones (ADR 0152). */
+  loadUpcoming?: () => Promise<InboxItem[]>
+  cancel?: (s: Shown) => Promise<void>
   open?: (item: InboxItem) => Promise<Message>
   setGroupChats?: (on: boolean) => Promise<void>
   /** Who can be mentioned where an item is: mentions show their names. */
@@ -106,12 +115,12 @@ export function InboxPanel({
     return () => watch.disconnect()
   }, [])
 
-  const page = useCallback(
-    async (before?: string) => {
-      const p = await load({ kind: filter, unread: unreadOnly, before })
+  // Items opened on the device, with mentions named.
+  const show = useCallback(
+    (list: InboxItem[]): Promise<Shown[]> => {
       const name = mentionNamer(people)
-      const items = await Promise.all(
-        p.items.map(async (item) => {
+      return Promise.all(
+        list.map(async (item) => {
           const m = await open(item)
           const place =
             item.place === 'channel'
@@ -120,10 +129,34 @@ export function InboxPanel({
           return { item, message: { ...m, text: await name(place, m.text, m.mentions) } }
         }),
       )
-      return { items, next: p.next, groupChats: p.group_chats }
     },
-    [load, open, people, filter, unreadOnly],
+    [open, people],
   )
+
+  const page = useCallback(
+    async (before?: string) => {
+      const p = await load({ kind: filter, unread: unreadOnly, before })
+      return { items: await show(p.items), next: p.next, groupChats: p.group_chats }
+    },
+    [load, show, filter, unreadOnly],
+  )
+
+  // Reminders: the ones still to come, over the ones that came (ADR 0152).
+  // Loaded again when the user's reminders change, on any device.
+  const remindersVersion = useRemindersVersion()
+  const [upcoming, setUpcoming] = useState<Shown[]>()
+  useEffect(() => {
+    if (filter !== 'reminders') return
+    let live = true
+    loadUpcoming()
+      .then(show)
+      .then((list) => live && setUpcoming(list))
+      .catch(() => live && setUpcoming([]))
+    return () => {
+      live = false
+    }
+  }, [filter, loadUpcoming, show, remindersVersion, version])
+  const comingUp = filter === 'reminders' && !unreadOnly ? (upcoming ?? []) : []
 
   useEffect(() => {
     let live = true
@@ -227,7 +260,55 @@ export function InboxPanel({
       </div>
       {error && <p className="search-note">{error}</p>}
       {!items && !error && <Skeleton kind="messages" rows={4} />}
-      {items?.length === 0 && (
+      {comingUp.length > 0 && (
+        <section className="inbox-upcoming" aria-labelledby="inbox-upcoming-title">
+          <h3 id="inbox-upcoming-title" className="section-title">
+            {t('inbox.upcoming')}
+          </h3>
+          <ol className="search-hits">
+            {comingUp.map((s) => {
+              const name = s.message.author?.display_name ?? t('inbox.deletedUser')
+              const at = s.item.reminder?.at ?? ''
+              return (
+                <li key={s.message.id} className="inbox-item reminder-ahead">
+                  <button type="button" className="search-hit" onClick={() => navigate(href(s))}>
+                    <span className="search-hit-place">{where(s.item, currentUserId)}</span>{' '}
+                    <span className="search-hit-head">
+                      <Avatar
+                        id={s.message.author?.id ?? 'deleted'}
+                        name={name}
+                        size="small"
+                        avatar={s.message.author?.avatar}
+                      />
+                      <strong>{name}</strong>{' '}
+                      <span className="inbox-why reminder">
+                        <Icon name="clock" />
+                        {t('reminders.reminderAt', { when: whenAhead(at) })}
+                      </span>
+                    </span>{' '}
+                    <span className="search-hit-text">
+                      {s.message.locked
+                        ? t('inbox.thisMessageCannotBeOpened')
+                        : plainText(s.message.text) ||
+                          (s.message.sticker ? t('inbox.sticker') : '')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button inbox-cancel"
+                    aria-label={t('reminders.cancel')}
+                    title={t('reminders.cancel')}
+                    onClick={() => void cancel(s).catch(() => undefined)}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
+      {items?.length === 0 && comingUp.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">
             {unreadOnly ? t('inbox.allCaughtUp') : t('inbox.nothingHereYet')}
@@ -245,6 +326,9 @@ export function InboxPanel({
             </span>
           </p>
         </EmptyState>
+      )}
+      {items && items.length > 0 && comingUp.length > 0 && (
+        <h3 className="section-title inbox-part-title">{t('inbox.due')}</h3>
       )}
       {items && items.length > 0 && (
         <ol className="search-hits">

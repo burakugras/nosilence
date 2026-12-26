@@ -8130,6 +8130,42 @@ span.gif-still {
 }
 
 /* Unread: a dot of the accent and a brighter edge. */
+/* Reminders still to come (ADR 0152): over the due ones, each with a way
+   to cancel it beside the card. */
+.inbox-upcoming .section-title,
+.inbox-part-title {
+  margin: var(--space-3) var(--space-4) 0;
+  color: var(--text-muted);
+}
+
+.inbox-item.reminder-ahead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.inbox-item.reminder-ahead .search-hit {
+  flex: 1;
+  min-width: 0;
+  border-style: dashed;
+}
+
+/* The name stays whole: the reminder's time goes under it if need be. */
+.inbox-item.reminder-ahead .search-hit-head {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.inbox-item.reminder-ahead .search-hit-head strong {
+  flex: none;
+  max-width: 100%;
+}
+
+.inbox-cancel {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
 .inbox-item.unread .search-hit {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   background: color-mix(in srgb, var(--accent) 6%, var(--bg-main));
@@ -9485,6 +9521,18 @@ button.lobby-tag.action {
 .community-color-setting {
   gap: var(--space-2);
   margin-bottom: var(--space-5);
+}
+
+/* A legend that reads as the page's other headings ("Welcome screen"):
+   the overview's parts are all named alike. */
+.setting-heading {
+  padding: 0;
+  margin: var(--space-5) 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 /* ---- Members and roles: a table (ADR 0055) ------------------------------ */

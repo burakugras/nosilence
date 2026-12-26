@@ -24,6 +24,9 @@ export default {
   filter_calls: 'Aramalar',
   filter_groups: 'Gruplar',
   filter_reminders: 'Hatırlatmalar',
+  /** Reminders not yet due, over the due ones (ADR 0152). */
+  upcoming: 'Yaklaşan',
+  due: 'Vakti gelen',
   why_mention: 'Senden bahsetti',
   why_reply: 'Sana yanıt verdi',
   why_call: 'Cevapsız arama',

@@ -24,6 +24,9 @@ export default {
   filter_calls: 'Calls',
   filter_groups: 'Groups',
   filter_reminders: 'Reminders',
+  /** Reminders not yet due, over the due ones (ADR 0152). */
+  upcoming: 'Coming up',
+  due: 'Due',
   why_mention: 'Mentioned you',
   why_reply: 'Replied to you',
   why_call: 'Missed call',

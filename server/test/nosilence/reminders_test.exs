@@ -168,6 +168,54 @@ defmodule Nosilence.RemindersTest do
     assert {:error, :too_many_reminders} = Reminders.set(ctx.member, "channel", m.id, later(60))
   end
 
+  test "upcoming: the reminders not yet due, soonest first, as inbox items (ADR 0152)", ctx do
+    ch = ctx.text_channel.id
+    {:ok, rent} = send_text(ctx.owner, ch, "pay the rent")
+    {:ok, server} = send_text(ctx.owner, ch, "pay the server")
+    {:ok, gone} = send_text(ctx.owner, ch, "deleted later")
+    :ok = Reminders.set(ctx.member, "channel", rent.id, later(7200))
+    :ok = Reminders.set(ctx.member, "channel", server.id, later(600))
+    :ok = Reminders.set(ctx.member, "channel", gone.id, later(900))
+    :ok = Reminders.set(ctx.owner, "channel", rent.id, later(60))
+
+    Repo.update_all(from(m in Message, where: m.id == ^gone.id),
+      set: [deleted_at: DateTime.utc_now()]
+    )
+
+    items = Inbox.upcoming(ctx.member)
+
+    assert Enum.map(items, &Base.decode64!(&1.message.ciphertext)) == [
+             "pay the server",
+             "pay the rent"
+           ]
+
+    assert [
+             %{place: "channel", kind: "reminder", unread: false, channel_name: _, reminder: r}
+             | _
+           ] =
+             items
+
+    assert r.fired_at == nil
+    # Nobody else's, and none that fired.
+    assert Enum.map(Inbox.upcoming(ctx.owner), & &1.message.id) == [rent.id]
+    due(ctx.member)
+    Reminders.tick()
+    assert Inbox.upcoming(ctx.member) == []
+    {:ok, page} = Inbox.list(ctx.member, %{"kind" => "reminders"})
+    assert length(page.items) == 2
+
+    # Out of the community, its reminders are not shown.
+    :ok = Reminders.set(ctx.member, "channel", rent.id, later(600))
+
+    Repo.delete_all(
+      from(m in Nosilence.Communities.Membership,
+        where: m.user_id == ^ctx.member.id and m.community_id == ^ctx.community.id
+      )
+    )
+
+    assert Inbox.upcoming(ctx.member) == []
+  end
+
   test "the API", ctx do
     {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "pay the server")
 
@@ -189,6 +237,17 @@ defmodule Nosilence.RemindersTest do
              conn
              |> put("/api/reminders", %{kind: "channel", id: m.id, at: later(-10)})
              |> json_response(422)
+
+    :ok = Reminders.set(ctx.member, "channel", m.id, later(600))
+
+    assert [
+             %{
+               "kind" => "reminder",
+               "message" => %{"id" => ^id},
+               "reminder" => %{"fired_at" => nil}
+             }
+           ] =
+             conn |> get("/api/reminders/upcoming") |> json_response(200) |> Map.fetch!("items")
 
     assert conn |> delete("/api/reminders", %{kind: "channel", id: m.id}) |> response(204)
     assert conn |> get("/api/reminders") |> json_response(200) == %{"reminders" => []}
