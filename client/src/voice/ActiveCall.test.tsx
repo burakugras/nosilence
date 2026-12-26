@@ -17,6 +17,13 @@ vi.mock('./VoiceRoom', () => ({
   },
 }))
 
+// Away (ADR 0134) without the timers: the panel only reads this.
+let away = false
+vi.mock('./away', async (original) => ({
+  ...(await original<typeof import('./away')>()),
+  useMutedForAway: () => away,
+}))
+
 function gateway() {
   const log: string[] = []
   const listeners: CommunityListener[] = []
@@ -99,6 +106,45 @@ describe('the ongoing call', () => {
     expect(bubble).toHaveTextContent('12345 67890')
     fireEvent.mouseLeave(info)
     expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('a click pins the bubble; a click anywhere else or Escape closes it at once', async () => {
+    window.history.replaceState(null, '', '/c/c1/v1')
+    renderCall()
+    act(() => startCall(call))
+    act(() => reportCall({ status: { state: 'secured', epoch: 1, members: ['u1'], code: '1' } }))
+    const info = screen.getByRole('button', {
+      name: 'Voice connected: General / Ekip. Open the room',
+    })
+    // In the room, a click keeps it open: leaving the button does not close it.
+    fireEvent.click(info)
+    fireEvent.mouseLeave(info)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    // A press on another button (e.g. Watch together) closes it.
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Leave call' }))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.click(info)
+    fireEvent.mouseLeave(info)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('the away note is the first row of the panel, above "Voice connected"', () => {
+    away = true
+    try {
+      renderCall()
+      act(() => startCall(call))
+      const panel = screen.getByRole('region', { name: 'Voice call' })
+      const note = panel.querySelector('.away-note')!
+      const info = within(panel).getByRole('button', { name: /Open the room$/ })
+      expect(panel.firstElementChild).toBe(note)
+      expect(note.compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    } finally {
+      away = false
+    }
   })
 
   it('a call that could not be encrypted says so and can be left', () => {
