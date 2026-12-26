@@ -15,6 +15,10 @@ defmodule NosilenceWeb.LinkPreviewController do
          do: json(conn, %{url: got.url, html: html(got.body)})
   end
 
+  # Reviewed (ADR 0150): the type is a raster picture type
+  # (LinkPreviews.acceptable?/2), sent with nosniff and a sandboxing CSP
+  # (ADR 0149).
+  # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]
   def image(conn, %{"url" => url}) do
     with {:ok, got} <- LinkPreviews.fetch(conn.assigns.current_user, url, :image) do
       conn |> put_resp_content_type(got.type, nil) |> send_resp(200, got.body)

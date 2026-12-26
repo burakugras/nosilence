@@ -83,8 +83,12 @@ defmodule Nosilence.LinkPreviews do
     end
   end
 
-  defp acceptable?(:page, type), do: type in ["text/html", "application/xhtml+xml"]
-  defp acceptable?(:image, type), do: type in @image_types
+  @doc """
+  Whether a fetched type is kept: pages as HTML, pictures only as the raster
+  types (never SVG or HTML), since a picture is sent back with its type.
+  """
+  def acceptable?(:page, type), do: type in ["text/html", "application/xhtml+xml"]
+  def acceptable?(:image, type), do: type in @image_types
 
   defp content_type(headers) do
     case for {"content-type", v} <- headers, do: v do

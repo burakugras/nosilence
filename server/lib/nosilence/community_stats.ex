@@ -186,6 +186,8 @@ defmodule Nosilence.CommunityStats do
 
   # Each session split into the owner's hours, so time past midnight or over
   # several hours lands where it was spent.
+  # Reviewed (ADR 0150): a constant query, every value a parameter.
+  # sobelow_skip ["SQL.Query"]
   defp voice_rows(cid, since, offset) do
     sql = """
     WITH s AS (

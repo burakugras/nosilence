@@ -53,7 +53,9 @@ defmodule Nosilence.MixProject do
       {:bandit, "~> 1.5"},
       {:argon2_elixir, "~> 4.1"},
       # Time zones for repeating events (ADR 0066): no dependencies, IANA data built in.
-      {:tz, "~> 0.28.4"}
+      {:tz, "~> 0.28.4"},
+      # Security static analysis (ADR 0150), development and CI only.
+      {:sobelow, "~> 0.19.0", only: [:dev, :test], runtime: false}
     ]
   end
 

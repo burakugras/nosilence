@@ -92,6 +92,17 @@ defmodule NosilenceWeb.AttackSurfaceTest do
     end
   end
 
+  describe "the gateway connection" do
+    # Sobelow's Config.CSWH is ignored (ADR 0150): this test holds it instead.
+    test "checks the Origin with allowed_origin?/1, and has no long-polling" do
+      assert [{"/socket", NosilenceWeb.Gateway.Socket, opts}] =
+               NosilenceWeb.Endpoint.__sockets__()
+
+      assert opts[:websocket][:check_origin] == {NosilenceWeb.Endpoint, :allowed_origin?, []}
+      assert opts[:longpoll] == false
+    end
+  end
+
   describe "response headers" do
     test "every answer says: run nothing, frame nowhere, sniff nothing, send no referrer" do
       for conn <- [
