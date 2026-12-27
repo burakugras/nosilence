@@ -130,7 +130,7 @@ export default {
   notificationsAndPinning: 'Bildirimler ve sabitleme',
   joining2: '{{name}}, katılınıyor…',
   connectedOpenTheRoom: '{{name}}, bağlı. Odayı aç',
-  join3: '{{name}} odasına katıl, {{length}}/{{capacity}}',
+  join3: '{{name}}, {{length}}/{{capacity}}. Odaya katıl',
   connected: 'Bağlı',
   notificationsForChat: '{{name}} sohbeti için bildirimler',
   chat: '{{name}} sohbeti',

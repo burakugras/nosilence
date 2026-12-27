@@ -93,7 +93,7 @@ describe('the panel', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Files' }))
     const rows = screen.getAllByRole('listitem')
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toHaveTextContent('plan.pdf2 KB · Ayşe · 8 Dec 2026')
+    expect(rows[0]).toHaveTextContent('plan.pdf 2 KB · Ayşe · 8 Dec 2026')
     fireEvent.click(screen.getByRole('button', { name: 'Show plan.pdf in chat' }))
     expect(went).toHaveBeenCalledWith('/c/co/ch?m=m3')
   })

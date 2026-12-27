@@ -131,7 +131,7 @@ export default {
   notificationsAndPinning: 'Benachrichtigungen und Anheften',
   joining2: '{{name}}, trete bei…',
   connectedOpenTheRoom: '{{name}}, verbunden. Raum öffnen',
-  join3: '{{name}} betreten, {{length}}/{{capacity}}',
+  join3: '{{name}}, {{length}}/{{capacity}}. Raum betreten',
   connected: 'Verbunden',
   notificationsForChat: 'Benachrichtigungen für den Chat von {{name}}',
   chat: 'Chat von {{name}}',

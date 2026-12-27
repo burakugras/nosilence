@@ -129,7 +129,7 @@ export function VoicePanel() {
           <span className={ended ? 'state failed' : secured ? 'state' : 'state pending'}>
             {secured && <Icon name="lock" />}
             <span className="state-text">{label}</span>
-          </span>
+          </span>{' '}
           <span className="where">
             <span className="where-text">
               {call.kind === 'channel'
