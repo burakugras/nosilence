@@ -9,11 +9,14 @@ import { capacityError, collect, nameError } from '../validation'
 export function CreateChannelForm({
   communityId,
   categories = [],
+  inTurn = (action) => action(),
   onCreated,
 }: {
   communityId: string
   /** Where it can go (ADR 0036); "auto" puts it with its kind's channels. */
   categories?: Category[]
+  /** Runs the request after the page's earlier changes (ADR 0155). */
+  inTurn?: (action: () => Promise<unknown>) => Promise<unknown>
   onCreated: () => void
 }) {
   const { t } = useTranslation()
@@ -31,12 +34,14 @@ export function CreateChannelForm({
         capacity: kind === 'voice' ? capacityError(capacity) : undefined,
       }),
       async () => {
-        await createChannel(communityId, {
-          name: name.trim(),
-          kind,
-          ...(kind === 'voice' ? { capacity: Number(capacity) } : {}),
-          ...(category === 'auto' ? {} : { category_id: category === 'none' ? '' : category }),
-        })
+        await inTurn(() =>
+          createChannel(communityId, {
+            name: name.trim(),
+            kind,
+            ...(kind === 'voice' ? { capacity: Number(capacity) } : {}),
+            ...(category === 'auto' ? {} : { category_id: category === 'none' ? '' : category }),
+          }),
+        )
         setName('')
         onCreated()
       },

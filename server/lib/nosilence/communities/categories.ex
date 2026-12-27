@@ -6,14 +6,15 @@ defmodule Nosilence.Communities.Categories do
 
   A category holds text and voice channels alike; channels without one are
   shown above all categories. The order is saved as a whole (`set_layout/3`),
-  so two people arranging at once cannot leave a half-applied mix.
+  so two people arranging at once cannot leave a half-applied mix; saves of
+  one community wait for each other (ADR 0155).
   """
 
   import Ecto.Query
 
   alias Nosilence.Accounts.User
   alias Nosilence.Communities
-  alias Nosilence.Communities.{Category, Channel}
+  alias Nosilence.Communities.{Category, Channel, Community}
   alias Nosilence.Events
   alias Nosilence.Repo
 
@@ -90,6 +91,12 @@ defmodule Nosilence.Communities.Categories do
            Enum.all?(placed, fn {_, cat} -> is_nil(cat) or cat in cats end) ||
              {:error, {:invalid, "channels"}} do
       Repo.transaction(fn ->
+        # Two saves lock the rows in their own orders: without a lock taken
+        # first, they deadlock. Not a key lock, so messages and joins go on.
+        Repo.one!(
+          from c in Community, where: c.id == ^cid, select: c.id, lock: "FOR NO KEY UPDATE"
+        )
+
         for {id, pos} <- Enum.with_index(cats, 1),
             do: Repo.update_all(from(c in Category, where: c.id == ^id), set: [position: pos])
 

@@ -11,6 +11,7 @@ import {
   directConversation,
   freshCommunity,
   madeCommunities,
+  shard,
   sweep,
 } from "./lib/api.mjs";
 import { launch, signedInPage } from "./lib/browser.mjs";
@@ -24,7 +25,7 @@ const value = (name) => {
 const only = value("--only")?.split(",");
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const results = join(here, "results");
+const results = join(here, "results", shard ? `shard-${shard[1]}` : "");
 rmSync(results, { recursive: true, force: true });
 mkdirSync(results, { recursive: true });
 
@@ -35,6 +36,11 @@ const scenarios = [];
 for (const f of files) {
   const s = (await import(`./scenarios/${f}`)).default;
   if (!only || only.some((o) => s.name.includes(o))) scenarios.push(s);
+}
+if (shard) {
+  const [, i, n] = shard.map(Number);
+  const mine = scenarios.filter((_, at) => at % n === i - 1);
+  scenarios.splice(0, scenarios.length, ...mine);
 }
 if (scenarios.length === 0) {
   console.error(`No scenario matches ${only}. Scenarios: ${files.join(", ")}`);
@@ -61,7 +67,9 @@ const B = await signedInPage(browser, b, errors);
 for (const who of [a, b]) {
   const was = await sweep(who);
   if (was.communities > 0 || was.saved > 0)
-    console.log(`(cleared ${who.key}: ${was.communities} communities, ${was.saved} saved)`);
+    console.log(
+      `(cleared ${who.key}: ${was.communities} communities, ${was.saved} saved)`,
+    );
 }
 const community = await freshCommunity(a, b, `E2E ${stamp}`);
 const second = await freshCommunity(a, b, `E2E other ${stamp}`);

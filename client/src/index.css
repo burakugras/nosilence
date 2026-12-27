@@ -2714,6 +2714,12 @@ button.mention {
   border-radius: var(--radius-xs);
 }
 
+/* At least 24px to press (WCAG 2.5.8), the line as high as before. */
+.message-head .author-button {
+  margin-top: -3px;
+  padding-top: 3px;
+}
+
 .author-button.picture {
   border-radius: 50%;
 }
@@ -3670,6 +3676,12 @@ button.mention:hover {
 .messages li.mentions-me {
   background: color-mix(in srgb, var(--warning) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--warning);
+}
+
+/* The tint takes from the faint time's contrast: a step stronger (WCAG AA). */
+.messages li.mentions-me .message-head time,
+.messages li.mentions-me .edited {
+  color: var(--text-muted);
 }
 
 .messages li.mentions-me:hover {
@@ -5374,10 +5386,41 @@ button.live-pill:hover {
 .voice-panel-media {
   display: grid;
   flex: 1 0 100%;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-columns: 34px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: 32px;
   grid-auto-flow: column;
   gap: var(--space-1);
+  container-type: inline-size;
+}
+
+/* The row never runs past the panel (ADR 0155): a name gives way, and goes
+   where there is no room for it (its button keeps it as a tooltip). */
+.voice-panel-media .media-button {
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.voice-panel-media .media-button > .icon,
+.voice-panel-media .live-pill {
+  flex: none;
+}
+
+.voice-panel-media .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-panel-media .live .label {
+  display: none;
+}
+
+@container (max-width: 225px) {
+  .voice-panel-media .label {
+    display: none;
+  }
 }
 
 .media-button {
@@ -5421,8 +5464,9 @@ button.live-pill:hover {
 /* The stream above the chat (Burak: watchers keep the chat in view). */
 .stream-slot {
   display: flex;
-  flex: 0 0 var(--stream-share, 55%);
-  min-height: 0;
+  /* Gives way before the message box leaves the page (ADR 0155). */
+  flex: 0 1 var(--stream-share, 55%);
+  min-height: min(160px, 40%);
 }
 
 .stream-view {
@@ -7974,8 +8018,15 @@ span.gif-still {
   }
 
   .main-header h1 {
+    display: block;
     min-width: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .main-header h1 > svg {
+    margin-right: var(--space-2);
+    vertical-align: -3px;
   }
 
   .main-header .search-box input {
@@ -10904,6 +10955,113 @@ button.lobby-tag.action {
 .room-control.on {
   background: var(--accent);
   color: var(--accent-text);
+}
+
+.room-scene-head > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-scene-head > .live-dot,
+.room-scene-you,
+.room-control-row {
+  flex: none;
+}
+
+/* The line keeps one height: the call's controls say "You are here" too. */
+@container (max-width: 560px) {
+  .room-scene-you {
+    display: none;
+  }
+}
+
+/* Something on the stage above (a screen, a video, the whiteboard): the
+   people go to one row of small cards, so the chat stays in view
+   (ADR 0155). */
+.stream-slot:not(:empty) ~ .room-scene {
+  gap: 0;
+  padding-block: var(--space-2);
+}
+
+.stream-slot:not(:empty) ~ .room-scene .room-stage {
+  padding: var(--space-1) 0;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-cards.room {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1);
+  overflow-x: auto;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card {
+  flex: 0 1 auto;
+  flex-direction: row;
+  width: auto;
+  min-width: 48px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border-radius: var(--radius-pill);
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card.speaking {
+  box-shadow: 0 0 0 1px var(--success);
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card-person {
+  flex: 0 1 auto;
+  flex-direction: row;
+  width: auto;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card-avatar {
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card .avatar.large {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+/* The card's own frame says who speaks. */
+.stream-slot:not(:empty) ~ .room-scene .voice-card.speaking .voice-card-avatar::before,
+.stream-slot:not(:empty) ~ .room-scene .voice-card.speaking .voice-card-avatar::after {
+  content: none;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card-avatar .voice-card-live,
+.stream-slot:not(:empty) ~ .room-scene .voice-card-state,
+.stream-slot:not(:empty) ~ .room-scene .voice-card-muted {
+  position: static;
+  flex: none;
+  transform: none;
+  box-shadow: none;
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card-video {
+  flex: none;
+  width: 64px;
+  border-radius: var(--radius-pill);
+}
+
+.stream-slot:not(:empty) ~ .room-scene .voice-card-watch {
+  flex: none;
+  width: auto;
+  padding: var(--space-0-5) var(--space-2);
+}
+
+/* A short window: the stage and the chat share it, the cards wait. */
+@media (max-height: 600px) {
+  .stream-slot:not(:empty) ~ .room-scene .voice-cards.room {
+    display: none;
+  }
 }
 
 @container (max-width: 560px) {

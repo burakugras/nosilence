@@ -183,7 +183,7 @@ export function VoicePanel() {
             onClick={() => void toggleCamera()}
           >
             <Icon name={camera.on ? 'camera' : 'cameraOff'} />
-            {t('layout.camera')}
+            <span className="label">{t('layout.camera')}</span>
           </button>
           {share.sharing ? (
             // Live: opens the stream's own small panel.
@@ -201,7 +201,7 @@ export function VoicePanel() {
               onClick={(e) => setLiveAnchor(liveAnchor ? null : e.currentTarget)}
             >
               <span className="live-pill">{t('layout.live')}</span>
-              {t('layout.screen')}
+              <span className="label">{t('layout.screen')}</span>
             </button>
           ) : (
             // Straight to the system's picker: what to share, at the last quality.
@@ -213,7 +213,7 @@ export function VoicePanel() {
               onClick={() => void toggleScreenShare()}
             >
               <Icon name="screen" />
-              {t('layout.screen')}
+              <span className="label">{t('layout.screen')}</span>
             </button>
           )}
           <WatchButton />

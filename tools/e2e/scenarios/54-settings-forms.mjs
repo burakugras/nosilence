@@ -3,7 +3,8 @@
 // a new group's friends are cards and the chosen show as chips; voice
 // choices are cards with a line each; privacy settings are rows with a line.
 // Nothing is removed, blocked or created: other scenarios need the friends.
-import { APP } from "../lib/api.mjs";
+import { account, APP, call } from "../lib/api.mjs";
+import { signedInPage } from "../lib/browser.mjs";
 
 export default {
   name: "settings and forms",
@@ -34,6 +35,22 @@ export default {
     await A.keyboard.press("Escape");
 
     // A new group: cards, chips, and Create says why with too few (ADR 0109).
+    // It needs two friends; accounts new to this run have only B.
+    const { friends } = await call("/api/friends", { cookie: t.a.cookie });
+    if (friends.length < 2) {
+      const c = await account("c");
+      const C = await signedInPage(A.context().browser(), c, []);
+      await call("/api/friends", {
+        method: "POST",
+        cookie: t.a.cookie,
+        body: { user_id: c.user.id },
+      });
+      await call(`/api/friends/${t.a.user.id}/accept`, {
+        method: "POST",
+        cookie: c.cookie,
+      });
+      await C.context().close();
+    }
     await A.goto(APP + "/messages");
     const cards = A.locator(".group-friend");
     await cards.first().waitFor({ timeout: 10_000 });

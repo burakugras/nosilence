@@ -30,12 +30,11 @@ export default {
     await settled(A);
     // The ideas show when there is nothing to catch up on.
     const all = A.getByRole("button", { name: "Mark all read" });
-    await A.locator(".catch-up-ideas")
-      .or(all)
-      .first()
-      .waitFor({ timeout: 10_000 });
-    if (await all.isVisible()) await all.click();
-    await A.locator(".catch-up-ideas").waitFor({ timeout: 10_000 });
+    await t.until(async () => {
+      if (await all.isVisible())
+        await all.click({ timeout: 2000 }).catch(() => {});
+      return A.locator(".catch-up-ideas").isVisible();
+    }, "Catch up shows its ideas");
     const ideas = await A.evaluate(() => {
       const list = document.querySelector(".catch-up-ideas");
       return {

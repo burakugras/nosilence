@@ -2,7 +2,7 @@
 // Channel categories (ADR 0036): the owner adds one and arranges the list by
 // dragging and with the buttons; members see it at once, collapse a category
 // on their own device, and a collapsed category still shows unread channels.
-import { APP, freshCommunity } from "../lib/api.mjs";
+import { api, APP, call, freshCommunity } from "../lib/api.mjs";
 import { say } from "../lib/ui.mjs";
 
 export default {
@@ -67,11 +67,12 @@ export default {
     // After the reloads of several quick changes, the latest order holds (an
     // older answer arriving last once put "general" back in its category).
     await A.waitForTimeout(1500);
-    t.expect(
-      (await settings
-        .getByRole("region", { name: "Without a category" })
-        .locator(".channel-row", { hasText: "general" })
-        .count()) === 1,
+    await t.until(
+      async () =>
+        (await settings
+          .getByRole("region", { name: "Without a category" })
+          .locator(".channel-row", { hasText: "general" })
+          .count()) === 1,
       "the owner's view keeps the latest order",
     );
     await A.keyboard.press("Escape");
@@ -109,5 +110,36 @@ export default {
       .waitFor({ timeout: 10_000 });
     // Open again for the next run's eyes.
     await nav.getByRole("button", { name: "Oyun" }).click();
+
+    // Orders saved at the same moment wait for each other (ADR 0155): each
+    // locked the rows in its own order, and the database ended one with a 500.
+    // A community of its own, with enough categories for the saves to meet.
+    const busy = await freshCommunity(t.a, t.b, `E2E order ${Date.now().toString(36)}`);
+    for (let i = 0; i < 16; i++)
+      await call(`/api/communities/${busy.id}/categories`, {
+        method: "POST",
+        cookie: t.a.cookie,
+        body: { name: `c${i}` },
+      });
+    const { categories: cats, channels: chans } = await call(
+      `/api/communities/${busy.id}`,
+      { cookie: t.a.cookie },
+    );
+    const order = (list) => ({
+      categories: list.map((x) => x.id),
+      channels: chans.map((x) => ({ id: x.id, category_id: x.category_id })),
+    });
+    const orders = [order(cats), order([...cats].reverse())];
+    const answers = await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        api(`/api/communities/${busy.id}/layout`, {
+          method: "PUT",
+          cookie: t.a.cookie,
+          body: orders[i % 2],
+        }),
+      ),
+    );
+    const bad = answers.map((r) => r.status).filter((s) => s >= 300);
+    t.expect(bad.length === 0, `orders saved together all hold (${bad})`);
   },
 };
