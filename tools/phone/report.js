@@ -33,6 +33,11 @@
   const screenNow = (why) => {
     const css = getComputedStyle(document.documentElement);
     const root = document.getElementById("root")?.firstElementChild;
+    // Where on the seen part of the screen they are.
+    const edge = (what, side) => {
+      const r = document.querySelector(what)?.getBoundingClientRect();
+      return r && Math.round(r[side] - (visualViewport?.offsetTop ?? 0));
+    };
     tell(
       `${why}: ${JSON.stringify({
         inner: [innerWidth, innerHeight],
@@ -45,6 +50,8 @@
         wide: document.documentElement.scrollWidth - innerWidth,
         app: root && Math.round(root.getBoundingClientRect().height),
         scrolled: scrollY,
+        header: edge("#main .main-header", "top"),
+        box: edge("#main .composer", "bottom"),
         phone: document.documentElement.hasAttribute("data-phone"),
         font: css.fontSize,
       })}`,

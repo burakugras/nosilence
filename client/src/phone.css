@@ -7,6 +7,26 @@
 
 /* ---- Any touched screen --------------------------------------------------- */
 [data-touch] {
+  /* The strip of the home gesture; the keyboard covers it. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  &[data-keyboard] {
+    --safe-bottom: 0px;
+  }
+
+  /* All above the keyboard, where that lies over the page (ui/phone.ts). */
+  .app-root {
+    height: calc(100dvh - var(--keyboard, 0px));
+  }
+
+  .modal-backdrop {
+    bottom: var(--keyboard, 0px);
+  }
+
+  &[data-keyboard] .modal-backdrop > * {
+    max-height: calc(100dvh - var(--keyboard) - var(--space-3));
+  }
+
   /* A field with smaller text makes a phone's browser zoom in on it. */
   :is(input, textarea, select) {
     font-size: max(16px, 1em);
@@ -67,16 +87,16 @@
 [data-phone] .popover {
   position: fixed;
   /* Over the place a popover worked out for itself. */
-  inset: auto 0 0 !important;
+  inset: auto 0 var(--keyboard, 0px) !important;
   z-index: 35;
   box-sizing: border-box;
   width: auto;
   min-width: 0;
   max-width: none;
-  max-height: 80dvh;
+  max-height: calc((100dvh - var(--keyboard, 0px)) * 0.8);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--safe-bottom, 0px));
   border: 0;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   outline: none;
@@ -191,7 +211,6 @@
 /* ---- The phone ------------------------------------------------------------ */
 [data-phone] {
   .app-root {
-    height: 100dvh;
     padding-top: env(safe-area-inset-top);
   }
 
@@ -359,7 +378,7 @@
     width: auto;
     margin: 0;
     padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--safe-bottom);
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -393,9 +412,9 @@
 
   .modal:has(> .settings) {
     width: 100vw;
-    height: 100dvh;
+    height: calc(100dvh - var(--keyboard, 0px));
     padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--safe-bottom);
     border-radius: 0;
   }
 
@@ -430,7 +449,7 @@
 
   /* ---- The message box: one line ---- */
   .composer-area {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--safe-bottom);
   }
 
   .composer {
@@ -544,7 +563,7 @@
 .phone-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+  padding: var(--space-1) var(--space-1) calc(var(--space-1) + var(--safe-bottom, 0px));
   border-top: 1px solid var(--border);
 }
 
