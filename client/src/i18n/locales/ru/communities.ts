@@ -217,7 +217,6 @@ export default {
   offline: 'Не в сети — {{length}}',
   membersOffline: 'Участники не в сети',
   timedOutUntil: 'Ограничен до {{value}}',
-  editUsernameAndPrivacy: 'Изменить имя пользователя и конфиденциальность',
   message: 'Написать',
   makeModerator: 'Сделать модератором',
   removeModerator: 'Снять модератора',

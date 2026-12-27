@@ -152,18 +152,22 @@ defmodule Nosilence.ScheduledMessages do
   end
 
   # One at a time: the row is locked while it goes, so the worker and "send
-  # now" never send it twice.
+  # now" never send it twice. The author's apps hear of it after the commit:
+  # told earlier, they could read the list with the message still in it.
   defp deliver(id) do
-    {:ok, result} =
+    {:ok, {result, news}} =
       Repo.transaction(fn ->
         case Repo.one(from s in Entry, where: s.id == ^id, lock: "FOR UPDATE SKIP LOCKED") do
-          nil -> :gone
+          nil -> {:gone, []}
           entry -> attempt(entry)
         end
       end)
 
+    for {user_id, event, payload} <- news, do: Events.to_user(user_id, event, payload)
     result
   end
+
+  # What came of it, and what to tell the author's apps.
 
   defp attempt(entry) do
     author = Repo.get!(User, entry.author_id)
@@ -178,27 +182,28 @@ defmodule Nosilence.ScheduledMessages do
       {:ok, message} ->
         Repo.delete!(entry)
         late = DateTime.diff(DateTime.utc_now(), entry.send_at, :millisecond) > @late_ms
-        Events.to_user(author.id, "scheduled_sent", %{id: entry.id, late: late})
-        changed(author)
-        {:ok, message}
+
+        {{:ok, message},
+         [
+           {author.id, "scheduled_sent", %{id: entry.id, late: late}},
+           {author.id, "scheduled_changed", %{}}
+         ]}
 
       # Slow mode or sending too fast: it tries again at the next tick.
       {:error, _reason, _ms} = error ->
-        error
+        {error, []}
 
       {:error, :stale_key} = error ->
-        hold(entry, "key", nil)
-        error
+        {error, hold(entry, "key", nil)}
 
       {:error, reason} = error ->
-        hold(entry, "failed", problem(reason))
-        error
+        {error, hold(entry, "failed", problem(reason))}
     end
   end
 
   defp hold(entry, held, problem) do
     entry |> Ecto.Changeset.change(held: held, problem: problem) |> Repo.update!()
-    Events.to_user(entry.author_id, "scheduled_changed", %{})
+    [{entry.author_id, "scheduled_changed", %{}}]
   end
 
   # Why a scheduled message cannot go, as the author's app words it.

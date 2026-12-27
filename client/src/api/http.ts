@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { currentLanguage, t } from '../i18n'
 import { apiOrigin, isDesktop, sessionToken } from '../platform'
+import { looksIn, rememberLooks } from '../ui/looks'
 
 /** Field name → messages, as returned by the server for invalid input. */
 export type FieldErrors = Record<string, string[] | string>
@@ -137,5 +138,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       data.reason,
     )
   }
+  // The people in it, with the pattern and colour they chose (ADR 0160).
+  rememberLooks(looksIn(data))
   return data
 }

@@ -437,7 +437,8 @@ defmodule Nosilence.Inbox do
         where: v.message_id in ^ids,
         order_by: [desc: v.inserted_at],
         select:
-          {v.message_id, %{id: u.id, display_name: u.display_name, avatar: u.avatar_version}}
+          {v.message_id,
+           %{id: u.id, display_name: u.display_name, avatar: u.avatar_version, look: u.look}}
     )
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end

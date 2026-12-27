@@ -30,6 +30,10 @@ defmodule Nosilence.Accounts.User do
     field :community_members_can_message, :boolean, default: true
     # Profile (ADR 0017): see Nosilence.Profiles.
     field :avatar_version, :integer
+    # A few words about themselves, and the pattern and colour of their
+    # generated picture and card (ADR 0160); nil: the ones their id gives.
+    field :bio, :string
+    field :look, :string
     field :status, :string, default: "online"
     field :status_text, :string
     # The account's language (ADR 0084); nil follows the device.

@@ -116,6 +116,8 @@ defmodule Nosilence.Privacy do
       account: Accounts.export_account(user),
       profile: %{
         picture: Nosilence.Profiles.avatar_export(user),
+        about_me: user.bio,
+        pattern_and_colour: user.look,
         status: user.status,
         status_text: user.status_text,
         status_expires_at: user.status_expires_at

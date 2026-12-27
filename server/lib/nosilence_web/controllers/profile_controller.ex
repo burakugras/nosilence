@@ -33,6 +33,24 @@ defmodule NosilenceWeb.ProfileController do
          do: json(conn, %{user: UserJSON.user(user)})
   end
 
+  @doc "Body: `{\"bio\": \"…\"}`, empty for none (ADR 0160)."
+  def set_bio(conn, params) do
+    with {:ok, user} <- Profiles.set_bio(conn.assigns.current_user, params["bio"]),
+         do: json(conn, %{user: UserJSON.user(user)})
+  end
+
+  @doc "Body: `{\"look\": \"ring.mint\"}`, null for the one the id gives (ADR 0160)."
+  def set_look(conn, params) do
+    with {:ok, user} <- Profiles.set_look(conn.assigns.current_user, params["look"]),
+         do: json(conn, %{user: UserJSON.user(user)})
+  end
+
+  @doc "What a person wrote about themselves, for those who may see their picture."
+  def bio(conn, %{"user_id" => user_id}) do
+    with {:ok, bio} <- Profiles.get_bio(conn.assigns.current_user, user_id),
+         do: json(conn, %{bio: bio})
+  end
+
   def set_locale(conn, params) do
     with {:ok, user} <- Profiles.set_locale(conn.assigns.current_user, params["locale"]),
          do: json(conn, %{user: UserJSON.user(user)})

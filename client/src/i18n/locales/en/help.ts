@@ -172,8 +172,9 @@ export default {
     },
     profile: {
       title: 'Profile and status',
-      text: 'Your name and picture. Your status and what you are up to: your name at the bottom left.',
-      words: 'profile picture avatar name status online invisible',
+      text: 'Your name and picture, your card’s pattern and colour, and a few words about you. Your status and what you are up to: your name at the bottom left.',
+      words:
+        'profile picture avatar card pattern colour color about me bio name status online invisible',
     },
     appearance: {
       title: 'Theme and look',

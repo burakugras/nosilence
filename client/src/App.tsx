@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { Brand } from './ui/Brand'
 import { forgetDrafts } from './communities/drafts'
+import { forgetBios } from './social/bios'
 import { forgetKept } from './data/memoryCache'
 import { PatternBand } from './ui/PatternBand'
 import { startSounds } from './sounds/sounds'
@@ -168,6 +169,7 @@ export default function App({ loadUser = currentUser }: Props) {
     forgetKeyrings()
     forgetKept()
     forgetDrafts()
+    forgetBios()
     setUser(null)
     // A fresh start: the next account begins at its own home (ADR 0096).
     startOver('/login')

@@ -32,6 +32,10 @@ export type StatusChoice = 'online' | 'dnd' | 'invisible'
 export type Profile = {
   /** Version of the profile picture, or null for none (the initial is shown). */
   avatar: number | null
+  /** The pattern and colour chosen (ADR 0160), or null for the ones the id gives. */
+  look: string | null
+  /** A few words about themselves, on their card (ADR 0160). */
+  bio: string | null
   status: StatusChoice
   status_text: string | null
   status_expires_at: string | null

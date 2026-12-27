@@ -28,6 +28,11 @@ defmodule Nosilence.Profiles do
   @statuses ~w(online dnd invisible)
   @max_status_text 60
   @max_status_days 30
+  @max_bio 190
+  @max_bio_lines 6
+  # The client draws them (`ui/colors.ts`).
+  @patterns ~w(hill split corners bands ring moon)
+  @colours ~w(sky rose leaf apricot violet honey mint orchid)
 
   def max_avatar_bytes, do: @max_avatar_bytes
 
@@ -147,6 +152,73 @@ defmodule Nosilence.Profiles do
 
   def set_display_name(_user, _name), do: {:error, {:invalid, "display_name"}}
 
+  @doc """
+  What the user says about themselves on their card (ADR 0160): up to
+  #{@max_bio} characters on #{@max_bio_lines} lines, empty for none. Others
+  load it when they open the card; the user's own apps hear of it.
+  """
+  def set_bio(%User{} = user, text) when is_binary(text) do
+    text = text |> String.replace("\r\n", "\n") |> String.trim()
+
+    changeset =
+      user
+      |> cast(%{bio: text}, [:bio])
+      |> validate_length(:bio, max: @max_bio)
+      |> validate_change(:bio, fn :bio, value ->
+        cond do
+          length(String.split(value, "\n")) > @max_bio_lines ->
+            [bio: "has too many lines"]
+
+          match?({:error, _}, Nosilence.Messaging.validate_text(value)) ->
+            [bio: "contains characters that are not allowed"]
+
+          true ->
+            []
+        end
+      end)
+
+    with :ok <- profile_allowed(user),
+         {:ok, user} <- Repo.update(changeset) do
+      Events.to_user(user.id, "profile_changed", own_fields(user))
+      {:ok, user}
+    end
+  end
+
+  def set_bio(_user, _text), do: {:error, {:invalid, "bio"}}
+
+  @doc "What `user_id` says about themselves; seen by those who see their picture."
+  def get_bio(%User{id: viewer}, user_id) do
+    with {:ok, id} <- Ecto.UUID.cast(user_id),
+         true <- may_see?(viewer, id),
+         %User{} = user <- Repo.get(User, id) do
+      {:ok, user.bio}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  The pattern and colour of the user's card and generated picture, as
+  "pattern.colour" (ADR 0160), or nil for the ones their id gives.
+  """
+  def set_look(%User{} = user, look) when is_binary(look) or is_nil(look) do
+    with true <- (is_nil(look) or known_look?(look)) || {:error, {:invalid, "look"}},
+         :ok <- look_allowed(user) do
+      user = user |> change(look: look) |> Repo.update!()
+      announce(user)
+      {:ok, user}
+    end
+  end
+
+  def set_look(_user, _look), do: {:error, {:invalid, "look"}}
+
+  defp known_look?(look) do
+    case String.split(look, ".") do
+      [pattern, colour] -> pattern in @patterns and colour in @colours
+      _ -> false
+    end
+  end
+
   @doc "The account's language (ADR 0084): en, de, tr or ru."
   def set_locale(%User{} = user, locale) do
     user |> User.locale_changeset(%{locale: locale}) |> Repo.update()
@@ -223,6 +295,7 @@ defmodule Nosilence.Profiles do
     %{
       display_name: user.display_name,
       avatar: user.avatar_version,
+      look: user.look,
       status: user.status,
       status_text: text,
       status_expires_at: text && user.status_expires_at
@@ -237,11 +310,18 @@ defmodule Nosilence.Profiles do
   defp announce(user) do
     fields = presence_fields(user)
     Phoenix.PubSub.broadcast(Nosilence.PubSub, topic(user.id), {:profile_changed, fields})
-    Events.to_user(user.id, "profile_changed", fields)
+    Events.to_user(user.id, "profile_changed", own_fields(user))
   end
 
-  defp profile_allowed(user) do
-    case Nosilence.RateLimit.hit(:profile, user.id) do
+  # Only the user's own apps get what they wrote about themselves unasked.
+  defp own_fields(user), do: user |> presence_fields() |> Map.put(:bio, user.bio)
+
+  defp profile_allowed(user), do: allowed(:profile, user)
+  # Trying patterns and colours on takes more changes than a name does.
+  defp look_allowed(user), do: allowed(:profile_look, user)
+
+  defp allowed(limit, user) do
+    case Nosilence.RateLimit.hit(limit, user.id) do
       :ok -> :ok
       {:error, :rate_limited, ms} -> {:error, :rate_limited, :profile, ms}
     end

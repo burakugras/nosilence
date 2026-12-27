@@ -9,10 +9,13 @@ import { collect, displayNameError, MAX_NAME } from '../validation'
 import { setMyProfile, useMyProfile } from '../presence/myProfile'
 import { Avatar, FigureBand } from '../ui/Avatar'
 import { PictureEditor } from '../ui/PictureEditor'
+import { BioForm } from './BioForm'
+import { LookSetting } from './LookSetting'
 
 /**
  * Profile picture (ADR 0017): choose a photo, place it in the circle, save.
- * The display name below it (ADR 0106).
+ * Below it the card's pattern and colour (ADR 0160), the display name (ADR
+ * 0106) and a few words about oneself.
  */
 export function ProfileSection({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const { t } = useTranslation()
@@ -42,10 +45,13 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
             {profile.status_text && (
               <span className="profile-card-status">{profile.status_text}</span>
             )}
+            {profile.bio && <span className="profile-card-bio">{profile.bio}</span>}
           </figcaption>
         </figure>
       </PictureEditor>
+      <LookSetting user={user} onSaved={done} />
       <DisplayNameForm user={user} onChange={onChange} />
+      <BioForm onSaved={done} />
     </>
   )
 }

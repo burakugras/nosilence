@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Status } from '../presence/status'
 import { useAvatarSrc, type PictureOf } from './avatars'
 import { figureFor } from './colors'
+import { useLook } from './looks'
 
 /**
  * The person's profile picture (ADR 0017), or a flat pattern of shapes made
@@ -27,10 +28,11 @@ export function Avatar({
   of?: PictureOf
 }) {
   const src = useAvatarSrc(id, avatar, of)
+  const look = useLook(id)
   return (
     <span
       className={size ? `avatar ${size}` : 'avatar'}
-      style={src ? undefined : { background: figureFor(id).bg }}
+      style={src ? undefined : { background: figureFor(id, look).bg }}
       aria-hidden="true"
     >
       {src ? (
@@ -44,8 +46,18 @@ export function Avatar({
 }
 
 /** The shapes of a person's generated picture (ADR 0068), in an avatar. */
-export function FigureArt({ id, className }: { id: string; className?: string }) {
-  const figure = figureFor(id)
+export function FigureArt({
+  id,
+  look,
+  className,
+}: {
+  id: string
+  /** Drawn as if this were chosen (ADR 0160); else as it is. */
+  look?: string
+  className?: string
+}) {
+  const chosen = useLook(id)
+  const figure = figureFor(id, look ?? chosen)
   return (
     <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
       <g transform={`rotate(${figure.turn} 18 18)`}>{LAYOUTS[figure.layout](figure)}</g>
@@ -58,7 +70,7 @@ export function FigureArt({ id, className }: { id: string; className?: string })
  * tiles, turning a quarter more on each, across a profile card's top.
  */
 export function FigureBand({ id, className }: { id: string; className?: string }) {
-  const figure = figureFor(id)
+  const figure = figureFor(id, useLook(id))
   // Two rows, the lower one shifted half a tile, like stacked coins.
   const tiles = Array.from({ length: 28 }, (_, i) => ({ row: i % 2, col: Math.floor(i / 2) }))
   const clip = `band-${id}`

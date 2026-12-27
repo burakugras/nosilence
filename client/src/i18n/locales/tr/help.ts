@@ -173,8 +173,8 @@ export default {
     },
     profile: {
       title: 'Profil ve durum',
-      text: 'Adın ve resmin. Durumun ve ne yaptığın: sol alttaki adına tıkla.',
-      words: 'profil resim avatar ad durum çevrimiçi görünmez',
+      text: 'Adın, resmin, kartının deseni ve rengi, bir de hakkında birkaç söz. Durumun ve ne yaptığın: sol alttaki adına tıkla.',
+      words: 'profil resim avatar kart desen renk hakkımda ad durum çevrimiçi görünmez',
     },
     appearance: {
       title: 'Tema ve görünüm',

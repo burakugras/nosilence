@@ -10,6 +10,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import { fetchBlob } from '../api/http'
+import { rememberLooks } from './looks'
 
 type Entry = { url?: string; loading: boolean }
 
@@ -30,8 +31,14 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Records the newest picture version heard for people (null: they removed it). */
-export function rememberAvatars(people: { id: string; avatar?: number | null }[]) {
+/**
+ * Records the newest picture version heard for people (null: they removed
+ * it), and their look (ADR 0160).
+ */
+export function rememberAvatars(
+  people: { id: string; avatar?: number | null; look?: string | null }[],
+) {
+  rememberLooks(people)
   let any = false
   for (const { id, avatar } of people) {
     if (avatar === undefined || latest.get(id) === avatar) continue

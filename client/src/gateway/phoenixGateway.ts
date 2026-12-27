@@ -85,6 +85,7 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     deafened: metas.find((m) => m.voice_channel_id)?.deafened === true,
     away: metas.find((m) => m.voice_channel_id)?.away === true,
     avatar: first.avatar ?? null,
+    look: first.look,
     status: statusOf(metas),
     status_text: first.status_text ?? null,
     status_expires_at: first.status_expires_at ?? null,

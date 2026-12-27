@@ -84,6 +84,7 @@ export default {
   friendRequestSent2: 'Freundschaftsanfrage gesendet.',
   acceptFriendRequest: 'Freundschaftsanfrage annehmen',
   addFriend: 'Freund hinzufügen',
+  aboutMe: 'Über mich',
   editProfile: 'Profil bearbeiten',
   isBlocked: '{{displayName}} ist blockiert.',
   couldNotSave: 'Konnte nicht gespeichert werden.',

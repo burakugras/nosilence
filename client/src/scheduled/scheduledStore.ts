@@ -119,12 +119,23 @@ async function reseal(s: Scheduled) {
   }
 }
 
+// Only the newest load counts: a slower, older answer must not bring back
+// what has gone since.
+let newest = 0
+let loading = 0
+
 export async function reloadScheduled() {
+  const mine = ++newest
+  loading++
   try {
-    set(await Promise.all((await server.list()).map(opened)))
+    const list = await Promise.all((await server.list()).map(opened))
+    if (mine !== newest) return
+    set(list)
   } catch {
     // Offline for a moment: keep what we have.
     return
+  } finally {
+    loading--
   }
   for (const s of items) if (s.held === 'key') void reseal(s)
 }
@@ -139,8 +150,16 @@ export function followScheduled(): () => void {
   })
   return () => {
     stop()
+    // One still on its way was for who signed out.
+    newest++
     set([])
   }
+}
+
+/** A change made here: a list being loaded may be from before it, so it loads again. */
+function changeHere(next: Scheduled[]) {
+  set(next)
+  if (loading > 0) void reloadScheduled()
 }
 
 /** Schedules `text` to go to `at` at `when`. */
@@ -157,12 +176,12 @@ export async function scheduleMessage(
   const s = await withSealed(at, text, (sealed) =>
     server.create({ ...sealed, ...extras, ...where, send_at: when.toISOString() }),
   )
-  set([...items.filter((i) => i.id !== s.id), { ...s, text }])
+  changeHere([...items.filter((i) => i.id !== s.id), { ...s, text }])
 }
 
 /** Puts a changed scheduled message in place of the old. */
 const replace = (s: ScheduledWire, text: string | null) =>
-  set(items.map((i) => (i.id === s.id ? { ...s, text } : i)))
+  changeHere(items.map((i) => (i.id === s.id ? { ...s, text } : i)))
 
 /** A new text for a scheduled message, with its mentions. */
 export async function editScheduled(s: Scheduled, text: string, extras: ScheduledExtras) {
@@ -187,12 +206,12 @@ export async function moveScheduled(s: Scheduled, when: Date) {
 
 export async function sendScheduled(s: Scheduled) {
   await server.sendNow(s.id)
-  set(items.filter((i) => i.id !== s.id))
+  changeHere(items.filter((i) => i.id !== s.id))
 }
 
 export async function cancelScheduled(s: Scheduled) {
   await server.remove(s.id)
-  set(items.filter((i) => i.id !== s.id))
+  changeHere(items.filter((i) => i.id !== s.id))
 }
 
 const subscribe = (l: () => void) => {

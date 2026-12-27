@@ -2792,6 +2792,30 @@ button.voice-person:focus-visible {
   height: 14px;
 }
 
+/* What they say about themselves (ADR 0160). */
+.person-card-about {
+  margin: 0 var(--space-4) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.person-card-about h3 {
+  margin: 0 0 var(--space-0-5);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.person-card-about p {
+  margin: 0;
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* An author's name or picture, and a known mention, open the card: they look
    as before and show they can be clicked. */
 .author-button,
@@ -4272,6 +4296,85 @@ button.mention:hover {
 
 .profile-card figcaption strong {
   font-size: var(--text-l);
+}
+
+.profile-card-bio {
+  margin-top: var(--space-1);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The card's pattern and colour (ADR 0160): round samples, as the picture. */
+.look-setting {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.look-setting > h3,
+.look-setting > p {
+  margin: 0;
+}
+
+.look-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.look-option {
+  position: relative;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.look-option:hover {
+  border-color: var(--border-strong);
+}
+
+.look-option.on {
+  border-color: var(--accent);
+}
+
+.look-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.look-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.look-swatch {
+  display: block;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.look-swatch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bio-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
 }
 
 .profile-card-status {

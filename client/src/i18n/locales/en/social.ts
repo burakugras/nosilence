@@ -83,6 +83,7 @@ export default {
   friendRequestSent2: 'Friend request sent.',
   acceptFriendRequest: 'Accept friend request',
   addFriend: 'Add friend',
+  aboutMe: 'About me',
   editProfile: 'Edit profile',
   isBlocked: '{{displayName}} is blocked.',
   couldNotSave: 'Could not save.',

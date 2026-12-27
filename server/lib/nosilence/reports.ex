@@ -315,7 +315,13 @@ defmodule Nosilence.Reports do
   defp person(nil), do: nil
 
   defp person(%User{} = u),
-    do: %{id: u.id, display_name: u.display_name, username: u.username, avatar: u.avatar_version}
+    do: %{
+      id: u.id,
+      display_name: u.display_name,
+      username: u.username,
+      avatar: u.avatar_version,
+      look: u.look
+    }
 
   # Counted per person and community: the limit guards each community's
   # reports box, so a flood in one does not silence a report in another.

@@ -238,6 +238,10 @@ defmodule NosilenceWeb.Router do
     put "/me/locale", ProfileController, :set_locale
     put "/me/display_name", ProfileController, :set_display_name
     get "/users/:user_id/avatar", ProfileController, :avatar
+    # The card: about me, pattern and colour (ADR 0160).
+    put "/me/bio", ProfileController, :set_bio
+    put "/me/look", ProfileController, :set_look
+    get "/users/:user_id/bio", ProfileController, :bio
 
     post "/socket-token", SocketController, :create
     post "/metrics/call", MetricsController, :report

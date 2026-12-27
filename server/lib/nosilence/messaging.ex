@@ -1082,8 +1082,9 @@ defmodule Nosilence.Messaging do
     end
   end
 
-  @doc "The author as messages show them: name and picture version."
-  def author(%User{} = u), do: %{id: u.id, display_name: u.display_name, avatar: u.avatar_version}
+  @doc "The author as messages show them: name, picture version and look."
+  def author(%User{} = u),
+    do: %{id: u.id, display_name: u.display_name, avatar: u.avatar_version, look: u.look}
 
   # Text and voice channels alike hold messages (ADR 0037).
   defp message_channel(user, channel_id, action),
