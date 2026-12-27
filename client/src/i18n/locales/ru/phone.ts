@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  tabs: 'Основные разделы',
+  home: 'Главная',
+  communities: 'Сообщества',
+  inbox: 'Входящие',
+  you: 'Вы',
+  back: 'Назад',
+  more: 'Ещё',
+  addToMessage: 'Добавить к сообщению',
+  call: 'Звонок',
+  unread: 'непрочитанных: {{count}}',
+  news: 'есть новое',
+  help: 'Справка',
+  messageOptions: 'Действия с сообщением',
+  copyText: 'Скопировать текст',
+  copied: 'Скопировано.',
+  send: 'Отправить',
+  jumpAnywhere: 'Переход куда угодно.',
+}

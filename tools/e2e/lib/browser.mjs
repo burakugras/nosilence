@@ -62,12 +62,19 @@ export async function launch({ headful }) {
  * calls) and `who.user`; page errors are collected. `watch` gets the browser
  * context before anything loads.
  */
-export async function signedInPage(browser, who, errors, watch = () => {}) {
+export async function signedInPage(
+  browser,
+  who,
+  errors,
+  watch = () => {},
+  options = {},
+) {
   const ctx = await browser.newContext({
     locale: "en-US",
     viewport: { width: 1280, height: 900 },
     permissions: ["microphone", "camera"],
     acceptDownloads: true,
+    ...options,
   });
   await ctx.addInitScript(() => {
     // No browser notification prompt in the way. (about:blank has no storage.)
@@ -97,7 +104,10 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
   const choose = page.getByRole("heading", { name: "Choose a username" });
   await Promise.race([
     // By class, not label: an account may speak another language (ADR 0084).
-    page.locator("nav.community-nav").waitFor({ timeout: 20_000 }),
+    // Attached is enough: a phone keeps it on a page of its own (ADR 0164).
+    page
+      .locator("nav.community-nav")
+      .waitFor({ state: "attached", timeout: 20_000 }),
     choose.waitFor({ timeout: 20_000 }),
   ]);
   const session = (await ctx.cookies()).find(

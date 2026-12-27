@@ -61,6 +61,11 @@ export default {
       text: 'Kanalın ya da sohbetin üstündeki resim düğmesi oradaki resimleri, videoları ve dosyaları listeler.',
       words: 'medya galeri resim fotoğraf video dosya belge bul',
     },
+    onAPhone: {
+      title: 'Telefonda',
+      text: 'Tepki, yanıt, kopyalama ve fazlası için mesaja, bildirimleri için kanala basılı tut. “+” dosya, anket ve GIF ekler.',
+      words: 'telefon mobil dokunmatik basılı tut uzun bas kopyala menü',
+    },
     search: {
       title: 'Mesajlarda arama',
       text: 'Kanalın üstündeki arama kutusu: kelimeler, from:@kullanıcıadı, in:#kanal.',

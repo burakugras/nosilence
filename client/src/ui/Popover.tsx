@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { usePhone } from './phone'
 
 /**
  * A small floating panel next to `anchor` (a menu, a member card). Closes on a
@@ -28,6 +30,8 @@ export function Popover({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // On a phone it comes from the bottom, over everything (phone.css, ADR 0164).
+  const phone = usePhone()
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -66,7 +70,9 @@ export function Popover({
       el.style.top = `${top}px`
     }
     place()
-    el.querySelector<HTMLElement>('button, a, input')?.focus()
+    // Not a phone's search field: it would bring up the keyboard.
+    if (phone) el.focus()
+    else el.querySelector<HTMLElement>('button, a, input')?.focus()
     // And when the window does, which moves the anchor too (ADR 0157).
     window.addEventListener('resize', place)
     const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place)
@@ -75,7 +81,7 @@ export function Popover({
       window.removeEventListener('resize', place)
       watch?.disconnect()
     }
-  }, [anchor, around, side, align])
+  }, [anchor, around, side, align, phone])
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -95,14 +101,23 @@ export function Popover({
     }
   }, [anchor, onClose])
 
-  return (
+  const panel = (
     <div
       ref={ref}
+      tabIndex={phone ? -1 : undefined}
       className={className ? `popover ${className}` : 'popover'}
       role="dialog"
       aria-label={label}
     >
       {children}
     </div>
+  )
+  if (!phone) return panel
+  return createPortal(
+    <>
+      <div className="sheet-backdrop" />
+      {panel}
+    </>,
+    document.body,
   )
 }

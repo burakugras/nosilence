@@ -26,6 +26,7 @@ import { DraftMark, RowName } from '../layout/RowName'
 import { useDraftPlaces } from './drafts'
 import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
+import { useLongPress } from '../ui/longPress'
 import { Popover } from '../ui/Popover'
 import { useCallState } from '../voice/callState'
 import { channelOf } from '../voice/call'
@@ -59,6 +60,11 @@ export function CommunitySidebar({
   const { t } = useTranslation()
   const view = useCommunity()
   const sideList = useRef<HTMLElement>(null)
+  // Touched, a channel's bell has no pointer to show it: held instead (ADR 0164).
+  const held = useRef((row: HTMLElement) =>
+    row.querySelector<HTMLElement>('.channel-bell')?.click(),
+  )
+  useLongPress(sideList, '.channel-entry, .voice-line', held)
   useScrollEdges(sideList)
   // One stop for Tab, arrows inside (ADR 0090).
   useListKeys(sideList)

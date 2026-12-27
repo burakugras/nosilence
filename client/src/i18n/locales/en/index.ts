@@ -27,6 +27,7 @@ import keys from './keys'
 import layout from './layout'
 import links from './links'
 import media from './media'
+import phone from './phone'
 import notifications from './notifications'
 import presence from './presence'
 import reports from './reports'
@@ -73,6 +74,7 @@ const en = {
   layout,
   links,
   media,
+  phone,
   notifications,
   presence,
   reports,

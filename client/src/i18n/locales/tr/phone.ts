@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  tabs: 'Ana yerler',
+  home: 'Ana sayfa',
+  communities: 'Topluluklar',
+  inbox: 'Gelen',
+  you: 'Sen',
+  back: 'Geri',
+  more: 'Daha fazla',
+  addToMessage: 'Mesaja ekle',
+  call: 'Görüşme',
+  unread: '{{count}} okunmamış',
+  news: 'yeni bir şey var',
+  help: 'Yardım',
+  messageOptions: 'Mesaj seçenekleri',
+  copyText: 'Metni kopyala',
+  copied: 'Kopyalandı.',
+  send: 'Gönder',
+  jumpAnywhere: 'İstediğin yere atla.',
+}

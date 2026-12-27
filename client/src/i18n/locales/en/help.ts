@@ -60,6 +60,11 @@ export default {
       text: 'The picture button at the top of a channel or conversation lists its pictures, videos and files.',
       words: 'media gallery pictures photos videos files documents find',
     },
+    onAPhone: {
+      title: 'On a phone',
+      text: 'Hold a finger on a message for reactions, reply, copy and more, or on a channel for its notifications. “+” adds files, polls and GIFs.',
+      words: 'phone mobile touch hold long press copy menu',
+    },
     search: {
       title: 'Search messages',
       text: 'The search box at the top of a channel: words, from:@username, in:#channel.',

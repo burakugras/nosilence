@@ -5,6 +5,7 @@ import ui from './ui'
 import components from './components'
 import links from './links'
 import media from './media'
+import phone from './phone'
 import typing from './typing'
 import search from './search'
 import attachments from './attachments'
@@ -73,6 +74,7 @@ export default {
   layout,
   links,
   media,
+  phone,
   notifications,
   presence,
   reports,

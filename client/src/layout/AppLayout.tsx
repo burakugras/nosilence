@@ -26,6 +26,13 @@ import { InboxPanel } from '../inbox/InboxPanel'
 import { PairingDialog } from '../keys/IdentityViews'
 import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
 import { narrow } from './narrow'
+import { ToolSheet } from '../ui/ToolSheet'
+import { usePhone } from '../ui/phone'
+import { onNavigation } from '../router'
+import { closeRightPanels } from './rightPanel'
+import { goUp, rememberCommunity, viewOf } from './phoneView'
+import { PhoneDock } from './PhoneDock'
+import { YouPage } from './YouPage'
 import { MediaPanel } from '../media/MediaPanel'
 import { setMediaOpen, useMediaPlace } from '../media/mediaStore'
 import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
@@ -101,6 +108,9 @@ export function AppLayout({
   params: URLSearchParams
 }) {
   const { t } = useTranslation()
+  // One thing at a time on a phone (ADR 0164).
+  const phone = usePhone()
+  const view = phone ? viewOf(params) : undefined
   const [membersHidden, setMembersHidden] = useState(readMembersHidden)
   // This account's favorite GIFs on this device (ADR 0042).
   useEffect(() => void openFavoriteGifs(user.id), [user.id])
@@ -121,6 +131,21 @@ export function AppLayout({
   useAppShortcuts(path)
   // Narrow windows: the drawer open on this page (moving to another closes it).
   const [drawer, setDrawer] = useState<{ which: 'side' | 'members'; path: string } | null>(null)
+  // What lies over the page there goes when the user goes somewhere.
+  useEffect(
+    () =>
+      phone
+        ? onNavigation(() => {
+            // The inbox is a tab there: its own page keeps it open.
+            if (viewOf(new URLSearchParams(window.location.search)) !== 'inbox') closeRightPanels()
+            setDrawer(null)
+          })
+        : undefined,
+    [phone],
+  )
+  useEffect(() => {
+    if (view === 'inbox') setInboxOpen(true)
+  }, [view])
   const sideOpen = drawer?.which === 'side' && drawer.path === path
   const membersOpen = drawer?.which === 'members' && drawer.path === path
   const toggleDrawer = (which: 'side' | 'members') =>
@@ -156,7 +181,16 @@ export function AppLayout({
     })
   }
 
-  const menuButton = (
+  const menuButton = phone ? (
+    <button
+      type="button"
+      className="icon-button phone-back"
+      aria-label={t('phone.back')}
+      onClick={() => (membersOpen ? setDrawer(null) : goUp(path))}
+    >
+      <Icon name="back" />
+    </button>
+  ) : (
     <button
       type="button"
       className="icon-button only-narrow"
@@ -170,6 +204,11 @@ export function AppLayout({
 
   const community = COMMUNITY_PATH.exec(path)
   const conversation = CONVERSATION_PATH.exec(path)
+
+  const openCommunity = community?.[1]
+  useEffect(() => {
+    if (openCommunity) rememberCommunity(openCommunity)
+  }, [openCommunity])
 
   // Search results (ADR 0025) take the members column's place: a community's
   // inside it, the conversations' at home.
@@ -211,7 +250,7 @@ export function AppLayout({
       />
     )) ||
     (savedOpen && <SavedPanel currentUserId={user.id} />) ||
-    (inboxOpen && <InboxPanel currentUserId={user.id} />) ||
+    (inboxOpen && !phone && <InboxPanel currentUserId={user.id} />) ||
     (mediaPlace && <MediaPanel key={mediaPlace.id} place={mediaPlace} />)
 
   // `members`: the members column, or 'placeholder' for its empty place while
@@ -223,6 +262,7 @@ export function AppLayout({
         results ? 'with-search' : (!members || membersHidden) && 'no-members',
         sideOpen && 'show-side',
         membersOpen && 'show-members',
+        view === 'list' && 'phone-list',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -250,9 +290,13 @@ export function AppLayout({
       <aside className="sidebar" aria-label={t('layout.channels')}>
         <CommunityNav path={path} currentUserId={user.id} />
         {side}
-        <VoicePanel />
-        <UserPanel user={user} />
-        <ColumnHandle column="side" label={t('layout.channelListWidth')} />
+        {!phone && (
+          <>
+            <VoicePanel />
+            <UserPanel user={user} />
+            <ColumnHandle column="side" label={t('layout.channelListWidth')} />
+          </>
+        )}
       </aside>
       <main className="main" id="main" data-region="main">
         <ConnectionNotice />
@@ -270,6 +314,9 @@ export function AppLayout({
           ) : (
             <MembersColumn />
           )))}
+      {phone && (
+        <PhoneDock path={path} view={view} chat={!view && !!(community?.[2] || conversation)} />
+      )}
     </div>
   )
 
@@ -341,7 +388,11 @@ export function AppLayout({
     )
 
   const page =
-    path === '/messages' ? (
+    view === 'inbox' ? (
+      <InboxPanel currentUserId={user.id} />
+    ) : view === 'you' ? (
+      <YouPage user={user} />
+    ) : path === '/messages' ? (
       <Page title={t('layout.newGroup')} icon="people" menuButton={menuButton}>
         <MessagesPage />
       </Page>
@@ -418,6 +469,7 @@ function Page({
   wide?: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <>
       <header className="main-header">
@@ -426,7 +478,7 @@ function Page({
           <Icon name={icon} />
           {title}
         </h1>
-        {headerEnd}
+        {headerEnd && <ToolSheet label={t('phone.more')}>{headerEnd}</ToolSheet>}
       </header>
       <div className="main-scroll">
         <section aria-label={title} className={wide ? 'page wide' : 'page'}>

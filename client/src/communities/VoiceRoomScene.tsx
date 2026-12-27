@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { Channel } from '../api/communities'
 import { FormMessage } from '../components/Field'
+import { canShareScreen } from '../voice/canShareScreen'
 import { Icon } from '../ui/Icon'
 import { callPlace, channelOf, endCall } from '../voice/call'
 import { toggleDeafen, toggleMute, useCallState, useControls } from '../voice/callState'
@@ -146,16 +147,18 @@ export function CallControls({ leaveLabel }: { leaveLabel?: string }) {
       >
         <Icon name={camera.on ? 'camera' : 'cameraOff'} />
       </button>
-      <button
-        type="button"
-        className={sharing ? 'room-control on' : 'room-control'}
-        aria-pressed={sharing}
-        aria-label={t('communities.shareScreen')}
-        title={sharing ? t('communities.stopSharing') : t('communities.shareYourScreen')}
-        onClick={() => void toggleScreenShare()}
-      >
-        <Icon name="screen" />
-      </button>
+      {canShareScreen() && (
+        <button
+          type="button"
+          className={sharing ? 'room-control on' : 'room-control'}
+          aria-pressed={sharing}
+          aria-label={t('communities.shareScreen')}
+          title={sharing ? t('communities.stopSharing') : t('communities.shareYourScreen')}
+          onClick={() => void toggleScreenShare()}
+        >
+          <Icon name="screen" />
+        </button>
+      )}
       <button
         type="button"
         className="room-control leave"

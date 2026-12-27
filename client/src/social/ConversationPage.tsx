@@ -190,9 +190,9 @@ export function ConversationPage({
               t('social.peopleCount', { count: conversation.members.length })
         }
         headerStart={menuButton}
+        headerAction={<CallButton conversation={conversation} title={title} />}
         headerEnd={
           <>
-            <CallButton conversation={conversation} title={title} />
             <ConversationBell id={id} name={title} />
             <SearchBox
               scope={{ kind: 'conversations' }}

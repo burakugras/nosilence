@@ -17,10 +17,18 @@ function subscribe(listener: () => void) {
 const snapshot = () => window.location.pathname + window.location.search
 
 export function navigate(to: string, { replace = false } = {}) {
-  if (replace) window.history.replaceState(null, '', to)
-  else window.history.pushState(null, '', to)
+  // A page put in another's place was come to from where that one was.
+  const from = replace ? cameFrom() : snapshot()
+  if (replace) window.history.replaceState({ from }, '', to)
+  else window.history.pushState({ from }, '', to)
   listeners.forEach((l) => l())
 }
+
+/** The address the user was at before this one, if that was in the app. */
+export const cameFrom = () => (window.history.state as { from?: string } | null)?.from
+
+/** Calls `listener` on every move, also to the same address again. */
+export const onNavigation = subscribe
 
 /** Current path and query parameters; re-renders on navigation. */
 export function useLocation() {
