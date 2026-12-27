@@ -39,6 +39,19 @@ describe('Create or join (ADR 0057)', () => {
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('Escape closes it when the focus is not in the field, and goes no further', () => {
+    const behind = vi.fn()
+    window.addEventListener('keydown', behind)
+    render(<CreateOrJoin />)
+    act(() => setCreateJoinOpen(true))
+    // A click on an empty part of the window took the focus.
+    act(() => screen.getByRole('textbox').blur())
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(behind).not.toHaveBeenCalled()
+    window.removeEventListener('keydown', behind)
+  })
 })
 
 describe('Community templates (ADR 0124)', () => {

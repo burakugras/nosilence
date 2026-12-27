@@ -485,10 +485,10 @@ function CatchUpMark({ group }: { group: Group }) {
       </span>
     )
   if (mark && 'community' in mark) {
-    const color = communities?.find((c) => c.id === mark.community)?.color
+    const community = communities?.find((c) => c.id === mark.community)
     return (
       <span className="catch-up-figure" aria-hidden="true">
-        <CommunityMark id={mark.community} color={color} />
+        <CommunityMark id={mark.community} color={community?.color} picture={community?.picture} />
       </span>
     )
   }

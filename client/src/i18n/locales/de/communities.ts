@@ -609,6 +609,9 @@ export default {
   forHowLong: 'Wie lange',
   deleteTheirMessages: 'Ihre Nachrichten löschen',
   reasonOptionalForModerators: 'Grund (optional, für Moderatoren)',
+  picture: 'Bild',
+  pictureSeenBy:
+    'Erscheint anstelle des Zeichens, für Mitglieder und alle mit einer Einladung. Anders als Nachrichten ist es nicht Ende-zu-Ende-verschlüsselt.',
   colour: 'Farbe',
   itsMarkLobbyChannelList:
     'Ihr Zeichen, die Lobby, die Kanalliste und die Tische im Sprachraum, für alle Mitglieder.',

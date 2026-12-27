@@ -39,6 +39,15 @@ describe('the rail list', () => {
     await act(async () => pending[0](named('Ekip')))
     act(() => emitUserEventForTests('community_restyled', { community_id: 'c1', color: 'mint' }))
     expect(result.current?.[0].color).toBe('mint')
+    // A new picture (ADR 0159) comes the same way.
+    act(() =>
+      emitUserEventForTests('community_restyled', {
+        community_id: 'c1',
+        color: 'mint',
+        picture: 9,
+      }),
+    )
+    expect(result.current?.[0].picture).toBe(9)
     // A load that started before the change is fetched again, not shown.
     act(() => emitUserEventForTests('joined', {}))
     act(() => emitUserEventForTests('community_restyled', { community_id: 'c1', color: 'sky' }))

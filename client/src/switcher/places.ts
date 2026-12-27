@@ -24,6 +24,8 @@ export type Place = {
   communityId?: string
   /** The community's chosen colour, for its mark (ADR 0072, 0094). */
   color?: string | null
+  /** Its picture's version (ADR 0159). */
+  picture?: number | null
 }
 
 export type Ranked = Place & { hits: number[] }
@@ -36,7 +38,9 @@ export function buildPlaces(
 ): Place[] {
   const out: Place[] = []
   const names = new Map(places?.communities.map((c) => [c.id, c.name]))
-  const colors = new Map(places?.communities.map((c) => [c.id, c.color]))
+  const styles = new Map(
+    places?.communities.map((c) => [c.id, { color: c.color, picture: c.picture }]),
+  )
   for (const c of places?.communities ?? []) {
     const own = places?.channels.filter((ch) => ch.community_id === c.id) ?? []
     out.push({
@@ -47,6 +51,7 @@ export function buildPlaces(
       mentions: own.reduce((n, ch) => n + ch.mentions, 0),
       communityId: c.id,
       color: c.color,
+      picture: c.picture,
     })
   }
   for (const ch of places?.channels ?? [])
@@ -58,7 +63,7 @@ export function buildPlaces(
       unread: ch.unread,
       mentions: ch.mentions,
       communityId: ch.community_id,
-      color: colors.get(ch.community_id),
+      ...styles.get(ch.community_id),
     })
   const talkedTo = new Set<string>()
   for (const c of conversations ?? []) {

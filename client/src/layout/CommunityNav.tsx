@@ -129,7 +129,7 @@ export function CommunityNav({ path }: { path: string }) {
               title={c.name}
               aria-current={path.startsWith(`/c/${c.id}`) ? 'page' : undefined}
             >
-              <CommunityMark id={c.id} color={c.color} />
+              <CommunityMark id={c.id} color={c.color} picture={c.picture} />
               <span className="name" aria-hidden="true">
                 {c.name}
               </span>

@@ -83,8 +83,12 @@ export function followCommunities(load = listCommunities): () => void {
       return set(list.map((c) => (c.id === community_id ? { ...c, name } : c)))
     }
     if (event === 'community_restyled' && list) {
-      const { community_id, color } = payload as { community_id: string; color: string | null }
-      return set(list.map((c) => (c.id === community_id ? { ...c, color } : c)))
+      const { community_id, ...style } = payload as {
+        community_id: string
+        color: string | null
+        picture?: number | null
+      }
+      return set(list.map((c) => (c.id === community_id ? { ...c, ...style } : c)))
     }
     if (event !== 'notify' || !list) return
     const notice = payload as MessageNotice

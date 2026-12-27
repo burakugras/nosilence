@@ -125,6 +125,11 @@ export default {
       text: 'The game button in the message bar says you are looking for players, until a time you pick.',
       words: 'looking for group lfg players game team party',
     },
+    communityLook: {
+      title: 'The community’s picture and colour',
+      text: 'Overview in the community’s settings: its name, a picture in place of its mark, and its colour.',
+      words: 'community picture logo icon image colour color name rename',
+    },
     channels: {
       title: 'Channels and categories',
       text: 'Add, rename, order and group the community’s text and voice channels.',

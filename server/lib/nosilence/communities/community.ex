@@ -15,6 +15,8 @@ defmodule Nosilence.Communities.Community do
     field :name, :string
     # Chosen by the owner (ADR 0072); nil: the colour picked by its id.
     field :color, :string
+    # Its picture's version (ADR 0159); nil: none, the mark shows.
+    field :picture_version, :integer
     # Someone left: the next message goes with a new key version (ADR 0030).
     field :key_rotation_needed, :boolean, default: false
     # Sound effects in its calls (ADR 0052); the owner can turn them off.

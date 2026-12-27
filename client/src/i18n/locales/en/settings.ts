@@ -66,6 +66,8 @@ export default {
     changePicture: 'Change picture',
     chooseAPicture: 'Choose a picture',
     removePicture: 'Remove picture',
+    newPictureInTheSquare:
+      'Your new picture. Drag it, or use the arrow keys, to move it in the square.',
     yourNewPictureDragIt:
       'Your new picture. Drag it, or use the arrow keys, to move it in the circle.',
     zoom: 'Zoom',

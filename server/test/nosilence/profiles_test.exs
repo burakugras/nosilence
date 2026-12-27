@@ -36,13 +36,18 @@ defmodule Nosilence.ProfilesTest do
   describe "profile picture" do
     test "a still WebP up to 256×256 is stored; each new one gets a new version" do
       user = confirmed_user_fixture()
-      assert {:ok, %{avatar_version: 1} = user} = Profiles.set_avatar(user, lossless())
-      assert {:ok, %{avatar_version: 2} = user} = Profiles.set_avatar(user, lossy(64, 64))
+      assert {:ok, %{avatar_version: first} = user} = Profiles.set_avatar(user, lossless())
+      assert {:ok, %{avatar_version: second} = user} = Profiles.set_avatar(user, lossy(64, 64))
+      assert second > first
       assert {:ok, image} = Profiles.get_avatar(user, user.id)
       assert image == lossy(64, 64)
 
       assert {:ok, %{avatar_version: nil} = user} = Profiles.remove_avatar(user)
       assert {:error, :not_found} = Profiles.get_avatar(user, user.id)
+
+      # Not counted from 1 again: apps would show the first picture they kept.
+      assert {:ok, %{avatar_version: third}} = Profiles.set_avatar(user, lossless())
+      assert third > 1_000
     end
 
     test "other pictures and other files are refused" do

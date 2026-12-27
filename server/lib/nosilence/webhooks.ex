@@ -90,7 +90,7 @@ defmodule Nosilence.Webhooks do
   def set_avatar(%User{} = user, id, image) do
     with {:ok, hook, _channel} <- managed(user, id),
          :ok <- if(is_nil(image), do: :ok, else: Profiles.check_avatar(image)) do
-      version = if image, do: (hook.avatar_version || 0) + 1, else: nil
+      version = if image, do: Profiles.next_picture_version(hook.avatar_version), else: nil
 
       {:ok,
        hook |> Ecto.Changeset.change(avatar: image, avatar_version: version) |> Repo.update!()}

@@ -41,8 +41,11 @@ export function rememberAvatars(people: { id: string; avatar?: number | null }[]
   if (any) changed()
 }
 
-/** Whose picture: a person's, or a webhook's (ADR 0123). */
-export type PictureOf = 'user' | 'webhook'
+/** Whose picture: a person's, a webhook's (ADR 0123) or a community's (ADR 0159). */
+export type PictureOf = 'user' | 'webhook' | 'community'
+
+const addressOf = (of: PictureOf, id: string) =>
+  of === 'community' ? `/api/communities/${id}/picture` : `/api/${of}s/${id}/avatar`
 
 const keyOf = (of: PictureOf, id: string, version: number) =>
   of === 'user' ? `${id}:${version}` : `${of}:${id}:${version}`
@@ -51,7 +54,7 @@ function load(of: PictureOf, id: string, version: number) {
   const key = keyOf(of, id, version)
   if (pictures.has(key)) return
   pictures.set(key, { loading: true })
-  void fetchBlob(`/api/${of}s/${id}/avatar?v=${version}`).then((blob) => {
+  void fetchBlob(`${addressOf(of, id)}?v=${version}`).then((blob) => {
     pictures.set(key, {
       loading: false,
       url: blob && blob.type === 'image/webp' ? URL.createObjectURL(blob) : undefined,

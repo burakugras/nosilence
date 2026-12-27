@@ -61,6 +61,12 @@ export const FEATURES: Feature[] = [
   { id: 'events', group: 'communities', icon: 'calendar' },
   { id: 'lookingForGroup', group: 'communities', icon: 'gamepad' },
   {
+    id: 'communityLook',
+    group: 'communities',
+    icon: 'image',
+    action: { kind: 'community', section: 'overview', role: 'owner' },
+  },
+  {
     id: 'channels',
     group: 'communities',
     icon: 'hash',

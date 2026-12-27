@@ -9,6 +9,7 @@ import { useConversations } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
+import { useEscape } from '../ui/useEscape'
 import { buildPlaces, rankPlaces, type Ranked } from './places'
 import { recentPlaces } from './recent'
 import { setSwitcherOpen, useSwitcherOpen } from './switcherStore'
@@ -51,7 +52,11 @@ function PlaceIcon({ place }: { place: Ranked }) {
     // Its own mark, as on the rail (ADR 0094).
     return (
       <span className="switcher-icon">
-        <CommunityMark id={place.communityId ?? place.key} color={place.color} />
+        <CommunityMark
+          id={place.communityId ?? place.key}
+          color={place.color}
+          picture={place.picture}
+        />
       </span>
     )
   const icon = place.kind === 'voice' ? 'speaker' : place.kind === 'group' ? 'people' : 'hash'
@@ -102,6 +107,7 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
   const empty = !typed.trim() || typed.trim() === '#' || typed.trim() === '@'
 
   const close = () => setSwitcherOpen(false)
+  useEscape(close)
   async function go(place: Ranked | undefined) {
     if (!place) return
     close()
@@ -138,9 +144,6 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
       e.preventDefault()
       if (!places && (rows.length === 0 || typed.trim())) waiting.current.enter = true
       else void go(rows[current])
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      close()
     } else if (e.key === 'Tab') e.preventDefault()
   }
 
@@ -207,7 +210,12 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
               </span>
               {place.detail && place.communityId && (
                 // Which community, at a glance: its mark before its name (ADR 0094).
-                <CommunityMark id={place.communityId} color={place.color} size="small" />
+                <CommunityMark
+                  id={place.communityId}
+                  color={place.color}
+                  picture={place.picture}
+                  size="small"
+                />
               )}
               {place.detail && <span className="switcher-detail">{place.detail}</span>}
               <span className="visually-hidden">, {t(`switcher.kind_${place.kind}`)}</span>

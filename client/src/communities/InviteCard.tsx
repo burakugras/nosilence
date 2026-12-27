@@ -16,7 +16,12 @@ export function InviteCard({
   const { t } = useTranslation()
   return (
     <div className="invite-card">
-      <CommunityMark id={community.id} color={community.color} size="large" />
+      <CommunityMark
+        id={community.id}
+        color={community.color}
+        image={community.image}
+        size="large"
+      />
       <h2 className="invite-what">
         <span className="invite-kicker">{t('communities.youAreInvitedTo')}</span>{' '}
         <span className="invite-name">{community.name}</span>

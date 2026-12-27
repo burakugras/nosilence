@@ -45,7 +45,9 @@ defmodule Nosilence.Profiles do
             conflict_target: :user_id
           )
 
-          user |> change(avatar_version: (user.avatar_version || 0) + 1) |> Repo.update!()
+          user
+          |> change(avatar_version: next_picture_version(user.avatar_version))
+          |> Repo.update!()
         end)
 
       announce(user)
@@ -54,6 +56,17 @@ defmodule Nosilence.Profiles do
   end
 
   def set_avatar(_user, _image), do: {:error, :invalid_image}
+
+  # Seconds since then: small enough for the column for decades.
+  @version_epoch 1_767_225_600
+
+  @doc """
+  A version number for a new picture, never one used before: apps keep a
+  picture by its version for long, and a picture set after a removal must not
+  bring the old one back (ADR 0159).
+  """
+  def next_picture_version(previous),
+    do: max(System.os_time(:second) - @version_epoch, (previous || 0) + 1)
 
   @doc "Removes the profile picture."
   def remove_avatar(%User{} = user) do

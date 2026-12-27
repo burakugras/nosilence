@@ -66,6 +66,8 @@ export default {
     changePicture: 'Bild ändern',
     chooseAPicture: 'Bild wählen',
     removePicture: 'Bild entfernen',
+    newPictureInTheSquare:
+      'Dein neues Bild. Zieh es oder nutze die Pfeiltasten, um es im Quadrat zu verschieben.',
     yourNewPictureDragIt:
       'Dein neues Bild. Zieh es oder nutze die Pfeiltasten, um es im Kreis zu verschieben.',
     zoom: 'Zoom',

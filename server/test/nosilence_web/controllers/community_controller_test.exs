@@ -43,7 +43,7 @@ defmodule NosilenceWeb.CommunityControllerTest do
     assert %{"community" => community} =
              json_response(stranger.() |> post(~p"/api/invites/preview", %{token: token}), 200)
 
-    assert community == %{"id" => id, "name" => "Ekip", "color" => "mint"}
+    assert community == %{"id" => id, "name" => "Ekip", "color" => "mint", "image" => nil}
 
     # Nothing else, and no joining without an account.
     assert json_response(stranger.() |> post(~p"/api/invites/preview", %{token: "nope"}), 422)

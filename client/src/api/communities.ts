@@ -10,6 +10,8 @@ export type CommunitySummary = {
   role: Role
   /** Its colour's name from the palette (ADR 0072); null: picked by its id. */
   color?: string | null
+  /** Its picture's version (ADR 0159), or null: the mark shows. */
+  picture?: number | null
   /** Unread messages from others in its text channels (the rail; up to 100). */
   unread?: number
   /** Unread messages that mention the user (up to 100). */
@@ -114,6 +116,18 @@ export const setCommunityColor = (id: string, color: string | null) =>
     body: { color },
   })
 
+/** Sets the community's picture: a 256×256 WebP as Base64 (owner only, ADR 0159). */
+export const setCommunityPicture = (id: string, webpBase64: string) =>
+  request<{ community: { id: string; picture: number } }>(`/api/communities/${id}/picture`, {
+    method: 'PUT',
+    body: { image: webpBase64 },
+  })
+
+export const removeCommunityPicture = (id: string) =>
+  request<{ community: { id: string; picture: null } }>(`/api/communities/${id}/picture`, {
+    method: 'DELETE',
+  })
+
 /** Sets a channel's slow mode in seconds, 0 for off (moderators, ADR 0053). */
 /** Makes a text channel an announcement channel, or an ordinary one (ADR 0131). Owner only. */
 export const setAnnouncement = (channelId: string, on: boolean) =>
@@ -188,7 +202,13 @@ export const revokeInvite = (inviteId: string) =>
 
 // Invite tokens go in the request body, never in a URL path, so they stay out of logs.
 /** What an invite shows, also before signing in (ADR 0077). */
-export type InvitePreview = { id: string; name: string; color?: string | null }
+export type InvitePreview = {
+  id: string
+  name: string
+  color?: string | null
+  /** Its picture (Base64 WebP), or null. */
+  image?: string | null
+}
 
 export const previewInvite = async (token: string) =>
   (

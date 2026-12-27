@@ -34,13 +34,19 @@ defmodule NosilenceWeb.InviteController do
 
   @doc """
   The community behind an invite, also for someone not signed in (ADR 0077):
-  its id, name and colour, nothing about its people or channels. Limited per
+  its id, name, colour and picture (ADR 0159), nothing about its people or channels. Limited per
   IP address, so tokens cannot be tried in bulk.
   """
   def preview(conn, params) do
     with :ok <- RateLimited.check(conn, invite_preview: RateLimited.ip(conn)),
          {:ok, %{community: c}} <- Communities.preview_invite(params["token"]) do
-      json(conn, %{community: %{id: c.id, name: c.name, color: c.color}})
+      # The picture comes along as Base64: whoever asks may not be signed in,
+      # and an address of its own would need the token in it.
+      image = c.picture_version && Communities.Picture.image(c.id)
+
+      json(conn, %{
+        community: %{id: c.id, name: c.name, color: c.color, image: image && Base.encode64(image)}
+      })
     else
       {:halted, conn} -> conn
       error -> error
