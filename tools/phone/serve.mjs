@@ -16,6 +16,7 @@ import {
 } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 import { createRequire } from "node:module";
 import { networkInterfaces, tmpdir } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
@@ -340,7 +341,23 @@ app.on("tlsClientError", (e, socket) => {
   if (!told.has(line)) console.log(line);
   told.add(line);
 });
-app.listen(PORT, ip);
+
+// An address typed without "https://" comes as plain http to the same port:
+// sent on to https. A TLS connection starts with byte 22.
+const toHttps = http.createServer((req, res) =>
+  res.writeHead(302, { location: ORIGIN + req.url }).end(),
+);
+net
+  .createServer((socket) => {
+    socket.on("error", () => socket.destroy());
+    socket.once("readable", () => {
+      const first = socket.read();
+      if (!first) return void socket.destroy();
+      socket.unshift(first);
+      (first[0] === 22 ? app : toHttps).emit("connection", socket);
+    });
+  })
+  .listen(PORT, ip);
 
 // Plain http, for the certificate alone: the phone cannot use https before it.
 http
