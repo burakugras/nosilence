@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WatchButton } from '../watch/WatchButton'
 import { Icon } from '../ui/Icon'
 import { navigate } from '../router'
-import { endCall, useCall } from '../voice/call'
+import { callPage, endCall, useCall } from '../voice/call'
 import { CALL_ENDED, connectionQuality, toggleMute, useCallState } from '../voice/callState'
 import { dismissAwayNote, useMutedForAway } from '../voice/away'
 import { toggleCamera, useCamera } from '../voice/camera'
@@ -120,10 +120,7 @@ export function VoicePanel() {
           // Away from the room it takes the user there (ADR 0082); in it, the
           // bubble stays open to read.
           onClick={() => {
-            const room =
-              call.kind === 'channel'
-                ? `/c/${call.communityId}/${call.channel.id}`
-                : `/messages/${call.conversationId}`
+            const room = callPage(call)
             if (window.location.pathname === room) setBubble('pinned')
             else navigate(room)
           }}

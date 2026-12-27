@@ -161,5 +161,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | The game being played on macOS and Linux: Steam keeps the running game elsewhere there, and the open windows need other system calls; Windows only for now (ADR 0117) | Playing now (2026-12-23) | After the MVP |
 | The end-to-end suite in CI: it needs Postgres, LiveKit and storage in the runner, and two browsers; run on this machine before each merge until then (ADR 0147) | Test stability (2026-12-26) | Before Phase 12 |
 | Production addresses for the attack-surface settings: `TRUSTED_PROXIES` and `CLIENT_PORT_HEADER` for the reverse proxy, `VITE_CSP_CONNECT` for the web client's LiveKit and storage, and `frame-ancestors 'none'` as a header where the web client is served (ADR 0149) | Attack surface (2026-12-26) | Phase 12 |
-| A floating window for a call or a stream | Design ideas (2026-12-27) | After ADR 0158, 5th |
+| The small stage outside the app: a window that stays on top of other programs (Document Picture-in-Picture, or a second Tauri window; to be tried in WebView2 first) | ADR 0163 | After the phone layout, if asked for |
 | A phone layout | Design ideas (2026-12-27) | After ADR 0158, last |

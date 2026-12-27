@@ -137,6 +137,7 @@ import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadRepl
 import { confirmAction } from '../ui/confirm'
 import { useConnectionBack } from '../gateway/connection'
 import { StreamSlot } from '../voice/StreamSlot'
+import { measureComposer } from '../layout/composerRoom'
 import { MediaButton } from '../media/MediaButton'
 import { setMediaPlace } from '../media/mediaStore'
 
@@ -1753,7 +1754,7 @@ export function TextChannel({
       </header>
       {/* A watched screen under the header, the chat below (ADR 0103); not
           in a thread's panel beside the channel. */}
-      {!thread && <StreamSlot />}
+      {!thread && <StreamSlot place={channel.id} />}
       {notice}
       {Array.isArray(pins) && pins.length > 0 && (
         <PinnedBar pins={pins} onJump={(id) => void jumpTo(id)} />
@@ -2016,7 +2017,7 @@ export function TextChannel({
       {/* The composer, and above its top right corner any problem (sending too
           fast, a refused send): floating, so nothing below or around it moves.
           The composer's border turns red while there is one (Burak's choice). */}
-      <div className="composer-area">
+      <div className="composer-area" ref={measureComposer}>
         {/* Who else is typing: floating at the top left, so nothing moves (ADR 0022). */}
         <p className="typing-indicator" aria-live="polite">
           {typingNow && !closed && (

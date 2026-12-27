@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { Icon } from '../ui/Icon'
 import { confirmAction } from '../ui/confirm'
-import { useScreenShare, useStreamSlot } from '../voice/screenShare'
-import { resizeStage, useStageShare } from '../voice/stage'
+import { useScreenShare, useStageFloating } from '../voice/screenShare'
+import { StageFrame } from '../voice/StageFrame'
 import { useWatch } from '../watch/watchTogether'
 import { toast } from '../ui/toasts'
 import { download } from '../ui/download'
@@ -43,7 +42,7 @@ export function BoardView() {
   const { t } = useTranslation()
   const { board, open, version } = useBoard()
   const { watching } = useScreenShare()
-  const slot = useStreamSlot()
+  const floating = useStageFloating()
   const box = useRef<HTMLElement>(null)
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen')
   const [color, setColor] = useState(0)
@@ -52,12 +51,11 @@ export function BoardView() {
   const call = useCall()
   // A video played together goes first; the board waits behind it.
   const video = !!useWatch().session
-  const shown = !!board && open && !watching && !video && !!slot
-  useStageShare(shown ? slot : null)
+  const shown = !!board && open && !watching && !video
 
   // Ctrl+Z takes back the user's last line.
   useEffect(() => {
-    if (!shown) return
+    if (!shown || floating) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         const target = e.target as HTMLElement | null
@@ -68,9 +66,9 @@ export function BoardView() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [shown])
+  }, [shown, floating])
 
-  if (!shown || !board || !slot) return null
+  if (!shown || !board) return null
   const mayEnd = mayIEnd()
   const empty = getStrokes().length === 0
   const picture = () => boardPicture(box.current ?? document.documentElement)
@@ -96,26 +94,24 @@ export function BoardView() {
       setSending(false)
     }
   }
-  return createPortal(
-    <section className="stream-view board-view" aria-label={t('board.whiteboard')} ref={box}>
-      <header className="stream-view-header">
+  return (
+    <StageFrame
+      className="board-view"
+      box={box}
+      label={t('board.whiteboard')}
+      mark={
         <span className="watch-pill board-pill" aria-hidden="true">
           <Icon name="edit" />
         </span>
-        <strong>
+      }
+      title={
+        <>
           {t('board.whiteboard')}
           <span className="watch-host">{t('board.openedBy', { name: board.name })}</span>
-        </strong>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('voice.fullScreen')}
-          title={t('voice.fullScreen')}
-          onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
-        >
-          <Icon name="fullscreen" />
-        </button>
-        {mayEnd && (
+        </>
+      }
+      extra={
+        mayEnd && (
           <button
             type="button"
             className="board-end"
@@ -126,135 +122,125 @@ export function BoardView() {
           >
             {t('board.endForEveryone')}
           </button>
-        )}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('board.hide')}
-          title={t('board.hide')}
-          onClick={hideBoard}
-        >
-          <Icon name="close" />
-        </button>
-      </header>
-      <div className="board-tools" role="toolbar" aria-label={t('board.tools')}>
-        <div className="board-group">
-          <button
-            type="button"
-            className="icon-button"
-            aria-pressed={tool === 'pen'}
-            aria-label={t('board.pen')}
-            title={t('board.pen')}
-            onClick={() => setTool('pen')}
-          >
-            <Icon name="edit" />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-pressed={tool === 'eraser'}
-            aria-label={t('board.eraser')}
-            title={t('board.eraserHint')}
-            onClick={() => setTool('eraser')}
-          >
-            <Icon name="eraser" />
-          </button>
-        </div>
-        <div className="board-group" role="radiogroup" aria-label={t('board.colour')}>
-          {COLORS.map((c, i) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={color === i}
-              aria-label={t(`board.colours.${c}`)}
-              title={t(`board.colours.${c}`)}
-              className="board-swatch"
-              style={{ background: `var(--board-${c})` }}
-              onClick={() => {
-                setColor(i)
-                setTool('pen')
-              }}
-            />
-          ))}
-        </div>
-        <div className="board-group" role="radiogroup" aria-label={t('board.thickness')}>
-          {(['thin', 'thick'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={size === s}
-              aria-label={t(`board.${s}`)}
-              title={t(`board.${s}`)}
-              className={`icon-button board-size ${s}`}
-              onClick={() => {
-                setSize(s)
-                setTool('pen')
-              }}
-            >
-              <span aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        <div className="board-group">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('board.undo')}
-            title={t('board.undoHint')}
-            onClick={undo}
-          >
-            <Icon name="undo" />
-          </button>
-          {mayEnd && (
+        )
+      }
+      closeLabel={t('board.hide')}
+      onClose={hideBoard}
+      resizeLabel={t('voice.resizeTheStream')}
+    >
+      {/* Too small to draw on in a corner (ADR 0163): there it is watched. */}
+      {!floating && (
+        <div className="board-tools" role="toolbar" aria-label={t('board.tools')}>
+          <div className="board-group">
             <button
               type="button"
               className="icon-button"
-              aria-label={t('board.clear')}
-              title={t('board.clear')}
-              onClick={async () => {
-                if (await confirmAction(t('board.clearForEveryone'), t('board.clear'))) clearBoard()
-              }}
+              aria-pressed={tool === 'pen'}
+              aria-label={t('board.pen')}
+              title={t('board.pen')}
+              onClick={() => setTool('pen')}
             >
-              <Icon name="trash" />
+              <Icon name="edit" />
             </button>
-          )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-pressed={tool === 'eraser'}
+              aria-label={t('board.eraser')}
+              title={t('board.eraserHint')}
+              onClick={() => setTool('eraser')}
+            >
+              <Icon name="eraser" />
+            </button>
+          </div>
+          <div className="board-group" role="radiogroup" aria-label={t('board.colour')}>
+            {COLORS.map((c, i) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={color === i}
+                aria-label={t(`board.colours.${c}`)}
+                title={t(`board.colours.${c}`)}
+                className="board-swatch"
+                style={{ background: `var(--board-${c})` }}
+                onClick={() => {
+                  setColor(i)
+                  setTool('pen')
+                }}
+              />
+            ))}
+          </div>
+          <div className="board-group" role="radiogroup" aria-label={t('board.thickness')}>
+            {(['thin', 'thick'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={size === s}
+                aria-label={t(`board.${s}`)}
+                title={t(`board.${s}`)}
+                className={`icon-button board-size ${s}`}
+                onClick={() => {
+                  setSize(s)
+                  setTool('pen')
+                }}
+              >
+                <span aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <div className="board-group">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('board.undo')}
+              title={t('board.undoHint')}
+              onClick={undo}
+            >
+              <Icon name="undo" />
+            </button>
+            {mayEnd && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t('board.clear')}
+                title={t('board.clear')}
+                onClick={async () => {
+                  if (await confirmAction(t('board.clearForEveryone'), t('board.clear')))
+                    clearBoard()
+                }}
+              >
+                <Icon name="trash" />
+              </button>
+            )}
+          </div>
+          <div className="board-group board-save">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('board.save')}
+              title={t('board.save')}
+              disabled={empty}
+              onClick={() => void save()}
+            >
+              <Icon name="download" />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('board.sendToTheChat')}
+              title={t('board.sendToTheChat')}
+              disabled={empty || sending || !call}
+              onClick={() => void share()}
+            >
+              <Icon name="chat" />
+            </button>
+          </div>
         </div>
-        <div className="board-group board-save">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('board.save')}
-            title={t('board.save')}
-            disabled={empty}
-            onClick={() => void save()}
-          >
-            <Icon name="download" />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('board.sendToTheChat')}
-            title={t('board.sendToTheChat')}
-            disabled={empty || sending || !call}
-            onClick={() => void share()}
-          >
-            <Icon name="chat" />
-          </button>
-        </div>
-      </div>
-      <Canvas tool={tool} color={color} size={size} version={version} />
-      <div
-        className="stream-resize"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t('voice.resizeTheStream')}
-        title={t('voice.dragToResize')}
-        onPointerDown={(e) => resizeStage(slot, e)}
-      />
-    </section>,
-    slot,
+      )}
+      <Canvas tool={tool} color={color} size={size} version={version} still={floating} />
+    </StageFrame>
   )
 }
 
@@ -263,11 +249,14 @@ function Canvas({
   color,
   size,
   version,
+  still,
 }: {
   tool: 'pen' | 'eraser'
   color: number
   size: Stroke['size']
   version: number
+  /** To look at only. */
+  still: boolean
 }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLCanvasElement>(null)
@@ -356,7 +345,7 @@ function Canvas({
           aria-label={t('board.drawingArea')}
           role="img"
           onPointerDown={(e) => {
-            if (e.button !== 0) return
+            if (e.button !== 0 || still) return
             e.currentTarget.setPointerCapture(e.pointerId)
             if (tool === 'eraser') {
               drawing.current = 'eraser'

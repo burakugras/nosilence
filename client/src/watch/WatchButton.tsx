@@ -5,7 +5,8 @@ import type { AttachmentMeta } from '../attachments/files'
 import { open as openAttachment } from '../attachments/files'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-import { useCall } from '../voice/call'
+import { navigate } from '../router'
+import { callPage, getCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
 import { videoLength } from './video'
 import { amHost, openWatch, startWatch, useWatch } from './watchTogether'
@@ -158,6 +159,9 @@ function WatchMenu({ onFile, onDone }: { onFile: () => void; onDone: () => void 
         className="watch-menu-item"
         onClick={() => {
           openBoard()
+          // To draw, not to look at in a corner (ADR 0163).
+          const call = getCall()
+          if (call) navigate(callPage(call))
           onDone()
         }}
       >

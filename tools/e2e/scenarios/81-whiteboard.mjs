@@ -7,7 +7,7 @@
 // it as a picture and sends it to the call's chat, then ends it.
 import { readFileSync } from "node:fs";
 import { freshCommunity } from "../lib/api.mjs";
-import { joinVoice } from "../lib/voice.mjs";
+import { joinVoice, showLarge } from "../lib/voice.mjs";
 
 /** How many pixels of the board are drawn on (not the paper). */
 const inked = (page) =>
@@ -38,7 +38,11 @@ export default {
   async run(t) {
     const { A, B } = t;
     const aName = t.a.user.display_name;
-    const c = await freshCommunity(t.a, t.b, `E2E board ${Date.now().toString(36)}`);
+    const c = await freshCommunity(
+      t.a,
+      t.b,
+      `E2E board ${Date.now().toString(36)}`,
+    );
     await joinVoice(t, A, c);
     await joinVoice(t, B, c);
 
@@ -53,6 +57,7 @@ export default {
     await boardA.waitFor({ timeout: 10_000 });
     await boardB.waitFor({ timeout: 10_000 });
     await boardB.getByText(`Opened by ${aName}`).waitFor();
+    await showLarge(B);
 
     // A draws in blue; B sees it, with A's name at the pen.
     await boardA.getByRole("radio", { name: "Blue" }).click();
@@ -84,6 +89,7 @@ export default {
     await B.getByRole("button", { name: "Leave call" }).click();
     await joinVoice(t, B, c);
     await boardB.waitFor({ timeout: 10_000 });
+    await showLarge(B);
     await t.until(
       async () => (await inked(B)) > 200,
       "B gets the board on joining",
@@ -91,12 +97,18 @@ export default {
 
     // B is a member and did not open it: no clearing it or ending it.
     t.expect(
-      (await boardB.getByRole("button", { name: "End the whiteboard for everyone" }).count()) ===
-        0 && (await boardB.getByRole("button", { name: "Clear the board" }).count()) === 0,
+      (await boardB
+        .getByRole("button", { name: "End the whiteboard for everyone" })
+        .count()) === 0 &&
+        (await boardB
+          .getByRole("button", { name: "Clear the board" })
+          .count()) === 0,
       "B cannot clear or end A's board",
     );
     t.expect(
-      (await boardA.getByRole("button", { name: "Clear the board" }).count()) === 1,
+      (await boardA
+        .getByRole("button", { name: "Clear the board" })
+        .count()) === 1,
       "A, who opened it, can",
     );
 
@@ -106,7 +118,9 @@ export default {
       boardA.getByRole("button", { name: "Save as a picture" }).click(),
     ]);
     t.expect(
-      /^Whiteboard \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.png$/.test(download.suggestedFilename()),
+      /^Whiteboard \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.png$/.test(
+        download.suggestedFilename(),
+      ),
       `the picture's name (${download.suggestedFilename()})`,
     );
     const png = readFileSync(await download.path());
@@ -116,8 +130,12 @@ export default {
     );
 
     // A sends it to the call's chat; B finds it there.
-    await boardA.getByRole("button", { name: "Send the picture to the chat" }).click();
-    await A.getByText("The whiteboard was sent to the chat").waitFor({ timeout: 15_000 });
+    await boardA
+      .getByRole("button", { name: "Send the picture to the chat" })
+      .click();
+    await A.getByText("The whiteboard was sent to the chat").waitFor({
+      timeout: 15_000,
+    });
     await B.getByRole("navigation", { name: `${c.name} channels` })
       .getByRole("link", { name: /^General chat/ })
       .click();

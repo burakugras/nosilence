@@ -39,6 +39,12 @@ export const channelOf = (call: Call | null | undefined) =>
 /** Where the call is: the channel's name, or the conversation's. */
 export const callPlace = (call: Call) => (call.kind === 'channel' ? call.channel.name : call.name)
 
+/** The call's own page in the app. */
+export const callPage = (call: Call) =>
+  call.kind === 'channel'
+    ? `/c/${call.communityId}/${call.channel.id}`
+    : `/messages/${call.conversationId}`
+
 /** The conversation the call is in, if it is in one. */
 export const conversationOf = (call: Call | null | undefined) =>
   call?.kind === 'conversation' ? call.conversationId : undefined
