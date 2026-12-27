@@ -44,6 +44,9 @@ const PATHS = {
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   pin: 'M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8',
   paperclip: 'M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7',
+  // A picture: a frame, a sun and hills (the media gallery).
+  picture:
+    'M4 4.5h16a1 1 0 011 1v13a1 1 0 01-1 1H4a1 1 0 01-1-1v-13a1 1 0 011-1zM8.5 8a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM3 17l5.5-4.5 4 3 4-4L21 16',
   play: 'M7 4l13 8-13 8z',
   pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
   stop: 'M6 6h12v12H6z',

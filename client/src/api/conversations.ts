@@ -95,6 +95,12 @@ export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
     (
       await request<{ messages: ConversationMessage[] }>(`/api/conversations/${id}/pins`)
     ).messages.map(asMessage),
+  files: async (id, before) => {
+    const page = await request<{ messages: ConversationMessage[]; has_more: boolean }>(
+      `/api/conversations/${id}/files` + (before === undefined ? '' : `?before=${before}`),
+    )
+    return { ...page, messages: page.messages.map(asMessage) }
+  },
   pin: (messageId, pin) =>
     request<void>(`/api/conversation-messages/${messageId}/pin`, {
       method: pin ? 'PUT' : 'DELETE',

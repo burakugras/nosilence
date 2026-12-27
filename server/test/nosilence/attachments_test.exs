@@ -129,4 +129,57 @@ defmodule Nosilence.AttachmentsTest do
     refute Memory.stored?(Attachments.key(stale))
     assert Repo.get(Attachment, id)
   end
+
+  test "the messages with files, the newest first, threads included; members only", ctx do
+    ch = ctx.text_channel.id
+    stranger = confirmed_user_fixture()
+
+    with_file = fn text, params ->
+      files = %{"attachments" => [meta(upload(ctx.member, 100))]}
+      {:ok, m} = send_text(ctx.member, ch, text, Map.merge(files, params))
+      m
+    end
+
+    first = with_file.("one", %{})
+    {:ok, _} = send_text(ctx.owner, ch, "only words")
+    reply = with_file.("two", %{"thread" => first.id})
+    last = with_file.("three", %{})
+
+    assert {:ok, %{messages: found, has_more: false}} =
+             Messaging.list_with_files(ctx.owner, ch)
+
+    assert Enum.map(found, & &1.id) == [last.id, reply.id, first.id]
+    assert [%{"url" => _}] = Messaging.to_payload(hd(found)).attachments
+
+    # On from a place in the list, also when that message is gone.
+    :ok = Messaging.delete_message(ctx.member, reply.id)
+
+    assert {:ok, %{messages: [%{id: id}]}} =
+             Messaging.list_with_files(ctx.owner, ch, %{"before" => "#{reply.seq}"})
+
+    assert id == first.id
+    assert {:error, :not_found} = Messaging.list_with_files(stranger, ch)
+
+    for wrong <- ["x", "-1", "99999999999999999999", %{}],
+        do:
+          assert(
+            {:error, {:invalid, "before"}} =
+              Messaging.list_with_files(ctx.owner, ch, %{"before" => wrong})
+          )
+  end
+
+  test "a conversation's messages with files, for its people", ctx do
+    {:ok, c} = Social.open_direct(ctx.owner, ctx.member.id)
+
+    {:ok, m} =
+      send_dm(ctx.owner, c.id, "x", %{"attachments" => [meta(upload(ctx.owner, 100))]})
+
+    {:ok, _} = send_dm(ctx.owner, c.id, "words")
+
+    assert {:ok, %{messages: [%{id: id}], has_more: false}} =
+             Social.list_with_files(ctx.member, c.id)
+
+    assert id == m.id
+    assert {:error, :not_found} = Social.list_with_files(confirmed_user_fixture(), c.id)
+  end
 end

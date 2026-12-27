@@ -184,3 +184,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0159](0159-community-picture.md) | A community's picture: a square with round corners in place of its mark, chosen by the owner, seen by members and on invites; picture versions are never used twice |
 | [0160](0160-profile-card.md) | A richer profile card: a pattern and colour to choose for the card's band and the generated picture, and a few words "about me", seen by whoever sees one's picture |
 | [0161](0161-sidebar-pins.md) | Channels and people pinned to the top of the sidebar: one list under Home, seen from every community, in the user's own order, kept with the account |
+| [0162](0162-media-gallery.md) | Media and files of a channel or conversation in a panel on the right: paged by the server, which knows only that a message has files, opened and sorted on the device |

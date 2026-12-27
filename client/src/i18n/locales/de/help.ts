@@ -55,6 +55,11 @@ export default {
       text: 'Das Menü einer Nachricht speichert sie (das Lesezeichen oben listet sie) oder leitet eine Kopie weiter.',
       words: 'speichern lesezeichen weiterleiten teilen kopie',
     },
+    mediaGallery: {
+      title: 'Medien und Dateien',
+      text: 'Die Bildtaste oben in einem Kanal oder einer Unterhaltung listet dort Bilder, Videos und Dateien auf.',
+      words: 'medien galerie bilder fotos videos dateien dokumente finden',
+    },
     search: {
       title: 'Nachrichten suchen',
       text: 'Das Suchfeld oben in einem Kanal: Wörter, from:@nutzername, in:#kanal.',

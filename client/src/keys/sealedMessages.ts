@@ -29,6 +29,7 @@ import {
   listThreadMessages,
   markThreadRead,
   listPins,
+  listWithFiles,
   endPoll,
   listPollVoters,
   listReactors,
@@ -367,6 +368,7 @@ const CHANNEL: Transport = {
   endPoll,
   pollVoters: listPollVoters,
   pins: listPins,
+  files: listWithFiles,
   pin: pinMessage,
   versions: messageHistory,
 }
@@ -395,6 +397,7 @@ const threadTransport = (root: string): Transport => ({
   markRead: (id, messageId) =>
     messageId === root ? Promise.resolve() : markThreadRead(id, root, messageId),
   pins: () => Promise.resolve([]),
+  files: undefined,
 })
 
 /** The message functions of `where` in `place`, sealing and opening. */
@@ -471,6 +474,12 @@ function sealedApi(
         ),
       ),
     pins: async (id) => Promise.all((await transport.pins(id)).map(open)),
+    files:
+      transport.files &&
+      (async (id, before) => {
+        const page = await transport.files!(id, before)
+        return { ...page, messages: await Promise.all(page.messages.map(open)) }
+      }),
   }
   apis.set(cacheKey, api)
   return api

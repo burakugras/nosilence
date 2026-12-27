@@ -315,6 +315,15 @@ export const listPollVoters = (id: string, option: number) =>
 export const listPins = async (channelId: string) =>
   (await request<{ messages: Message[] }>(`/api/channels/${channelId}/pins`)).messages
 
+/** Messages with files, the newest first (ADR 0162). */
+export type FilesPage = { messages: Message[]; has_more: boolean }
+
+/** A page of a channel's messages with files; `before` is the `seq` to go on from. */
+export const listWithFiles = (channelId: string, before?: number) =>
+  request<FilesPage>(
+    `/api/channels/${channelId}/files` + (before === undefined ? '' : `?before=${before}`),
+  )
+
 /** Pins (`pin`) or unpins a message: moderators and the owner only. */
 export const pinMessage = (id: string, pin: boolean) =>
   request<void>(`/api/messages/${id}/pin`, { method: pin ? 'PUT' : 'DELETE' })

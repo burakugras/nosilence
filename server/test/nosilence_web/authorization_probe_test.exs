@@ -355,6 +355,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
               "GET /api/channels/:channel_id/messages",
               "POST /api/channels/:channel_id/messages",
               "GET /api/channels/:channel_id/pins",
+              "GET /api/channels/:channel_id/files",
               "POST /api/channels/:channel_id/read",
               "POST /api/channels/:channel_id/voice-token",
               "POST /api/conversations/:id/read",
@@ -369,6 +370,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
               "GET /api/conversations/:id/messages",
               "POST /api/conversations/:id/messages",
               "GET /api/conversations/:id/pins",
+              "GET /api/conversations/:id/files",
               "PATCH /api/conversations/:id",
               "POST /api/conversations/:id/call",
               "POST /api/conversations/:id/call/decline",
@@ -530,6 +532,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
   # nothing more, but declining a ring, which changes nothing.
   @blocked [
     "GET /api/conversations/:id/messages",
+    "GET /api/conversations/:id/files",
     "GET /api/conversations/:id/pins",
     "GET /api/conversations/:conversation_id/keys",
     "GET /api/conversation-messages/:message_id/reactions/:emoji",

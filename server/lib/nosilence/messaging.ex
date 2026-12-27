@@ -715,6 +715,47 @@ defmodule Nosilence.Messaging do
     end
   end
 
+  @doc """
+  A page of a channel's messages that carry files, threads' replies included,
+  the newest first (the media gallery, ADR 0162): `%{messages: [...],
+  has_more: boolean}`. `opts["before"]` is the `seq` to go on from. The server
+  does not know what the files are: the apps open them and sort them out.
+  """
+  def list_with_files(%User{} = user, channel_id, opts \\ %{}) do
+    with {:ok, channel, _} <- message_channel(user, channel_id, :view),
+         do: with_files(Message, :channel_id, channel.id, opts)
+  end
+
+  @doc false
+  # Shared with conversations, as `history/5`.
+  def with_files(schema, field, value, opts) do
+    size = limits()[:page_size]
+
+    with {:ok, before} <- before_seq(opts["before"]) do
+      rows =
+        Repo.all(
+          from m in schema,
+            where: field(m, ^field) == ^value and fragment("cardinality(?) > 0", m.attachments),
+            where: ^before,
+            order_by: [desc: m.seq],
+            limit: ^(size + 1),
+            preload: :author
+        )
+
+      {:ok, %{messages: Enum.take(rows, size), has_more: length(rows) > size}}
+    end
+  end
+
+  # Up to what the column holds: a larger number is not a place in the list.
+  defp before_seq(nil), do: {:ok, true}
+
+  defp before_seq(given) do
+    case is_binary(given) && Integer.parse(given) do
+      {seq, ""} when seq in 0..0x7FFFFFFFFFFFFFFF -> {:ok, dynamic([m], m.seq < ^seq)}
+      _ -> {:error, {:invalid, "before"}}
+    end
+  end
+
   @doc false
   # Shared with conversations: `field` names the channel or the conversation.
   def set_pin(schema, field, message, pin?) do

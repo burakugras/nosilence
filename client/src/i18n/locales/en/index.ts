@@ -26,6 +26,7 @@ import inbox from './inbox'
 import keys from './keys'
 import layout from './layout'
 import links from './links'
+import media from './media'
 import notifications from './notifications'
 import presence from './presence'
 import reports from './reports'
@@ -71,6 +72,7 @@ const en = {
   keys,
   layout,
   links,
+  media,
   notifications,
   presence,
   reports,

@@ -28,7 +28,7 @@ it is not used in the app.
 - **Accent:** the editor's link blue `#4daafc` with dark text on it, not
   its button blue `#0078d4`. That blue as text on the dark cards is under the
   4.5:1 contrast the app keeps (ADR 0059).
-- **Faint text:** `#929292`, a step lighter than the editor's, to stay at 4.5:1
+- **Faint text:** `#979797`, a step lighter than the editor's, to stay at 4.5:1
   on raised cards.
 - **Light:** the editor's light theme (Light Modern): page `#f8f8f8`, white
   cards, accent `#005fb8`. The pattern uses pastel versions of the same four

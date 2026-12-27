@@ -25,6 +25,9 @@ import { InboxButton } from '../inbox/InboxButton'
 import { InboxPanel } from '../inbox/InboxPanel'
 import { PairingDialog } from '../keys/IdentityViews'
 import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
+import { narrow } from './narrow'
+import { MediaPanel } from '../media/MediaPanel'
+import { setMediaOpen, useMediaPlace } from '../media/mediaStore'
 import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
 import { CommunityMain } from '../communities/CommunityMain'
@@ -83,9 +86,6 @@ function readMembersHidden() {
   }
 }
 
-const narrow = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1000px)').matches
-
 /**
  * Signed in (ADR 0016): the rail, a channel column (Home or a community), the
  * page, and a community's members. Narrow windows hide the members, then the
@@ -131,11 +131,14 @@ export function AppLayout({
   const savedOpen = useSavedOpen()
   // So does the inbox (ADR 0049).
   const inboxOpen = useInboxOpen()
+  // And the media gallery (ADR 0162), while a channel or conversation is open.
+  const mediaPlace = useMediaPlace()
   const searchRun = search?.run
   useEffect(() => {
     if (searchRun === undefined) return
     setSavedOpen(false)
     setInboxOpen(false)
+    setMediaOpen(false)
   }, [searchRun])
   const focusId = params.get('m')
   // A thread's reply (ADR 0040): the thread to open it in.
@@ -208,7 +211,8 @@ export function AppLayout({
       />
     )) ||
     (savedOpen && <SavedPanel currentUserId={user.id} />) ||
-    (inboxOpen && <InboxPanel currentUserId={user.id} />)
+    (inboxOpen && <InboxPanel currentUserId={user.id} />) ||
+    (mediaPlace && <MediaPanel key={mediaPlace.id} place={mediaPlace} />)
 
   // `members`: the members column, or 'placeholder' for its empty place while
   // a community loads (the page does not jump when it appears).

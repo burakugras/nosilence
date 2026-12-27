@@ -141,6 +141,17 @@ defmodule NosilenceWeb.ConversationController do
            })
   end
 
+  def with_files(conn, %{"id" => id} = params) do
+    user = conn.assigns.current_user
+
+    with {:ok, page} <- Social.list_with_files(user, id, params),
+         do:
+           json(conn, %{
+             messages: Enum.map(page.messages, &Social.to_payload(&1, nil, nil, user.id)),
+             has_more: page.has_more
+           })
+  end
+
   def pin(conn, %{"message_id" => id}) do
     with :ok <- Social.pin(conn.assigns.current_user, id, true),
          do: send_resp(conn, :no_content, "")
