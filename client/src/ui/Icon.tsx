@@ -34,6 +34,10 @@ const PATHS = {
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
   chevron: 'M6 9l6 6 6-6',
+  back: 'M15 5l-7 7 7 7',
+  send: 'M4 12l16-8-5 16-3.5-6.5zM11.5 13.5L20 4',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  you: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5',
   menu: 'M3 6h18M3 12h18M3 18h18',
   // Three dots: more actions in a menu (ADR 0075).
   more: 'M5 12h.01M12 12h.01M19 12h.01',

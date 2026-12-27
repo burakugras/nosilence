@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isTouch } from '../ui/phone'
 import { callLineText } from '../voice/callDuration'
 import { Trans, useTranslation } from 'react-i18next'
 import { t, useLanguage } from '../i18n'
@@ -441,7 +442,7 @@ function Ideas() {
     {
       icon: 'search',
       title: t('home.findAChannelOrPerson'),
-      text: t('home.jumpAnywhereWith', { SHORTCUT }),
+      text: isTouch() ? t('phone.jumpAnywhere') : t('home.jumpAnywhereWith', { SHORTCUT }),
       go: () => setSwitcherOpen(true),
     },
     {

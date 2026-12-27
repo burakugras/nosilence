@@ -60,6 +60,11 @@ export default {
       text: 'Die Bildtaste oben in einem Kanal oder einer Unterhaltung listet dort Bilder, Videos und Dateien auf.',
       words: 'medien galerie bilder fotos videos dateien dokumente finden',
     },
+    onAPhone: {
+      title: 'Auf dem Handy',
+      text: 'Halte eine Nachricht gedrückt für Reaktionen, Antworten, Kopieren und mehr, einen Kanal für seine Benachrichtigungen. „+“ fügt Dateien, Umfragen und GIFs hinzu.',
+      words: 'handy telefon mobil touch gedrückt halten kopieren menü',
+    },
     search: {
       title: 'Nachrichten suchen',
       text: 'Das Suchfeld oben in einem Kanal: Wörter, from:@nutzername, in:#kanal.',

@@ -1,0 +1,691 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * A phone (ADR 0164): narrow and touched, marked by ui/phone.ts as data-phone
+ * on <html>. One thing fills the screen: a list, or a page. Loaded after
+ * index.css. data-touch alone is any touched screen, a tablet too.
+ */
+
+/* ---- Any touched screen --------------------------------------------------- */
+[data-touch] {
+  /* A field with smaller text makes a phone's browser zoom in on it. */
+  :is(input, textarea, select) {
+    font-size: max(16px, 1em);
+  }
+
+  .messages {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .messages textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* A touched message would keep the bar meant for a mouse. */
+  .message-action:hover:not(.danger, [aria-pressed='true']) {
+    background: none;
+    color: inherit;
+  }
+
+  .messages li:hover:not(:focus-visible, :has(:focus-visible)) .message-actions {
+    display: none;
+  }
+
+  /* Keys nobody has. */
+  :is(.switcher-hints, .help-hint) {
+    display: none;
+  }
+
+  /* Left on what was touched last. */
+  .icon-button:hover:not(:active, .off, [aria-pressed='true'], [aria-expanded='true']) {
+    background: none;
+  }
+
+  .messages li:hover {
+    box-shadow: none;
+  }
+
+  .side-list {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* ---- Lists from the bottom ------------------------------------------------ */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  background: var(--scrim);
+}
+
+.message-sheet,
+[data-phone] .tool-sheet:not([hidden]),
+[data-phone] .popover {
+  position: fixed;
+  /* Over the place a popover worked out for itself. */
+  inset: auto 0 0 !important;
+  z-index: 35;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  max-height: 80dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  outline: none;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  animation: sheet-in 0.18s ease-out;
+}
+
+/* On a tablet, not from edge to edge. */
+:root:not([data-phone]) .message-sheet {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-sheet,
+  [data-phone] .tool-sheet,
+  [data-phone] .popover {
+    animation: none;
+  }
+}
+
+.message-sheet-items {
+  display: grid;
+  margin-top: var(--space-2);
+}
+
+/* Icon buttons as rows, each with its name. */
+.message-sheet-items > button,
+[data-phone] .tool-sheet:not([hidden]) > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 500;
+  text-align: left;
+}
+
+.message-sheet-items > button.message-action.message-action.danger {
+  margin: 0;
+  color: var(--danger);
+}
+
+.message-sheet-items > button.message-action.message-action.danger::before {
+  content: none;
+}
+
+/* The quick reactions and their "+" are right above. */
+.message-sheet-items > .react-action {
+  display: none;
+}
+
+[data-phone] .tool-sheet .gif-button-label {
+  margin: 0 -3px 0 -2px;
+}
+
+[data-phone] .sheet-button svg path {
+  stroke-width: 2.4;
+}
+
+.message-sheet-items > button:active,
+[data-phone] .tool-sheet:not([hidden]) > button:active {
+  background: var(--bg-hover);
+}
+
+/* The name is the button's own, so what is read is what is seen. */
+.message-sheet-items > button::after,
+[data-phone] .tool-sheet:not([hidden]) > button::after {
+  content: attr(aria-label) / '';
+}
+
+.message-sheet-items > button svg,
+[data-phone] .tool-sheet:not([hidden]) > button svg {
+  position: static;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+[data-phone] .tool-sheet > button :is(.label, .icon-badge) {
+  display: none;
+}
+
+.message-sheet .quick-reactions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.message-sheet .quick-reactions > button {
+  width: 48px;
+  height: 48px;
+  font-size: 24px;
+}
+
+/* ---- The phone ------------------------------------------------------------ */
+[data-phone] {
+  .app-root {
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main {
+    flex: 1;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .phone-list > .sidebar {
+    display: flex;
+    flex: 1;
+    width: auto;
+  }
+
+  .phone-list > .main {
+    display: none;
+  }
+
+  /* Bigger things to touch. */
+  .icon-button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+
+  .icon-button svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .main-header {
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+  }
+
+  .main-header h1 {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .main-header .topic {
+    display: none;
+  }
+
+  .main-scroll {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  /* ---- The list: a community's channels, or Home's ---- */
+  .brand-row,
+  .community-nav > .community-nav-item:not(.add) {
+    display: none;
+  }
+
+  .community-nav:not(.in-community) :is(.community-nav-list, .add) {
+    display: none;
+  }
+
+  .community-nav.in-community .pinned-places {
+    display: none;
+  }
+
+  .community-nav:not(.in-community):not(:has(.pinned-places)) {
+    display: none;
+  }
+
+  /* The communities side by side: one touch from one to another. */
+  .community-nav.in-community {
+    display: flex;
+    flex-direction: row;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .in-community .community-nav-list {
+    flex: none;
+    flex-direction: row;
+    max-height: none;
+    overflow: visible;
+    mask: none;
+  }
+
+  .in-community .community-nav-item {
+    position: relative;
+    flex: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    width: 72px;
+    height: auto;
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-m);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+
+  .in-community .community-nav-item > .community-mark {
+    place-content: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .in-community .community-nav-item .community-mark:not(.picture, .add) {
+    grid-template-columns: repeat(2, 17px);
+    grid-auto-rows: 17px;
+  }
+
+  .in-community .community-nav-item .community-mark.add {
+    display: grid;
+    grid-template-columns: auto;
+    grid-auto-rows: auto;
+  }
+
+  .in-community .community-nav-item .name {
+    flex: none;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .in-community .community-nav-item :is(.unread-count, .unread-dot) {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    margin: 0;
+  }
+
+  .side-item {
+    min-height: 46px;
+    font-size: var(--text-m);
+  }
+
+  /* Nothing in a list is open while the list is what shows. */
+  .phone-list .side-item[aria-current='page'] {
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Opened by holding the channel; a level of its own still shows. */
+  .channel-bell {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  /* ---- What lies over the page ---- */
+  .app-layout > .search-panel {
+    inset: 0;
+    width: auto;
+    margin: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .main > .search-panel {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* A tab is left by another tab. */
+  .main > .search-panel > .search-panel-header .icon-button[aria-label]:last-child {
+    display: none;
+  }
+
+  .app-layout.show-members .members {
+    border: 0;
+    box-shadow: none;
+    left: 0;
+    width: auto;
+    margin: 0;
+    border-radius: 0;
+    top: calc(var(--header-height) + env(safe-area-inset-top));
+  }
+
+  .modal:has(> .settings) {
+    width: 100vw;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 0;
+  }
+
+  .ring-cards {
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    right: var(--space-2);
+    left: var(--space-2);
+  }
+
+  .ring-card {
+    width: auto;
+  }
+
+  /* All of it is under the thread: also gone for a screen reader. */
+  .channel-split:has(> .thread-panel) > .text-channel {
+    visibility: hidden;
+  }
+
+  .messages li {
+    padding-inline: var(--space-3);
+  }
+
+  .room-control {
+    width: 40px;
+    height: 40px;
+  }
+
+  .room-control svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* ---- The message box: one line ---- */
+  .composer-area {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .composer {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 0;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: 3px;
+    border-radius: 24px;
+  }
+
+  .composer textarea {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    /* Grows with its lines, as there is no wide row to see them in. */
+    max-height: min(160px, 30dvh);
+    padding: 9px var(--space-1);
+    field-sizing: content;
+  }
+
+  .composer > .emoji-button {
+    order: 1;
+  }
+
+  .composer > .mic-button {
+    order: 2;
+  }
+
+  .composer > .send-split {
+    order: 3;
+    margin: 0;
+  }
+
+  .composer .send-split > button[type='submit'] {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 9px;
+    border-radius: 20px;
+  }
+
+  /* The microphone until there is something to send, then Send in its place. */
+  .composer:has([type='submit'].nothing-yet) > .send-split,
+  .composer:not(:has([type='submit'].nothing-yet)) > .mic-button {
+    display: none;
+  }
+
+  /* Only what matters here: slow mode, not the keys of a keyboard. */
+  .composer-hint {
+    font-size: 0;
+  }
+
+  .composer-hint:not(:has(.slow-mode-hint)) {
+    display: none;
+  }
+
+  .composer-hint .slow-mode-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+  }
+
+  /* ---- The search field in "More" ---- */
+  .tool-sheet .search-box {
+    width: 100%;
+    margin: var(--space-2) 0;
+  }
+
+  .tool-sheet .search-box input,
+  .tool-sheet .search-box input:is(:focus, :not(:placeholder-shown)) {
+    width: 100%;
+    height: 44px;
+    padding: 0 var(--space-3) 0 36px;
+    cursor: text;
+  }
+
+  .tool-sheet .search-box input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .tool-sheet .search-hints {
+    position: static;
+    display: none;
+  }
+}
+
+/* The dot on a button with something new behind it. */
+.has-news {
+  position: relative;
+}
+
+.has-news::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-main);
+}
+
+/* ---- The foot: the call and the tabs -------------------------------------- */
+.phone-dock {
+  flex: none;
+  background: var(--bg-side);
+}
+
+.phone-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.phone-tab {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.phone-tab > span:not(.visually-hidden) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-tab > .phone-tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
+  overflow: visible;
+  border-radius: 15px;
+}
+
+.phone-tab-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.phone-tab-icon.has-news::after {
+  top: 3px;
+  right: 12px;
+}
+
+.phone-tab-icon .icon-badge {
+  right: 4px;
+}
+
+.phone-tab[aria-current='page'] {
+  color: var(--text);
+}
+
+.phone-tab[aria-current='page'] .phone-tab-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.phone-call {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.phone-call-place {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  background: none;
+  color: var(--success-text);
+  font-size: var(--text-s);
+  font-weight: 400;
+  text-align: left;
+}
+
+.phone-call-place svg {
+  flex: none;
+}
+
+.phone-call-place > span {
+  display: grid;
+  min-width: 0;
+}
+
+.phone-call-place > span > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-call-place > span > span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* Its row is right below. */
+.you-page .user-panel > .icon-button:last-of-type {
+  display: none;
+}
+
+/* ---- You ------------------------------------------------------------------ */
+.you-page {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.you-page > :is(.user-panel, .voice-panel) {
+  margin: 0;
+}
+
+.you-page > .plain-list > li {
+  padding: 0;
+}
+
+.you-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-2);
+  background: none;
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.you-row .icon {
+  color: var(--text-muted);
+}
+
+.you-row .icon:last-child {
+  margin-left: auto;
+  transform: rotate(-90deg);
+}

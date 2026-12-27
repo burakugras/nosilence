@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
+import { isTouch } from '../ui/phone'
 import { Icon } from '../ui/Icon'
 import { isMac, setSwitcherOpen, SHORTCUT } from './switcherStore'
 
@@ -9,7 +10,9 @@ import { isMac, setSwitcherOpen, SHORTCUT } from './switcherStore'
  */
 export function SwitcherButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation()
-  const label = t('switcher.findAChannelOrPerson', { SHORTCUT })
+  const label = isTouch()
+    ? t('switcher.findAChannelOrPerson2')
+    : t('switcher.findAChannelOrPerson', { SHORTCUT })
   if (compact)
     return (
       <button
@@ -31,7 +34,7 @@ export function SwitcherButton({ compact = false }: { compact?: boolean }) {
       aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
       onClick={() => setSwitcherOpen(true)}
     >
-      <span>{t('switcher.findAChannelOrPerson2')}</span> <kbd>{SHORTCUT}</kbd>
+      <span>{t('switcher.findAChannelOrPerson2')}</span> {!isTouch() && <kbd>{SHORTCUT}</kbd>}
     </button>
   )
 }

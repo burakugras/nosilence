@@ -138,6 +138,11 @@ import { confirmAction } from '../ui/confirm'
 import { useConnectionBack } from '../gateway/connection'
 import { StreamSlot } from '../voice/StreamSlot'
 import { measureComposer } from '../layout/composerRoom'
+import { createPortal } from 'react-dom'
+import { SheetBackdrop } from '../ui/SheetBackdrop'
+import { useLongPress } from '../ui/longPress'
+import { isTouch, usePhone } from '../ui/phone'
+import { ToolSheet } from '../ui/ToolSheet'
 import { MediaButton } from '../media/MediaButton'
 import { setMediaPlace } from '../media/mediaStore'
 
@@ -233,6 +238,8 @@ type Props = {
   subtitle?: string
   /** Buttons at the start and end of the header (menu, members). */
   headerStart?: ReactNode
+  /** What stays in a phone's header, where the rest is behind "More" (ADR 0164). */
+  headerAction?: ReactNode
   headerEnd?: ReactNode
   currentUserId: string
   /** Owners may delete anyone's messages. */
@@ -299,6 +306,7 @@ export function TextChannel({
   icon,
   subtitle,
   headerStart,
+  headerAction,
   headerEnd,
   currentUserId,
   canDeleteAny,
@@ -434,6 +442,9 @@ export function TextChannel({
     return () => window.clearTimeout(timer)
   }, [wanted, linkDraft?.url])
   const [uploading, setUploading] = useState<string>()
+  const phone = usePhone()
+  /** The message whose actions are open as a sheet. */
+  const [sheetFor, setSheetFor] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   function addFiles(list: FileList | File[]) {
@@ -709,7 +720,7 @@ export function TextChannel({
   // A thread opened next to its channel takes the cursor, to answer at once
   // (ADR 0076); not when it opened to show one of its messages.
   useEffect(() => {
-    if (thread && !focusId) requestAnimationFrame(() => composer.current?.focus())
+    if (thread && !focusId && !isTouch()) requestAnimationFrame(() => composer.current?.focus())
     // Once, as the panel opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -1461,7 +1472,8 @@ export function TextChannel({
       }
     }
     // Enter sends; Shift+Enter starts a new line.
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    // On a touch keyboard Enter is a new line and the button sends (ADR 0164).
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouch()) {
       event.preventDefault()
       send()
     }
@@ -1622,6 +1634,12 @@ export function TextChannel({
       })
     },
     jumpTo: (id) => void jumpTo(id),
+    copy: (m) =>
+      void navigator.clipboard?.writeText(toTyped(m.text)).then(
+        () => toast(t('phone.copied')),
+        () => undefined,
+      ),
+    closeSheet: () => setSheetFor(null),
     vote: (m, choices) => void vote(m, choices),
     finishPoll: (m) => void finishPoll(m),
     pollVoters: (id, option) => api.pollVoters(id, option),
@@ -1639,6 +1657,12 @@ export function TextChannel({
     toggleReaction: (m, emoji) => void toggleReaction(m, emoji),
   }
   const [rowActions] = useState(() => forwardTo(latest))
+  // A finger held on a message opens what can be done with it (ADR 0164).
+  const section = useRef<HTMLElement>(null)
+  const held = useRef((el: HTMLElement) => {
+    if (!el.classList.contains('deleted')) setSheetFor(el.dataset.messageId ?? null)
+  })
+  useLongPress(section, 'li[data-message-id]', held)
 
   // Moving through the messages with the keyboard (ADR 0086).
   const keysHintId = useId()
@@ -1689,6 +1713,7 @@ export function TextChannel({
 
   return (
     <section
+      ref={section}
       className="text-channel"
       aria-label={title}
       onDragOver={(e) => {
@@ -1707,50 +1732,54 @@ export function TextChannel({
           {title}
         </h1>
         <span className="topic">{subtitle}</span>
-        {threads && (
-          <button
-            type="button"
-            className="icon-button with-badge"
-            aria-label={
-              threadsUnread > 0
-                ? t('communities.threadsWithNewReplies', { threadsUnread })
-                : t('communities.threads')
-            }
-            aria-haspopup="dialog"
-            aria-expanded={!!threadsAnchor}
-            title={t('communities.threads')}
-            onClick={(e) => {
-              if (threadsAnchor) return setThreadsAnchor(null)
-              setThreadsAnchor(e.currentTarget)
-              setThreadList(undefined)
-              threads
-                .list()
-                .then((ts) => {
-                  setThreadList(ts)
-                  setThreadsUnread(unreadThreads(ts))
-                })
-                .catch(() => setThreadList('error'))
-            }}
-          >
-            <Icon name="thread" />
-            {threadsUnread > 0 && <span className="icon-badge">{threadsUnread}</span>}
-          </button>
-        )}
-        {!thread && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('communities.pinnedMessages')}
-            aria-haspopup="dialog"
-            aria-expanded={!!pinsAnchor}
-            title={t('communities.pinnedMessages')}
-            onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
-          >
-            <Icon name="pin" />
-          </button>
-        )}
-        {!thread && api.files && <MediaButton />}
-        {headerEnd}
+        {phone && headerAction}
+        <ToolSheet label={t('phone.more')} news={threadsUnread > 0}>
+          {threads && (
+            <button
+              type="button"
+              className="icon-button with-badge"
+              aria-label={
+                threadsUnread > 0
+                  ? t('communities.threadsWithNewReplies', { threadsUnread })
+                  : t('communities.threads')
+              }
+              aria-haspopup="dialog"
+              aria-expanded={!!threadsAnchor}
+              title={t('communities.threads')}
+              onClick={(e) => {
+                if (threadsAnchor) return setThreadsAnchor(null)
+                setThreadsAnchor(e.currentTarget)
+                setThreadList(undefined)
+                threads
+                  .list()
+                  .then((ts) => {
+                    setThreadList(ts)
+                    setThreadsUnread(unreadThreads(ts))
+                  })
+                  .catch(() => setThreadList('error'))
+              }}
+            >
+              <Icon name="thread" />
+              {threadsUnread > 0 && <span className="icon-badge">{threadsUnread}</span>}
+            </button>
+          )}
+          {!thread && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('communities.pinnedMessages')}
+              aria-haspopup="dialog"
+              aria-expanded={!!pinsAnchor}
+              title={t('communities.pinnedMessages')}
+              onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
+            >
+              <Icon name="pin" />
+            </button>
+          )}
+          {!thread && api.files && <MediaButton />}
+          {!phone && headerAction}
+          {headerEnd}
+        </ToolSheet>
       </header>
       {/* A watched screen under the header, the chat below (ADR 0103); not
           in a thread's panel beside the channel. */}
@@ -1854,6 +1883,7 @@ export function TextChannel({
                       reminder={savedKind && reminderAt(savedKind, m.id)}
                       editing={editingId === m.id}
                       isHidden={hidden(m)}
+                      sheet={sheetFor === m.id}
                       today={today}
                       currentUserId={currentUserId}
                       usernames={usernames}
@@ -2142,59 +2172,72 @@ export function TextChannel({
                     ))}
                   </ul>
                 )}
-                <button
-                  type="button"
-                  className="icon-button attach-button"
-                  aria-label={t('communities.addFiles')}
-                  title={t('communities.addFilesUpTo5')}
-                  disabled={sending}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Icon name="paperclip" />
-                </button>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  multiple
-                  hidden
-                  onChange={(e) => {
-                    if (e.target.files) addFiles(e.target.files)
-                    e.target.value = ''
-                  }}
-                />
-                <button
-                  type="button"
-                  className="icon-button poll-button"
-                  aria-label={t('communities.createAPoll')}
-                  aria-haspopup="dialog"
-                  title={t('communities.poll')}
-                  onClick={() => setMakingPoll(true)}
-                >
-                  <Icon name="poll" />
-                </button>
-                {canGroup && (
+                <ToolSheet label={t('phone.addToMessage')} icon="plus">
                   <button
                     type="button"
-                    className="icon-button group-button"
-                    aria-label={t('groups.lookForAGroup')}
-                    aria-haspopup="dialog"
-                    title={t('groups.lookForAGroupShort')}
-                    onClick={() => setMakingGroup(true)}
+                    className="icon-button attach-button"
+                    aria-label={t('communities.addFiles')}
+                    title={t('communities.addFilesUpTo5')}
+                    disabled={sending}
+                    onClick={() => fileInput.current?.click()}
                   >
-                    <Icon name="gamepad" />
+                    <Icon name="paperclip" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="icon-button gif-button"
-                  aria-label={t('communities.sendAGif')}
-                  aria-haspopup="dialog"
-                  aria-expanded={!!gifsAt}
-                  title={t('communities.gif')}
-                  onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
-                >
-                  <span className="gif-button-label">{t('communities.gif')}</span>
-                </button>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      if (e.target.files) addFiles(e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button poll-button"
+                    aria-label={t('communities.createAPoll')}
+                    aria-haspopup="dialog"
+                    title={t('communities.poll')}
+                    onClick={() => setMakingPoll(true)}
+                  >
+                    <Icon name="poll" />
+                  </button>
+                  {canGroup && (
+                    <button
+                      type="button"
+                      className="icon-button group-button"
+                      aria-label={t('groups.lookForAGroup')}
+                      aria-haspopup="dialog"
+                      title={t('groups.lookForAGroupShort')}
+                      onClick={() => setMakingGroup(true)}
+                    >
+                      <Icon name="gamepad" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="icon-button gif-button"
+                    aria-label={t('communities.sendAGif')}
+                    aria-haspopup="dialog"
+                    aria-expanded={!!gifsAt}
+                    title={t('communities.gif')}
+                    onClick={(e) => setGifsAt(gifsAt ? null : e.currentTarget)}
+                  >
+                    <span className="gif-button-label">{t('communities.gif')}</span>
+                  </button>
+                  {phone && api.scheduling && text.trim() && files.length === 0 && (
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={t('scheduled.scheduleMessage')}
+                      disabled={sending || waiting}
+                      onClick={(e) => setSchedulingFrom(e.currentTarget)}
+                    >
+                      <Icon name="clock" />
+                    </button>
+                  )}
+                </ToolSheet>
                 <button
                   type="button"
                   className="icon-button emoji-button"
@@ -2254,9 +2297,17 @@ export function TextChannel({
                     // Dim until there is something to send (ADR 0093).
                     className={!text.trim() && files.length === 0 ? 'nothing-yet' : undefined}
                   >
-                    {uploading ?? t('communities.send')}
+                    {uploading ??
+                      (phone ? (
+                        <>
+                          <Icon name="send" />
+                          <span className="visually-hidden">{t('phone.send')}</span>
+                        </>
+                      ) : (
+                        t('communities.send')
+                      ))}
                   </button>
-                  {api.scheduling && (
+                  {api.scheduling && !phone && (
                     <button
                       type="button"
                       className={
@@ -2603,6 +2654,8 @@ type RowActions = {
   saveEdit: (id: string, text: string) => Promise<Message>
   editDone: (edited?: Message) => void
   jumpTo: (id: string) => void
+  copy: (m: Message) => void
+  closeSheet: () => void
   vote: (m: Message, choices: number[]) => void
   finishPoll: (m: Message) => void
   pollVoters: (id: string, option: number) => Promise<Reactors>
@@ -2642,6 +2695,8 @@ type RowProps = {
   currentUserId: string
   usernames: ReadonlyMap<string, { username: string; display_name: string }>
   wordFilter?: (text: string) => string | null
+  /** Its actions are open as a list from the bottom (a held finger, ADR 0164). */
+  sheet: boolean
   canPin: boolean
   canDeleteAny: boolean
   /** The author, or someone who may delete anyone's: the edit history (ADR 0122). */
@@ -2653,6 +2708,58 @@ type RowProps = {
   hasThreads: boolean
   closed?: boolean
   actions: RowActions
+}
+
+/** What a menu opened from the sheet belongs to: its buttons are gone by then. */
+const sheetAnchor = (button: HTMLElement, id: string, sheet: boolean) =>
+  (sheet && document.querySelector<HTMLElement>(`#main li[data-message-id="${id}"]`)) || button
+
+/**
+ * What can be done with a message: a bar of icons while it is pointed at, or,
+ * its finger held, a list from the bottom with the quick reactions on top.
+ */
+function MessageActions({
+  sheet,
+  onClose,
+  onReact,
+  mine,
+  children,
+}: {
+  sheet: boolean
+  onClose: () => void
+  onReact: (emoji: string) => void
+  mine: (emoji: string) => boolean
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (sheet) ref.current?.focus()
+  }, [sheet])
+  if (!sheet) return <div className="message-actions">{children}</div>
+  return createPortal(
+    <>
+      <SheetBackdrop onClose={onClose} />
+      <div
+        ref={ref}
+        className="message-sheet"
+        role="dialog"
+        aria-label={t('phone.messageOptions')}
+        tabIndex={-1}
+      >
+        <ReactionChoices
+          onPick={(emoji) => {
+            onClose()
+            if (!mine(emoji)) onReact(emoji)
+          }}
+        />
+        <div className="message-sheet-items" onClick={onClose}>
+          {children}
+        </div>
+      </div>
+    </>,
+    document.body,
+  )
 }
 
 /** One message in the list; drawn again only when its own props change. */
@@ -2672,6 +2779,7 @@ const MessageRow = memo(function MessageRow({
   currentUserId,
   usernames,
   wordFilter,
+  sheet,
   canPin,
   canDeleteAny,
   canSeeHistory,
@@ -2751,7 +2859,12 @@ const MessageRow = memo(function MessageRow({
           </div>
         )}
         {!m.deleted && (
-          <div className="message-actions">
+          <MessageActions
+            sheet={sheet}
+            onClose={actions.closeSheet}
+            onReact={(emoji) => actions.toggleReaction(m, emoji)}
+            mine={(emoji) => !!m.reactions?.find((r) => r.emoji === emoji)?.me}
+          >
             <button
               type="button"
               className="message-action"
@@ -2772,6 +2885,16 @@ const MessageRow = memo(function MessageRow({
                 <Icon name="thread" />
               </button>
             )}
+            {sheet && m.text && !m.locked && !isHidden && (
+              <button
+                type="button"
+                className="message-action"
+                aria-label={t('phone.copyText')}
+                onClick={() => actions.copy(m)}
+              >
+                <Icon name="copy" />
+              </button>
+            )}
             {canPin && (
               <button
                 type="button"
@@ -2785,11 +2908,11 @@ const MessageRow = memo(function MessageRow({
             )}
             <button
               type="button"
-              className="message-action"
+              className="message-action react-action"
               aria-label={t('communities.addReaction')}
               title={t('communities.addReaction')}
               aria-haspopup="dialog"
-              onClick={(e) => actions.pickReaction(m.id, e.currentTarget)}
+              onClick={(e) => actions.pickReaction(m.id, sheetAnchor(e.currentTarget, m.id, sheet))}
             >
               <Icon name="smile" />
             </button>
@@ -2812,7 +2935,7 @@ const MessageRow = memo(function MessageRow({
                 aria-label={reminder ? t('reminders.changeReminder') : t('reminders.remindMe')}
                 title={reminder ? t('reminders.changeReminder') : t('reminders.remindMe')}
                 aria-haspopup="dialog"
-                onClick={(e) => actions.remind(m.id, e.currentTarget)}
+                onClick={(e) => actions.remind(m.id, sheetAnchor(e.currentTarget, m.id, sheet))}
               >
                 <Icon name="clock" />
               </button>
@@ -2867,7 +2990,7 @@ const MessageRow = memo(function MessageRow({
                 <Icon name="trash" />
               </button>
             )}
-          </div>
+          </MessageActions>
         )}
         {wrapForwarded(
           m,

@@ -32,6 +32,7 @@ export const FEATURES: Feature[] = [
   { id: 'scheduled', group: 'messages', icon: 'clock' },
   { id: 'saved', group: 'messages', icon: 'bookmark' },
   { id: 'mediaGallery', group: 'messages', icon: 'picture' },
+  { id: 'onAPhone', group: 'messages', icon: 'phone' },
   { id: 'search', group: 'messages', icon: 'search' },
   { id: 'mentions', group: 'messages', icon: 'at' },
   {

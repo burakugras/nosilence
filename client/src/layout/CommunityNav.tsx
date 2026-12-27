@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { setCreateJoinOpen } from '../communities/createJoinStore'
+import { usePhone } from '../ui/phone'
+import { communityList } from './phoneView'
 import { Brand } from '../ui/Brand'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { communityLevel, useLevels } from '../notifications/levels'
@@ -28,6 +30,7 @@ const ROW_GAP = 2
 
 export function CommunityNav({ path, currentUserId }: { path: string; currentUserId: string }) {
   const { t } = useTranslation()
+  const phone = usePhone()
   const communities = useCommunityList()
   useLevels()
   const homeUnread = totalUnread(useConversations()) + useFriendRequests()
@@ -70,7 +73,11 @@ export function CommunityNav({ path, currentUserId }: { path: string; currentUse
   }, [open, known, listed, edges])
 
   return (
-    <nav className="community-nav" aria-label={t('layout.communities')} data-region="communities">
+    <nav
+      className={open ? 'community-nav in-community' : 'community-nav'}
+      aria-label={t('layout.communities')}
+      data-region="communities"
+    >
       <div className="brand-row">
         <div aria-hidden="true">
           <Brand />
@@ -120,7 +127,7 @@ export function CommunityNav({ path, currentUserId }: { path: string; currentUse
           return (
             <Link
               key={c.id}
-              to={`/c/${c.id}`}
+              to={phone ? communityList(c.id) : `/c/${c.id}`}
               className={[
                 'community-nav-item',
                 muted && 'muted',

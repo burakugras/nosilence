@@ -10,15 +10,18 @@ import '@fontsource/bricolage-grotesque/800.css'
 import '@fontsource/jetbrains-mono/500.css'
 import '@fontsource/jetbrains-mono/700.css'
 import './index.css'
+import './phone.css'
 import App from './App.tsx'
 import { ConfirmHost } from './ui/Modal'
 import { startColumns } from './layout/columns'
+import { startPhone } from './ui/phone'
 import { startTheme } from './theme'
 import { startLanguage } from './i18n'
 
 // Dark or light before the first paint (ADR 0016).
 startTheme()
 startColumns()
+startPhone()
 
 // The words in the chosen language before the first paint too (ADR 0084).
 void startLanguage().finally(() =>

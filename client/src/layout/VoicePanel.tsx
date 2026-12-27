@@ -4,6 +4,7 @@ import { SoundboardButton } from '../soundboard/SoundboardViews'
 import { ClipButton } from '../voice/ClipButton'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { WatchButton } from '../watch/WatchButton'
+import { canShareScreen } from '../voice/canShareScreen'
 import { Icon } from '../ui/Icon'
 import { navigate } from '../router'
 import { callPage, endCall, useCall } from '../voice/call'
@@ -203,7 +204,7 @@ export function VoicePanel() {
               <span className="live-pill">{t('layout.live')}</span>
               <span className="label">{t('layout.screen')}</span>
             </button>
-          ) : (
+          ) : canShareScreen() ? (
             // Straight to the system's picker: what to share, at the last quality.
             <button
               type="button"
@@ -215,7 +216,7 @@ export function VoicePanel() {
               <Icon name="screen" />
               <span className="label">{t('layout.screen')}</span>
             </button>
-          )}
+          ) : null}
           <WatchButton />
           <SoundboardButton />
         </div>

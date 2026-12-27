@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export default {
+  tabs: 'Main places',
+  home: 'Home',
+  communities: 'Communities',
+  inbox: 'Inbox',
+  you: 'You',
+  back: 'Back',
+  more: 'More',
+  addToMessage: 'Add to the message',
+  call: 'Call',
+  unread: '{{count}} unread',
+  news: 'something new',
+  help: 'Help',
+  messageOptions: 'Message options',
+  copyText: 'Copy the text',
+  copied: 'Copied.',
+  send: 'Send',
+  jumpAnywhere: 'Jump to any place.',
+}

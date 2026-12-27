@@ -6,6 +6,7 @@ import { followThread, type Message } from '../api/messages'
 import { ApiError } from '../api/http'
 import type { CommunityLive } from '../gateway/useCommunityLive'
 import { threadApi } from '../keys/sealedMessages'
+import { usePhone } from '../ui/phone'
 import { Icon } from '../ui/Icon'
 import type { Mentionable } from './mentions'
 import { TextChannel } from './TextChannel'
@@ -63,6 +64,7 @@ export function ThreadPanel({
   wordFilter?: (text: string) => string | null
 }) {
   const { t } = useTranslation()
+  const phone = usePhone()
   const [root, setRoot] = useState<Message | undefined>(first)
   const [error, setError] = useState<string>()
   const [followChange, setFollowChange] = useState<{ id: string; following: boolean }>()
@@ -105,6 +107,18 @@ export function ThreadPanel({
         wordFilter={wordFilter}
         onRoot={setRoot}
         followChange={followChange}
+        headerStart={
+          phone && (
+            <button
+              type="button"
+              className="icon-button phone-back"
+              aria-label={t('phone.back')}
+              onClick={onClose}
+            >
+              <Icon name="back" />
+            </button>
+          )
+        }
         title={title}
         composerLabel={t('communities.messageThisThread')}
         icon={<Icon name="thread" />}
@@ -127,15 +141,17 @@ export function ThreadPanel({
                 {following ? t('communities.following') : t('communities.follow')}
               </button>
             )}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('communities.closeTheThread')}
-              title={t('communities.close2')}
-              onClick={onClose}
-            >
-              <Icon name="close" />
-            </button>
+            {!phone && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t('communities.closeTheThread')}
+                title={t('communities.close2')}
+                onClick={onClose}
+              >
+                <Icon name="close" />
+              </button>
+            )}
           </>
         }
         focusId={focusId}

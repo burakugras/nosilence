@@ -13,6 +13,7 @@ import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
 import { channelApi, openChannelMessages } from '../keys/sealedMessages'
 import { TextChannel, type ThreadsControl } from './TextChannel'
+import { ToolSheet } from '../ui/ToolSheet'
 import { ThreadPanel } from './ThreadPanel'
 import { ChannelStart } from './ChannelStart'
 import { VoiceRoomScene } from './VoiceRoomScene'
@@ -261,7 +262,7 @@ export function CommunityMain({
                 {t('communities.lobby')}
               </h1>
               <span className="topic" />
-              {tools}
+              <ToolSheet label={t('phone.more')}>{tools}</ToolSheet>
             </header>
           }
         />
