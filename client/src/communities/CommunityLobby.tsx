@@ -22,7 +22,6 @@ import { useCommunity } from './communityContext'
 import { whenText } from './events/eventTime'
 import { useCommunityEvents } from './events/eventsStore'
 import { useJoinVoice } from './useJoinVoice'
-import { StreamSlot } from '../voice/StreamSlot'
 
 export function CommunityLobby({ header }: { header: ReactNode }) {
   const { t } = useTranslation()
@@ -64,7 +63,6 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
   return (
     <>
       {header}
-      <StreamSlot />
       <div className="main-scroll lobby">
         <div className="lobby-band" style={bandColors(community.id, community.color)}>
           <PatternBand />

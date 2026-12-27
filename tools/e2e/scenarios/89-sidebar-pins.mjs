@@ -97,6 +97,13 @@ export default {
         async () => (await order()).join() === [first, second].join(),
         "dragging moves it back",
       );
+      // On screen at once; kept once the server has it.
+      await t.until(
+        async () =>
+          (await call("/api/sidebar-pins", { cookie: t.a.cookie })).pins[0]
+            .type === "channel",
+        "the server has the order",
+      );
       await A.reload();
       await channel.waitFor();
       t.expect(

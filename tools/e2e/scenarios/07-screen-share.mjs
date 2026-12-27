@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Screen sharing (ADR 0026): LIVE for the others, watching, who watches,
 // quality changed live, the stream's sound (ADR 0126), stopping.
-import { joinVoice } from "../lib/voice.mjs";
+import { joinVoice, showLarge } from "../lib/voice.mjs";
 
 const playing = (page) =>
   page
@@ -41,6 +41,11 @@ export default {
     await watch.click();
     await B.getByRole("region", { name: `${name}'s screen` }).waitFor();
     await t.until(() => playing(B), "the stream plays for B", 15_000);
+
+    // Watched from another page it is small (ADR 0163); its volume is on the
+    // call's own page.
+    await showLarge(B);
+    await t.until(() => playing(B), "the stream plays large for B", 15_000);
 
     // The stream's sound (ADR 0126): B receives it while watching, at B's
     // own stream volume; it can be turned off and on.

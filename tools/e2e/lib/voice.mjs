@@ -68,3 +68,11 @@ export const volumeOf = (page) =>
       ...(p?.audioTrackPublications.values() ?? []),
     ][0]?.track?.getVolume();
   });
+
+/** Opens the call's page from the small stage (ADR 0163): what is on is large there. */
+export async function showLarge(page) {
+  await page
+    .getByRole("button", { name: "Show large, on the call's page" })
+    .click();
+  await page.locator(".stream-slot .stream-view").waitFor();
+}

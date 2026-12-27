@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { open as openAttachment } from '../attachments/files'
 import { Icon } from '../ui/Icon'
 import { useControls } from '../voice/callState'
-import { stopWatching, useScreenShare, useStreamSlot } from '../voice/screenShare'
+import { stopWatching, useScreenShare } from '../voice/screenShare'
 import { useVoiceSettings } from '../voice/settings'
-import { resizeStage, useStageShare } from '../voice/stage'
+import { StageFrame } from '../voice/StageFrame'
 import { StreamSound } from '../voice/StreamView'
 import {
   amHost,
@@ -37,8 +36,6 @@ export function WatchView() {
   const { t } = useTranslation()
   const watch = useWatch()
   const { watching } = useScreenShare()
-  const slot = useStreamSlot()
-  const box = useRef<HTMLElement>(null)
   const session = watch.session
   const host = amHost()
   const youTubeOk = useYouTubeAllowed()
@@ -48,50 +45,35 @@ export function WatchView() {
     if (host && watching) stopWatching()
   }, [host, watching])
 
-  const shown = !!session && slot && (host || (watch.open && !watching))
-  useStageShare(slot)
-  if (!shown || !session || !slot) return null
+  const shown = !!session && (host || (watch.open && !watching))
+  if (!shown || !session) return null
 
   const name = sourceName(session)
   const youtube = session.source.kind === 'youtube'
   // YouTube opens once the user agreed, now or before (ADR 0128).
   const opened = !!watch.src || (youtube && youTubeOk)
-  return createPortal(
-    <section
-      className="stream-view watch-view"
-      aria-label={t('watch.videoTogether', { name })}
-      ref={box}
-    >
-      <header className="stream-view-header">
+  return (
+    <StageFrame
+      className="watch-view"
+      label={t('watch.videoTogether', { name })}
+      mark={
         <span className="watch-pill" aria-hidden="true">
           <Icon name="play" />
         </span>
-        <strong>
+      }
+      title={
+        <>
           {name}
           <span className="watch-host">
             {host ? t('watch.youPlayIt') : t('watch.hostPlaysIt', { name: session.hostName })}
           </span>
-        </strong>
-        {!host && opened && <StreamSound />}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('voice.fullScreen')}
-          title={t('voice.fullScreen')}
-          onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
-        >
-          <Icon name="fullscreen" />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={host ? t('watch.stopForEveryone') : t('watch.hide')}
-          title={host ? t('watch.stopForEveryone') : t('watch.hide')}
-          onClick={() => (host ? stopWatch() : openWatch(false))}
-        >
-          <Icon name="close" />
-        </button>
-      </header>
+        </>
+      }
+      sound={(short) => !host && opened && <StreamSound short={short} />}
+      closeLabel={host ? t('watch.stopForEveryone') : t('watch.hide')}
+      onClose={() => (host ? stopWatch() : openWatch(false))}
+      resizeLabel={t('voice.resizeTheStream')}
+    >
       {youtube ? (
         opened ? (
           <YouTubePlayer key={session.id} session={session} heardAt={watch.heardAt} host={host} />
@@ -105,16 +87,7 @@ export function WatchView() {
       ) : (
         <ChooseVideo session={session} />
       )}
-      <div
-        className="stream-resize"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t('voice.resizeTheStream')}
-        title={t('voice.dragToResize')}
-        onPointerDown={(e) => resizeStage(slot, e)}
-      />
-    </section>,
-    slot,
+    </StageFrame>
   )
 }
 

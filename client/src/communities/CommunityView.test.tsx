@@ -518,7 +518,7 @@ describe('a community', () => {
     // Not in the call: LIVE joins the channel and then shows the stream.
     expect(
       within(screen.getByRole('list', { name: 'In General' })).getByRole('button', {
-        name: "Join General and watch Ayşe's screen",
+        name: "Live: join General and watch Ayşe's screen",
       }),
     ).toBeInTheDocument()
   })

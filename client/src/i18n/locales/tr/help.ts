@@ -86,6 +86,11 @@ export default {
       text: 'Bir özel mesajdaki ya da gruptaki telefon düğmesi oradaki herkesi arar.',
       words: 'arama telefon çaldır özel mesaj grup arkadaş',
     },
+    smallStage: {
+      title: 'Okurken izle',
+      text: 'Başka bir sayfaya geçince görüşmede izlediğin yayın, kamera ya da video küçük bir pencerede sürer. İstediğin köşeye sürükle.',
+      words: 'yüzen pencere küçük yayın köşe mini',
+    },
     screenShare: {
       title: 'Ekran paylaşımı',
       text: 'Görüşmede ses panelindeki ekran düğmesi bir ekranı ya da pencereyi sesiyle paylaşır.',

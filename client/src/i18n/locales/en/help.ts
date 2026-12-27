@@ -85,6 +85,11 @@ export default {
       text: 'The phone button in a direct message or a group calls everyone in it.',
       words: 'call phone ring direct message group friend',
     },
+    smallStage: {
+      title: 'Watch while you read',
+      text: 'On another page, the stream, camera or video you watch in a call goes on in a small window. Drag it to any corner.',
+      words: 'floating window small picture stream corner mini',
+    },
     screenShare: {
       title: 'Share your screen',
       text: 'In a call, the screen button in the voice panel shares a screen or a window, with its sound.',

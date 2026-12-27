@@ -48,6 +48,7 @@ export const FEATURES: Feature[] = [
   },
   { id: 'calls', group: 'voice', icon: 'phone', action: { kind: 'page', path: '/messages' } },
   { id: 'screenShare', group: 'voice', icon: 'screen' },
+  { id: 'smallStage', group: 'voice', icon: 'enlarge' },
   { id: 'watchTogether', group: 'voice', icon: 'play' },
   { id: 'whiteboard', group: 'voice', icon: 'eraser' },
   { id: 'soundboard', group: 'voice', icon: 'music' },

@@ -4,7 +4,7 @@
 // time; B is asked first (nothing loads from YouTube before), then follows
 // A's pause, seek and play at B's own volume; the title reaches B; A stops
 // it; "do not ask again" opens the next one at once.
-import { joinVoice } from "../lib/voice.mjs";
+import { joinVoice, showLarge } from "../lib/voice.mjs";
 import { fakeYouTube, playerFrame, playerState } from "../lib/fakeYouTube.mjs";
 
 export default {
@@ -23,8 +23,12 @@ export default {
 
     // A pastes a link; a wrong one is refused first.
     const start = async (link) => {
-      await A.getByRole("button", { name: "Together: a video or the whiteboard" }).click();
-      const menu = A.getByRole("dialog", { name: "Together: a video or the whiteboard" });
+      await A.getByRole("button", {
+        name: "Together: a video or the whiteboard",
+      }).click();
+      const menu = A.getByRole("dialog", {
+        name: "Together: a video or the whiteboard",
+      });
       await menu.getByRole("textbox", { name: /YouTube link/ }).fill(link);
       await menu.getByRole("button", { name: "Play" }).click();
       return menu;
@@ -108,7 +112,8 @@ export default {
       5000,
     );
 
-    // B's own stream volume reaches the player.
+    // B's own stream volume, on the call's page, reaches the player.
+    await showLarge(B);
     await viewB.getByRole("slider", { name: "Stream volume" }).fill("40");
     await t.until(
       async () => (await playerState(B)).volume === 40,

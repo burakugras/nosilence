@@ -85,6 +85,11 @@ export default {
       text: 'Die Telefon-Schaltfläche in einer Direktnachricht oder Gruppe ruft alle darin an.',
       words: 'anruf telefon klingeln direktnachricht gruppe freund',
     },
+    smallStage: {
+      title: 'Beim Lesen weiterschauen',
+      text: 'Auf einer anderen Seite läuft der Stream, die Kamera oder das Video aus dem Anruf in einem kleinen Fenster weiter. Zieh es in eine Ecke.',
+      words: 'schwebendes fenster klein stream ecke mini',
+    },
     screenShare: {
       title: 'Bildschirm teilen',
       text: 'Im Anruf teilt die Bildschirm-Schaltfläche im Sprachfeld einen Bildschirm oder ein Fenster, mit Ton.',

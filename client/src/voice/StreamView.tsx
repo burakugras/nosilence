@@ -7,18 +7,11 @@ import {
   VideoTrack,
 } from '@livekit/components-react'
 import { ConnectionState, Track } from 'livekit-client'
-import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect } from 'react'
 import { Icon } from '../ui/Icon'
-import {
-  stopWatching,
-  useCallPeople,
-  useScreenShare,
-  useStreamSlot,
-  viewersOf,
-} from './screenShare'
+import { stopWatching, useCallPeople, useScreenShare, viewersOf } from './screenShare'
 import { updateVoiceSettings, useVoiceSettings } from './settings'
-import { resizeStage, useStageShare } from './stage'
+import { StageFrame } from './StageFrame'
 import { Viewers } from './Viewers'
 
 /**
@@ -30,8 +23,6 @@ import { Viewers } from './Viewers'
 export function StreamView() {
   const { t } = useTranslation()
   const { watching } = useScreenShare()
-  const slot = useStreamSlot()
-  const box = useRef<HTMLElement>(null)
   const screens = useTracks([Track.Source.ScreenShare], { onlySubscribed: false })
   const screen = screens.find((t) => t.participant.identity === watching)
   const people = useCallPeople()
@@ -49,58 +40,38 @@ export function StreamView() {
     return () => window.clearTimeout(timer)
   }, [gone])
 
-  useStageShare(slot)
-
-  if (!watching || !slot || !screen || !isTrackReference(screen)) return null
+  if (!watching || !screen || !isTrackReference(screen)) return null
   const name = screen.participant.name || t('voice.someone')
-  return createPortal(
-    <section className="stream-view" aria-label={t('voice.sScreen', { name })} ref={box}>
-      <header className="stream-view-header">
+  const title = t('voice.sScreen', { name })
+  return (
+    <StageFrame
+      label={title}
+      mark={
         <span className="live-pill" aria-hidden="true">
           {t('voice.live')}
         </span>
-        <strong>{t('voice.sScreen', { name })}</strong>
-        <Viewers viewers={viewersOf(people, watching)} />
-        {hasSound && <StreamSound />}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('voice.fullScreen')}
-          title={t('voice.fullScreen')}
-          onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
-        >
-          <Icon name="fullscreen" />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('voice.stopWatching')}
-          title={t('voice.stopWatching')}
-          onClick={stopWatching}
-        >
-          <Icon name="close" />
-        </button>
-      </header>
+      }
+      title={title}
+      sound={(short) => (
+        <>
+          {!short && <Viewers viewers={viewersOf(people, watching)} />}
+          {hasSound && <StreamSound short={short} />}
+        </>
+      )}
+      closeLabel={t('voice.stopWatching')}
+      onClose={stopWatching}
+      resizeLabel={t('voice.resizeTheStream')}
+    >
       <VideoTrack trackRef={screen} className="stream-video" />
-      {/* Drag to share the column between the stream and the chat. */}
-      <div
-        className="stream-resize"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t('voice.resizeTheStream')}
-        title={t('voice.dragToResize')}
-        onPointerDown={(e) => resizeStage(slot, e)}
-      />
-    </section>,
-    slot,
+    </StageFrame>
   )
 }
 
 /**
  * The watched stream's sound (ADR 0126): on and off, and how loud, for this
- * user only; kept for the next stream.
+ * user only; kept for the next stream. `short`: on and off alone.
  */
-export function StreamSound() {
+export function StreamSound({ short = false }: { short?: boolean }) {
   const { t } = useTranslation()
   const { streamVolume, streamMuted } = useVoiceSettings()
   const percent = Math.round(streamVolume * 100)
@@ -124,18 +95,20 @@ export function StreamSound() {
       >
         <Icon name={silent ? 'speakerOff' : 'speaker'} />
       </button>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        value={streamMuted ? 0 : percent}
-        aria-label={t('voice.streamVolume')}
-        aria-valuetext={`${streamMuted ? 0 : percent}%`}
-        onChange={(e) =>
-          updateVoiceSettings({ streamVolume: Number(e.target.value) / 100, streamMuted: false })
-        }
-      />
+      {!short && (
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={streamMuted ? 0 : percent}
+          aria-label={t('voice.streamVolume')}
+          aria-valuetext={`${streamMuted ? 0 : percent}%`}
+          onChange={(e) =>
+            updateVoiceSettings({ streamVolume: Number(e.target.value) / 100, streamMuted: false })
+          }
+        />
+      )}
     </div>
   )
 }

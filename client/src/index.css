@@ -2062,7 +2062,7 @@ button.voice-person:focus-visible {
   gap: var(--space-1);
   font-size: var(--text-s);
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
 }
 
 .voice-panel .state.pending {
@@ -6003,6 +6003,181 @@ button.live-pill:hover {
   width: 100%;
   object-fit: contain;
   background: var(--media-bg);
+}
+
+/* The stage away from the call's page (ADR 0163): a small window in a corner
+   of the main column, under the header and above the message box. */
+.stage-float {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  max-width: calc(100% - 2 * var(--space-3));
+  max-height: calc(100% - var(--header-height) - var(--composer-room, 0px) - 2 * var(--space-3));
+  overflow: hidden;
+  border: 1px solid var(--media-line);
+  border-radius: var(--radius-m);
+  background: var(--media-bg);
+  box-shadow: var(--shadow);
+}
+
+.stage-place {
+  display: contents;
+}
+
+.stage-float:empty {
+  display: none;
+}
+
+.stage-float[data-corner^='top'] {
+  top: calc(var(--header-height) + var(--space-3));
+}
+
+.stage-float[data-corner^='bottom'] {
+  bottom: calc(var(--composer-room, 0px) + var(--space-3));
+}
+
+.stage-float[data-corner$='left'] {
+  left: var(--space-3);
+}
+
+.stage-float[data-corner$='right'] {
+  right: var(--space-3);
+}
+
+/* A narrow page keeps some of itself, whatever width was chosen. */
+@container main (max-width: 560px) {
+  .stage-float {
+    max-width: max(260px, 60%);
+  }
+}
+
+/* YouTube asks for a player at least 200 px high. */
+.stage-float:has(.watch-youtube) {
+  min-width: min(358px, 100% - 2 * var(--space-3));
+}
+
+.stage-float[data-dragging] {
+  opacity: 0.9;
+  user-select: none;
+}
+
+.stream-view.small .stream-view-header {
+  gap: 0;
+  height: 36px;
+  padding: 0 var(--space-1);
+  font-size: var(--text-s);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* A player in a frame would swallow the pointer. */
+.stage-float[data-dragging] iframe {
+  pointer-events: none;
+}
+
+.stage-float[data-dragging] .stream-view-header {
+  cursor: grabbing;
+}
+
+.stream-view.small .stream-view-header .icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.stream-view.small .stage-move {
+  cursor: inherit;
+  touch-action: none;
+}
+
+.stream-view.small :is(.stream-video, .watch-player, .watch-youtube, .board-paper) {
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.stream-view.small .watch-youtube {
+  min-height: 200px;
+}
+
+.stream-view.small .board-paper {
+  padding: 0;
+}
+
+.stream-view.small .board-canvas {
+  cursor: default;
+}
+
+.stream-view.small :is(.watch-choose, .watch-problem) {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding: var(--space-3);
+  font-size: var(--text-s);
+}
+
+.stage-size {
+  position: absolute;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  /* Seen on a white board too. */
+  background: color-mix(in srgb, var(--media-bar) 70%, transparent);
+  touch-action: none;
+}
+
+.stage-size::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--media-text);
+}
+
+.stage-size:is(:hover, :focus-visible)::after {
+  border-color: var(--on-color);
+}
+
+[data-corner^='bottom'] .stage-size {
+  top: 36px;
+}
+
+[data-corner^='top'] .stage-size {
+  bottom: 0;
+}
+
+[data-corner$='right'] .stage-size {
+  left: 0;
+}
+
+[data-corner$='left'] .stage-size {
+  right: 0;
+}
+
+[data-corner^='bottom'] .stage-size::after {
+  border-bottom: 0;
+}
+
+[data-corner^='top'] .stage-size::after {
+  border-top: 0;
+}
+
+[data-corner$='right'] .stage-size::after {
+  border-right: 0;
+}
+
+[data-corner$='left'] .stage-size::after {
+  border-left: 0;
+}
+
+[data-corner='bottom-right'] .stage-size,
+[data-corner='top-left'] .stage-size {
+  cursor: nwse-resize;
+}
+
+[data-corner='bottom-left'] .stage-size,
+[data-corner='top-right'] .stage-size {
+  cursor: nesw-resize;
 }
 
 /* The right column's tabs while in a call here (ADR 0026). */

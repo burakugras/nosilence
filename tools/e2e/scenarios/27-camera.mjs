@@ -67,13 +67,22 @@ export default {
     );
     t.expect(small.w < 1280, `the card gets a small layer (${small.w}p wide)`);
 
-    // A click shows it large above the chat, at a bigger layer.
+    // A click shows it on the stage, and there at a bigger layer.
     await card.click();
     const stage = B.getByRole("region", { name: `${name}'s camera` });
     await stage.waitFor({ timeout: 10_000 });
     t.expect(
       (await B.getByRole("textbox", { name: /^Message / }).count()) === 1,
-      "the chat stays below the large video",
+      "the chat stays in use beside the small video",
+    );
+    // Away from the call's page it is small (ADR 0163); there it is large.
+    await stage
+      .getByRole("button", { name: "Show large, on the call's page" })
+      .click();
+    await B.locator(".stream-slot .camera-stage").waitFor();
+    t.expect(
+      (await B.getByRole("textbox", { name: /^Message / }).count()) === 1,
+      "the call's chat is below it",
     );
     let large;
     await t.until(
