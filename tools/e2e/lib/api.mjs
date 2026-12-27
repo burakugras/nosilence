@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The HTTP API, through the Vite dev server (which proxies /api to Phoenix).
+// The HTTP API, through the run's own client server (lib/client.mjs), which
+// passes /api on to Phoenix.
 import { argon2Sync, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+/**
+ * The app's address in the browser: the one the server knows (links, allowed
+ * origins). lib/browser.mjs has Chrome open the run's own server for it.
+ */
 export const APP = process.env.E2E_APP ?? "http://127.0.0.1:5173";
 export const PHOENIX = process.env.E2E_API ?? "http://127.0.0.1:4000";
+/** Where the client is really served; run.mjs sets it. */
+export const SERVED = process.env.E2E_SERVED ?? APP;
 
 export async function api(path, { method = "GET", body, cookie } = {}) {
-  const r = await fetch(APP + path, {
+  const r = await fetch(SERVED + path, {
     method,
     headers: {
       "content-type": "application/json",
@@ -38,17 +45,11 @@ export async function call(path, options) {
 
 // Two accounts made once and reused (state.json, ignored by Git): making
 // accounts sends confirmation email, which is rate limited (20 an hour).
-/**
- * E2E_SHARD=2/3 runs every third scenario from the second. A shard has its own
- * accounts and results, so shards run at the same time without clearing or
- * reading each other's.
- */
-export const shard = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD ?? "");
+// Each worker of a run has its own two, so workers do not clear or read each
+// other's.
+const worker = Number(process.env.E2E_WORKER ?? 1);
 const STATE = fileURLToPath(
-  new URL(
-    shard ? `../state-${shard[1]}.json` : "../state.json",
-    import.meta.url,
-  ),
+  new URL(worker > 1 ? `../state-${worker}.json` : "../state.json", import.meta.url),
 );
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
@@ -192,23 +193,36 @@ export async function sweep(who) {
   return { communities: owned.length, saved: saved.length };
 }
 
-/** `a` and `b` as friends (once), and their direct conversation. */
-export async function directConversation(a, b) {
-  // Friends, requests and blocks: whichever lists b, a is already linked.
-  const listed = JSON.stringify(
-    await call("/api/friends", { cookie: a.cookie }),
-  );
-  if (!listed.includes(b.user.id)) {
+/**
+ * `a` and `b` as friends, whatever a scenario that failed halfway left: a
+ * request not accepted, a block, nothing.
+ */
+export async function befriend(a, b) {
+  const has = (list) => list.some((u) => u.id === b.user.id);
+  const { friends } = await call("/api/friends", { cookie: a.cookie });
+  if (has(friends)) return;
+  for (const [me, other] of [
+    [a, b],
+    [b, a],
+  ])
+    await api(`/api/blocks/${other.user.id}`, { method: "DELETE", cookie: me.cookie });
+  // If the other one asked before, asking back accepts.
+  for (const [me, other] of [
+    [a, b],
+    [b, a],
+  ])
     await api("/api/friends", {
       method: "POST",
-      cookie: a.cookie,
-      body: { user_id: b.user.id },
+      cookie: me.cookie,
+      body: { user_id: other.user.id },
     });
-    await api(`/api/friends/${a.user.id}/accept`, {
-      method: "POST",
-      cookie: b.cookie,
-    });
-  }
+  const after = await call("/api/friends", { cookie: a.cookie });
+  if (!has(after.friends)) throw new Error("A and B did not become friends");
+}
+
+/** `a` and `b` as friends, and their direct conversation. */
+export async function directConversation(a, b) {
+  await befriend(a, b);
   const { conversation } = await call("/api/conversations", {
     method: "POST",
     cookie: a.cookie,

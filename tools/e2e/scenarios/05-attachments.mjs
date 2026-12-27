@@ -4,7 +4,7 @@
 // ADR 0113) and downloads a file intact.
 import { readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
-import { APP, call } from "../lib/api.mjs";
+import { APP, call, freshCommunity } from "../lib/api.mjs";
 
 /** A 3000×2000 PNG with a gradient, so it is not trivially small. */
 function photo() {
@@ -44,7 +44,9 @@ export default {
   name: "attachments",
   async run(t) {
     const { A, B } = t;
-    for (const p of [A, B]) await p.goto(APP + t.channelUrl());
+    // Its own community: the files looked for below are the only ones there.
+    const c = await freshCommunity(t.a, t.b, `E2E files ${Date.now().toString(36)}`);
+    for (const p of [A, B]) await p.goto(APP + t.channelUrl(c));
     const note = `notes ${Date.now()}\nçalışma planı: ğüşiöç\n`;
     await A.locator(".composer-area input[type=file]").setInputFiles([
       { name: "photo.png", mimeType: "image/png", buffer: photo() },
@@ -98,7 +100,7 @@ export default {
     // (they are inside the message's ciphertext, ADR 0030); the stored bytes
     // are not a picture.
     const { messages } = await call(
-      `/api/channels/${t.community.text.id}/messages`,
+      `/api/channels/${c.text.id}/messages`,
       { cookie: t.b.cookie },
     );
     const files =

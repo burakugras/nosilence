@@ -16,6 +16,7 @@ import {
   hostChanged,
   hostPosition,
   openWatch,
+  PAUSED_DRIFT_S,
   sameVideo,
   setHostPlayer,
   setWatchSrc,
@@ -162,7 +163,7 @@ function HostVideo({ src }: { src: string }) {
 
 /**
  * A viewer's player: no controls of its own, it follows the host. Further
- * than a second from the host's position, it jumps there.
+ * than a second from the host's position (paused: a tenth), it jumps there.
  */
 function FollowingVideo({
   src,
@@ -187,7 +188,8 @@ function FollowingVideo({
       if (v.readyState < 1) return
       const target = hostPosition(session, heardAt)
       const end = Number.isFinite(v.duration) ? v.duration : Infinity
-      if (Math.abs(v.currentTime - target) > DRIFT_S) v.currentTime = Math.min(target, end)
+      const allowed = session.playing ? DRIFT_S : PAUSED_DRIFT_S
+      if (Math.abs(v.currentTime - target) > allowed) v.currentTime = Math.min(target, end)
       if (session.playing && v.paused && target < end) {
         v.play().then(
           () => setBlocked(false),

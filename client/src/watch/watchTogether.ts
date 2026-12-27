@@ -27,6 +27,8 @@ export const HEARTBEAT_MS = 5000
 export const SILENT_MS = 16_000
 /** A viewer further than this from the host jumps to the host's position. */
 export const DRIFT_S = 1
+/** Paused, everyone looks at one picture: nothing plays on to catch up with. */
+export const PAUSED_DRIFT_S = 0.1
 /** Two files whose lengths differ by more than this are not the same video. */
 export const LENGTH_TOLERANCE_S = 1.5
 

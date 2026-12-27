@@ -62,6 +62,8 @@ export type CommunityLive = {
   synced: boolean
   /** Increases on every (re)join; components reload what they may have missed. */
   generation: number
+  /** How many times the connection opened: events before each were missed. */
+  joins: number
   setVoiceChannel: (channelId: string | null) => void
   /** The user is typing in one of the community's text channels (ADR 0022). */
   typing: (channelId: string) => void
@@ -78,6 +80,7 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
   )
   const [synced, setSynced] = useState(() => recall(`presence:${communityId}`) !== undefined)
   const [generation, setGeneration] = useState(0)
+  const [joins, setJoins] = useState(0)
   const connection = useRef<CommunityConnection>(undefined)
   const handlers = useRef(new Set<Handler>())
   const removed = useRef(onRemoved)
@@ -109,7 +112,10 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
           .then(dispatch, () => undefined)
           .finally(() => waiting--)
       },
-      joined: () => setGeneration((g) => g + 1),
+      joined: () => {
+        setGeneration((g) => g + 1)
+        setJoins((n) => n + 1)
+      },
       removed: () => removed.current(),
     })
     connection.current = conn
@@ -134,5 +140,5 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     }
   }, [])
 
-  return { online, synced, generation, setVoiceChannel, typing, subscribe }
+  return { online, synced, generation, joins, setVoiceChannel, typing, subscribe }
 }

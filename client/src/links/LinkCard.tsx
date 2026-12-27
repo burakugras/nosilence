@@ -21,7 +21,7 @@ export function LinkCard({
   onRemove?: () => void
 }) {
   const { t } = useTranslation()
-  const picture = usePicture(link)
+  const { picture, coming } = usePicture(link)
   return (
     <div className={onRemove ? 'link-card draft' : 'link-card'}>
       <div className="link-card-text">
@@ -40,7 +40,13 @@ export function LinkCard({
         </a>
         {link.description && <p className="link-card-description">{link.description}</p>}
       </div>
-      {picture && <img className="link-card-picture" src={picture} alt="" />}
+      {picture ? (
+        <img className="link-card-picture" src={picture} alt="" />
+      ) : (
+        // Its place, so the card does not grow and push the last message out
+        // of sight when the picture opens (ADR 0156).
+        coming && <span className="link-card-picture" aria-hidden="true" />
+      )}
       {onRemove && (
         <button
           type="button"
@@ -68,9 +74,13 @@ function draftLink(blob: Blob) {
   return link
 }
 
-/** The card's picture as a local link: decrypted, or the one about to go. */
+/**
+ * The card's picture as a local link: decrypted, or the one about to go.
+ * `coming` while it is being opened.
+ */
 function usePicture(link: LinkPreview | LinkDraft) {
   const [opened, setOpened] = useState<string>()
+  const [failed, setFailed] = useState(false)
   const image = 'image' in link ? link.image : undefined
   const draft = 'picture' in link ? link.picture : undefined
   useEffect(() => {
@@ -78,10 +88,11 @@ function usePicture(link: LinkPreview | LinkDraft) {
     let live = true
     open(image)
       .then((s) => live && setOpened(s))
-      .catch(() => undefined)
+      .catch(() => live && setFailed(true))
     return () => {
       live = false
     }
   }, [image])
-  return draft ? draftLink(draft.blob) : opened
+  if (draft) return { picture: draftLink(draft.blob), coming: false }
+  return { picture: opened, coming: !!image?.url && !failed }
 }

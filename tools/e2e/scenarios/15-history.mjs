@@ -13,23 +13,26 @@ export default {
     const { A, B } = t;
     const tag = `eski${Date.now().toString(36)}`;
     for (const p of [A, B]) await p.goto(APP + t.channelUrl(t.second));
-    // Earlier scenarios' messages leave the sending limit's window first.
-    await A.waitForTimeout(11_000);
-
     const first = await say(A, `ilk mesaj ${tag}`);
     await call(`/api/messages/${first}/pin`, { method: "PUT", cookie: t.a.cookie });
 
-    // More than a page after it, under the sending limit (10 per user in any
-    // 10 s, a sliding window): nine each per round, rounds 11 s apart.
+    // More than a page after it. Through webhooks (30 a minute each): people
+    // may send 10 in 10 s, which would take a minute of waiting.
+    const hooks = [];
+    for (const name of ["Dolgu 1", "Dolgu 2"])
+      hooks.push(
+        await call(`/api/channels/${t.second.text.id}/webhooks`, {
+          method: "POST",
+          cookie: t.a.cookie,
+          body: { name },
+        }),
+      );
     let sent = 0;
-    let started = Date.now();
-    for (let round = 0; sent < PAGE + 5; round++) {
-      if (round > 0) await A.waitForTimeout(Math.max(0, 11_000 - (Date.now() - started)));
-      started = Date.now();
-      for (const page of [A, B])
-        for (let i = page === A && round === 0 ? 1 : 0; i < 9 && sent < PAGE + 5; i++)
-          await say(page, `dolgu ${++sent}`);
-    }
+    while (sent < PAGE + 5)
+      await call(new URL(hooks[sent % 2].url).pathname, {
+        method: "POST",
+        body: { content: `dolgu ${++sent}` },
+      });
 
     // B opens the channel: the latest page, without the first message.
     await B.reload();

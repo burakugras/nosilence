@@ -22,8 +22,9 @@ export default {
     await B.getByRole("list", { name: "Messages" })
       .locator("li", { hasText: text })
       .waitFor({ timeout: 10_000 });
-    await B.getByRole("navigation", { name: "Communities" })
-      .getByRole("link", { name: "Home", exact: true })
+    // Read: its row has no count. (Home's own could be another conversation's.)
+    await B.locator(".side-list")
+      .getByRole("link", { name: t.a.user.display_name, exact: true })
       .waitFor({ timeout: 10_000 });
   },
 };

@@ -29,8 +29,7 @@ export default {
     const chatB = sideB.getByRole("link", { name: /^General chat, 1 unread/ });
     await chatB.waitFor({ timeout: 10_000 });
     t.expect(
-      (await sideB.getByRole("link", { name: /^#general/ }).getAttribute("aria-label")) ===
-        "#general",
+      (await sideB.getByRole("link", { name: "#general", exact: true }).count()) === 1,
       "#general has nothing new",
     );
 

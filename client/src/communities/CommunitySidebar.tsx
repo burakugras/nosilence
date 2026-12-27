@@ -22,6 +22,7 @@ import { navigate } from '../router'
 import { openCommunitySettings, openInvite } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
 import { communityVars } from '../ui/colors'
+import { RowName } from '../layout/RowName'
 import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
@@ -142,16 +143,18 @@ export function CommunitySidebar({
             .filter(Boolean)
             .join(' ')}
           aria-current={c.id === openChannelId ? 'page' : undefined}
-          aria-label={
-            `#${c.name}` +
-            (c.announcement ? t('communities.announcementsLabel') : '') +
-            (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +
-            (count > 0 ? t('communities.unreadLabel', { count }) : '') +
-            (muted ? t('communities.muted') : '')
-          }
         >
           <Icon name={channelIcon(c)} />
-          <span className="name">{c.name}</span>
+          <RowName
+            name={c.name}
+            label={
+              `#${c.name}` +
+              (c.announcement ? t('communities.announcementsLabel') : '') +
+              (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +
+              (count > 0 ? t('communities.unreadLabel', { count }) : '') +
+              (muted ? t('communities.muted') : '')
+            }
+          />
           {mentioned > 0 ? (
             <span className="unread-count mention-count" aria-hidden="true">
               {mentioned >= 100 ? '99+' : mentioned}

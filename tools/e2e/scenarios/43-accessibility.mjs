@@ -34,9 +34,21 @@ export default {
     };
     const settle = () => settled(A);
 
+    // Something unread in a conversation and a channel: their rows show a count.
+    await A.goto(`${APP}/friends`);
+    await B.goto(`${APP}/messages/${t.dm}`);
+    await say(B, `unread here ${Date.now() % 10000}`);
+    await B.goto(`${APP}${t.channelUrl()}`);
+    await say(B, `unread there ${Date.now() % 10000}`);
+    await A.goto(`${APP}/c/${t.community.id}`);
+    await A.locator(".side-item.unread").first().waitFor();
+    await settle();
+    await check("lobby with something unread");
+
     // Catch up, in every look.
     await A.goto(`${APP}/`);
     await A.getByRole("heading", { name: "Catch up" }).waitFor();
+    await A.locator(".side-item.unread").first().waitFor();
     await settle();
     await everyLook("catch up");
 

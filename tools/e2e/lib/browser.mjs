@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { APP, call } from "./api.mjs";
+import { APP, SERVED, call } from "./api.mjs";
 
 const CHROME =
   process.env.E2E_CHROME ??
@@ -50,6 +50,8 @@ export async function launch({ headful }) {
       "--autoplay-policy=no-user-gesture-required",
       // The app follows the device's language (ADR 0084); the scenarios read English.
       "--lang=en-US",
+      // The app's address opens the run's own server (lib/client.mjs).
+      `--host-resolver-rules=MAP ${new URL(APP).host} ${new URL(SERVED).host}`,
     ],
   });
 }
@@ -68,8 +70,9 @@ export async function signedInPage(browser, who, errors, watch = () => {}) {
     acceptDownloads: true,
   });
   await ctx.addInitScript(() => {
-    // No browser notification prompt in the way.
-    localStorage.setItem("nosilence.notificationPrompt", "dismissed");
+    // No browser notification prompt in the way. (about:blank has no storage.)
+    if (location.protocol.startsWith("http"))
+      localStorage.setItem("nosilence.notificationPrompt", "dismissed");
   });
   watch(ctx);
   const page = await ctx.newPage();

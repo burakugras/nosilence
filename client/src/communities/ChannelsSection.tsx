@@ -40,10 +40,13 @@ type Dragged = { kind: 'channel' | 'category'; id: string }
  */
 export function ChannelsSection() {
   const { t } = useTranslation()
-  const { community, categories, channels, reload } = useCommunity()
+  const { community, categories, channels, reload, shown } = useCommunity()
   const [message, setMessage] = useState<string>()
-  // The order just chosen, shown until the server's comes back (new lists).
-  const [draft, setDraft] = useState<{ from: [unknown, unknown]; groups: Group[] }>()
+  // The order just chosen, shown until the server's comes back: the reload
+  // asked for once it is saved (`until`), or a later one. Any answer before it
+  // is to an earlier change: showing that would undo this one for a moment,
+  // and a press then would start from there.
+  const [draft, setDraft] = useState<{ groups: Group[]; until?: number }>()
   const [dragged, setDragged] = useState<Dragged>()
   const [over, setOver] = useState<string>()
   const [newCategory, setNewCategory] = useState('')
@@ -54,7 +57,7 @@ export function ChannelsSection() {
   // The row being renamed in place (ADR 0097), its id.
   const [renaming, setRenaming] = useState<string>()
 
-  const current = draft && draft.from[0] === categories && draft.from[1] === channels
+  const current = draft && (draft.until === undefined || shown < draft.until)
   const list = current ? draft.groups : groups(categories, channels)
   const named = list.filter((g) => g.category)
 
@@ -75,10 +78,12 @@ export function ChannelsSection() {
 
   function save(next: Group[] | null) {
     if (!next) return
-    setDraft({ from: [categories, channels], groups: next })
+    const chosen = { groups: next }
+    setDraft(chosen)
     void run(async () => {
       await setLayout(community.id, layoutOf(next))
-      reload()
+      const until = reload()
+      setDraft((d) => (d === chosen ? { groups: next, until } : d))
     }, t('communities.couldNotSaveTheOrder'))
   }
 

@@ -37,8 +37,8 @@ defmodule NosilenceWeb.Endpoint do
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
   if code_reloading? do
-    plug Phoenix.CodeReloader
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :nosilence
+    plug NosilenceWeb.Plugs.DevChecks,
+      checks: [{Phoenix.CodeReloader, []}, {Phoenix.Ecto.CheckRepoStatus, otp_app: :nosilence}]
   end
 
   # The client's address behind a reverse proxy, before anything uses it (ADR 0149).

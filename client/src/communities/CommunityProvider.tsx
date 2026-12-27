@@ -16,7 +16,12 @@ import { useCommunityLive } from '../gateway/useCommunityLive'
 import { rememberAvatars } from '../ui/avatars'
 import { forgetKeptKey, keep, recall } from '../data/memoryCache'
 import { CommunityContext, type CommunityView } from './communityContext'
-import { dropCommunity, setCommunityUnread, setOpenChannel } from './communityList'
+import {
+  dropCommunity,
+  openChannelId as channelOnScreen,
+  setCommunityUnread,
+  setOpenChannel,
+} from './communityList'
 import { latestOnly, STALE } from './latestOnly'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
 import { StickerContext } from './stickerContext'
@@ -89,18 +94,35 @@ export function CommunityProvider({
   // Several reloads can overlap (a change and its live event): only the
   // latest one asked for counts, so an older answer never undoes a newer one.
   const [load] = useState(() => latestOnly(getCommunity))
+  const [nextNumber] = useState(() => {
+    let last = 0
+    return () => ++last
+  })
+  const [shown, setShown] = useState(0)
   const reload = useCallback(() => {
+    const number = nextNumber()
     load(communityId)
       .then((loaded) => {
         if (loaded === STALE) return
         setData(loaded)
+        setShown(number)
         noteWordFilter(communityId, loaded.community.word_filter ?? null)
-        setUnread(Object.fromEntries(loaded.channels.map((c) => [c.id, c.unread ?? 0])))
+        // The open channel keeps its own count: it is being read, and the
+        // server may not have heard that yet.
+        const open = channelOnScreen()
+        setUnread((was) =>
+          Object.fromEntries(
+            loaded.channels.map((c) => [c.id, (c.id === open ? was[c.id] : c.unread) ?? 0]),
+          ),
+        )
         setMentions(Object.fromEntries(loaded.channels.map((c) => [c.id, c.mentions ?? 0])))
       })
       .catch(() => setData(null))
-  }, [communityId, load])
-  useEffect(reload, [reload])
+    return number
+  }, [communityId, load, nextNumber])
+  useEffect(() => {
+    reload()
+  }, [reload])
 
   useEffect(() => {
     listMembers(communityId)
@@ -120,7 +142,12 @@ export function CommunityProvider({
     dropCommunity(communityId)
   }, [name, communityId])
   const live = useCommunityLive(communityId, onRemoved)
-  const { subscribe } = live
+  const { subscribe, joins } = live
+  // What happened before the connection opened, on arriving here or after it
+  // was lost, came as no event: new messages, channels, the order (ADR 0156).
+  useEffect(() => {
+    if (joins > 0) reload()
+  }, [joins, reload])
 
   // Any channel's messages can be open (a voice channel's chat, ADR 0037);
   // without one in the address, the first text channel.
@@ -284,6 +311,7 @@ export function CommunityProvider({
       openChannelId,
       reportUnread,
       reload,
+      shown,
       ownershipKey,
     }
   }, [
@@ -301,6 +329,7 @@ export function CommunityProvider({
     openChannelId,
     reportUnread,
     reload,
+    shown,
     ownershipKey,
   ])
 

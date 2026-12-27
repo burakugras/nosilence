@@ -36,34 +36,40 @@ on the running development stack (ADR 0028). Run it before every pull request.
 | account keys | the password is never sent; the server's escrow gives back the same keys (ADR 0032); a second device signing in gets the same keys, matching the server's public key; signing out removes them there only |
 
 Both users sign in through the sign-in page, as people do, which also opens their
-account keys (ADR 0029). Each run makes two fresh communities (A owns them, B is a member) and deletes them at
-the end, so a run never depends on what an earlier one left. The two accounts are
-made once and kept in `state.json` (ignored by Git): making accounts sends
-confirmation email, which is limited to 20 an hour.
+account keys (ADR 0029). Each worker makes two fresh communities (A owns them, B is a member) and deletes them at
+the end, so a run never depends on what an earlier one left. The accounts are
+made once and kept in `state.json` and `state-<worker>.json` (ignored by Git).
 
 ## Run
 
 Start the development stack first: Docker services (`docker compose up -d` in
-`infra/`), `mix phx.server` in `server/` and `npm run dev` in `client/`. Then:
+`infra/`) and `mix phx.server` in `server/`. The run builds and serves the client
+itself (`npm install` in `client/` once). Then:
 
 ```powershell
 cd tools/e2e
 npm install
-npm test                          # every scenario, about 1 minute
+npm test                          # every scenario, about 3.5 minutes
 node run.mjs --only voice,pins    # scenarios whose name contains a word
 node run.mjs --headful            # watch the browsers
 node run.mjs --keep               # keep the run's communities
-E2E_SHARD=1/3 node run.mjs        # a third of them; run 2/3 and 3/3 beside it
+node run.mjs --workers 1          # one at a time (3 without it)
 ```
 
-A whole run makes about seven accounts, and the server sends at most 20 emails
-an hour to one address: after two or three runs in an hour, restart Phoenix.
+Each worker has its own browser and its own two accounts, and takes the next
+scenario when it is done with one, the longest of the last run first
+(`durations.json`, ignored by Git; ADR 0156). A scenario can run beside any other
+and after any other: it makes what it needs and does not count on what another
+left. Do not run other heavy work (the unit tests, a build) beside it: things then
+take longer than the scenarios wait.
 
 A failing scenario prints why and leaves screenshots of both pages in `results/`;
 the exit code is 1. The microphone is spoken English (Windows text-to-speech, made
 once in the temp folder); screen capture is Chrome's fake screen.
 
-Options through the environment: `E2E_APP` (default `http://127.0.0.1:5173`),
+Options through the environment: `E2E_APP` (the app's address as the
+server knows it, which Chrome opens the run's own client for; default
+`http://127.0.0.1:5173`),
 `E2E_API` (Phoenix, for the development mailbox; default `http://127.0.0.1:4000`),
 `E2E_CHROME` (the Chrome executable).
 
