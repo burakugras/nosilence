@@ -29,6 +29,30 @@ export function startPhone() {
   show()
   phone?.addEventListener('change', show)
   touch?.addEventListener('change', show)
+  if (window.visualViewport) keepAboveKeyboard(window.visualViewport)
+}
+
+/** Less than this is a browser's bar coming or going, not a keyboard. */
+const KEYBOARD_PX = 120
+
+/**
+ * An iPhone's keyboard lies over the page and pushes it up, header and all;
+ * Android's makes the page shorter (index.html). Told in CSS how high it is
+ * (--keyboard), the app ends above it, and the page is put back.
+ */
+export function keepAboveKeyboard(seen: VisualViewport) {
+  const root = document.documentElement
+  const fit = () => {
+    // Zoomed in, less is seen without any keyboard.
+    const hidden = isTouch() && seen.scale < 1.05 ? Math.round(root.clientHeight - seen.height) : 0
+    const open = hidden > KEYBOARD_PX
+    root.toggleAttribute('data-keyboard', open)
+    if (open) root.style.setProperty('--keyboard', `${hidden}px`)
+    else root.style.removeProperty('--keyboard')
+    if (open && window.scrollY > 0) window.scrollTo(0, 0)
+  }
+  seen.addEventListener('resize', fit)
+  seen.addEventListener('scroll', fit)
 }
 
 export const usePhone = () =>

@@ -42,3 +42,6 @@ target/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# The phone test's certificate (tools/phone)
+/tools/phone/cert/

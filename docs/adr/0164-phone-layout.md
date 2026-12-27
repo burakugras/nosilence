@@ -59,5 +59,7 @@ could bring up.
 - A new page needs `menuButton` in its header, which is the arrow there.
 - Holding is not visible: the help says so. A screen reader's user reaches the
   same actions with its own long press.
-- Tried with Chromium's touch emulation only. Safari on an iPhone is still to
-  be seen.
+- Tried with Chromium's touch emulation, and only begun on a real iPhone
+  (`tools/phone`). There the keyboard lies over the page and pushed the header
+  away: the app now ends above it (`keepAboveKeyboard`), not yet confirmed on
+  the phone.
