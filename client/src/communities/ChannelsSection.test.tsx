@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChannelsSection } from './ChannelsSection'
 
 const calls: string[] = []
+let answer = () => {}
 vi.mock('../api/communities', () => ({
   createCategory: () => Promise.resolve(),
   deleteCategory: (id: string) => Promise.resolve(calls.push(`delete-category:${id}`)),
@@ -11,7 +12,10 @@ vi.mock('../api/communities', () => ({
   renameCategory: (id: string, name: string) =>
     Promise.resolve(calls.push(`category:${id}:${name}`)),
   renameChannel: (id: string, name: string) => Promise.resolve(calls.push(`channel:${id}:${name}`)),
-  setLayout: () => Promise.resolve(),
+  setLayout: (_id: string, layout: { channels: { id: string }[] }) => {
+    calls.push(`layout:${layout.channels.map((c) => c.id).join()}`)
+    return new Promise<void>((done) => (answer = done))
+  },
   setAnnouncement: (id: string, on: boolean) => Promise.resolve(calls.push(`announce:${id}:${on}`)),
 }))
 vi.mock('./CreateChannelForm', () => ({ CreateChannelForm: () => null }))
@@ -88,6 +92,19 @@ describe('ChannelsSection (ADR 0097)', () => {
     fireEvent.change(name, { target: { value: 'Müzik' } })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(name).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('sends one change after the other, in the order they were made (ADR 0155)', async () => {
+    render(<ChannelsSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move oyun-sohbet down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Oyun Odası up' }))
+    await vi.waitFor(() => expect(calls).toEqual(['layout:c3,c1,c2']))
+    // The second waits for the first's answer.
+    await new Promise((r) => setTimeout(r, 20))
+    expect(calls).toHaveLength(1)
+    answer()
+    await vi.waitFor(() => expect(calls).toEqual(['layout:c3,c1,c2', 'layout:c1,c2,c3']))
+    answer()
   })
 
   it("Escape puts a category's name back and saves nothing", () => {

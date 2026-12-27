@@ -38,7 +38,18 @@ export async function call(path, options) {
 
 // Two accounts made once and reused (state.json, ignored by Git): making
 // accounts sends confirmation email, which is rate limited (20 an hour).
-const STATE = fileURLToPath(new URL("../state.json", import.meta.url));
+/**
+ * E2E_SHARD=2/3 runs every third scenario from the second. A shard has its own
+ * accounts and results, so shards run at the same time without clearing or
+ * reading each other's.
+ */
+export const shard = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD ?? "");
+const STATE = fileURLToPath(
+  new URL(
+    shard ? `../state-${shard[1]}.json` : "../state.json",
+    import.meta.url,
+  ),
+);
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
 // Accounts made before login keys (ADR 0029) cannot sign in any more.
@@ -154,11 +165,18 @@ export async function freshCommunity(owner, member, name) {
  * stays.
  */
 export async function sweep(who) {
-  const { communities } = await call("/api/communities", { cookie: who.cookie });
+  const { communities } = await call("/api/communities", {
+    cookie: who.cookie,
+  });
   const owned = communities.filter((c) => c.role === "owner");
   for (const c of owned)
-    await api(`/api/communities/${c.id}`, { method: "DELETE", cookie: who.cookie });
-  const { conversations } = await call("/api/conversations", { cookie: who.cookie });
+    await api(`/api/communities/${c.id}`, {
+      method: "DELETE",
+      cookie: who.cookie,
+    });
+  const { conversations } = await call("/api/conversations", {
+    cookie: who.cookie,
+  });
   for (const c of conversations.filter((c) => c.kind === "group"))
     await api(`/api/conversations/${c.id}/members/${who.user.id}`, {
       method: "DELETE",
@@ -198,4 +216,3 @@ export async function directConversation(a, b) {
   });
   return conversation.id;
 }
-

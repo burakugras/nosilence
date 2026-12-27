@@ -53,7 +53,11 @@ npm test                          # every scenario, about 1 minute
 node run.mjs --only voice,pins    # scenarios whose name contains a word
 node run.mjs --headful            # watch the browsers
 node run.mjs --keep               # keep the run's communities
+E2E_SHARD=1/3 node run.mjs        # a third of them; run 2/3 and 3/3 beside it
 ```
+
+A whole run makes about seven accounts, and the server sends at most 20 emails
+an hour to one address: after two or three runs in an hour, restart Phoenix.
 
 A failing scenario prints why and leaves screenshots of both pages in `results/`;
 the exit code is 1. The microphone is spoken English (Windows text-to-speech, made

@@ -16,7 +16,7 @@ const LOOKS = ["dark", "light"].flatMap((theme) =>
 export default {
   name: "accessibility",
   async run(t) {
-    const { A } = t;
+    const { A, B } = t;
     // Without motion, so a fade-in is never checked halfway (the pinned
     // message bar fades in over 0.25 s and was sometimes caught faint).
     await A.emulateMedia({ reducedMotion: "reduce" });
@@ -42,6 +42,10 @@ export default {
 
     // A text channel with messages, in every look.
     await A.goto(`${APP}${t.channelUrl()}`);
+    // A mention too: its row is tinted, and its time must still be readable.
+    await B.goto(`${APP}${t.channelUrl()}`);
+    await say(B, `@${t.a.user.username} hello`);
+    await A.locator(".messages li.mentions-me").last().waitFor();
     await say(A, `Accessibility check ${Date.now() % 10000}`);
     await settle();
     await everyLook("text channel");

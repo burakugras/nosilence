@@ -1,3 +1,4 @@
 node_modules/
 results/
 state.json
+state-*.json

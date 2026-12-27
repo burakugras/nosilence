@@ -20,6 +20,16 @@ import { CreateChannelForm } from './CreateChannelForm'
 import { channelIcon } from './channelIcon'
 import { confirmAction } from '../ui/confirm'
 
+/** Runs actions one after the other, whether the one before held or not. */
+function turns() {
+  let last: Promise<unknown> = Promise.resolve()
+  return (action: () => Promise<unknown>) => {
+    const done = last.then(action)
+    last = done.catch(() => {})
+    return done
+  }
+}
+
 /** What is being dragged. */
 type Dragged = { kind: 'channel' | 'category'; id: string }
 
@@ -48,9 +58,14 @@ export function ChannelsSection() {
   const list = current ? draft.groups : groups(categories, channels)
   const named = list.filter((g) => g.category)
 
+  // One change after the other (ADR 0155): quick moves arrive in order, and a
+  // new channel does not overtake an order saved without it, which the server
+  // then refuses.
+  const [inTurn] = useState(turns)
+
   async function run(action: () => Promise<unknown>, failure: string) {
     try {
-      await action()
+      await inTurn(action)
       setMessage(undefined)
     } catch (e) {
       setDraft(undefined)
@@ -380,7 +395,12 @@ export function ChannelsSection() {
       )}
 
       <h3>{t('communities.newChannel')}</h3>
-      <CreateChannelForm communityId={community.id} categories={categories} onCreated={reload} />
+      <CreateChannelForm
+        communityId={community.id}
+        categories={categories}
+        inTurn={inTurn}
+        onCreated={reload}
+      />
     </>
   )
 }

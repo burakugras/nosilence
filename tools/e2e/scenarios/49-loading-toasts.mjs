@@ -9,7 +9,8 @@ import { messageAction, say, settled } from "../lib/ui.mjs";
 const slow = (page, pattern) =>
   page.route(pattern, async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
-    await route.continue();
+    // The page may have moved on, or the route ended, while this waited.
+    await route.continue().catch(() => {});
   });
 
 export default {
