@@ -35,7 +35,8 @@ vi.mock('./communityContext', () => ({
       },
       { id: 'c2', name: 'Oyun Odası', kind: 'voice', capacity: 8, category_id: 'g1' },
     ],
-    reload: () => {},
+    reload: () => 1,
+    shown: 0,
   }),
 }))
 
@@ -94,16 +95,19 @@ describe('ChannelsSection (ADR 0097)', () => {
     expect(name).not.toHaveAttribute('aria-invalid')
   })
 
-  it('sends one change after the other, in the order they were made (ADR 0155)', async () => {
-    render(<ChannelsSection />)
+  it('sends one change after the other, each from the order before it (ADR 0155, 0156)', async () => {
+    const { rerender } = render(<ChannelsSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Move oyun-sohbet down' }))
+    // The answer to an earlier change (new lists, the old order) comes
+    // meanwhile: the order just chosen stays.
+    rerender(<ChannelsSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Move Oyun Odası up' }))
     await vi.waitFor(() => expect(calls).toEqual(['layout:c3,c1,c2']))
     // The second waits for the first's answer.
     await new Promise((r) => setTimeout(r, 20))
     expect(calls).toHaveLength(1)
     answer()
-    await vi.waitFor(() => expect(calls).toEqual(['layout:c3,c1,c2', 'layout:c1,c2,c3']))
+    await vi.waitFor(() => expect(calls).toEqual(['layout:c3,c1,c2', 'layout:c3,c2,c1']))
     answer()
   })
 

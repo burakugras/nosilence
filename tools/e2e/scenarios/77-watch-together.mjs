@@ -3,6 +3,9 @@
 // copy (a different video is refused) and follows A's pause, seek and play;
 // B hides and shows it again; A stops it. Then a video sent in the channel,
 // played for the call; A leaving ends it.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { joinVoice } from "../lib/voice.mjs";
 
 /** A short WebM recorded in the page: a moving square, `seconds` long. */
@@ -38,6 +41,44 @@ const record = (page, seconds) =>
     return btoa(s);
   }, seconds);
 
+/** The length the browser finds in a video, in seconds. */
+const lengthOf = (page, video) =>
+  page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const v = document.createElement("video");
+    v.muted = true;
+    const src = URL.createObjectURL(new Blob([bytes], { type: "video/webm" }));
+    try {
+      return await new Promise((done) => {
+        v.onerror = () => done(0);
+        // A recording does not say its length until its end was looked at.
+        v.ondurationchange = () => Number.isFinite(v.duration) && done(v.duration);
+        v.onloadedmetadata = () => (v.currentTime = Number.MAX_SAFE_INTEGER);
+        v.src = src;
+      });
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  }, video.toString("base64"));
+
+/**
+ * The recording, made once and kept in the temp folder: it takes as long as
+ * it plays. On a busy computer one can come out short or broken, so it is
+ * looked at before it is kept.
+ */
+async function film(page, seconds) {
+  const path = join(tmpdir(), `nosilence-e2e-film-${seconds}.webm`);
+  if (existsSync(path)) return readFileSync(path);
+  for (let i = 0; i < 3; i++) {
+    const video = Buffer.from(await record(page, seconds), "base64");
+    const length = await lengthOf(page, video);
+    if (Math.abs(length - seconds) > 1) continue;
+    writeFileSync(path, video);
+    return video;
+  }
+  throw new Error(`no good ${seconds} s recording in three tries`);
+}
+
 const time = (page) =>
   page
     .locator(".watch-view video")
@@ -49,15 +90,15 @@ export default {
     const { A, B } = t;
     const aName = t.a.user.display_name;
     await joinVoice(t, A);
-    const film = Buffer.from(await record(A, 8), "base64");
-    const other = Buffer.from(await record(A, 3), "base64");
+    const ours = await film(A, 8);
+    const other = await film(A, 3);
     await joinVoice(t, B);
 
     // A plays a file of their own.
     await A.locator("[data-testid=watch-file]").setInputFiles({
       name: "film.webm",
       mimeType: "video/webm",
-      buffer: film,
+      buffer: ours,
     });
     const viewA = A.getByRole("region", { name: "Video together: film.webm" });
     await viewA.waitFor({ timeout: 10_000 });
@@ -76,7 +117,7 @@ export default {
     await viewB.getByRole("alert").getByText(/That is not the same video/).waitFor({
       timeout: 10_000,
     });
-    await pick(film);
+    await pick(ours);
 
     // B follows A: playing, then paused, moved back, playing again.
     await t.until(

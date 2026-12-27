@@ -65,9 +65,11 @@ export default {
     await A.keyboard.press("Escape");
 
     // A direct conversation: the author's name opens the card too.
+    // A writes first: under an earlier message of B's own, B's has no name.
+    await A.goto(`${APP}/messages/${t.dm}`);
+    await say(A, `before the card ${tag}`);
     await B.goto(`${APP}/messages/${t.dm}`);
     await say(B, `direct card ${tag}`);
-    await A.goto(`${APP}/messages/${t.dm}`);
     const direct = A.getByRole("list", { name: "Messages" }).locator("li", {
       hasText: `direct card ${tag}`,
     });

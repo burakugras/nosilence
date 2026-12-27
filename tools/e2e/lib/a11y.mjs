@@ -17,7 +17,8 @@ export const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  */
 export async function axeViolations(page, within) {
   if (!(await page.evaluate(() => "axe" in window)))
-    await page.addScriptTag({ content: AXE });
+    // Not a script tag: the app's CSP refuses inline ones.
+    await page.evaluate(AXE);
   const results = await page.evaluate(
     async ({ tags, within }) => {
       const r = await window.axe.run(within ?? document, {

@@ -11,7 +11,7 @@ import { say } from "../lib/ui.mjs";
 const sendPastComposer = (page, cid, chid, text) =>
   page.evaluate(
     async ({ cid, chid, text }) => {
-      const sealed = await import("/src/keys/sealedMessages.ts");
+      const sealed = await import("/e2e/sealedMessages.js");
       try {
         const m = await sealed.channelApi(cid, chid).send(chid, text, {});
         return { id: m.id };

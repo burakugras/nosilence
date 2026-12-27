@@ -69,8 +69,8 @@ export default {
       const row = A.locator(`a.side-item[href="/messages/${t.dm}"]`);
       await A.locator(`a.side-item.muted[href="/messages/${t.dm}"]`).waitFor();
       t.expect(
-        (await row.getAttribute("aria-label")).endsWith(", Nothing"),
-        `the muted conversation's name says so: ${await row.getAttribute("aria-label")}`,
+        (await row.locator(".visually-hidden").textContent()).endsWith(", Nothing"),
+        `the muted conversation's name says so: ${await row.textContent()}`,
       );
       t.expect((await row.locator(".level-mark").count()) === 1, "and it has its mark");
     } finally {

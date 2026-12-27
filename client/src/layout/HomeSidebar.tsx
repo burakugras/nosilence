@@ -14,6 +14,7 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { useConversationCalls } from '../voice/conversationCalls'
 import { levelIcon, levelNote, settingOf, useLevels } from '../notifications/levels'
+import { RowName } from './RowName'
 import { SwitcherButton } from '../switcher/SwitcherButton'
 
 /** Home's channel column: friends and direct messages (ADR 0016). */
@@ -41,10 +42,14 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
           to="/friends"
           className={requests > 0 ? 'side-item unread' : 'side-item'}
           aria-current={path === '/friends' ? 'page' : undefined}
-          aria-label={requests > 0 ? t('layout.friendsRequests', { count: requests }) : undefined}
         >
           <Icon name="people" />
-          <span className="name">{t('layout.friends')}</span>
+          <RowName
+            name={t('layout.friends')}
+            label={
+              requests > 0 ? t('layout.friendsRequests', { count: requests }) : t('layout.friends')
+            }
+          />
           {requests > 0 && (
             <span className="unread-count" aria-hidden="true">
               {requests > 99 ? '99+' : requests}
@@ -95,7 +100,6 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                   .filter(Boolean)
                   .join(' ')}
                 aria-current={path === `/messages/${c.id}` ? 'page' : undefined}
-                aria-label={callText ? `${label}. ${callText}` : label}
               >
                 {c.kind === 'group' || !other ? (
                   <Avatar id={c.id} name={String(c.members.length)} size="small" />
@@ -109,7 +113,7 @@ export function HomeSidebar({ path, currentUserId }: { path: string; currentUser
                     status={presence.get(other.id)?.status}
                   />
                 )}
-                <span className="name">{title}</span>
+                <RowName name={title} label={callText ? `${label}. ${callText}` : label} />
                 {level && (
                   <span className="level-mark" title={levelNote(level)} aria-hidden="true">
                     <Icon name={levelIcon(level.level)} />

@@ -18,6 +18,7 @@ const T2 = '07200000-0000-4000-8000-000000000002'
 const T3 = '07300000-0000-4000-8000-000000000003'
 
 // Plain functions instead of vi.fn for anything that may reject (see RegisterPage.test.tsx).
+let newsUnread = 4
 let role: 'owner' | 'moderator' | 'member' = 'owner'
 const extraMembers: {
   user_id: string
@@ -32,7 +33,7 @@ vi.mock('../api/communities', () => ({
         { id: VOICE, name: 'General', kind: 'voice', capacity: 8 },
         // The server still counts two mentions in the channel that opens first.
         { id: T1, name: 'general', kind: 'text', capacity: null, unread: 0, mentions: 2 },
-        { id: T2, name: 'news', kind: 'text', capacity: null, unread: 4 },
+        { id: T2, name: 'news', kind: 'text', capacity: null, unread: newsUnread },
       ],
     }),
   listMembers: () =>
@@ -184,6 +185,7 @@ const communityMenu = async () => {
 describe('a community', () => {
   beforeEach(() => {
     role = 'owner'
+    newsUnread = 4
     joinError = undefined
     disconnectError = undefined
     sent.length = 0
@@ -598,6 +600,14 @@ describe('a community', () => {
       }),
     )
     expect(screen.getByRole('link', { name: '#news, 5 unread' })).toBeInTheDocument()
+  })
+
+  it('counts what came while the connection was away (ADR 0156)', async () => {
+    const { state } = renderCommunity()
+    expect(await screen.findByRole('link', { name: '#news, 4 unread' })).toBeInTheDocument()
+    newsUnread = 6
+    act(() => state.listener!.joined())
+    expect(await screen.findByRole('link', { name: '#news, 6 unread' })).toBeInTheDocument()
   })
 
   it("the open channel's mentions do not count; mentions elsewhere arrive live (ADR 0018)", async () => {

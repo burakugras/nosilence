@@ -99,3 +99,7 @@ config :nosilence, Nosilence.Storage,
   endpoint: "http://127.0.0.1:8333",
   access_key: env.({"STORAGE_ACCESS_KEY", "nosilence-dev"}),
   secret_key: env.({"STORAGE_SECRET_KEY", "nosilence-dev-secret"})
+
+# Everything here comes from 127.0.0.1, and one end-to-end run makes about seven
+# accounts (ADR 0156). The mail stays in the local mailbox (/dev/mailbox).
+config :nosilence, Nosilence.RateLimit, email_ip: [limit: 200, window: 60 * 60_000]

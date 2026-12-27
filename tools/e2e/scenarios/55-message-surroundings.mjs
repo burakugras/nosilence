@@ -47,10 +47,12 @@ export default {
     const other = list
       .locator("li", { hasText: `you said you would ${stamp}` })
       .last();
-    await other.hover();
-    await settled(A);
-    const toolbars = await A.locator(".message-actions:visible").count();
-    t.expect(toolbars === 1, `one toolbar on screen, not ${toolbars}`);
+    // Pointed at again if the pinned bar, just shown, moved the row away.
+    await t.until(async () => {
+      await other.hover();
+      await settled(A);
+      return (await A.locator(".message-actions:visible").count()) === 1;
+    }, "one toolbar on screen");
 
     // A new thread: the cursor is in its box; its first message is not new.
     await messageAction(row, "Start a thread");

@@ -135,6 +135,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 | Code signing for the Windows installer (SmartScreen warning until then) | Phase 6 | Phase 12 |
 | Production server address in `client/.env.desktop` and the desktop CSP | Phase 6 | Phase 12 |
 | macOS app: check WebKit (WKWebView) with microphone and E2EE first | Phase 6 | After the MVP |
+| Linux app: first update zbus to 6.9.0 or later and remove RUSTSEC-2026-0724 from the cargo audit exceptions | Rust audit (2026-12-27) | Before any Linux build |
 | Disk encryption for the database and backups | Phase 4 | Phase 12 |
 | Legal review of retention periods (traffic logs 1 year, metadata 30 days, moderation log 90 days) | Phase 0 | Phase 12 |
 | Hosting choice (VPS) | Phase 0 | Phase 12 |

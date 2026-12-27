@@ -2,13 +2,18 @@
 // Away in a call (ADR 0134): B chooses "after 5 minutes"; with B's clock
 // moved on, B's microphone goes off, the panel says why and A sees a moon
 // next to B. B turns the microphone on from the note; the moon goes.
-// B's clock stays installed for the page: keep this scenario the last one.
+// B is on a page of its own here: a moved clock stays for the whole context.
+import { signedInPage } from "../lib/browser.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
 export default {
   name: "away",
   async run(t) {
-    const { A, B } = t;
+    const { A } = t;
+    // Not on the usual page meanwhile: B would be in two places.
+    await t.B.goto("about:blank");
+    const errors = [];
+    const B = await signedInPage(A.context().browser(), { ...t.b }, errors);
     const bName = t.b.user.display_name;
     await B.clock.install();
     await B.evaluate(() => {
@@ -45,7 +50,7 @@ export default {
       noteBox.y + noteBox.height <= infoBox.y + 1,
       `the away note is above "Voice connected" (${Math.round(noteBox.y + noteBox.height)} / ${Math.round(infoBox.y)})`,
     );
-    await bPanel.screenshot({ path: "results/away-panel.png" });
+    await bPanel.screenshot({ path: `${t.results}/away-panel.png` });
 
     await note.getByRole("button", { name: "Turn it on" }).click();
     await note.waitFor({ state: "detached" });
@@ -76,11 +81,7 @@ export default {
     await A.keyboard.press("Escape");
     await A.getByRole("button", { name: "Leave call" }).click();
     await B.getByRole("button", { name: "Leave call" }).click();
-    await B.evaluate(() => {
-      const key = "nosilence.voice-settings";
-      const s = JSON.parse(localStorage.getItem(key) ?? "{}");
-      delete s.awayAfter;
-      localStorage.setItem(key, JSON.stringify(s));
-    });
+    await B.context().close();
+    t.expect(errors.length === 0, `no page errors for B: ${errors.join(" | ")}`);
   },
 };

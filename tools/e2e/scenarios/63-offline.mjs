@@ -12,7 +12,7 @@ export default {
     const box = A.getByRole("textbox", { name: /^Message / });
     await box.waitFor();
     // The messages loaded first: this scenario is about what comes after.
-    await A.locator(".skeleton").waitFor({ state: "detached", timeout: 10_000 });
+    await t.until(async () => (await A.locator(".skeleton").count()) === 0, "loaded");
     const notice = A.locator(".connection-notice");
 
     await A.context().setOffline(true);

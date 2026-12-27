@@ -38,7 +38,10 @@ export type CommunityView = {
   /** The channel whose messages are on screen: text, or a voice channel's chat. */
   openChannelId: string | undefined
   reportUnread: (count: number) => void
-  reload: () => void
+  /** Asks for the community again; returns the reload's number. */
+  reload: () => number
+  /** The number of the reload whose answer shows now. */
+  shown: number
   /** Changes when the transfer of ownership changed (OwnershipSection reloads). */
   ownershipKey: number
 }

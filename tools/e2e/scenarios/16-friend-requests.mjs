@@ -2,6 +2,7 @@
 // A friend request counts on Home and on the Friends row, live; sending one
 // does not move the page (the message line keeps its place).
 import { APP, call } from "../lib/api.mjs";
+import { settled } from "../lib/ui.mjs";
 
 const top = (locator) =>
   locator.evaluate((el) => Math.round(el.getBoundingClientRect().top));
@@ -23,13 +24,16 @@ export default {
     const rail = A.getByRole("navigation", { name: "Communities" });
     const before = await rail
       .getByRole("link", { name: /^Home/ })
-      .getAttribute("aria-label");
+      .locator(".visually-hidden")
+      .textContent();
     const unread = (label) =>
       Number(/(\d+) unread/.exec(label ?? "")?.[1] ?? 0);
 
     // B sends the request; the tabs below the form stay where they were.
     const heading = B.getByRole("tablist", { name: "Friends" });
     await heading.waitFor();
+    // The page slides in a few pixels.
+    await settled(B);
     const headingAt = await top(heading);
     // Their own username is said to be theirs (ADR 0106).
     await B.getByLabel("Add a friend by username").fill(`@${t.b.user.username}`);
@@ -75,7 +79,8 @@ export default {
     });
     const after = await rail
       .getByRole("link", { name: /^Home/ })
-      .getAttribute("aria-label");
+      .locator(".visually-hidden")
+      .textContent();
     t.expect(
       unread(after) === unread(before),
       `Home's count is back (${before} → ${after})`,
