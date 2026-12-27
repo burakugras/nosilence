@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  draft: 'Черновик, не отправлен',
+  draftLabel: ', черновик не отправлен',
+  channelListWidth: 'Ширина списка каналов',
+  threadWidth: 'Ширина ветки',
+  dragToResize: 'Потяните, чтобы изменить; двойной щелчок вернёт обычную ширину',
   channels: 'Каналы',
   conversation: 'Беседа',
   with: 'С {{value}}',

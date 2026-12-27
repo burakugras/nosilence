@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  draft: 'Entwurf, nicht gesendet',
+  draftLabel: ', Entwurf nicht gesendet',
+  channelListWidth: 'Breite der Kanalliste',
+  threadWidth: 'Breite des Threads',
+  dragToResize: 'Ziehen zum Ändern, Doppelklick für die übliche Breite',
   channels: 'Kanäle',
   conversation: 'Unterhaltung',
   with: 'Mit {{value}}',

@@ -4,6 +4,8 @@
  * (ADR 0055): violet by default, or ocean, matcha, peach or graphite (ADR 0085), each with a light
  * and a dark version. Both choices are kept on this device and applied as
  * data-theme and data-tone on <html>, which the tokens in index.css read.
+ * The size of the text and how close messages sit (ADR 0158) work the same
+ * way, as data-text and data-messages.
  */
 import { useSyncExternalStore } from 'react'
 
@@ -14,7 +16,28 @@ const TONE_KEY = 'nosilence.tone'
 
 export const TONES = ['violet', 'ocean', 'matcha', 'peach', 'graphite'] as const
 export type Tone = (typeof TONES)[number]
+
+const TEXT_KEY = 'nosilence.text'
+const MESSAGES_KEY = 'nosilence.messages'
+
+export const TEXT_SIZES = ['small', 'normal', 'large', 'larger'] as const
+export type TextSize = (typeof TEXT_SIZES)[number]
+export const MESSAGE_LAYOUTS = ['roomy', 'compact'] as const
+export type MessageLayout = (typeof MESSAGE_LAYOUTS)[number]
+
 const listeners = new Set<() => void>()
+
+/** A stored choice, if it is still one of `known`; else `usual`. */
+function readOne<T extends string>(key: string, known: readonly T[], usual: T): T {
+  try {
+    return known.find((k) => k === localStorage.getItem(key)) ?? usual
+  } catch {
+    return usual
+  }
+}
+
+let textSize = readOne(TEXT_KEY, TEXT_SIZES, 'normal')
+let messageLayout = readOne(MESSAGES_KEY, MESSAGE_LAYOUTS, 'roomy')
 
 function read(): ThemeChoice {
   try {
@@ -53,6 +76,8 @@ function apply() {
   // Violet is the tokens' own; the others override them.
   if (tone === 'violet') delete document.documentElement.dataset.tone
   else document.documentElement.dataset.tone = tone
+  document.documentElement.dataset.text = textSize
+  document.documentElement.dataset.messages = messageLayout
 }
 
 export function setThemeChoice(value: ThemeChoice) {
@@ -93,3 +118,27 @@ export function setTone(value: Tone) {
 }
 
 export const useTone = () => useSyncExternalStore(subscribe, () => tone)
+
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Not stored: still applies until the app restarts.
+  }
+  apply()
+  listeners.forEach((l) => l())
+}
+
+export function setTextSize(value: TextSize) {
+  textSize = value
+  store(TEXT_KEY, value)
+}
+
+export const useTextSize = () => useSyncExternalStore(subscribe, () => textSize)
+
+export function setMessageLayout(value: MessageLayout) {
+  messageLayout = value
+  store(MESSAGES_KEY, value)
+}
+
+export const useMessageLayout = () => useSyncExternalStore(subscribe, () => messageLayout)

@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
+  draft: 'Taslak, gönderilmedi',
+  draftLabel: ', gönderilmemiş taslak',
+  channelListWidth: 'Kanal listesinin genişliği',
+  threadWidth: 'Alt konunun genişliği',
+  dragToResize: 'Boyutlandırmak için sürükle, normal genişlik için çift tıkla',
   channels: 'Kanallar',
   conversation: 'Sohbet',
   with: '{{value}} ile',

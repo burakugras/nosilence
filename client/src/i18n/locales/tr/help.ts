@@ -173,8 +173,8 @@ export default {
     },
     appearance: {
       title: 'Tema ve görünüm',
-      text: 'Açık, koyu ya da sistemdeki gibi; uygulamanın rengi ve GIF’lerin kendiliğinden oynaması.',
-      words: 'tema koyu açık renk görünüm',
+      text: "Açık, koyu ya da sisteme göre; uygulamanın rengi, yazı boyutu, rahat ya da sıkı mesajlar ve GIF'lerin kendiliğinden oynaması.",
+      words: 'tema koyu açık renk görünüm yazı boyutu sıkı genişlik',
     },
     language: {
       title: 'Dil',

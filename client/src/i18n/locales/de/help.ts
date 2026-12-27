@@ -172,8 +172,8 @@ export default {
     },
     appearance: {
       title: 'Design und Aussehen',
-      text: 'Hell, dunkel oder wie das System, die Farbe der App und ob GIFs von selbst laufen.',
-      words: 'design dunkel hell farbe aussehen theme',
+      text: 'Hell, dunkel oder wie das System, die Farbe der App, die Schriftgröße, luftige oder kompakte Nachrichten und ob GIFs von selbst laufen.',
+      words: 'design dunkel hell farbe aussehen theme schriftgröße kompakt breite',
     },
     language: {
       title: 'Sprache',

@@ -32,6 +32,11 @@ export default {
       graphite: 'Graphit',
     },
     colourHint: 'Jede Farbe hat eine helle und eine dunkle Version, je nach Design.',
+    textSize: 'Schriftgröße',
+    textSizes: { small: 'Klein', normal: 'Normal', large: 'Groß', larger: 'Größer' },
+    messages: 'Nachrichten',
+    messageLayouts: { roomy: 'Luftig', compact: 'Kompakt' },
+    lookHint: 'Kompakt zeigt mehr Nachrichten auf einmal. Beides gilt für dieses Gerät.',
     motion: 'Bewegung',
     playGifs: 'GIFs automatisch abspielen',
     gifsHint:

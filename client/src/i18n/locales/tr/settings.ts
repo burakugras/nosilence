@@ -31,6 +31,11 @@ export default {
       graphite: 'Grafit',
     },
     colourHint: 'Her rengin açık ve koyu bir sürümü var; temaya göre seçilir.',
+    textSize: 'Yazı boyutu',
+    textSizes: { small: 'Küçük', normal: 'Normal', large: 'Büyük', larger: 'Daha büyük' },
+    messages: 'Mesajlar',
+    messageLayouts: { roomy: 'Rahat', compact: 'Sıkı' },
+    lookHint: 'Sıkı düzende ekrana daha çok mesaj sığar. İkisi de bu cihaz için geçerli.',
     motion: 'Hareket',
     playGifs: "GIF'leri otomatik oynat",
     gifsHint:

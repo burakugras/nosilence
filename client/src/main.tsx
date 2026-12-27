@@ -12,11 +12,13 @@ import '@fontsource/jetbrains-mono/700.css'
 import './index.css'
 import App from './App.tsx'
 import { ConfirmHost } from './ui/Modal'
+import { startColumns } from './layout/columns'
 import { startTheme } from './theme'
 import { startLanguage } from './i18n'
 
 // Dark or light before the first paint (ADR 0016).
 startTheme()
+startColumns()
 
 // The words in the chosen language before the first paint too (ADR 0084).
 void startLanguage().finally(() =>
