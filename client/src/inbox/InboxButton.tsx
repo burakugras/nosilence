@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
+import { setMediaOpen } from '../media/mediaStore'
 import { setSavedOpen } from '../saved/savedStore'
 import { closeSearch } from '../search/searchStore'
 import { Icon } from '../ui/Icon'
@@ -13,13 +14,14 @@ export function InboxButton() {
   return (
     <button
       type="button"
-      className="icon-button inbox-button"
+      className="panel-toggle icon-button inbox-button"
       aria-label={count > 0 ? t('inbox.inboxNew', { count }) : t('inbox.inbox')}
       aria-pressed={open}
       title={t('inbox.inbox')}
       onClick={() => {
         closeSearch()
         setSavedOpen(false)
+        setMediaOpen(false)
         setInboxOpen(!open)
       }}
     >

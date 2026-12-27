@@ -724,6 +724,12 @@ defmodule Nosilence.Social do
          do: {:ok, Messaging.pinned(ConversationMessage, :conversation_id, c.id)}
   end
 
+  @doc "A page of a conversation's messages that carry files, as `Messaging.list_with_files/3`."
+  def list_with_files(%User{} = user, conversation_id, opts \\ %{}) do
+    with {:ok, c} <- member_of(user, conversation_id),
+         do: Messaging.with_files(ConversationMessage, :conversation_id, c.id, opts)
+  end
+
   @doc "The client-facing shape of a conversation message (`reactions` as in `Messaging.to_payload/2`)."
   def to_payload(
         %ConversationMessage{} = m,

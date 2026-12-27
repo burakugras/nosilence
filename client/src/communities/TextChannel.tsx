@@ -45,6 +45,7 @@ import {
   type MessagePage,
   type Reaction,
   listPins,
+  listWithFiles,
   pinMessage,
   type Reactors,
   type ReplyPreview,
@@ -136,6 +137,8 @@ import { agoText, repliesText, unreadThreads, withoutThreadReply, withThreadRepl
 import { confirmAction } from '../ui/confirm'
 import { useConnectionBack } from '../gateway/connection'
 import { StreamSlot } from '../voice/StreamSlot'
+import { MediaButton } from '../media/MediaButton'
+import { setMediaPlace } from '../media/mediaStore'
 
 /** Wait this long after typing stops before making a link's preview. */
 const PREVIEW_AFTER_MS = 700
@@ -184,6 +187,8 @@ export type MessageApi = {
   pollVoters: typeof listPollVoters
   pins: typeof listPins
   pin: typeof pinMessage
+  /** Its messages with files, for the media gallery (ADR 0162). */
+  files?: typeof listWithFiles
   /** Where its messages can be scheduled to (ADR 0121): sealed places only. */
   scheduling?: Scheduling
   /** A message's earlier versions, opened (ADR 0122), and who may see them. */
@@ -1660,6 +1665,17 @@ export function TextChannel({
     })
   }
 
+  // The media gallery (ADR 0162), beside the channel, shows this one's files.
+  const withFiles = api.files
+  const page =
+    source?.kind === 'channel'
+      ? `/c/${source.communityId}/${channel.id}`
+      : `/messages/${channel.id}`
+  useEffect(() => {
+    if (thread || !withFiles) return
+    return setMediaPlace({ id: channel.id, title, page, files: withFiles, generation, subscribe })
+  }, [thread, withFiles, channel.id, title, page, generation, subscribe])
+
   async function remove(m: Message) {
     if (!(await confirmAction(t('communities.deleteThisMessage'), t('ui.deleteIt')))) return
     try {
@@ -1732,6 +1748,7 @@ export function TextChannel({
             <Icon name="pin" />
           </button>
         )}
+        {!thread && api.files && <MediaButton />}
         {headerEnd}
       </header>
       {/* A watched screen under the header, the chat below (ADR 0103); not

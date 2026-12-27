@@ -4,6 +4,7 @@ import api from './api'
 import ui from './ui'
 import components from './components'
 import links from './links'
+import media from './media'
 import typing from './typing'
 import search from './search'
 import attachments from './attachments'
@@ -71,6 +72,7 @@ export default {
   keys,
   layout,
   links,
+  media,
   notifications,
   presence,
   reports,

@@ -223,6 +223,8 @@ defmodule NosilenceWeb.Router do
     post "/messages/:id/poll/end", MessageController, :end_poll
     get "/messages/:id/poll/:option", MessageController, :poll_voters
     get "/channels/:channel_id/pins", MessageController, :pinned
+    # Messages with files, for the media gallery (ADR 0162).
+    get "/channels/:channel_id/files", MessageController, :with_files
     put "/messages/:id/pin", MessageController, :pin
     delete "/messages/:id/pin", MessageController, :unpin
 
@@ -298,6 +300,7 @@ defmodule NosilenceWeb.Router do
     post "/conversations/:conversation_id/keys/share", GroupKeysController, :share
     post "/conversations/:conversation_id/keys/escrow", GroupKeysController, :escrow
     get "/conversations/:id/pins", ConversationController, :pinned
+    get "/conversations/:id/files", ConversationController, :with_files
     put "/conversation-messages/:message_id/pin", ConversationController, :pin
     delete "/conversation-messages/:message_id/pin", ConversationController, :unpin
 

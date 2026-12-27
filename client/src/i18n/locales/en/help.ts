@@ -55,6 +55,11 @@ export default {
       text: 'A message’s menu saves it (the bookmark at the top lists them) or forwards a copy.',
       words: 'save bookmark forward share copy',
     },
+    mediaGallery: {
+      title: 'Media and files',
+      text: 'The picture button at the top of a channel or conversation lists its pictures, videos and files.',
+      words: 'media gallery pictures photos videos files documents find',
+    },
     search: {
       title: 'Search messages',
       text: 'The search box at the top of a channel: words, from:@username, in:#channel.',

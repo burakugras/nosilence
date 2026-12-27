@@ -31,6 +31,7 @@ export const FEATURES: Feature[] = [
   { id: 'gifs', group: 'messages', icon: 'smile' },
   { id: 'scheduled', group: 'messages', icon: 'clock' },
   { id: 'saved', group: 'messages', icon: 'bookmark' },
+  { id: 'mediaGallery', group: 'messages', icon: 'picture' },
   { id: 'search', group: 'messages', icon: 'search' },
   { id: 'mentions', group: 'messages', icon: 'at' },
   {

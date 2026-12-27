@@ -56,6 +56,11 @@ export default {
       text: 'Mesajın menüsü onu kaydeder (üstteki yer imi hepsini listeler) ya da kopyasını iletir.',
       words: 'kaydet yer imi ilet paylaş kopya',
     },
+    mediaGallery: {
+      title: 'Medya ve dosyalar',
+      text: 'Kanalın ya da sohbetin üstündeki resim düğmesi oradaki resimleri, videoları ve dosyaları listeler.',
+      words: 'medya galeri resim fotoğraf video dosya belge bul',
+    },
     search: {
       title: 'Mesajlarda arama',
       text: 'Kanalın üstündeki arama kutusu: kelimeler, from:@kullanıcıadı, in:#kanal.',

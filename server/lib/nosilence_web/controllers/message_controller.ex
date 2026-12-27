@@ -123,6 +123,16 @@ defmodule NosilenceWeb.MessageController do
          do: json(conn, %{messages: Enum.map(messages, &Messaging.to_payload/1)})
   end
 
+  def with_files(conn, %{"channel_id" => channel_id} = params) do
+    with {:ok, page} <-
+           Messaging.list_with_files(conn.assigns.current_user, channel_id, params),
+         do:
+           json(conn, %{
+             messages: Enum.map(page.messages, &Messaging.to_payload/1),
+             has_more: page.has_more
+           })
+  end
+
   def pin(conn, %{"id" => id}) do
     with :ok <- Messaging.pin(conn.assigns.current_user, id, true),
          do: send_resp(conn, :no_content, "")
