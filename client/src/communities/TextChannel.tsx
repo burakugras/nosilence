@@ -106,6 +106,7 @@ import { useStickerView } from './stickerContext'
 import type { Sticker } from './stickers'
 import { applyPollEvent, noVotes, withMyChoice } from './polls'
 import { formatTime } from '../ui/dates'
+import { draftKey, useDraft } from './drafts'
 import { ThreadsPanel } from './ThreadsPanel'
 import { LinkCard } from '../links/LinkCard'
 import { GifPicker } from '../gifs/GifPicker'
@@ -334,7 +335,10 @@ export function TextChannel({
   const fromKept = useRef(kept !== undefined)
   // Something new arrived while an older part of the history was shown.
   const [newerArrived, setNewerArrived] = useState(false)
-  const [text, setText] = useState('')
+  // What is being written stays here when the user goes elsewhere (ADR 0158).
+  const { text, setText, replyTo, setReplyTo, files, setFiles } = useDraft(
+    draftKey(channel.id, thread),
+  )
   // The @word (ADR 0017) or :word (ADR 0038) being typed, and the highlighted suggestion.
   const [typing, setTyping] = useState<{
     kind: 'mention' | 'emoji'
@@ -379,8 +383,11 @@ export function TextChannel({
   const typingNow = typingText(typers.map((p) => p.name))
   const [signal] = useState(() => typingSignal(mayShowTyping))
   const composer = useRef<HTMLTextAreaElement>(null)
-  // The message being answered (ADR 0021), shown above the composer.
-  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  // Back to a draft: the cursor goes on from its end, not its start.
+  useLayoutEffect(() => {
+    const box = composer.current
+    box?.setSelectionRange(box.value.length, box.value.length)
+  }, [])
   // The messages as they are now, for jumping to an original further back.
   const historyNow = useRef(history)
   // The newest `markAllRead`, for the document's key listener.
@@ -402,8 +409,6 @@ export function TextChannel({
   // A message's edit history, open (ADR 0122).
   const [historyOf, setHistoryOf] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const scheduledHere = useScheduled(api.scheduling?.where, api.scheduling?.thread)
-  // Files about to be sent with the next message (ADR 0027), and the upload's progress.
-  const [files, setFiles] = useState<File[]>([])
   // The card of the first link being written (ADR 0041), and links whose card
   // the writer took off.
   const [linkDraft, setLinkDraft] = useState<{ url: string; card: LinkDraft | null | 'loading' }>()
@@ -517,6 +522,15 @@ export function TextChannel({
     if (root) onRoot?.(root)
   }, [root, onRoot])
 
+  // The answered message was deleted, perhaps while the user was elsewhere:
+  // the server would refuse the answer (ADR 0158).
+  useEffect(() => {
+    if (!replyTo || replyTo.id === thread || !history || history.hasNewer) return
+    const first = history.messages[0]
+    if (!first || replyTo.inserted_at < first.inserted_at) return
+    const now = history.messages.find((m) => m.id === replyTo.id)
+    if (!now || now.deleted) setReplyTo(null)
+  }, [history, replyTo, thread, setReplyTo])
   const update = (change: (messages: Message[]) => Message[]) =>
     setHistory((h) => h && { ...h, messages: change(h.messages) })
 

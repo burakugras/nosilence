@@ -54,6 +54,7 @@ import { conversationTitle, conversationsNow } from '../social/conversationsStor
 import { HomeSidebar } from './HomeSidebar'
 import { CommunityNav } from './CommunityNav'
 import { UserPanel } from './UserPanel'
+import { ColumnHandle } from './ColumnHandle'
 import { VoicePanel } from './VoicePanel'
 
 /**
@@ -247,6 +248,7 @@ export function AppLayout({
         {side}
         <VoicePanel />
         <UserPanel user={user} />
+        <ColumnHandle column="side" label={t('layout.channelListWidth')} />
       </aside>
       <main className="main" id="main" data-region="main">
         <ConnectionNotice />

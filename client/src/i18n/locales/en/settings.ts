@@ -32,6 +32,11 @@ export default {
       graphite: 'Graphite',
     },
     colourHint: 'Each colour has a light and a dark version, picked by the theme.',
+    textSize: 'Text size',
+    textSizes: { small: 'Small', normal: 'Normal', large: 'Large', larger: 'Larger' },
+    messages: 'Messages',
+    messageLayouts: { roomy: 'Roomy', compact: 'Compact' },
+    lookHint: 'Compact fits more messages on the screen. Both are for this device.',
     motion: 'Motion',
     playGifs: 'Play GIFs automatically',
     gifsHint:

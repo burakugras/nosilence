@@ -11,9 +11,15 @@ import { IdentitySection } from '../keys/IdentityViews'
 import { PrivacySection } from '../social/PrivacySection'
 import { setPlayGifsOn, usePlayGifsOn } from '../gifs/play'
 import {
+  MESSAGE_LAYOUTS,
+  setMessageLayout,
+  setTextSize,
   setThemeChoice,
   setTone,
+  TEXT_SIZES,
   TONES,
+  useMessageLayout,
+  useTextSize,
   useThemeChoice,
   useTone,
   type ThemeChoice,
@@ -136,6 +142,8 @@ export function UserSettingsDialog({
 function Appearance() {
   const choice = useThemeChoice()
   const tone = useTone()
+  const textSize = useTextSize()
+  const messages = useMessageLayout()
   const playGifs = usePlayGifsOn()
   const { t } = useTranslation()
   const modes: [ThemeChoice, string, IconName][] = [
@@ -197,6 +205,55 @@ function Appearance() {
           ))}
         </div>
         <p className="muted">{t('settings.appearance.colourHint')}</p>
+      </fieldset>
+      <fieldset className="stack-form look-form">
+        <legend className="section-title">{t('settings.appearance.textSize')}</legend>
+        <div className="size-cards">
+          {TEXT_SIZES.map((value) => (
+            <label
+              key={value}
+              className={textSize === value ? 'level-card size-card on' : 'level-card size-card'}
+            >
+              <input
+                type="radio"
+                name="text-size"
+                value={value}
+                checked={textSize === value}
+                onChange={() => setTextSize(value)}
+              />
+              <span className={`size-sample ${value}`} aria-hidden="true">
+                Aa
+              </span>
+              {t(`settings.appearance.textSizes.${value}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="stack-form look-form">
+        <legend className="section-title">{t('settings.appearance.messages')}</legend>
+        <div className="size-cards two">
+          {MESSAGE_LAYOUTS.map((value) => (
+            <label
+              key={value}
+              className={messages === value ? 'level-card size-card on' : 'level-card size-card'}
+            >
+              <input
+                type="radio"
+                name="message-layout"
+                value={value}
+                checked={messages === value}
+                onChange={() => setMessageLayout(value)}
+              />
+              <span className={`messages-sample ${value}`} aria-hidden="true">
+                {['', 'more', '', 'more'].map((kind, i) => (
+                  <span key={i} className={kind} />
+                ))}
+              </span>
+              {t(`settings.appearance.messageLayouts.${value}`)}
+            </label>
+          ))}
+        </div>
+        <p className="muted">{t('settings.appearance.lookHint')}</p>
       </fieldset>
       <fieldset className="stack-form look-form">
         <legend className="section-title">{t('settings.appearance.motion')}</legend>

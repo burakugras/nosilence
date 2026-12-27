@@ -172,8 +172,9 @@ export default {
     },
     appearance: {
       title: 'Theme and look',
-      text: 'Light, dark or as the system, the app’s colour, and whether GIFs play by themselves.',
-      words: 'theme dark light colour color appearance look font size',
+      text: 'Light, dark or as the system, the app’s colour, the size of the text, roomy or compact messages, and whether GIFs play by themselves.',
+      words:
+        'theme dark light colour color appearance look font size text size compact density width',
     },
     language: {
       title: 'Language',

@@ -32,6 +32,12 @@ export default {
       graphite: 'Графит',
     },
     colourHint: 'У каждого цвета есть светлая и тёмная версия, её выбирает тема.',
+    textSize: 'Размер текста',
+    textSizes: { small: 'Мелкий', normal: 'Обычный', large: 'Крупный', larger: 'Крупнее' },
+    messages: 'Сообщения',
+    messageLayouts: { roomy: 'Свободно', compact: 'Компактно' },
+    lookHint:
+      'В компактном виде на экране больше сообщений. Оба выбора действуют на этом устройстве.',
     motion: 'Анимация',
     playGifs: 'Автоматически воспроизводить GIF',
     gifsHint:

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { Brand } from './ui/Brand'
+import { forgetDrafts } from './communities/drafts'
 import { forgetKept } from './data/memoryCache'
 import { PatternBand } from './ui/PatternBand'
 import { startSounds } from './sounds/sounds'
@@ -166,6 +167,7 @@ export default function App({ loadUser = currentUser }: Props) {
     if (user) await forgetKeys(user.id)
     forgetKeyrings()
     forgetKept()
+    forgetDrafts()
     setUser(null)
     // A fresh start: the next account begins at its own home (ADR 0096).
     startOver('/login')

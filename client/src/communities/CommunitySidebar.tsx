@@ -22,7 +22,8 @@ import { navigate } from '../router'
 import { openCommunitySettings, openInvite } from '../settings/settingsDialog'
 import { Avatar } from '../ui/Avatar'
 import { communityVars } from '../ui/colors'
-import { RowName } from '../layout/RowName'
+import { DraftMark, RowName } from '../layout/RowName'
+import { useDraftPlaces } from './drafts'
 import { Icon } from '../ui/Icon'
 import { useOpenReports } from '../reports/reportCount'
 import { Popover } from '../ui/Popover'
@@ -119,6 +120,9 @@ export function CommunitySidebar({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
 
   const collapsed = useCollapsedCategories()
+  // Written and not sent (ADR 0158); the open channel's own box shows it.
+  const drafts = useDraftPlaces()
+  const drafted = (id: string) => id !== openChannelId && drafts.has(id)
   // Only someone below the user's role can be disconnected (ADR 0012), so a
   // moderator sees no button on the owner's or another moderator's line
   // (ADR 0079). While the roles load, no one has one.
@@ -152,9 +156,11 @@ export function CommunitySidebar({
               (c.announcement ? t('communities.announcementsLabel') : '') +
               (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +
               (count > 0 ? t('communities.unreadLabel', { count }) : '') +
-              (muted ? t('communities.muted') : '')
+              (muted ? t('communities.muted') : '') +
+              (drafted(c.id) ? t('layout.draftLabel') : '')
             }
           />
+          {drafted(c.id) && <DraftMark />}
           {mentioned > 0 ? (
             <span className="unread-count mention-count" aria-hidden="true">
               {mentioned >= 100 ? '99+' : mentioned}
@@ -251,11 +257,12 @@ export function CommunitySidebar({
               t('communities.chat', { name: c.name }) +
               (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +
               (count > 0 ? t('communities.unreadLabel', { count }) : '') +
-              (muted ? t('communities.muted') : '')
+              (muted ? t('communities.muted') : '') +
+              (drafted(c.id) ? t('layout.draftLabel') : '')
             }
             title={t('communities.roomAndChat')}
           >
-            <Icon name="chat" />
+            <Icon name={drafted(c.id) ? 'edit' : 'chat'} />
             {shownCount > 0 && (
               <span
                 className={mentioned > 0 ? 'unread-count mention-count' : 'unread-count'}
@@ -398,6 +405,7 @@ export function CommunitySidebar({
             ? inGroup.filter(
                 (c) =>
                   c.id === openChannelId ||
+                  drafts.has(c.id) ||
                   (mentions[c.id] ?? 0) > 0 ||
                   ((unread[c.id] ?? 0) > 0 && channelLevel(community.id, c.id) !== 'none') ||
                   (c.kind === 'voice' &&

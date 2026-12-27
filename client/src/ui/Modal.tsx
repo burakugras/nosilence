@@ -46,7 +46,8 @@ export function SettingsModal({
   // lists (ADR 0090, 0103); Enter opens one.
   useListKeys(nav)
   // In a narrow window the sections run across and scroll: the open one is
-  // brought into sight (ADR 0157).
+  // brought into sight (ADR 0157), again when a new language moves them.
+  const labels = sections.map((s) => s.label).join()
   useEffect(() => {
     const show = () =>
       nav.current
@@ -55,7 +56,7 @@ export function SettingsModal({
     show()
     window.addEventListener('resize', show)
     return () => window.removeEventListener('resize', show)
-  }, [current])
+  }, [current, labels])
 
   return (
     <div

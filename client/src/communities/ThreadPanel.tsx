@@ -9,6 +9,7 @@ import { threadApi } from '../keys/sealedMessages'
 import { Icon } from '../ui/Icon'
 import type { Mentionable } from './mentions'
 import { TextChannel } from './TextChannel'
+import { ColumnHandle } from '../layout/ColumnHandle'
 import type { MessageSource } from '../forward/origin'
 import { threadTitle } from './threads'
 
@@ -146,6 +147,7 @@ export function ThreadPanel({
         closed={closed}
         readOnly={readOnly}
       />
+      <ColumnHandle column="thread" label={t('layout.threadWidth')} />
     </aside>
   )
 }
