@@ -16,6 +16,8 @@ export type Game = { name: string; since: string }
 export type PresenceMeta = {
   display_name?: string
   avatar?: number | null
+  /** The pattern and colour they chose (ADR 0160). */
+  look?: string | null
   status?: 'online' | 'dnd' | 'offline'
   status_text?: string | null
   status_expires_at?: string | null

@@ -122,6 +122,8 @@ config :nosilence, Nosilence.RateLimit,
   friend_request: [limit: 20, window: 60 * 60_000, penalty: 60 * 60_000],
   # profile picture and status changes per user (ADR 0017)
   profile: [limit: 30, window: 60 * 60_000],
+  # patterns and colours tried on, per user (ADR 0160)
+  profile_look: [limit: 60, window: 10 * 60_000],
   # reactions added or removed per user (ADR 0017)
   reaction: [limit: 30, window: 10_000, penalty: 30_000],
   # message searches per user (ADR 0025)

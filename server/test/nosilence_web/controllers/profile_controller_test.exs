@@ -22,6 +22,61 @@ defmodule NosilenceWeb.ProfileControllerTest do
     Map.merge(fixture, %{owner: owner, member: member})
   end
 
+  test "about me: seen by those who see the picture, in the data export", ctx do
+    path = ~p"/api/users/#{ctx.owner.id}/bio"
+    assert %{"bio" => nil} = authed(ctx.member) |> get(path) |> json_response(200)
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(ctx.owner.id))
+
+    assert %{"user" => %{"bio" => "Games at night.\nGuitar."}} =
+             authed(ctx.owner)
+             |> put(~p"/api/me/bio", %{bio: "  Games at night.\r\nGuitar. "})
+             |> json_response(200)
+
+    assert_receive %Phoenix.Socket.Broadcast{
+      event: "profile_changed",
+      payload: %{bio: "Games at night.\nGuitar."}
+    }
+
+    assert %{"bio" => "Games at night.\nGuitar."} =
+             authed(ctx.member) |> get(path) |> json_response(200)
+
+    assert authed(confirmed_user_fixture()) |> get(path) |> response(404)
+    assert authed(ctx.owner) |> get(~p"/api/users/nope/bio") |> response(404)
+
+    owner = Nosilence.Repo.reload!(ctx.owner)
+    assert Nosilence.Privacy.export(owner).profile.about_me =~ "Guitar"
+
+    for bad <- [String.duplicate("a", 191), Enum.join(1..7, "\n"), "a\u202Eb"] do
+      assert authed(ctx.owner) |> put(~p"/api/me/bio", %{bio: bad}) |> response(422)
+    end
+
+    assert authed(ctx.owner) |> put(~p"/api/me/bio", %{bio: 5}) |> response(422)
+
+    assert %{"user" => %{"bio" => nil}} =
+             authed(ctx.owner) |> put(~p"/api/me/bio", %{bio: " "}) |> json_response(200)
+  end
+
+  test "a pattern and colour: only known ones; people lists carry it", ctx do
+    assert %{"user" => %{"look" => "ring.mint"}} =
+             authed(ctx.owner)
+             |> put(~p"/api/me/look", %{look: "ring.mint"})
+             |> json_response(200)
+
+    assert %{"members" => members} =
+             authed(ctx.member)
+             |> get(~p"/api/communities/#{ctx.community.id}/members")
+             |> json_response(200)
+
+    assert Enum.find(members, &(&1["user_id"] == ctx.owner.id))["look"] == "ring.mint"
+
+    for bad <- ["ring", "ring.red", "star.mint", "ring.mint.x", "", 3] do
+      assert authed(ctx.owner) |> put(~p"/api/me/look", %{look: bad}) |> response(422)
+    end
+
+    assert %{"user" => %{"look" => nil}} =
+             authed(ctx.owner) |> put(~p"/api/me/look", %{look: nil}) |> json_response(200)
+  end
+
   test "upload, serve and remove a profile picture", ctx do
     image = lossless(128, 128)
 

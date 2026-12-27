@@ -217,7 +217,6 @@ export default {
   offline: 'Offline — {{length}}',
   membersOffline: 'Mitglieder offline',
   timedOutUntil: 'Gesperrt bis {{value}}',
-  editUsernameAndPrivacy: 'Benutzername und Privatsphäre bearbeiten',
   message: 'Nachricht',
   makeModerator: 'Zum Moderator machen',
   removeModerator: 'Moderator entfernen',

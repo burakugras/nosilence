@@ -337,6 +337,8 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
   @member @anyone ++
             [
               "GET /api/communities/:id",
+              # Who sees a picture reads what the person says of themselves (ADR 0160).
+              "GET /api/users/:user_id/bio",
               "GET /api/communities/:id/members",
               "GET /api/communities/:id/emoji",
               "GET /api/communities/:id/stickers",

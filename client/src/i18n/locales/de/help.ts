@@ -172,8 +172,8 @@ export default {
     },
     profile: {
       title: 'Profil und Status',
-      text: 'Dein Name und Bild. Dein Status und was du gerade machst: dein Name unten links.',
-      words: 'profil bild avatar name status online unsichtbar',
+      text: 'Dein Name und Bild, Muster und Farbe deiner Karte und ein paar Worte über dich. Dein Status und was du gerade machst: dein Name unten links.',
+      words: 'profil bild avatar karte muster farbe über mich name status online unsichtbar',
     },
     appearance: {
       title: 'Design und Aussehen',

@@ -981,7 +981,13 @@ defmodule Nosilence.Social do
     do: Enum.each(user_ids, &Events.to_user(&1, "friends_changed", %{}))
 
   defp person(%User{} = u),
-    do: %{id: u.id, display_name: u.display_name, username: u.username, avatar: u.avatar_version}
+    do: %{
+      id: u.id,
+      display_name: u.display_name,
+      username: u.username,
+      avatar: u.avatar_version,
+      look: u.look
+    }
 
   defp member_of(%User{id: me}, conversation_id) do
     with {:ok, id} <- Ecto.UUID.cast(conversation_id),

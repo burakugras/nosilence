@@ -273,10 +273,10 @@ export function MemberCard({
             type="button"
             onClick={() => {
               onClose()
-              openUserSettings('privacy')
+              openUserSettings('profile')
             }}
           >
-            <Icon name="gear" /> {t('communities.editUsernameAndPrivacy')}
+            <Icon name="gear" /> {t('social.editProfile')}
           </button>
         ) : (
           <>

@@ -36,7 +36,7 @@ export function UserPanel({ user }: { user: User }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const text = liveStatusText(profile.status_text, profile.status_expires_at)
   // A thin strip in the person's own colours, the ones their picture uses (ADR 0093).
-  const figure = figureFor(user.id)
+  const figure = figureFor(user.id, profile.look)
   const colours = { '--you-a': figure.fg, '--you-b': figure.accent } as CSSProperties
   return (
     <div className="user-panel" aria-label={t('layout.you')} style={colours}>

@@ -15,6 +15,17 @@ export const saveDisplayName = async (display_name: string) =>
     })
   ).user
 
+/** The pattern and colour of the user's card, or null for the ones their id gives (ADR 0160). */
+export const saveLook = async (look: string | null) =>
+  (await request<{ user: User }>('/api/me/look', { method: 'PUT', body: { look } })).user
+
+/** What the user says about themselves on their card; empty for nothing (ADR 0160). */
+export const saveBio = async (bio: string) =>
+  (await request<{ user: User }>('/api/me/bio', { method: 'PUT', body: { bio } })).user
+
+export const fetchBio = async (userId: string) =>
+  (await request<{ bio: string | null }>(`/api/users/${userId}/bio`)).bio
+
 /** Stores a new profile picture (a 256×256 WebP made by `ui/avatarImage.ts`). */
 export const uploadAvatar = async (webpBase64: string) =>
   (await request<{ user: User }>('/api/me/avatar', { method: 'PUT', body: { image: webpBase64 } }))

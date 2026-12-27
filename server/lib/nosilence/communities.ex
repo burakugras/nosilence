@@ -319,6 +319,7 @@ defmodule Nosilence.Communities do
              display_name: u.display_name,
              username: u.username,
              avatar: u.avatar_version,
+             look: u.look,
              role: m.role,
              timed_out_until: m.timed_out_until
            }

@@ -211,6 +211,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         do: %{
           display_name: profile.display_name,
           avatar: profile.avatar,
+          look: profile.look,
           status: "offline",
           status_text: nil,
           status_expires_at: nil,

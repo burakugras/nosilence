@@ -100,6 +100,39 @@ describe('scheduled messages (ADR 0121)', () => {
     })
   })
 
+  it('an older, slower answer does not bring back what has gone', async () => {
+    const server = fakeServer([])
+    render(<Here where="ch" />)
+    const answers: ((list: ScheduledWire[]) => void)[] = []
+    server.list.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    const older = reloadScheduled()
+    const newer = reloadScheduled()
+    await act(async () => {
+      answers[1]([])
+      await newer
+      answers[0]([wire()])
+      await older
+    })
+    expect(screen.queryByRole('button', { name: '1 scheduled message' })).toBeNull()
+
+    // Nor one from before a change made here: the list is asked for again.
+    const before = reloadScheduled()
+    await act(async () => {
+      await scheduleMessage(
+        { place: { kind: 'community', id: 'co' }, where: 'ch' },
+        'later',
+        {},
+        new Date(Date.now() + 600_000),
+      )
+      answers[2]([])
+      await before
+    })
+    expect(server.list).toHaveBeenCalledTimes(4)
+    expect(screen.getByRole('button', { name: '1 scheduled message' })).toBeInTheDocument()
+    await act(async () => answers[3]([wire({ id: 'new' })]))
+    expect(screen.getByRole('button', { name: '1 scheduled message' })).toBeInTheDocument()
+  })
+
   it('schedules a sealed text with its place, mentions and time; again after a new key', async () => {
     const server = fakeServer([])
     server.create.mockRejectedValueOnce(new ApiError('the key has changed', 409))

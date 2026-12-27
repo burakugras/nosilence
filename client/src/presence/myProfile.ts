@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Profile, User } from '../api/accounts'
 import { onUserEvent } from '../gateway/userLive'
+import { rememberBio } from '../social/bios'
 import { rememberAvatars } from '../ui/avatars'
 
 let me: { id: string; profile: Profile } | undefined
@@ -14,6 +15,8 @@ const listeners = new Set<() => void>()
 
 const DEFAULT: Profile = {
   avatar: null,
+  look: null,
+  bio: null,
   status: 'online',
   status_text: null,
   status_expires_at: null,
@@ -25,12 +28,15 @@ export function setMyProfile(user: Pick<User, 'id'> & Partial<Profile>) {
     id: user.id,
     profile: {
       avatar: user.avatar ?? null,
+      look: user.look ?? null,
+      bio: user.bio ?? null,
       status: user.status ?? 'online',
       status_text: user.status_text ?? null,
       status_expires_at: user.status_expires_at ?? null,
     },
   }
-  rememberAvatars([{ id: user.id, avatar: me.profile.avatar }])
+  rememberAvatars([{ id: user.id, avatar: me.profile.avatar, look: me.profile.look }])
+  rememberBio(user.id, me.profile.bio)
   listeners.forEach((l) => l())
 }
 

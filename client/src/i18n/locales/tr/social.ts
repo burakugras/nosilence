@@ -83,6 +83,7 @@ export default {
   friendRequestSent2: 'Arkadaşlık isteği gönderildi.',
   acceptFriendRequest: 'Arkadaşlık isteğini kabul et',
   addFriend: 'Arkadaş ekle',
+  aboutMe: 'Hakkımda',
   editProfile: 'Profili düzenle',
   isBlocked: '{{displayName}} engellendi.',
   couldNotSave: 'Kaydedilemedi.',

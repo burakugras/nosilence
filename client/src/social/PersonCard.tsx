@@ -15,6 +15,7 @@ import { openUserSettings } from '../settings/settingsDialog'
 import { Avatar, FigureBand } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { useBio } from './useBio'
 import { useCardActions } from './cardActions'
 import { useFriendship } from './friendsStore'
 import { confirmAction } from '../ui/confirm'
@@ -45,6 +46,7 @@ export function PersonCardHead({
 }) {
   const { t } = useTranslation()
   const friendship = useFriendship(person.id)
+  const bio = useBio(person.id)
   // What already is between you shows with the status, not among the
   // actions, where it read like one more button (ADR 0087).
   const tie =
@@ -84,6 +86,12 @@ export function PersonCardHead({
         </p>
       )}
       {statusText && <p className="card-status">{statusText}</p>}
+      {bio && (
+        <section className="person-card-about" aria-label={t('social.aboutMe')}>
+          <h3>{t('social.aboutMe')}</h3>
+          <p>{bio}</p>
+        </section>
+      )}
     </div>
   )
 }

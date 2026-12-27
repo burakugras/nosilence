@@ -43,7 +43,13 @@ export function applyFriendEvent(event: string, payload: unknown) {
         return p ? [[id, p] as const] : []
       }),
     )
-    rememberAvatars(Object.entries(all).map(([id, metas]) => ({ id, avatar: metas[0]?.avatar })))
+    rememberAvatars(
+      Object.entries(all).map(([id, metas]) => ({
+        id,
+        avatar: metas[0]?.avatar,
+        look: metas[0]?.look,
+      })),
+    )
     changed()
   }
   if (event === 'friend_presence') {
@@ -52,7 +58,7 @@ export function applyFriendEvent(event: string, payload: unknown) {
     presence = new Map(presence)
     if (p) presence.set(user_id, p)
     else presence.delete(user_id)
-    if (metas[0]) rememberAvatars([{ id: user_id, avatar: metas[0].avatar }])
+    if (metas[0]) rememberAvatars([{ id: user_id, avatar: metas[0].avatar, look: metas[0].look }])
     changed()
   }
 }

@@ -221,7 +221,6 @@ export default {
   offline: 'Offline — {{length}}',
   membersOffline: 'Members offline',
   timedOutUntil: 'Timed out until {{value}}',
-  editUsernameAndPrivacy: 'Edit username and privacy',
   message: 'Message',
   makeModerator: 'Make moderator',
   removeModerator: 'Remove moderator',

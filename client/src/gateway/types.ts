@@ -21,6 +21,8 @@ export type OnlineMember = {
   watching?: string | null
   /** Profile picture version (ADR 0017), or null. */
   avatar: number | null
+  /** The pattern and colour they chose (ADR 0160). */
+  look?: string | null
   /** "offline" for someone invisible who is in a voice channel. */
   status: Status
   status_text: string | null

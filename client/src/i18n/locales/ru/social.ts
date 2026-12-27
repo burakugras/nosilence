@@ -84,6 +84,7 @@ export default {
   friendRequestSent2: 'Запрос в друзья отправлен.',
   acceptFriendRequest: 'Принять запрос в друзья',
   addFriend: 'Добавить в друзья',
+  aboutMe: 'О себе',
   editProfile: 'Редактировать профиль',
   isBlocked: '{{displayName}} заблокирован(а).',
   couldNotSave: 'Не удалось сохранить.',

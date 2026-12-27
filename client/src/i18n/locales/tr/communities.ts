@@ -215,7 +215,6 @@ export default {
   offline: 'Çevrimdışı — {{length}}',
   membersOffline: 'Çevrimdışı üyeler',
   timedOutUntil: 'Uzaklaştırıldı, bitiş: {{value}}',
-  editUsernameAndPrivacy: 'Kullanıcı adını ve gizliliği düzenle',
   message: 'Mesaj',
   makeModerator: 'Moderatör yap',
   removeModerator: 'Moderatörlüğü kaldır',

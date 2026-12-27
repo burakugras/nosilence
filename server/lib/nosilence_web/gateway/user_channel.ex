@@ -418,7 +418,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
           people:
             people
             |> Enum.map(fn {id, m} ->
-              %{id: id, display_name: m.display_name, avatar: m[:avatar]}
+              %{id: id, display_name: m.display_name, avatar: m[:avatar], look: m[:look]}
             end)
             |> Enum.sort_by(&String.downcase(&1.display_name || ""))
         }
