@@ -7,6 +7,7 @@ import { acceptInvite, previewInvite, type InvitePreview } from '../api/communit
 import { InviteCard } from './InviteCard'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
+import { EmptyState } from '../ui/EmptyState'
 import { Link } from '../components/Link'
 import { navigate } from '../router'
 import { refreshCommunities } from './communityList'
@@ -50,11 +51,10 @@ export function InvitePage({ token }: { token: string | null }) {
     )
   if (community === null) {
     return (
-      <section className="invite-page">
-        <h2>{t('communities.invite')}</h2>
+      <EmptyState>
         <p role="alert">{t('communities.thisInviteIsInvalidHas')}</p>
         <Link to="/">{t('communities.backToYourCommunities')}</Link>
-      </section>
+      </EmptyState>
     )
   }
 

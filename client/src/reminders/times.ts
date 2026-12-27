@@ -2,6 +2,7 @@
 /**
  * The ready times of "Remind me" (ADR 0120): in 20 minutes, in an hour, in
  * three hours, tomorrow at 9, next Monday at 9. Local time, to the minute.
+ * On a Sunday next Monday is tomorrow: said once (ADR 0157).
  */
 export type ReminderChoice = {
   key: 'minutes20' | 'hour1' | 'hours3' | 'tomorrow' | 'nextWeek'
@@ -24,11 +25,12 @@ export function reminderChoices(now = new Date()): ReminderChoice[] {
   }
   // Next Monday: a week ahead when today is Monday.
   const toMonday = (8 - now.getDay()) % 7 || 7
-  return [
+  const choices: ReminderChoice[] = [
     { key: 'minutes20', at: ahead(20) },
     { key: 'hour1', at: ahead(60) },
     { key: 'hours3', at: ahead(180) },
     { key: 'tomorrow', at: nine(1) },
-    { key: 'nextWeek', at: nine(toMonday) },
   ]
+  if (toMonday > 1) choices.push({ key: 'nextWeek', at: nine(toMonday) })
+  return choices
 }

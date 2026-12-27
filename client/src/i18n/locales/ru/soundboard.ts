@@ -31,7 +31,7 @@ export default {
   delete: 'Удалить',
   effect_tada: 'Та-да',
   effect_drum: 'Ба-дум-тсс',
-  effect_applause: 'Аплодисменты',
+  effect_applause: 'Овации',
   effect_airhorn: 'Гудок',
   effect_trombone: 'Грустный тромбон',
   effect_boing: 'Бойнг',

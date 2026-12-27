@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { callLineText } from '../voice/callDuration'
 import { Trans, useTranslation } from 'react-i18next'
-import { t } from '../i18n'
+import { t, useLanguage } from '../i18n'
 /**
  * Home (ADR 0056): Catch up. A welcome over the pattern band, filters, and a
  * card per place with something new: its newest message (opened on this
@@ -13,6 +13,7 @@ import { keep, recall } from '../data/memoryCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations } from '../api/conversations'
 import { mentionable } from '../communities/mentionNames'
+import { inReadersLanguage } from '../communities/channelName'
 import { namesForMentions } from '../communities/mentions'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { listPlaces, type Places } from '../api/places'
@@ -152,10 +153,13 @@ export function CatchUp({
   })
   useEffect(() => () => window.clearTimeout(soon.current), [])
 
+  // The cards' words and the starting names are written here: again when the
+  // language changes (ADR 0157).
+  const language = useLanguage()
   const groups = useMemo(
     () =>
       catchUpGroups({
-        places,
+        places: places && { ...places, channels: inReadersLanguage(places.channels) },
         conversations,
         voice,
         events,
@@ -163,7 +167,8 @@ export function CatchUp({
         title: (c) => conversationTitle(c, currentUserId),
         dismissed,
       }),
-    [places, conversations, voice, events, currentUserId, dismissed],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [places, conversations, voice, events, currentUserId, dismissed, language],
   )
   const shown = groups.filter((g) => (filter === 'all' ? !g.later : g.filter === filter))
 

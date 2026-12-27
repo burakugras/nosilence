@@ -81,7 +81,7 @@ export default {
   couldNotCreateItTry: 'Oluşturulamadı. Tekrar dene.',
   createOrJoinACommunity: 'Topluluk oluştur ya da katıl',
   aNameForANew: 'Yeni topluluk için bir ad ya da davet bağlantısı',
-  nameANewCommunityOr: 'Yeni bir topluluğa ad ver ya da davet bağlantısı yapıştır',
+  nameANewCommunityOr: 'Yeni ad ya da davet bağlantısı',
   whatEnterDoes: 'Enter ne yapar',
   openThisInvite: 'Bu daveti aç',
   creating: 'Oluşturuluyor…',
@@ -414,7 +414,7 @@ export default {
   selectOneAnswer: 'Bir cevap seç',
   removeVote: 'Oyu geri al',
   endPoll: 'Anketi bitir',
-  use232LettersA: '2-32 harf (a-z), rakam ya da _ kullan.',
+  use232LettersA: '2-32 harf (a-z), rakam ya da alt çizgi kullan.',
   isAlreadyTaken: ':{{name}}: zaten kullanılıyor.',
   everyoneHere: 'Buradaki herkes',
   everyoneOnline: 'Çevrimiçi herkes',
@@ -653,7 +653,7 @@ export default {
   color_peach: 'Şeftali',
   offeredOwnershipOpen:
     '<go>{{name}}</go> topluluğunun sahipliği sana teklif edildi. Cevap vermek için aç.',
-  typedAsHint: 'Mesajlarda :{{name}}: diye yazılır. a-z harfleri, rakamlar ve _.',
+  typedAsHint: 'Mesajlarda :{{name}}: diye yazılır. a-z harfleri, rakamlar ve alt çizgi.',
   messageKeysHint:
     'Yukarı ve aşağı oklar mesajlar arasında gezinir. R yanıtlar, E kendi mesajını düzenler, Enter mesajın araçlarını açar, Escape yazma kutusuna döner.',
   copyLink: 'Bağlantıyı kopyala',

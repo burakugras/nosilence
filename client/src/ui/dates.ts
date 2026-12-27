@@ -33,8 +33,14 @@ export const formatTime = (d: Date | string) => formats().time.format(asDate(d))
 /** "8 Dec" */
 export const formatDay = (d: Date | string) => formats().day.format(asDate(d))
 
-/** "8 Dec 2026" */
-export const formatDate = (d: Date | string) => formats().date.format(asDate(d))
+/**
+ * "8 Dec 2026". Russian adds "г." (year) with its own full stop, which made
+ * two at the end of a sentence: the year alone says it (ADR 0157).
+ */
+export const formatDate = (d: Date | string) =>
+  formats()
+    .date.format(asDate(d))
+    .replace(/\s*г\.$/, '')
 
 /** "8 Dec 2026, 16:55" */
 export const formatDateTime = (d: Date | string) => `${formatDate(d)}, ${formatTime(d)}`

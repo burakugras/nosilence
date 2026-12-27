@@ -82,7 +82,7 @@ export default {
   couldNotCreateItTry: 'Konnte nicht erstellt werden. Versuche es erneut.',
   createOrJoinACommunity: 'Community erstellen oder beitreten',
   aNameForANew: 'Ein Name für eine neue Community oder ein Einladungslink',
-  nameANewCommunityOr: 'Benenne eine neue Community oder füge einen Einladungslink ein',
+  nameANewCommunityOr: 'Neuer Name oder Einladungslink',
   whatEnterDoes: 'Was Enter macht',
   openThisInvite: 'Diese Einladung öffnen',
   creating: 'Wird erstellt…',
@@ -416,7 +416,7 @@ export default {
   selectOneAnswer: 'Wähle eine Antwort',
   removeVote: 'Stimme zurückziehen',
   endPoll: 'Umfrage beenden',
-  use232LettersA: 'Verwende 2-32 Buchstaben (a-z), Ziffern oder _.',
+  use232LettersA: 'Verwende 2-32 Buchstaben (a-z), Ziffern oder Unterstriche.',
   isAlreadyTaken: ':{{name}}: ist schon vergeben.',
   everyoneHere: 'Alle hier',
   everyoneOnline: 'Alle, die online sind',
@@ -659,7 +659,8 @@ export default {
   color_peach: 'Pfirsich',
   offeredOwnershipOpen:
     'Dir wird das Eigentum an <go>{{name}}</go> angeboten. Öffne sie, um zu antworten.',
-  typedAsHint: 'In Nachrichten als :{{name}}: geschrieben. Buchstaben a-z, Ziffern und _.',
+  typedAsHint:
+    'In Nachrichten als :{{name}}: geschrieben. Buchstaben a-z, Ziffern und Unterstriche.',
   messageKeysHint:
     'Die Pfeiltasten nach oben und unten wechseln zwischen Nachrichten. R antwortet, E bearbeitet deine eigene, Enter öffnet die Werkzeuge einer Nachricht, Escape führt zurück zum Nachrichtenfeld.',
   copyLink: 'Link kopieren',

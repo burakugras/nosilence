@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { shownName } from '../communities/channelName'
+import { inReadersLanguage } from '../communities/channelName'
 import { request } from './http'
 import { rememberNames } from '../communities/names'
 
@@ -95,8 +95,8 @@ export const getCommunity = async (id: string) => {
   }>(`/api/communities/${id}`)
   return {
     ...found,
-    categories: found.categories?.map((c) => ({ ...c, name: shownName(c.name) })),
-    channels: found.channels.map((ch) => ({ ...ch, name: shownName(ch.name) })),
+    categories: found.categories && inReadersLanguage(found.categories),
+    channels: inReadersLanguage(found.channels),
   }
 }
 

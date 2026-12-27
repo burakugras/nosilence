@@ -52,7 +52,7 @@ export default {
   save: 'Сохранить',
   clear: 'Очистить',
   callEnded: 'Звонок завершён',
-  voiceConnected: 'Голос подключён',
+  voiceConnected: 'Подключено',
   connecting: 'Подключение…',
   voiceCall: 'Голосовой звонок',
   openTheRoom: '{{label}}: {{name}} / {{communityName}}. Открыть комнату',

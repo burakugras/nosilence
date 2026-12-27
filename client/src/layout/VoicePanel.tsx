@@ -19,6 +19,7 @@ import {
 } from '../voice/screenShare'
 import type { OnlineMember } from '../gateway/types'
 import { formatKeys, SHARE_LABEL, useVoiceSettings, type ShareQuality } from '../voice/settings'
+import { shownName } from '../communities/channelName'
 import { Popover } from '../ui/Popover'
 
 /** A click keeps the bubble open this long (touch screens have no hover). */
@@ -106,7 +107,7 @@ export function VoicePanel() {
             call.kind === 'channel'
               ? t('layout.openTheRoom', {
                   label,
-                  name: call.channel.name,
+                  name: shownName(call.channel.name),
                   communityName: call.communityName,
                 })
               : t('layout.openTheCall', { label, name: call.name })
@@ -133,7 +134,9 @@ export function VoicePanel() {
           </span>
           <span className="where">
             <span className="where-text">
-              {call.kind === 'channel' ? `${call.channel.name} / ${call.communityName}` : call.name}
+              {call.kind === 'channel'
+                ? `${shownName(call.channel.name)} / ${call.communityName}`
+                : call.name}
             </span>
             {/* Push-to-talk: the keys as a key cap, green while held. */}
             {pushKeys && (
