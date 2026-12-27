@@ -19,4 +19,9 @@ ignore = [
   # 5.x copy in Cargo.lock is updated to the fixed 5.1.0; 4.x has no fix, and
   # openmls_rust_crypto 0.6 still needs it. Approved by Burak (2026-11-29).
   "RUSTSEC-2026-0620",
+  # zbus 5.19.0 and 6.5.0 (via Tauri's Linux parts): a message can cut a program
+  # off from D-Bus. Linux only: it is in desktop/Cargo.lock but not in the Windows
+  # app (`cargo tree --target x86_64-pc-windows-msvc -i zbus@6.5.0` is empty).
+  # Remove this before any Linux build. Approved by Burak (2026-12-27).
+  "RUSTSEC-2026-0724",
 ]
