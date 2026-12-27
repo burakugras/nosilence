@@ -31,4 +31,5 @@ export default {
   listMove: 'Satırlar arasında gezin',
   listEnds: 'İlk veya son satır',
   listInside: 'Satırın düğmeleri arasında',
+  pinMove: 'Sabitlenen yeri taşı',
 }

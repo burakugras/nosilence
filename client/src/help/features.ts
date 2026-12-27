@@ -117,6 +117,7 @@ export const FEATURES: Feature[] = [
     action: { kind: 'user', section: 'appearance' },
   },
   { id: 'language', group: 'account', icon: 'chat', action: { kind: 'user', section: 'language' } },
+  { id: 'pinnedPlaces', group: 'account', icon: 'pin' },
   {
     id: 'notifications',
     group: 'account',

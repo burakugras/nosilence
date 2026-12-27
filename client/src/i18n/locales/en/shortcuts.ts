@@ -31,4 +31,5 @@ export default {
   listMove: 'Move between rows',
   listEnds: 'First or last row',
   listInside: "Between a row's buttons",
+  pinMove: 'Move a pinned place',
 }

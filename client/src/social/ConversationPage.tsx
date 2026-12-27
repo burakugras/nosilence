@@ -260,7 +260,7 @@ function ConversationBell({ id, name }: { id: string; name: string }) {
         className="icon-button"
         aria-label={t('social.notificationsFor', { name }) + (own ? `, ${levelNote(own)}` : '')}
         aria-haspopup="dialog"
-        title={own ? levelNote(own) : t('social.notifications')}
+        title={own ? levelNote(own) : t('social.notificationsAndPinning')}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <Icon name={levelIcon(level)} />

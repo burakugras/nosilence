@@ -181,7 +181,7 @@ export function CommunitySidebar({
             t('communities.notificationsFor', { name: c.name }) + (own ? `, ${levelNote(own)}` : '')
           }
           aria-haspopup="dialog"
-          title={own ? levelNote(own) : t('communities.notifications')}
+          title={own ? levelNote(own) : t('communities.notificationsAndPinning')}
           onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
         >
           <Icon name={levelIcon(level)} />
@@ -241,7 +241,7 @@ export function CommunitySidebar({
               (own ? `, ${levelNote(own)}` : '')
             }
             aria-haspopup="dialog"
-            title={own ? levelNote(own) : t('communities.notifications')}
+            title={own ? levelNote(own) : t('communities.notificationsAndPinning')}
             onClick={(e) => setBell({ channel: c, anchor: e.currentTarget })}
           >
             <Icon name={levelIcon(level)} />

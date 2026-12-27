@@ -195,6 +195,8 @@ const USER_EVENTS = [
   'notify',
   'friends_changed',
   'saved_changed',
+  // Places pinned to the sidebar (ADR 0161), here or elsewhere.
+  'sidebar_pins_changed',
   // Reminders (ADR 0120): set or taken off elsewhere; one is due.
   'reminders_changed',
   'reminder_due',

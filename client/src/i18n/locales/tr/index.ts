@@ -34,6 +34,7 @@ import communities from './communities'
 import notifications from './notifications'
 import switcher from './switcher'
 import inbox from './inbox'
+import sidebarPins from './sidebarPins'
 import social from './social'
 import home from './home'
 import layout from './layout'
@@ -77,6 +78,7 @@ export default {
   search,
   settings,
   shortcuts,
+  sidebarPins,
   social,
   soundboard,
   switcher,

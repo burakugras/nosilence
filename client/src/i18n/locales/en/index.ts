@@ -33,6 +33,7 @@ import saved from './saved'
 import search from './search'
 import settings from './settings'
 import shortcuts from './shortcuts'
+import sidebarPins from './sidebarPins'
 import social from './social'
 import soundboard from './soundboard'
 import switcher from './switcher'
@@ -77,6 +78,7 @@ const en = {
   search,
   settings,
   shortcuts,
+  sidebarPins,
   social,
   soundboard,
   switcher,

@@ -133,6 +133,7 @@ export default {
   announcementsComeHere: 'News from the moderators comes here.',
   notificationsFor: 'Notifications for #{{name}}',
   notifications: 'Notifications',
+  notificationsAndPinning: 'Notifications and pinning',
   joining2: '{{name}}, joining…',
   connectedOpenTheRoom: '{{name}}, connected. Open the room',
   join3: 'Join {{name}}, {{length}}/{{capacity}}',

@@ -128,6 +128,7 @@ export default {
   event: 'Event',
   notificationsFor: 'Benachrichtigungen für #{{name}}',
   notifications: 'Benachrichtigungen',
+  notificationsAndPinning: 'Benachrichtigungen und Anheften',
   joining2: '{{name}}, trete bei…',
   connectedOpenTheRoom: '{{name}}, verbunden. Raum öffnen',
   join3: '{{name}} betreten, {{length}}/{{capacity}}',

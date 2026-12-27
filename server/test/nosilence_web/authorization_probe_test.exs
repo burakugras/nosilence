@@ -161,6 +161,9 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
   defp fill("/api/channels/:channel_id/voice-token", w),
     do: "/api/channels/#{w.voice}/voice-token"
 
+  # A place is pinned to the sidebar by its kind: here a channel.
+  defp fill("/api/sidebar-pins/:type/:id", w), do: "/api/sidebar-pins/channel/#{w.channel}"
+
   defp fill(path, w) do
     segs = String.split(path, "/")
     Enum.zip([nil | segs], segs) |> Enum.map_join("/", fn {prev, seg} -> value(prev, seg, w) end)
@@ -328,7 +331,8 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
     "POST /api/blocks/:user_id",
     "DELETE /api/blocks/:user_id",
     "DELETE /api/me/verifications/:user_id",
-    "DELETE /api/notification-settings/:type/:id"
+    "DELETE /api/notification-settings/:type/:id",
+    "DELETE /api/sidebar-pins/:type/:id"
   ]
 
   # A member with no role, acting on another member: read, write, react, vote,
@@ -376,6 +380,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
               "PUT /api/conversation-messages/:message_id/pin",
               "DELETE /api/conversation-messages/:message_id/pin",
               "PUT /api/notification-settings/:type/:id",
+              "PUT /api/sidebar-pins/:type/:id",
               "DELETE /api/friends/:user_id",
               "POST /api/users/:user_id/verify"
             ]

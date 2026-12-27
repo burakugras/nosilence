@@ -146,6 +146,7 @@ defmodule Nosilence.Privacy do
       read_positions: Messaging.read_states_of(user),
       thread_follows: Nosilence.Threads.follows_of(user.id),
       saved_messages: Nosilence.Saved.ids(user),
+      sidebar_pins: Nosilence.SidebarPins.for_export(user),
       # Scheduled events the user created or is interested in (ADR 0045).
       events: Nosilence.ScheduledEvents.for_export(user),
       invites_created: Communities.invites_created_by(user),

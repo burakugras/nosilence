@@ -186,6 +186,11 @@ export default {
       text: 'English, Türkçe, Deutsch ya da Русский.',
       words: 'dil ingilizce türkçe almanca rusça çeviri',
     },
+    pinnedPlaces: {
+      title: 'Sabitlenen kanallar ve kişiler',
+      text: 'Kanalın yanındaki ya da sohbetteki çan, onu kenar çubuğunun üstüne sabitler. Sabitlenenleri sürükleyerek sırala.',
+      words: 'sabitle sabitlenen favori kenar çubuğu üst sıra',
+    },
     notifications: {
       title: 'Bildirimler',
       text: 'Neyin, nasıl bildirileceği, sesler ve bir kanalı ya da topluluğu bir süre sessize alma.',

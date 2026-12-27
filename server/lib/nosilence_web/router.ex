@@ -231,6 +231,12 @@ defmodule NosilenceWeb.Router do
     put "/notification-settings/:type/:id", NotificationSettingsController, :update
     delete "/notification-settings/:type/:id", NotificationSettingsController, :delete
 
+    # Places pinned to the top of the sidebar (ADR 0161).
+    get "/sidebar-pins", SidebarPinController, :index
+    put "/sidebar-pins", SidebarPinController, :reorder
+    put "/sidebar-pins/:type/:id", SidebarPinController, :pin
+    delete "/sidebar-pins/:type/:id", SidebarPinController, :unpin
+
     # Profile picture and status (ADR 0017).
     put "/me/avatar", ProfileController, :set_avatar
     delete "/me/avatar", ProfileController, :remove_avatar
