@@ -602,6 +602,9 @@ export default {
   forHowLong: 'For how long',
   deleteTheirMessages: 'Delete their messages',
   reasonOptionalForModerators: 'Reason (optional, for moderators)',
+  picture: 'Picture',
+  pictureSeenBy:
+    'Shown in place of the mark, to members and to anyone with an invite. Unlike messages, it is not end-to-end encrypted.',
   colour: 'Colour',
   itsMarkLobbyChannelList: 'Its mark, lobby, channel list and voice room tables, for every member.',
   channelCounts: '{{text}} text, {{voice}} voice',

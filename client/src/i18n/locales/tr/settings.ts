@@ -65,6 +65,8 @@ export default {
     changePicture: 'Resmi değiştir',
     chooseAPicture: 'Resim seç',
     removePicture: 'Resmi kaldır',
+    newPictureInTheSquare:
+      'Yeni resmin. Karenin içinde taşımak için sürükle ya da ok tuşlarını kullan.',
     yourNewPictureDragIt:
       'Yeni resmin. Daire içinde konumlamak için sürükle ya da ok tuşlarını kullan.',
     zoom: 'Yakınlaştır',

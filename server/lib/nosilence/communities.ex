@@ -286,20 +286,22 @@ defmodule Nosilence.Communities do
       end
 
       # A new colour: open pages reload; the rail of every member repaints.
-      if community.color != before.color do
-        payload = %{community_id: community.id, color: community.color}
-
-        Events.broadcast(
-          community.id,
-          "community_updated",
-          Map.put(payload, :name, community.name)
-        )
-
-        for member <- members, do: Events.to_user(member, "community_restyled", payload)
-      end
+      if community.color != before.color, do: announce_style(community)
 
       {:ok, community}
     end
+  end
+
+  @doc "Tells open pages and every member's rail of a new colour or picture."
+  def announce_style(%Community{} = c) do
+    payload = %{community_id: c.id, color: c.color, picture: c.picture_version}
+    Events.broadcast(c.id, "community_updated", Map.put(payload, :name, c.name))
+
+    for member <-
+          Repo.all(from m in Membership, where: m.community_id == ^c.id, select: m.user_id),
+        do: Events.to_user(member, "community_restyled", payload)
+
+    :ok
   end
 
   ## Members

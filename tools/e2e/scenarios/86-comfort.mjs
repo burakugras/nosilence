@@ -2,7 +2,7 @@
 // A comfortable fit (ADR 0158): what is written stays when the user goes
 // elsewhere, the text size and message layout are kept, and the channel list
 // and a thread can be widened.
-import { APP } from "../lib/api.mjs";
+import { APP, freshCommunity } from "../lib/api.mjs";
 import { say, messageAction, settled } from "../lib/ui.mjs";
 
 export default {
@@ -10,7 +10,10 @@ export default {
   async run(t) {
     const { A } = t;
     await A.setViewportSize({ width: 1500, height: 800 });
-    await A.goto(APP + t.channelUrl());
+    // Its own community: a message right after another scenario's would be
+    // grouped under it, without a picture.
+    const c = await freshCommunity(t.a, t.b, `E2E comfort ${Date.now()}`);
+    await A.goto(APP + t.channelUrl(c));
     await settled(A);
     const box = () => A.locator(".composer textarea").first();
     const side = A.locator(".sidebar .side-list");

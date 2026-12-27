@@ -185,7 +185,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
       # A change made elsewhere (another device) reaches this connection.
       member = Nosilence.Repo.get!(Nosilence.Accounts.User, member_id)
       {:ok, _} = Nosilence.Profiles.set_avatar(member, Nosilence.WebpFixtures.lossless())
-      assert_broadcast "presence_diff", %{joins: %{^member_id => %{metas: [%{avatar: 1}]}}}
+      assert_broadcast "presence_diff", %{joins: %{^member_id => %{metas: [%{avatar: version}]}}}
+      assert is_integer(version)
 
       ref = push(socket, "activity", %{"idle" => "yes"})
       assert_reply ref, :error

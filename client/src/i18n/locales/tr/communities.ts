@@ -604,6 +604,9 @@ export default {
   forHowLong: 'Ne kadar süre',
   deleteTheirMessages: 'Mesajlarını sil',
   reasonOptionalForModerators: 'Sebep (isteğe bağlı, moderatörler için)',
+  picture: 'Resim',
+  pictureSeenBy:
+    'Simgenin yerinde görünür; üyeler ve daveti olan herkes görür. Mesajların aksine uçtan uca şifreli değildir.',
   colour: 'Renk',
   itsMarkLobbyChannelList: 'Simgesi, lobisi, kanal listesi ve ses odası masaları, her üye için.',
   channelCounts: '{{text}} yazı, {{voice}} ses',

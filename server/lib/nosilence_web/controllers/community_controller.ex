@@ -30,6 +30,7 @@ defmodule NosilenceWeb.CommunityController do
             id: c.id,
             name: c.name,
             color: c.color,
+            picture: c.picture_version,
             role: role,
             unread: min(total, 100),
             mentions: min(mentioned, 100)
@@ -54,7 +55,12 @@ defmodule NosilenceWeb.CommunityController do
       communities:
         Enum.map(
           communities,
-          &%{id: &1.community.id, name: &1.community.name, color: &1.community.color}
+          &%{
+            id: &1.community.id,
+            name: &1.community.name,
+            color: &1.community.color,
+            picture: &1.community.picture_version
+          }
         ),
       channels:
         Enum.map(channels, fn ch ->
@@ -97,6 +103,7 @@ defmodule NosilenceWeb.CommunityController do
           id: c.id,
           name: c.name,
           color: c.color,
+          picture: c.picture_version,
           role: m.role,
           sound_effects: c.sound_effects,
           word_filter: AutoModeration.filter_json(c.word_filter, c.word_filter_version),

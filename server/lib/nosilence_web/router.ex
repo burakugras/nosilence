@@ -58,7 +58,7 @@ defmodule NosilenceWeb.Router do
     post "/accounts/password-reset/confirm", AccountController, :reset_password
     post "/accounts/password-reset/check", AccountController, :check_password_reset
 
-    # Who invites you, before signing in (ADR 0077): the name and colour only.
+    # Who invites you, before signing in (ADR 0077): the name, colour and picture only.
     post "/invites/preview", InviteController, :preview
 
     post "/session/salt", SessionController, :salt
@@ -100,6 +100,9 @@ defmodule NosilenceWeb.Router do
     get "/communities/:id", CommunityController, :show
     patch "/communities/:id", CommunityController, :update
     delete "/communities/:id", CommunityController, :delete
+    put "/communities/:id/picture", CommunityPictureController, :set
+    delete "/communities/:id/picture", CommunityPictureController, :remove
+    get "/communities/:id/picture", CommunityPictureController, :show
     put "/communities/:id/welcome", CommunityController, :set_welcome
     get "/communities/:id/stats", CommunityController, :stats
     post "/communities/:id/onboarding", CommunityController, :finish_onboarding

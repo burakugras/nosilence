@@ -69,7 +69,12 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
         <div className="lobby-band" style={bandColors(community.id, community.color)}>
           <PatternBand />
           <div className="lobby-name">
-            <CommunityMark id={community.id} color={community.color} size="large" />
+            <CommunityMark
+              id={community.id}
+              color={community.color}
+              picture={community.picture}
+              size="large"
+            />
             <div>
               <span className="lobby-label">{t('communities.community')}</span>
               <h1>{community.name}</h1>

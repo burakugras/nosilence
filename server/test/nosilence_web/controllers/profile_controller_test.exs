@@ -25,12 +25,12 @@ defmodule NosilenceWeb.ProfileControllerTest do
   test "upload, serve and remove a profile picture", ctx do
     image = lossless(128, 128)
 
-    assert %{"user" => %{"avatar" => 1}} =
+    assert %{"user" => %{"avatar" => version}} =
              authed(ctx.owner)
              |> put(~p"/api/me/avatar", %{image: Base.encode64(image)})
              |> json_response(200)
 
-    conn = authed(ctx.member) |> get(~p"/api/users/#{ctx.owner.id}/avatar?v=1")
+    conn = authed(ctx.member) |> get(~p"/api/users/#{ctx.owner.id}/avatar?v=#{version}")
     assert response(conn, 200) == image
     assert get_resp_header(conn, "content-type") == ["image/webp"]
     assert get_resp_header(conn, "x-content-type-options") == ["nosniff"]
@@ -43,7 +43,7 @@ defmodule NosilenceWeb.ProfileControllerTest do
              |> get(~p"/api/communities/#{ctx.community.id}/members")
              |> json_response(200)
 
-    assert Enum.find(members, &(&1["user_id"] == ctx.owner.id))["avatar"] == 1
+    assert Enum.find(members, &(&1["user_id"] == ctx.owner.id))["avatar"] == version
 
     stranger = confirmed_user_fixture()
     assert authed(stranger) |> get(~p"/api/users/#{ctx.owner.id}/avatar") |> response(404)

@@ -269,7 +269,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
       [_, "interest"] ->
         %{interested: true}
 
-      [_, "avatar"] ->
+      [_, picture] when picture in ["avatar", "picture"] ->
         %{image: Base.encode64(Nosilence.WebpFixtures.lossless(64, 64))}
 
       ["verifications", _] ->
@@ -579,6 +579,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
     "DELETE /api/communities/:id/membership",
     "POST /api/communities/:id/channels",
     "GET /api/webhooks/:id/avatar",
+    "GET /api/communities/:id/picture",
     "POST /api/communities/:community_id/events",
     "PATCH /api/events/:id",
     "POST /api/events/:id/skip",

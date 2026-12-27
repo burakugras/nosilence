@@ -10,6 +10,7 @@ import { createCommunity, type CommunityTemplate } from '../api/communities'
 import { navigate } from '../router'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon, type IconName } from '../ui/Icon'
+import { useEscape } from '../ui/useEscape'
 import { nameError } from '../validation'
 import { refreshCommunities } from './communityList'
 import { setCreateJoinOpen, useCreateJoinOpen } from './createJoinStore'
@@ -44,6 +45,7 @@ function CreateJoinPanel() {
   }, [])
 
   const close = () => setCreateJoinOpen(false)
+  useEscape(close)
   const name = typed.trim()
   // A link is an invite; a bare code only when as long as ours (43
   // letters), so a one-word name like "BoardGamesClub2026" stays a name.
@@ -106,9 +108,6 @@ function CreateJoinPanel() {
                 const at = TEMPLATES.findIndex((x) => x.id === template)
                 const step = e.key === 'ArrowDown' ? 1 : TEMPLATES.length - 1
                 setTemplate(TEMPLATES[(at + step) % TEMPLATES.length].id)
-              } else if (e.key === 'Escape') {
-                e.preventDefault()
-                close()
               } else if (e.key === 'Tab') e.preventDefault()
             }}
           />

@@ -9,6 +9,7 @@ import {
   setSoundEffects,
 } from '../api/communities'
 import { ColorSetting } from './ColorSetting'
+import { PictureSetting } from './PictureSetting'
 import { ToggleRow } from '../ui/ToggleRow'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -216,6 +217,7 @@ function Overview() {
     <>
       <h2>{t('communities.overview')}</h2>
       {isOwner && <RenameCommunity id={community.id} name={community.name} />}
+      {isOwner && <PictureSetting community={community} />}
       {isOwner && <ColorSetting id={community.id} color={community.color} />}
       {isOwner && <SoundEffectsSetting id={community.id} on={community.sound_effects !== false} />}
       {isOwner && (

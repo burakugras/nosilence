@@ -126,6 +126,11 @@ export default {
       text: 'Mesaj çubuğundaki oyun düğmesi, seçtiğin saate kadar oyuncu aradığını duyurur.',
       words: 'grup arıyorum lfg oyuncu oyun takım parti',
     },
+    communityLook: {
+      title: 'Topluluğun resmi ve rengi',
+      text: 'Topluluk ayarlarında Genel bakış: adı, simgesinin yerine bir resim ve rengi.',
+      words: 'topluluk resim logo simge ikon renk ad adlandır',
+    },
     channels: {
       title: 'Kanallar ve kategoriler',
       text: 'Topluluğun metin ve ses kanallarını ekle, adlandır, sırala ve grupla.',

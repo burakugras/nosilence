@@ -125,6 +125,11 @@ export default {
       text: 'Die Spiel-Schaltfläche in der Nachrichtenleiste zeigt, dass du bis zu einer Uhrzeit Mitspieler suchst.',
       words: 'gruppe suchen lfg mitspieler spiel team party',
     },
+    communityLook: {
+      title: 'Bild und Farbe der Community',
+      text: 'Übersicht in den Community-Einstellungen: ihr Name, ein Bild anstelle des Zeichens und ihre Farbe.',
+      words: 'community bild logo symbol farbe name umbenennen',
+    },
     channels: {
       title: 'Kanäle und Kategorien',
       text: 'Text- und Sprachkanäle der Community hinzufügen, umbenennen, ordnen und gruppieren.',

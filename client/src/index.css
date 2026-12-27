@@ -1418,6 +1418,48 @@ button.community-nav-item {
   border-radius: var(--leaf-turned);
 }
 
+/* The picture the owner chose (ADR 0159): a square with round corners, so it
+   is not taken for a person. */
+.community-mark.picture {
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.community-mark.picture.small {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-xs);
+}
+
+.community-mark.picture.large {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-m);
+}
+
+.community-mark.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.community-picture-setting {
+  margin-bottom: var(--space-5);
+}
+
+.community-picture-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 /* Home and create: an icon in the mark's place. */
 .community-mark.home,
 .community-mark.add {
@@ -4249,6 +4291,10 @@ button.mention:hover {
   cursor: grab;
   touch-action: none;
   background: var(--bg-hover);
+}
+
+.crop-box.square canvas {
+  border-radius: var(--radius-l);
 }
 
 .crop-box canvas:active {
