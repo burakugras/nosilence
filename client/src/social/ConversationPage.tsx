@@ -47,6 +47,7 @@ const DIRECT: MessageSource = { kind: 'conversation', group: false }
 const GROUP: MessageSource = { kind: 'conversation', group: true }
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
+import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import type { PollEvent } from '../communities/polls'
 import { conversationTitle, refreshSoon, useConversations } from './conversationsStore'
@@ -154,8 +155,10 @@ export function ConversationPage({
   if (!conversation) {
     return (
       <div className="empty">
-        <h2>{t('social.conversationNotFound')}</h2>
-        <Link to="/">{t('social.backHome')}</Link>
+        <EmptyState>
+          <h2>{t('social.conversationNotFound')}</h2>
+          <Link to="/">{t('social.backHome')}</Link>
+        </EmptyState>
       </div>
     )
   }

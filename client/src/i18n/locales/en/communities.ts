@@ -413,7 +413,7 @@ export default {
   selectOneAnswer: 'Select one answer',
   removeVote: 'Remove vote',
   endPoll: 'End poll',
-  use232LettersA: 'Use 2-32 letters (a-z), digits or _.',
+  use232LettersA: 'Use 2-32 letters (a-z), digits or underscores.',
   isAlreadyTaken: ':{{name}}: is already taken.',
   everyoneHere: 'Everyone here',
   everyoneOnline: 'Everyone online',
@@ -650,7 +650,7 @@ export default {
   color_sage: 'Sage',
   color_peach: 'Peach',
   offeredOwnershipOpen: 'You are offered ownership of <go>{{name}}</go>. Open it to answer.',
-  typedAsHint: 'Typed as :{{name}}: in messages. Letters a-z, digits and _.',
+  typedAsHint: 'Typed as :{{name}}: in messages. Letters a-z, digits and underscores.',
   messageKeysHint:
     "Up and down arrows move between messages. R replies, E edits your own, Enter opens a message's tools, Escape goes back to the message box.",
   copyLink: 'Copy link',

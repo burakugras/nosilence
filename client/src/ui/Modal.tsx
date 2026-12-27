@@ -45,6 +45,17 @@ export function SettingsModal({
   // One stop for Tab, ↑/↓ and Home/End between the sections, as in the side
   // lists (ADR 0090, 0103); Enter opens one.
   useListKeys(nav)
+  // In a narrow window the sections run across and scroll: the open one is
+  // brought into sight (ADR 0157).
+  useEffect(() => {
+    const show = () =>
+      nav.current
+        ?.querySelector('button[aria-current="page"]')
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+    show()
+    window.addEventListener('resize', show)
+    return () => window.removeEventListener('resize', show)
+  }, [current])
 
   return (
     <div
@@ -56,7 +67,7 @@ export function SettingsModal({
       <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="settings">
           <nav aria-label={title} ref={nav}>
-            <p className="section-title">{title}</p>
+            <p className="section-title as-typed">{title}</p>
             {sections.map((s) => (
               <button
                 key={s.id}

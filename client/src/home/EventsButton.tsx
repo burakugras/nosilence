@@ -19,12 +19,13 @@ export function EventsButton() {
         type="button"
         className="events-button"
         aria-label={t('home.upcomingEvents')}
+        title={t('home.upcomingEvents')}
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
         <Icon name="calendar" />
-        {t('home.events')}
+        <span className="label">{t('home.events')}</span>
       </button>
       {anchor && (
         <Popover

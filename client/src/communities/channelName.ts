@@ -24,6 +24,10 @@ for (const names of STARTING_NAMES) for (const name of Object.values(names)) byN
  */
 export const shownName = (name: string) => byName.get(name)?.[currentLanguage()] ?? name
 
+/** The same list with its starting names in the reader's language. */
+export const inReadersLanguage = <T extends { name: string }>(list: T[]): T[] =>
+  list.map((item) => ({ ...item, name: shownName(item.name) }))
+
 /** How a channel's messages are named: `#general`, or `Oyun Odası chat` for a voice channel's chat (ADR 0037). */
 export const channelPlace = (name: string, kind?: ChannelKind | null) =>
   kind === 'voice' ? t('communities.chat', { name: shownName(name) }) : `#${shownName(name)}`

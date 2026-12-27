@@ -410,7 +410,7 @@ export function CommunitySidebar({
               {category && (
                 <button
                   type="button"
-                  className="section-title category-toggle"
+                  className="section-title as-typed category-toggle"
                   aria-expanded={!closed}
                   onClick={() => toggleCategory(category.id)}
                 >

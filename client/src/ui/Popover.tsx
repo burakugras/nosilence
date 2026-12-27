@@ -67,10 +67,14 @@ export function Popover({
     }
     place()
     el.querySelector<HTMLElement>('button, a, input')?.focus()
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(place)
-    watch.observe(el)
-    return () => watch.disconnect()
+    // And when the window does, which moves the anchor too (ADR 0157).
+    window.addEventListener('resize', place)
+    const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place)
+    watch?.observe(el)
+    return () => {
+      window.removeEventListener('resize', place)
+      watch?.disconnect()
+    }
   }, [anchor, around, side, align])
 
   useEffect(() => {

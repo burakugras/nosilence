@@ -23,6 +23,8 @@ import {
   setOpenChannel,
 } from './communityList'
 import { latestOnly, STALE } from './latestOnly'
+import { inReadersLanguage } from './channelName'
+import { useLanguage } from '../i18n'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
 import { StickerContext } from './stickerContext'
 import { reloadStickers, useStickers } from './stickers'
@@ -65,7 +67,20 @@ export function CommunityProvider({
   // Back to a community seen before: it shows as it was at once, and loads
   // again behind it (ADR 0080).
   const [last] = useState(() => recall<KeptCommunity>(`community:${communityId}`))
-  const [data, setData] = useState<Loaded | null | undefined>(last?.data)
+  const [kept, setData] = useState<Loaded | null | undefined>(last?.data)
+  // The language can change while the community is open: its starting names
+  // follow at once, not on the next load (ADR 0157).
+  const language = useLanguage()
+  const data = useMemo(
+    () =>
+      kept && {
+        ...kept,
+        categories: kept.categories && inReadersLanguage(kept.categories),
+        channels: inReadersLanguage(kept.channels),
+      },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kept, language],
+  )
   const [members, setMembers] = useState<Member[]>(last?.members ?? [])
   const [membersLoaded, setMembersLoaded] = useState(last?.members !== undefined)
   // If the live connection does not come, show the members anyway after a moment.

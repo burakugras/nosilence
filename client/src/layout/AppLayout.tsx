@@ -291,11 +291,13 @@ export function AppLayout({
             home,
             <Page
               title={left ? t('layout.noLongerIn', { name: left }) : t('layout.communityNotFound')}
-              icon="hash"
+              icon="people"
               menuButton={menuButton}
             >
-              <p>{left ? t('layout.youWereRemovedFrom') : t('layout.itDoesNotExistOr')}</p>
-              <Link to="/">{t('layout.backHome')}</Link>
+              <EmptyState>
+                <p>{left ? t('layout.youWereRemovedFrom') : t('layout.itDoesNotExistOr')}</p>
+                <Link to="/">{t('layout.backHome')}</Link>
+              </EmptyState>
             </Page>,
             false,
           )

@@ -32,7 +32,7 @@ export default {
   effect_tada: 'Tadaa',
   effect_drum: 'Ba-dum-tss',
   effect_applause: 'Applaus',
-  effect_airhorn: 'Drucklufthorn',
+  effect_airhorn: 'Tröte',
   effect_trombone: 'Traurige Posaune',
   effect_boing: 'Boing',
   effect_ding: 'Ding',

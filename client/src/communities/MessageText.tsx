@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { openLink } from '../platform'
 import { CustomEmojiImage } from '../ui/CustomEmojiImage'
 import { useCustomEmojiView, type CustomEmojiView } from './customEmojiContext'
+import { CodeBlock } from './CodeBlock'
 import { onlyEmoji, parseMessage, type Node } from './format'
 import { splitMentions } from './mentions'
 
@@ -55,11 +56,7 @@ export function MessageText({
       {blocks.map((b, i) => {
         const last = i === blocks.length - 1
         if (b.type === 'codeblock')
-          return (
-            <pre key={i} className="code-block" data-language={b.language ?? undefined}>
-              <code>{b.text}</code>
-            </pre>
-          )
+          return <CodeBlock key={i} text={b.text} language={b.language ?? undefined} />
         const content = (
           <>
             {inline(b.children, context)}

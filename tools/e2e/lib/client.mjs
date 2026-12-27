@@ -12,7 +12,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = fileURLToPath(new URL("../../../client", import.meta.url));
 
 /** App modules the scenarios call past the interface: /e2e/<name>.js. */
-const MODULES = { sealedMessages: "src/keys/sealedMessages.ts" };
+const MODULES = {
+  sealedMessages: "src/keys/sealedMessages.ts",
+  i18n: "src/i18n/index.ts",
+};
 
 /** Builds and serves it on a free port; { url, close }. */
 export async function serveClient() {

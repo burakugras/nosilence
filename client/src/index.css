@@ -573,6 +573,8 @@ kbd {
 
 .icon-button {
   width: 32px;
+  /* A full row squeezes it, but never below what a finger or a hand can hit. */
+  min-width: 24px;
   height: 32px;
   padding: 0;
   display: inline-grid;
@@ -902,7 +904,13 @@ section.stack-form > :not(p) {
 .level-meter {
   width: 14rem;
   height: 0.9rem;
+  min-width: 0;
   accent-color: var(--success);
+}
+
+.meter-row button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .key-capture {
@@ -1508,6 +1516,21 @@ button.side-header:hover {
   margin: 0;
 }
 
+/* A name somebody wrote (a category, a community) stays as written: capitals
+   follow the reader's language, and Turkish made "FRİDAY NİGHT" (ADR 0157). */
+.section-title.as-typed,
+.layout-category {
+  text-transform: none;
+}
+
+/* At least 24px to press (WCAG 2.5.8). */
+.section-title .link-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+
 /* A category's name collapses it (ADR 0036). */
 .category-toggle {
   justify-content: flex-start;
@@ -1700,7 +1723,7 @@ button.side-header:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 3px 0;
+  padding: 2px 0;
   font-size: var(--text-s);
   color: var(--text-muted);
 }
@@ -1710,8 +1733,8 @@ button.side-header:hover {
 }
 
 .voice-people .icon-button {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   margin-left: auto;
 }
 
@@ -1725,6 +1748,7 @@ button.side-header:hover {
   gap: var(--space-2);
   min-width: 0;
   height: auto;
+  min-height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -2402,6 +2426,13 @@ button.voice-person:focus-visible {
   max-height: 160px;
 }
 
+/* One line, in every language and width (ADR 0157). */
+.composer textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .composer textarea:focus-visible {
   outline: none;
   /* The composer's own frame shows focus: no second ring inside it. */
@@ -3056,7 +3087,6 @@ button.mention:hover {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-s);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
@@ -3433,11 +3463,20 @@ button.mention:hover {
 
   .settings nav {
     display: flex;
+    align-items: center;
     overflow-x: auto;
     padding: var(--space-2);
   }
 
+  /* The window's name stays for screen readers (its aria-label); beside the
+     sections it took their room and, long, stretched them (ADR 0157). */
+  .settings nav > .section-title {
+    display: none;
+  }
+
   .settings nav button {
+    flex: none;
+    width: auto;
     white-space: nowrap;
   }
 
@@ -5145,7 +5184,10 @@ button.mention:hover {
 }
 
 .person-audio-foot .link-button {
+  flex: none;
+  min-height: 24px;
   font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .person-audio-foot .link-button:disabled {
@@ -6591,6 +6633,15 @@ input[type='range'] {
   border-radius: var(--radius-xs);
 }
 
+/* At least 24px to press (WCAG 2.5.8). */
+.poll-options > .link-button,
+.poll-footer .link-button,
+.plain-list > li > .link-button {
+  flex: none;
+  min-height: 24px;
+  white-space: nowrap;
+}
+
 /* An ended poll (ADR 0114): no marks to pick with; the winner's check. */
 .poll-won {
   display: grid;
@@ -6677,17 +6728,14 @@ input[type='range'] {
   display: none;
 }
 
-.thread-panel .composer textarea::placeholder {
-  white-space: nowrap;
-}
-
 .thread-panel > .text-channel .main-header h1 svg {
   margin-right: var(--space-2);
   vertical-align: -3px;
 }
 
-/* Narrow windows: the thread takes the whole column. */
-@media (max-width: 1000px) {
+/* Not enough room for two: the thread takes the whole column. By the column's
+   width, not the window's: the members beside it take theirs (ADR 0157). */
+@container main (max-width: 700px) {
   .thread-panel {
     position: absolute;
     inset: 0;
@@ -6802,6 +6850,7 @@ input[type='range'] {
 }
 
 .link-card-title {
+  padding-block: 1px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -8031,6 +8080,20 @@ span.gif-still {
     vertical-align: -3px;
   }
 
+  /* A conversation's picture, in place of the icon. */
+  .main-header h1 > .avatar {
+    margin-right: var(--space-2);
+    vertical-align: middle;
+  }
+
+  .events-button .label {
+    display: none;
+  }
+
+  .events-button {
+    padding: var(--space-1-5);
+  }
+
   .main-header .search-box input {
     width: 32px;
     padding-right: 0;
@@ -8047,7 +8110,11 @@ span.gif-still {
     width: 160px;
     cursor: text;
   }
+}
 
+/* A little sooner than the header: "Отправить" and the tools left the text a
+   few words (ADR 0157). */
+@container (max-width: 640px) {
   .composer {
     flex-wrap: wrap;
   }
@@ -8060,6 +8127,14 @@ span.gif-still {
   .composer button[type='submit'],
   .composer .send-split {
     margin-left: auto;
+  }
+}
+
+/* Here a topic or an @name is down to one cut letter: only its room is kept
+   (ADR 0157). */
+@container (max-width: 440px) {
+  .main-header .topic {
+    visibility: hidden;
   }
 }
 
@@ -8807,7 +8882,7 @@ span.gif-still {
 
 .soundboard-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
@@ -8853,6 +8928,7 @@ span.gif-still {
   font-size: var(--text-2xs);
   line-height: 1.2;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .soundboard-section {
@@ -9114,7 +9190,8 @@ span.gif-still {
 
 .shortcuts dl {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* Half the row at least for the words: the keys go under each other first. */
+  grid-template-columns: minmax(50%, 1fr) fit-content(50%);
   align-items: center;
   gap: var(--space-2) var(--space-4);
   margin: 0;
@@ -9415,6 +9492,7 @@ a.lobby-row-name:hover {
 }
 
 button.lobby-tag.action {
+  min-height: 24px;
   background: var(--accent);
   color: var(--accent-text);
 }
@@ -9572,8 +9650,9 @@ button.lobby-tag.action {
 }
 
 /* A community's colours (ADR 0072): four in a row, each with its mark. */
+/* Fewer where the names would not fit (ADR 0157). */
 .tone-cards.community-colors {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
 
 .community-color-setting {
@@ -9923,7 +10002,12 @@ button.lobby-tag.action {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1-5);
-  flex: 1;
+  /* All in one row where they fit; "Mark all read" goes under them first. */
+  flex: 1 1 auto;
+}
+
+.catch-up-all {
+  margin-left: auto;
 }
 
 .catch-up-filters button,
@@ -12760,8 +12844,15 @@ button.edited.link-button:hover {
 
 .stat-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+/* Four in a row or two and two: never three and one (ADR 0157). */
+@container settings (max-width: 620px) {
+  .stat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stat-tile {
