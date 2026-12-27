@@ -79,7 +79,8 @@ configs:
         # Windows is slow with large UDP ranges.
         udp_port: 7882
         # Clients run on the same machine during development.
-        node_ip: 127.0.0.1
+        # (A phone on the home network: docker-compose.phone.yml.)
+        node_ip: ${PHONE_HOST:-127.0.0.1}
         use_external_ip: false
       room:
         # Default room capacity; the backend enforces the same configurable limit.

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Calls from a phone on the home network (tools/phone/README.md): only the
+# media ports, on this machine's own address. Signalling stays on 127.0.0.1.
+#   PHONE_HOST=192.168.1.10 docker compose -f docker-compose.yml -f docker-compose.phone.yml up -d livekit
+services:
+  livekit:
+    ports:
+      - "${PHONE_HOST:?this machine's address}:7881:7881"
+      - "${PHONE_HOST}:7882:7882/udp"
