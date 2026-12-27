@@ -618,7 +618,7 @@
 
 .phone-tab[aria-current='page'] .phone-tab-icon {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--ink-accent);
 }
 
 .phone-call {

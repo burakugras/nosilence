@@ -392,7 +392,7 @@ function FileRow({ item, onShow }: { item: Item; onShow: () => void }) {
       >
         <Icon name={KIND_ICON[kind]} />
         <span className="media-file-text">
-          <span className="attachment-name">{file.name}</span>
+          <span className="attachment-name">{file.name}</span>{' '}
           <span className="muted">
             {detail} · {about(message)}
           </span>
