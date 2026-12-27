@@ -131,6 +131,7 @@ export default {
   event: 'Событие',
   notificationsFor: 'Уведомления для #{{name}}',
   notifications: 'Уведомления',
+  notificationsAndPinning: 'Уведомления и закрепление',
   joining2: '{{name}}, подключение…',
   connectedOpenTheRoom: '{{name}}, подключено. Открыть комнату',
   join3: 'Войти в {{name}}, {{length}}/{{capacity}}',

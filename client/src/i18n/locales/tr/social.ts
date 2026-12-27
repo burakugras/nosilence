@@ -12,6 +12,7 @@ export default {
   youCannotSendMessagesIn: 'Bu sohbete mesaj gönderemezsin.',
   notificationsFor: '{{name}} için bildirimler',
   notifications: 'Bildirimler',
+  notificationsAndPinning: 'Bildirimler ve sabitleme',
   somethingWentWrongPleaseTry: 'Bir şeyler ters gitti. Lütfen tekrar dene.',
   groupMembers: 'Grup üyeleri',
   creator: 'kurucu',

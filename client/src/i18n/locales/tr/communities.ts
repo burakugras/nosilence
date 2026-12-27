@@ -127,6 +127,7 @@ export default {
   event: 'Etkinlik',
   notificationsFor: '#{{name}} için bildirimler',
   notifications: 'Bildirimler',
+  notificationsAndPinning: 'Bildirimler ve sabitleme',
   joining2: '{{name}}, katılınıyor…',
   connectedOpenTheRoom: '{{name}}, bağlı. Odayı aç',
   join3: '{{name}} odasına katıl, {{length}}/{{capacity}}',

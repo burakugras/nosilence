@@ -12,6 +12,7 @@ export default {
   youCannotSendMessagesIn: 'Вы не можете отправлять сообщения в эту беседу.',
   notificationsFor: 'Уведомления: {{name}}',
   notifications: 'Уведомления',
+  notificationsAndPinning: 'Уведомления и закрепление',
   somethingWentWrongPleaseTry: 'Что-то пошло не так. Попробуйте ещё раз.',
   groupMembers: 'Участники группы',
   creator: 'создатель',

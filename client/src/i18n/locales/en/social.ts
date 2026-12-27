@@ -12,6 +12,7 @@ export default {
   youCannotSendMessagesIn: 'You cannot send messages in this conversation.',
   notificationsFor: 'Notifications for {{name}}',
   notifications: 'Notifications',
+  notificationsAndPinning: 'Notifications and pinning',
   somethingWentWrongPleaseTry: 'Something went wrong. Please try again.',
   groupMembers: 'Group members',
   creator: 'creator',

@@ -27,6 +27,7 @@ defmodule Nosilence.Communities do
 
   alias Nosilence.Events
   alias Nosilence.Repo
+  alias Nosilence.SidebarPins
 
   @default_invite_hours 7 * 24
   @max_invite_hours 30 * 24
@@ -442,8 +443,12 @@ defmodule Nosilence.Communities do
       |> Nosilence.Communities.Names.validate(:name, max: 32)
       |> Repo.update()
       |> tap(fn
-        {:ok, ch} -> Events.broadcast(ch.community_id, "channels_changed", %{})
-        _ -> :ok
+        {:ok, ch} ->
+          Events.broadcast(ch.community_id, "channels_changed", %{})
+          SidebarPins.tell(SidebarPins.holders(ch.id))
+
+        _ ->
+          :ok
       end)
     end
   end
@@ -465,6 +470,7 @@ defmodule Nosilence.Communities do
         true ->
           updated = channel |> Ecto.Changeset.change(announcement: on) |> Repo.update!()
           Events.broadcast(channel.community_id, "channels_changed", %{})
+          SidebarPins.tell(SidebarPins.holders(channel.id))
           {:ok, updated}
       end
     end
@@ -482,8 +488,10 @@ defmodule Nosilence.Communities do
   @doc "Deletes a channel and everything in it. Owner only. Returns the channel."
   def delete_channel(%User{} = user, channel_id) do
     with {:ok, channel, _} <- authorize_channel(user, channel_id, :manage_channels) do
+      holders = SidebarPins.holders(channel.id)
       Repo.delete!(channel)
       Events.broadcast(channel.community_id, "channels_changed", %{})
+      SidebarPins.tell(holders)
       {:ok, channel}
     end
   end

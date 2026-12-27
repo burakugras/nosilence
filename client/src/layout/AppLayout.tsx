@@ -244,7 +244,7 @@ export function AppLayout({
       <RingCards />
       <GameConsent />
       <aside className="sidebar" aria-label={t('layout.channels')}>
-        <CommunityNav path={path} />
+        <CommunityNav path={path} currentUserId={user.id} />
         {side}
         <VoicePanel />
         <UserPanel user={user} />

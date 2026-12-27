@@ -127,6 +127,13 @@ export const helpGroups = (): { title: string; items: { label: string; keys: Key
       { label: t('shortcuts.listMove'), keys: [{ key: 'ArrowUp' }, { key: 'ArrowDown' }] },
       { label: t('shortcuts.listEnds'), keys: [{ key: 'Home' }, { key: 'End' }] },
       { label: t('shortcuts.listInside'), keys: [{ key: 'ArrowLeft' }, { key: 'ArrowRight' }] },
+      {
+        label: t('shortcuts.pinMove'),
+        keys: [
+          { key: 'ArrowUp', shift: true },
+          { key: 'ArrowDown', shift: true },
+        ],
+      },
     ],
   },
   {

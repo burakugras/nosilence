@@ -7,6 +7,7 @@ import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { Icon, type IconName } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { PinButton } from '../sidebarPins/PinButton'
 import { saveLevel, settingOf, useLevels } from './levels'
 import { formatDateTime } from '../ui/dates'
 
@@ -121,6 +122,7 @@ export function NotificationMenu({
           <span className="popover-title">{t('notifications.notifications')}</span>
           <span className="popover-subtitle">{name}</span>
         </header>
+        {type !== 'community' && <PinButton type={type} id={id} onDone={onClose} />}
         <div
           className="level-cards"
           role="radiogroup"

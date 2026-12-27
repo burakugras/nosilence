@@ -206,7 +206,7 @@ describe('social pages', () => {
     const stop = followFriends()
     render(
       <>
-        <CommunityNav path="/c/x" />
+        <CommunityNav path="/c/x" currentUserId="u1" />
         <HomeSidebar path="/c/x" currentUserId="u1" />
       </>,
     )

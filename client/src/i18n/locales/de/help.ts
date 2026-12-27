@@ -185,6 +185,11 @@ export default {
       text: 'English, Türkçe, Deutsch oder Русский.',
       words: 'sprache englisch türkisch deutsch russisch übersetzen',
     },
+    pinnedPlaces: {
+      title: 'Angeheftete Kanäle und Personen',
+      text: 'Die Glocke neben einem Kanal oder in einer Unterhaltung heftet ihn oben in der Seitenleiste an. Zieh die angehefteten in deine Reihenfolge.',
+      words: 'anheften angeheftet favorit seitenleiste oben reihenfolge',
+    },
     notifications: {
       title: 'Benachrichtigungen',
       text: 'Was dich wie benachrichtigt, Töne und einen Kanal oder eine Community eine Weile stummschalten.',

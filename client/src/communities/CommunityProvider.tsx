@@ -25,6 +25,7 @@ import {
 import { latestOnly, STALE } from './latestOnly'
 import { inReadersLanguage } from './channelName'
 import { useLanguage } from '../i18n'
+import { keepCounts, showCounts } from '../sidebarPins/pinsStore'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
 import { StickerContext } from './stickerContext'
 import { reloadStickers, useStickers } from './stickers'
@@ -255,6 +256,11 @@ export function CommunityProvider({
   useEffect(() => {
     if (data) setCommunityUnread(communityId, Math.min(100, total), Math.min(100, totalMentions))
   }, [communityId, data, total, totalMentions])
+  // And its channels pinned to the sidebar (ADR 0161) show the counts here.
+  useEffect(() => {
+    if (data) showCounts(communityId, unread, shownMentions)
+  }, [communityId, data, unread, shownMentions])
+  useEffect(() => () => keepCounts(communityId), [communityId])
 
   const reportUnread = useCallback(
     (count: number) => {

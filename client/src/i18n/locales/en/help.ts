@@ -187,6 +187,11 @@ export default {
       text: 'English, Türkçe, Deutsch or Русский.',
       words: 'language english turkish german russian translate',
     },
+    pinnedPlaces: {
+      title: 'Pinned channels and people',
+      text: 'The bell beside a channel or in a conversation pins it to the top of the sidebar. Drag the pinned ones into your order.',
+      words: 'pin pinned favourite favorite sidebar top order',
+    },
     notifications: {
       title: 'Notifications',
       text: 'What notifies you and how, sounds, and muting a channel or community for a while.',

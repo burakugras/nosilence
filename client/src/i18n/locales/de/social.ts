@@ -12,6 +12,7 @@ export default {
   youCannotSendMessagesIn: 'Du kannst in dieser Unterhaltung keine Nachrichten senden.',
   notificationsFor: 'Benachrichtigungen für {{name}}',
   notifications: 'Benachrichtigungen',
+  notificationsAndPinning: 'Benachrichtigungen und Anheften',
   somethingWentWrongPleaseTry: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   groupMembers: 'Gruppenmitglieder',
   creator: 'Ersteller',

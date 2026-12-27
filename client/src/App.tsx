@@ -16,6 +16,7 @@ import { inviteToken } from './communities/inviteLink'
 import { SignedOutInvite } from './communities/InviteCard'
 import { pendingInvite, rememberInvite, takeInvite } from './communities/pendingInvite'
 import { followLevels } from './notifications/levels'
+import { followPins } from './sidebarPins/pinsStore'
 import { startIdleWatch } from './presence/idle'
 import { startGames } from './games/games'
 import { clearMyProfile, setMyProfile } from './presence/myProfile'
@@ -113,6 +114,7 @@ export default function App({ loadUser = currentUser }: Props) {
   // The game being played, on the desktop app (ADR 0117).
   useEffect(() => (userId ? startGames() : undefined), [userId])
   useEffect(() => (userId ? followLevels() : undefined), [userId])
+  useEffect(() => (userId ? followPins() : undefined), [userId])
   useEffect(() => (userId ? followFriends() : undefined), [userId])
   useEffect(() => (userId ? followSaved() : undefined), [userId])
   useEffect(() => (userId ? followReminders() : undefined), [userId])

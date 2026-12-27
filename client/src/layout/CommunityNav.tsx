@@ -8,6 +8,7 @@ import { useCommunityList } from '../communities/communityList'
 import { Link } from '../components/Link'
 import { totalUnread, useConversations } from '../social/conversationsStore'
 import { useFriendRequests } from '../social/friendsStore'
+import { PinnedPlaces } from '../sidebarPins/PinnedPlaces'
 import { HelpButton } from '../help/HelpDialog'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
@@ -25,7 +26,7 @@ const count = (n: number) => (n > 99 ? '99+' : String(n))
 /** The gap between rows, as in the CSS (`--space-0-5`). */
 const ROW_GAP = 2
 
-export function CommunityNav({ path }: { path: string }) {
+export function CommunityNav({ path, currentUserId }: { path: string; currentUserId: string }) {
   const { t } = useTranslation()
   const communities = useCommunityList()
   useLevels()
@@ -99,6 +100,7 @@ export function CommunityNav({ path }: { path: string }) {
           {homeUnread ? t('layout.homeUnread', { homeUnread }) : t('layout.home')}
         </span>
       </Link>
+      <PinnedPlaces path={path} currentUserId={currentUserId} />
       <div
         className={['community-nav-list', more.above && 'more-above', more.below && 'more-below']
           .filter(Boolean)

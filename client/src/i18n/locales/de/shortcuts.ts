@@ -31,4 +31,5 @@ export default {
   listMove: 'Zwischen Zeilen wechseln',
   listEnds: 'Erste oder letzte Zeile',
   listInside: 'Zwischen den Schaltflächen einer Zeile',
+  pinMove: 'Angeheftetes verschieben',
 }

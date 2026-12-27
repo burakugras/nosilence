@@ -96,6 +96,16 @@ defmodule NosilenceWeb.FallbackController do
         )
       )
 
+  def call(conn, {:error, :too_many_pinned}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("You can pin up to %{count} places. Take one off first.",
+          count: Nosilence.SidebarPins.max()
+        )
+      )
+
   def call(conn, {:error, :too_many_saved}),
     do:
       error(
