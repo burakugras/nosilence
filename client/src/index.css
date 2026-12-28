@@ -92,7 +92,8 @@
   --space-6: 32px;
   --space-1-5: 6px;
   --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-display: 'Bricolage Grotesque', Inter, system-ui, sans-serif;
+  /* Golos Text: the Cyrillic letters Bricolage lacks (ADR 0167). */
+  --font-display: 'Bricolage Grotesque', 'Golos Text', Inter, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   /* The user's text size (ADR 0158); nothing goes under 11px (ADR 0063). */
   --text-scale: 1;
