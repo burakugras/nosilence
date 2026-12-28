@@ -16,8 +16,6 @@ export default {
   whatIsNew: 'Was ist neu',
   joining: 'Beitreten…',
   join: 'Beitreten',
-  reply: 'Antworten',
-  open: 'Öffnen',
   markRead: '{{title}} als gelesen markieren',
   markRead2: 'Als gelesen markieren',
   whatFriendsAreDoing: 'Was deine Freunde machen',
@@ -72,4 +70,6 @@ export default {
   couldNotOpenTheConversation: 'Die Unterhaltung konnte nicht geöffnet werden.',
   sharingScreen_one: '{{who}} teilt den Bildschirm',
   sharingScreen_other: '{{who}} teilen ihren Bildschirm',
+  showAll: 'Alle anzeigen ({{count}})',
+  everyoneIsInARoom: 'Alle, die da sind, sind in einem Sprachraum.',
 }
