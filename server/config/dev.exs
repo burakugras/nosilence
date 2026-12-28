@@ -103,3 +103,7 @@ config :nosilence, Nosilence.Storage,
 # Everything here comes from 127.0.0.1, and one end-to-end run makes about seven
 # accounts (ADR 0156). The mail stays in the local mailbox (/dev/mailbox).
 config :nosilence, Nosilence.RateLimit, email_ip: [limit: 200, window: 60 * 60_000]
+
+# The end-to-end scenarios share an account: several of them upload within a
+# minute, in an order that changes from run to run. Ten a minute elsewhere.
+config :nosilence, Nosilence.RateLimit, upload: [limit: 60, window: 60_000]
