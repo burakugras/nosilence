@@ -31,7 +31,7 @@ export function ChoiceCards<T extends string>({
 }) {
   return (
     <fieldset className="choice-cards">
-      <legend className="section-title">{legend}</legend>
+      <legend className="setting-heading">{legend}</legend>
       <div className="level-cards">
         {choices.map((c) => (
           <label

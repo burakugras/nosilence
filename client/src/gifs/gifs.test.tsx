@@ -45,7 +45,7 @@ beforeEach(async () => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
 })
 
-describe('favorite GIFs (ADR 0042)', () => {
+describe('favourite GIFs (ADR 0042)', () => {
   it('keeps each GIF once, remembers its messages, and refuses what it cannot keep', async () => {
     expect(await addFavoriteGif(gif('a'), { name: 'cat', source: 'att1' })).toBe('added')
     expect(await addFavoriteGif(gif('a'), { source: 'att2' })).toBe('added')
@@ -90,7 +90,7 @@ describe('the GIF picker', () => {
   it('adds GIFs from the device, sends one with a click, and lets one go', async () => {
     const onPick = vi.fn()
     render(<GifPicker onPick={onPick} />)
-    expect(screen.getByText(/No favorite GIFs yet/)).toBeVisible()
+    expect(screen.getByText(/No favourite GIFs yet/)).toBeVisible()
 
     const input = screen.getByLabelText('GIF files to add')
     fireEvent.change(input, { target: { files: [gifFile('dance.gif', 'd')] } })
@@ -102,8 +102,8 @@ describe('the GIF picker', () => {
     })
     expect(await screen.findByText('That file is not a GIF.')).toBeVisible()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove dance.gif from favorites' }))
-    expect(await screen.findByText(/No favorite GIFs yet/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove dance.gif from favourites' }))
+    expect(await screen.findByText(/No favourite GIFs yet/)).toBeVisible()
   })
 
   it('a still GIF is marked, and plays when pointed at', async () => {
@@ -134,8 +134,8 @@ describe('a GIF in a message', () => {
   it('is starred to keep it, and starred again to let it go', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('GIF89aw'))
     render(<Attachments files={[file]} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to favorite GIFs' }))
-    const star = await screen.findByRole('button', { name: 'Remove from favorite GIFs' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to favourite GIFs' }))
+    const star = await screen.findByRole('button', { name: 'Remove from favourite GIFs' })
     expect(star).toHaveAttribute('aria-pressed', 'true')
     expect(favoriteOf('att9')?.name).toBe('wave.gif')
     fireEvent.click(star)

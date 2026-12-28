@@ -53,7 +53,7 @@ export function GamesSection({
       )}
       <p className="muted">{t('games.steamHint')}</p>
 
-      <h3 className="section-title">{t('games.yourGames')}</h3>
+      <h3 className="setting-heading">{t('games.yourGames')}</h3>
       {games.length === 0 ? (
         <p className="muted">{t('games.noGames')}</p>
       ) : (

@@ -13,6 +13,7 @@ export default {
   activeNote_one: '{{count}} in 30 Tagen',
   activeNote_other: '{{count}} in 30 Tagen',
   messages: 'Nachrichten',
+  underOneADay: 'weniger als 1 pro Tag',
   aDay_one: '{{count}} pro Tag',
   aDay_other: '{{count}} pro Tag',
   timeInVoice: 'Zeit im Sprachkanal',

@@ -67,5 +67,7 @@ export default {
       .locator(".stat-list")
       .getByText("1 joined", { exact: true })
       .waitFor();
+    // The next scenario starts without a dialog in its way.
+    await A.keyboard.press("Escape");
   },
 };

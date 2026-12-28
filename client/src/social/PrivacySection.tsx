@@ -47,9 +47,14 @@ export function PrivacySection({ user, onChange }: { user: User; onChange: (user
   return (
     <section aria-label={t('social.privacy')} className="stack-form">
       <h2>{t('social.usernameAndPrivacy')}</h2>
-      <form className="inline-form" onSubmit={rename} aria-label={t('social.username')}>
+      <form
+        className="inline-form username-form"
+        onSubmit={rename}
+        aria-label={t('social.username')}
+      >
+        <label htmlFor="username">{t('social.username')}</label>
         <input
-          aria-label={t('social.username')}
+          id="username"
           maxLength={32}
           value={name}
           onChange={(e) => setName(e.target.value)}

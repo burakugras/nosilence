@@ -108,8 +108,8 @@ export default {
     // A adds a GIF from the device and sends it from the favorites.
     await A.getByRole("button", { name: "Send a GIF" }).click();
     t.expect(
-      (await A.getByText(/No favorite GIFs yet/).count()) === 1,
-      "a new account has no favorite GIFs",
+      (await A.getByText(/No favourite GIFs yet/).count()) === 1,
+      "a new account has no favourite GIFs",
     );
     await A.getByLabel("GIF files to add").setInputFiles({
       name,
@@ -142,9 +142,9 @@ export default {
 
     // B stars it, and sends it back from the favorites.
     await itemB.locator(".attachment-gif").hover();
-    await itemB.getByRole("button", { name: "Add to favorite GIFs" }).click();
+    await itemB.getByRole("button", { name: "Add to favourite GIFs" }).click();
     await itemB
-      .getByRole("button", { name: "Remove from favorite GIFs" })
+      .getByRole("button", { name: "Remove from favourite GIFs" })
       .waitFor({ timeout: 10_000 });
     await pickFavorite(B, name);
     await A.waitForFunction(
@@ -159,7 +159,7 @@ export default {
       .locator("li", { has: B.locator(`img[alt="${name}"]`) })
       .last();
     await lastB
-      .getByRole("button", { name: "Remove from favorite GIFs" })
+      .getByRole("button", { name: "Remove from favourite GIFs" })
       .waitFor({ timeout: 10_000 });
     t.expect(true, "the sent copy shows as a favorite too");
 

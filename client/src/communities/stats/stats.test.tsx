@@ -74,6 +74,14 @@ describe('community statistics (ADR 0132)', () => {
     expect(screen.getByText(/Made by Ayşe/)).toBeInTheDocument()
   })
 
+  it('a few messages are fewer than one a day, not none (ADR 0176)', async () => {
+    const few = days.map((d, i) => ({ ...d, messages: i === 29 ? 5 : 0 }))
+    getStats.mockImplementationOnce(() => Promise.resolve({ ...stats, days: few }))
+    render(<StatsSection communityId="k3" />)
+    expect(await screen.findByText('less than 1 a day')).toBeInTheDocument()
+    expect(screen.queryByText('0 a day')).toBeNull()
+  })
+
   it('arrow keys pick a bar, said aloud; the table holds every value', async () => {
     render(<StatsSection communityId="k1" />)
     const plot = await screen.findByRole('img', { name: /^Messages per day/ })

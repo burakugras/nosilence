@@ -44,6 +44,7 @@ export function StatsSection({ communityId }: { communityId: string }) {
   const dayTicks = [0, 14, stats.days.length - 1]
   const busiest = stats.hours.indexOf(Math.max(...stats.hours))
   const hour = (h: number) => `${String(h).padStart(2, '0')}:00`
+  const aDay = Math.round(messages / stats.days.length)
   const quiet = messages === 0 && voice === 0
 
   return (
@@ -63,7 +64,9 @@ export function StatsSection({ communityId }: { communityId: string }) {
         <Tile
           label={t('stats.messages')}
           value={messages}
-          note={t('stats.aDay', { count: Math.round(messages / stats.days.length) })}
+          note={
+            messages > 0 && aDay === 0 ? t('stats.underOneADay') : t('stats.aDay', { count: aDay })
+          }
         />
         <Tile
           label={t('stats.timeInVoice')}

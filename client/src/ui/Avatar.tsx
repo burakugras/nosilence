@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { Status } from '../presence/status'
 import { useAvatarSrc, type PictureOf } from './avatars'
 import { figureFor } from './colors'
@@ -71,28 +71,35 @@ export function FigureArt({
  */
 export function FigureBand({ id, className }: { id: string; className?: string }) {
   const figure = figureFor(id, useLook(id))
-  // Two rows, the lower one shifted half a tile, like stacked coins.
-  const tiles = Array.from({ length: 28 }, (_, i) => ({ row: i % 2, col: Math.floor(i / 2) }))
-  const clip = `band-${id}`
+  // Two rows, the lower one shifted half a tile, like stacked coins. Four
+  // turns make one repeat, so the band is full at any width (ADR 0176).
+  const tiles = [
+    { x: 0, y: 0, turn: 0 },
+    { x: 36, y: 0, turn: 180 },
+    { x: -18, y: 36, turn: 90 },
+    { x: 18, y: 36, turn: 270 },
+    { x: 54, y: 36, turn: 90 },
+  ]
+  // Its own names: a second band of the same person may be on the page.
+  const key = useId().replace(/\W/g, '')
   return (
     <svg className={className} style={{ background: figure.bg }} aria-hidden="true">
       <defs>
-        <clipPath id={clip}>
+        <clipPath id={`coin-${key}`}>
           <circle cx="18" cy="18" r="16" />
         </clipPath>
+        <pattern id={`band-${key}`} width="72" height="72" patternUnits="userSpaceOnUse">
+          {tiles.map(({ x, y, turn }) => (
+            <g key={x} transform={`translate(${x} ${y})`} clipPath={`url(#coin-${key})`}>
+              <circle cx="18" cy="18" r="16" fill="#fff" fillOpacity="0.35" />
+              <g transform={`rotate(${figure.turn + turn} 18 18)`}>
+                {LAYOUTS[figure.layout](figure)}
+              </g>
+            </g>
+          ))}
+        </pattern>
       </defs>
-      {tiles.map(({ row, col }, i) => (
-        <g
-          key={i}
-          transform={`translate(${col * 36 - row * 18} ${row * 36})`}
-          clipPath={`url(#${clip})`}
-        >
-          <circle cx="18" cy="18" r="16" fill="#fff" fillOpacity="0.35" />
-          <g transform={`rotate(${figure.turn + i * 90} 18 18)`}>
-            {LAYOUTS[figure.layout](figure)}
-          </g>
-        </g>
-      ))}
+      <rect width="100%" height="72" fill={`url(#band-${key})`} />
     </svg>
   )
 }

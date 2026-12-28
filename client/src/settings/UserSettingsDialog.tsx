@@ -155,7 +155,7 @@ function Appearance() {
     <>
       <h2>{t('settings.sections.appearance')}</h2>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">{t('settings.appearance.theme')}</legend>
+        <legend className="setting-heading">{t('settings.appearance.theme')}</legend>
         <div className="theme-cards">
           {modes.map(([value, label, icon]) => (
             <label
@@ -181,7 +181,7 @@ function Appearance() {
         </div>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">{t('settings.appearance.colour')}</legend>
+        <legend className="setting-heading">{t('settings.appearance.colour')}</legend>
         <div className="tone-cards">
           {TONES.map((value) => (
             <label
@@ -207,7 +207,7 @@ function Appearance() {
         <p className="muted">{t('settings.appearance.colourHint')}</p>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">{t('settings.appearance.textSize')}</legend>
+        <legend className="setting-heading">{t('settings.appearance.textSize')}</legend>
         <div className="size-cards">
           {TEXT_SIZES.map((value) => (
             <label
@@ -230,7 +230,7 @@ function Appearance() {
         </div>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">{t('settings.appearance.messages')}</legend>
+        <legend className="setting-heading">{t('settings.appearance.messages')}</legend>
         <div className="size-cards two">
           {MESSAGE_LAYOUTS.map((value) => (
             <label
@@ -256,7 +256,7 @@ function Appearance() {
         <p className="muted">{t('settings.appearance.lookHint')}</p>
       </fieldset>
       <fieldset className="stack-form look-form">
-        <legend className="section-title">{t('settings.appearance.motion')}</legend>
+        <legend className="setting-heading">{t('settings.appearance.motion')}</legend>
         <label className="checkbox">
           <input
             type="checkbox"

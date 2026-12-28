@@ -75,7 +75,7 @@ function SoundSettings() {
   const s = useSoundSettings()
   return (
     <fieldset className="sound-settings">
-      <legend className="section-title">{t('notifications.sounds')}</legend>
+      <legend className="setting-heading">{t('notifications.sounds')}</legend>
       {/* One row: the label, the slider and a sample (not a <label>: the form's
           label rule would stack them). */}
       <div className="volume-row">
