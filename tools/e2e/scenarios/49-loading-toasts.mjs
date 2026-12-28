@@ -24,10 +24,10 @@ export default {
     );
     const tag = Date.now() % 100000;
 
-    // Catch up, slowed: cards of grey shapes first.
+    // Catch up, slowed: rows of grey shapes first.
     await slow(A, "**/api/places");
     await A.goto(`${APP}/`);
-    const cards = A.locator(".skeleton.cards");
+    const cards = A.locator(".catch-up .skeleton");
     await cards.waitFor({ timeout: 5_000 });
     t.expect(
       (await cards.getAttribute("aria-busy")) === "true",

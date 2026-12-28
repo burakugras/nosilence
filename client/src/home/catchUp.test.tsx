@@ -5,7 +5,14 @@ import type { ConversationSummary } from '../api/conversations'
 import type { Places } from '../api/places'
 import { emitUserEventForTests } from '../gateway/userLive'
 import { resetFriendsActivityForTests } from '../presence/friendsActivity'
-import { catchUpGroups, duration, friendsDoing, summary } from './catchUpGroups'
+import {
+  catchUpGroups,
+  duration,
+  friendsDoing,
+  lastPlaces,
+  roomsOf,
+  summary,
+} from './catchUpGroups'
 
 const places: Places = {
   communities: [{ id: 'c1', name: 'Weekend Raiders' }],
@@ -13,6 +20,7 @@ const places: Places = {
     { id: 't1', name: 'general', kind: 'text', community_id: 'c1', unread: 2, mentions: 0 },
     { id: 't2', name: 'plans', kind: 'text', community_id: 'c1', unread: 3, mentions: 1 },
     { id: 't3', name: 'quiet', kind: 'text', community_id: 'c1', unread: 0, mentions: 0 },
+    { id: 'v1', name: 'Lounge', kind: 'voice', community_id: 'c1', unread: 0, mentions: 0 },
   ],
 }
 const dm: ConversationSummary = {
@@ -29,67 +37,71 @@ const dm: ConversationSummary = {
 }
 
 describe('catch up groups (ADR 0056)', () => {
-  it('mentions first, then messages, voice, events, and channels by count', () => {
-    const groups = catchUpGroups({
-      places,
-      conversations: [dm],
-      voice: [
-        {
-          community_id: 'c1',
-          community_name: 'Weekend Raiders',
-          channel_id: 'v1',
-          channel_name: 'Strategy table',
-          people: [{ id: 'f1', display_name: 'Mert' }],
-          friends: ['f1'],
-          live: [],
-        },
-      ],
-      events: [
-        {
-          id: 'e1',
-          title: 'Raid night',
-          status: 'live',
-          starts_at: '2026-12-10T09:00:00Z',
-          community_id: 'c1',
-          community_name: 'Weekend Raiders',
-          channel_name: 'Strategy table',
-        } as never,
-        {
-          id: 'e2',
-          title: 'Next month',
-          status: 'scheduled',
-          starts_at: '2027-01-10T09:00:00Z',
-          community_id: 'c1',
-          community_name: 'Weekend Raiders',
-          channel_name: null,
-        } as never,
-      ],
-      currentUserId: 'u1',
-      title: () => 'Elif',
-      now: Date.parse('2026-12-10T10:00:00Z'),
-    })
-    // A far-off event only under the Events filter ("later").
-    expect(groups.map((g) => [g.tag, g.title, Boolean(g.later)])).toEqual([
-      ['Mention', '# plans', false],
-      ['DM', 'Elif', false],
-      ['Live', 'Strategy table', false],
-      ['Event', 'Raid night', false],
-      ['Event', 'Next month', true],
-      ['New', '# general', false],
+  const input = { places, conversations: [dm], currentUserId: 'u1', title: () => 'Elif' }
+
+  it('mentions first, then direct messages, then channels by count', () => {
+    const groups = catchUpGroups(input)
+    expect(groups.map((g) => [g.title, g.place, g.count, g.mentions])).toEqual([
+      ['# plans', 'Weekend Raiders', 3, 1],
+      ['Elif', 'Direct message', 1, 0],
+      ['# general', 'Weekend Raiders', 2, 0],
     ])
-    expect(groups[4].note).toMatch(/^Starts .*10.* at /)
     expect(groups[0].href).toBe('/c/c1/t2')
     expect(summary(groups)).toBe('6 new messages in 3 places')
-    // Each card is marked with its community, or the person (ADR 0087).
+    // Each row is marked with its community, or the person (ADR 0087).
     expect(groups[0].mark).toEqual({ community: 'c1' })
-    expect(groups[2].mark).toEqual({ community: 'c1' })
     expect(groups[1].mark).toMatchObject({ person: { id: 'u2', name: 'Elif' } })
+  })
+
+  it('where you left off: the last places visited, then conversations (ADR 0168)', () => {
+    const titles = (visited: string[]) => lastPlaces({ ...input, visited }).map((g) => g.title)
+    // A place that is gone, and a voice room, are left out.
+    expect(titles(['/c/c1/gone', '/c/c1/v1', '/c/c1/t3'])).toEqual(['# quiet', 'Elif'])
+    expect(titles(['/messages/d1', '/c/c1/t1', '/c/c1/t2', '/c/c1/t3'])).toEqual([
+      'Elif',
+      '# general',
+      '# plans',
+    ])
+    const never = { ...dm, last_message_at: null }
+    expect(lastPlaces({ ...input, conversations: [never], visited: [] })).toEqual([])
+  })
+
+  it('rooms: those friends are in, then quiet ones, one a community (ADR 0168)', () => {
+    const two: Places = {
+      communities: [...places.communities, { id: 'c2', name: 'Club' }],
+      channels: [
+        ...places.channels,
+        { id: 'v2', name: 'Table', kind: 'voice', community_id: 'c1', unread: 0, mentions: 0 },
+        { id: 'v3', name: 'Bar', kind: 'voice', community_id: 'c2', unread: 0, mentions: 0 },
+      ],
+    }
+    expect(roomsOf([], two).map((r) => r.name)).toEqual(['Lounge', 'Bar'])
+    const used = {
+      community_id: 'c1',
+      community_name: 'Weekend Raiders',
+      channel_id: 'v1',
+      channel_name: 'Lounge',
+      people: [
+        { id: 'f1', display_name: 'Mert' },
+        { id: 'x', display_name: 'Zeynep' },
+      ],
+      friends: ['f1'],
+      live: ['f1'],
+    }
+    const rooms = roomsOf([used], two)
+    expect(rooms.map((r) => [r.name, r.people.length, r.sharing])).toEqual([
+      ['Lounge', 2, ['Mert']],
+      ['Table', 0, []],
+    ])
+    // Every room with friends shows; then there is no place for a quiet one.
+    const three = ['a', 'b', 'c'].map((id) => ({ ...used, channel_id: id }))
+    expect(roomsOf(three, two)).toHaveLength(3)
+    expect(roomsOf([], undefined)).toEqual([])
   })
 
   it('leaves out what was marked read, and says when all is caught up', () => {
     const groups = catchUpGroups({
       places,
-      voice: [],
       currentUserId: 'u1',
       title: () => '',
       dismissed: new Set(['channel:t1', 'channel:t2']),
@@ -202,9 +214,12 @@ describe('the Catch up page', () => {
     expect(api.markRead).toHaveBeenCalledWith('t2', 't2-last')
     expect(within(list).queryByText('# plans')).toBeNull()
 
-    // Filters: only mentions (none left now).
-    fireEvent.click(screen.getByRole('button', { name: 'Mentions' }))
-    expect(screen.getByText('Nothing here right now.')).toBeInTheDocument()
+    // With all of them read, where the user was last (ADR 0168): no counts.
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Mark # general read' })),
+    )
+    expect(screen.queryByRole('list', { name: 'What is new' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull()
   })
 
   it('shows friends talking in voice, with Join', async () => {
@@ -218,7 +233,7 @@ describe('the Catch up page', () => {
             {
               community_id: 'c1',
               community_name: 'Weekend Raiders',
-              channel_id: 'v1',
+              channel_id: 'v7',
               channel_name: 'Strategy table',
               live: false,
               people: [{ id: 'f1', display_name: 'Mert' }],
@@ -228,8 +243,11 @@ describe('the Catch up page', () => {
       }),
     )
     const card = (await screen.findByText('Strategy table')).closest('li')!
-    expect(card).toHaveTextContent('Mert is talking')
+    expect(card).toHaveTextContent('Mert')
+    expect(card).toHaveTextContent('Weekend Raiders · 1 person talking')
+    // A quiet room beside it does not claim to be empty.
+    expect(screen.getByText('Lounge').closest('li')).toHaveTextContent('no friends here yet')
     await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Join' })))
-    expect(join).toHaveBeenCalledWith('c1', 'v1')
+    expect(join).toHaveBeenCalledWith('c1', 'v7')
   })
 })

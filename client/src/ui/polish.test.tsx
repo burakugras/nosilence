@@ -48,7 +48,7 @@ describe('generated pictures (ADR 0068)', () => {
 })
 
 describe('the friends page (ADR 0068)', () => {
-  it('shows the user’s own @username with friends’ pictures, and copies it', async () => {
+  it('shows the user’s own @username and copies it', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.assign(navigator, { clipboard: { writeText } })
     const { FriendsPage } = await import('../social/FriendsPage')
@@ -59,6 +59,7 @@ describe('the friends page (ADR 0068)', () => {
         <Toaster />
       </>,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Add a friend' }))
     const card = await screen.findByRole('complementary', { name: 'Your username' })
     expect(card).toHaveTextContent('@burak')
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy' })))

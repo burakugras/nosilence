@@ -12,10 +12,9 @@ export default {
     const { A } = t;
     const bName = t.b.user.display_name;
 
-    // Friends: Message in the row; remove and block in its menu.
+    // Friends: Message on the card; remove and block in its menu.
     await A.goto(APP + "/friends");
-    await A.getByRole("tab", { name: /^All/ }).click();
-    const row = A.getByRole("list", { name: /^Friends/ }).locator("li", {
+    const row = A.locator(".friend-rows li", {
       hasText: bName,
     });
     await row.waitFor({ timeout: 10_000 });
@@ -23,7 +22,7 @@ export default {
       (await row.getByRole("button", { name: "Message" }).count()) === 1 &&
         (await row.getByRole("button", { name: "Block" }).count()) === 0 &&
         (await row.textContent()).includes(`@${t.b.user.username}`),
-      "a friend's row shows Message and their @username, not Block",
+      "a friend's card shows Message and their @username, not Block",
     );
     await row.getByRole("button", { name: `More for ${bName}` }).click();
     const menu = A.getByRole("dialog", { name: `${bName} menu` });
@@ -56,7 +55,9 @@ export default {
     await cards.first().waitFor({ timeout: 10_000 });
     const create = A.getByRole("button", { name: "Create group" });
     await create.click();
-    const tooFew = A.getByRole("alert").filter({ hasText: "Choose at least two friends." });
+    const tooFew = A.getByRole("alert").filter({
+      hasText: "Choose at least two friends.",
+    });
     await tooFew.waitFor({ timeout: 5_000 });
     t.expect(true, "Create group with too few says why");
     await cards.nth(0).click();
@@ -71,7 +72,9 @@ export default {
 
     // Settings: voice choices as cards, privacy as rows with a line.
     await A.goto(APP + t.channelUrl());
-    await A.locator(".user-panel").getByRole("button", { name: "Settings" }).click();
+    await A.locator(".user-panel")
+      .getByRole("button", { name: "Settings" })
+      .click();
     const dialog = A.getByRole("dialog");
     await dialog.getByRole("button", { name: "Voice and video" }).click();
     const noise = dialog.getByRole("group", { name: "Noise suppression" });
@@ -91,7 +94,9 @@ export default {
     t.expect(
       (await dialog.locator(".toggle-row").count()) === 4 &&
         (await dialog
-          .getByRole("checkbox", { name: /^Ask before opening YouTube When a video/ })
+          .getByRole("checkbox", {
+            name: /^Ask before opening YouTube When a video/,
+          })
           .isChecked()),
       "privacy settings are rows with a line under each",
     );

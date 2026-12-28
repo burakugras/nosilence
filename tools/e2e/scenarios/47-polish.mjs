@@ -76,6 +76,7 @@ export default {
     // The friends page: the user's @username, copied with one click.
     await A.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await A.goto(`${APP}/friends`);
+    await A.getByRole("button", { name: "Add a friend" }).click();
     const card = A.getByRole("complementary", { name: "Your username" });
     await card.waitFor({ timeout: 10_000 });
     t.expect(
@@ -96,7 +97,7 @@ export default {
       timeout: 10_000,
     });
     const ideas = A.getByRole("list", { name: "Ideas" });
-    const feed = A.getByRole("list", { name: "What is new" });
+    const feed = A.locator(".catch-up-list");
     await ideas.or(feed).first().waitFor({ timeout: 10_000 });
     if (await ideas.isVisible()) {
       await ideas

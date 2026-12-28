@@ -106,8 +106,9 @@ export default {
       );
       await A.reload();
       await channel.waitFor();
-      t.expect(
-        (await order()).join() === [first, second].join(),
+      // The conversation's name comes a moment after the channel's.
+      await t.until(
+        async () => (await order()).join() === [first, second].join(),
         "the order is kept",
       );
 

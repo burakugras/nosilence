@@ -69,17 +69,9 @@ export default {
       "shares after the first vote",
     );
 
-    // Friends: the Online tab's list has no heading of its own.
-    await A.goto(APP + "/friends");
-    await A.locator("#friends-panel .friend-rows").first().waitFor();
-    t.expect(
-      (await A.locator("#friends-panel h3").count()) === 0,
-      "no heading repeating the Online tab",
-    );
-
     // Catch up: "caught up" at most once.
     await A.goto(APP + "/");
-    await A.locator(".catch-up-filters, [role=tablist]")
+    await A.locator(".catch-up-list, .catch-up-ideas")
       .first()
       .waitFor()
       .catch(() => {});

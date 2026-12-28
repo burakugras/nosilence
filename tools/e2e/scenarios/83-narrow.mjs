@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A narrow window (ADR 0154): Catch up's three ideas wrap inside the page;
+// A narrow window (ADR 0154): Home and Friends stay inside the page (ADR 0168);
 // in community settings the members' names stay in sight and no row's tools
 // run past the page's edge.
 import { APP } from "../lib/api.mjs";
@@ -25,27 +25,22 @@ export default {
     const { A } = t;
     const c = t.community;
 
-    await A.setViewportSize({ width: 860, height: 700 });
-    await A.goto(APP + "/");
-    await settled(A);
-    // The ideas show when there is nothing to catch up on.
-    const all = A.getByRole("button", { name: "Mark all read" });
-    await t.until(async () => {
-      if (await all.isVisible())
-        await all.click({ timeout: 2000 }).catch(() => {});
-      return A.locator(".catch-up-ideas").isVisible();
-    }, "Catch up shows its ideas");
-    const ideas = await A.evaluate(() => {
-      const list = document.querySelector(".catch-up-ideas");
-      return {
-        list: list.getBoundingClientRect().right,
-        page: list.parentElement.getBoundingClientRect().right,
-      };
-    });
-    t.expect(
-      ideas.list <= ideas.page + 1,
-      `the ideas stay inside the page (${Math.round(ideas.list)} <= ${Math.round(ideas.page)})`,
-    );
+    for (const width of [860, 720, 420]) {
+      await A.setViewportSize({ width, height: 700 });
+      await A.goto(APP + "/");
+      await A.locator(".catch-up-list, .catch-up-ideas").first().waitFor();
+      await settled(A);
+      const home = await past(A, ".catch-up");
+      t.expect(home.length === 0, `Home stays inside at ${width}: ${home}`);
+      await A.goto(APP + "/friends");
+      await A.getByRole("button", { name: "Add a friend" }).click();
+      await settled(A);
+      const friends = await past(A, ".friends-page");
+      t.expect(
+        friends.length === 0,
+        `Friends stays inside at ${width}: ${friends}`,
+      );
+    }
 
     for (const width of [720, 420]) {
       await A.setViewportSize({ width, height: 700 });

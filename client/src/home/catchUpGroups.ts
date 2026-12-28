@@ -1,24 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { currentLanguage, t } from '../i18n'
-import { DATE_LOCALES } from '../i18n/languages'
+import { t } from '../i18n'
 import { shownName } from '../communities/channelName'
 /**
- * Catch up (ADR 0056): what happened while the user was away, as groups, one
- * per place: mentions first, then direct messages, friends talking in voice,
- * events starting soon, and channels with new messages.
+ * Catch up (ADR 0056, 0168): what Home shows. The places with new messages
+ * (mentions first, then direct messages, then channels), the places the user
+ * was in last, the voice rooms, and what each friend is doing.
  */
 import type { ConversationSummary } from '../api/conversations'
-import type { UpcomingEvent } from '../api/events'
 import type { Places } from '../api/places'
 import type { Person } from '../api/social'
-import type { ActiveChannel, FriendVoice } from '../presence/friendsActivity'
+import type { ActiveChannel, FriendVoice, VoicePerson } from '../presence/friendsActivity'
 import type { FriendPresence } from '../presence/friendsPresence'
 import { liveStatusText, statusLabel, type Status } from '../presence/status'
-
-export type Filter = 'all' | 'mentions' | 'messages' | 'voice' | 'events'
-
-/** The filters; each is named by `home.filter_<id>`. */
-export const FILTERS: Filter[] = ['all', 'mentions', 'messages', 'voice', 'events']
 
 /** Where a group's messages are, to open their newest and mark them read. */
 export type Source =
@@ -27,141 +20,144 @@ export type Source =
 
 export type Group = {
   key: string
-  filter: Exclude<Filter, 'all'>
-  /** The tag on the card: MENTION, DM, NEW, LIVE, EVENT. */
-  tag: string
   title: string
-  meta: string
+  /** The community, or what kind of conversation it is. */
+  place: string
   href: string
-  /** Messages behind it (mentions and messages only). */
-  source?: Source
-  /** A voice channel to join (voice only). */
-  voice?: { communityId: string; channelId: string; who: string; friends: number }
-  /** The event's own text (events only). */
-  note?: string
-  /** What the card shows at its start: the community's mark, or the person
+  source: Source
+  /** What the row shows at its start: the community's mark, or the person
       in a direct message (ADR 0087). Groups keep the plain shape. */
   mark?: { community: string } | { person: { id: string; name: string; avatar?: number | null } }
-  /** For the summary: how many new messages. */
+  /** How many new messages, and how many of them name the user. */
   count: number
-  /** An event further off than "soon": only under the Events filter. */
-  later?: boolean
+  mentions: number
 }
 
-/** How soon an event counts as "starting soon". */
-const SOON_MS = 3 * 60 * 60 * 1000
-
-export function catchUpGroups(input: {
+type Input = {
   places?: Places
   conversations?: ConversationSummary[]
-  voice: ActiveChannel[]
-  events?: UpcomingEvent[]
   currentUserId: string
   /** The open channel's own name for a person (conversations). */
   title: (c: ConversationSummary) => string
-  now?: number
-  /** Groups the user already marked read here. */
-  dismissed?: ReadonlySet<string>
-}): Group[] {
-  const now = input.now ?? Date.now()
+}
+
+/** Every text place the user has, new messages or not. */
+function textPlaces(input: Input) {
   const communityName = new Map((input.places?.communities ?? []).map((c) => [c.id, c.name]))
-  const mentions: Group[] = []
-  const channels: Group[] = []
-  for (const ch of input.places?.channels ?? []) {
-    if (ch.unread <= 0 && ch.mentions <= 0) continue
-    const name = ch.kind === 'text' ? `# ${ch.name}` : t('home.channelChat', { name: ch.name })
-    const community = communityName.get(ch.community_id) ?? ''
-    const group: Group = {
-      key: `channel:${ch.id}`,
-      filter: ch.mentions > 0 ? 'mentions' : 'messages',
-      tag: ch.mentions > 0 ? t('home.mention') : t('home.new'),
-      title: name,
-      meta: `${community} · ${t('home.newMessages', { count: Math.max(ch.unread, ch.mentions) })}`,
-      href: `/c/${ch.community_id}/${ch.id}`,
-      source: { kind: 'channel', communityId: ch.community_id, channelId: ch.id },
-      mark: { community: ch.community_id },
-      count: Math.max(ch.unread, ch.mentions),
-    }
-    ;(ch.mentions > 0 ? mentions : channels).push(group)
-  }
-  const direct: Group[] = (input.conversations ?? [])
-    .filter((c) => c.unread > 0)
+  const channels = (input.places?.channels ?? []).map((ch): Group => ({
+    key: `channel:${ch.id}`,
+    title: ch.kind === 'text' ? `# ${ch.name}` : t('home.channelChat', { name: ch.name }),
+    place: communityName.get(ch.community_id) ?? '',
+    href: `/c/${ch.community_id}/${ch.id}`,
+    source: { kind: 'channel', communityId: ch.community_id, channelId: ch.id },
+    mark: { community: ch.community_id },
+    count: Math.max(ch.unread, ch.mentions),
+    mentions: ch.mentions,
+  }))
+  const conversations = [...(input.conversations ?? [])]
     .sort((a, b) => (b.last_message_at ?? '').localeCompare(a.last_message_at ?? ''))
-    .map((c) => {
+    .map((c): Group => {
       const other =
         c.kind === 'direct' ? c.members.find((m) => m.id !== input.currentUserId) : undefined
       return {
         key: `conversation:${c.id}`,
-        filter: 'messages',
-        tag: c.kind === 'group' ? t('home.group') : t('home.dm'),
         title: input.title(c),
-        meta: `${c.kind === 'group' ? t('home.groupChat') : t('home.directMessage')} · ${t('home.newMessages', { count: c.unread })}`,
+        place: c.kind === 'group' ? t('home.groupChat') : t('home.directMessage'),
         href: `/messages/${c.id}`,
         source: { kind: 'conversation', conversationId: c.id },
         mark: other
           ? { person: { id: other.id, name: other.display_name, avatar: other.avatar } }
           : undefined,
         count: c.unread,
-      } satisfies Group
+        mentions: 0,
+      }
     })
-  const voice: Group[] = input.voice.map((v) => ({
-    key: `voice:${v.channel_id}`,
-    filter: 'voice',
-    tag: t('home.live'),
-    title: shownName(v.channel_name),
-    meta: `${v.community_name} · ${t('home.peopleTalking', { count: v.people.length })}`,
-    href: `/c/${v.community_id}/${v.channel_id}`,
-    mark: { community: v.community_id },
-    voice: {
-      communityId: v.community_id,
-      channelId: v.channel_id,
-      // The friends' names (`friends` holds their ids, in name order).
-      who: names(v.friends.map((id) => v.people.find((p) => p.id === id)?.display_name ?? '')),
-      friends: v.friends.length,
-    },
-    count: 0,
-  }))
-  // Every upcoming event is under Events; "All" keeps the ones on or soon.
-  const events: Group[] = (input.events ?? []).map((e) => {
-    const later = e.status !== 'live' && new Date(e.starts_at).getTime() - now > SOON_MS
-    return {
-      key: `event:${e.id}`,
-      filter: 'events',
-      tag: t('home.event'),
-      title: e.title,
-      meta: `${e.community_name}${e.channel_name ? ` · ${shownName(e.channel_name)}` : ''}`,
-      href: `/c/${e.community_id}`,
-      mark: { community: e.community_id },
-      note:
-        e.status === 'live'
-          ? t('home.happeningNow')
-          : t('home.starts', { value: startsAt(e.starts_at, now) }),
-      count: 0,
-      later,
-    } satisfies Group
-  })
-  channels.sort((a, b) => b.count - a.count)
-  return [...mentions, ...direct, ...voice, ...events, ...channels].filter(
-    (g) => !input.dismissed?.has(g.key),
-  )
+  return { channels, conversations }
 }
 
-const clock = (at: string) =>
-  new Date(at).toLocaleTimeString(DATE_LOCALES[currentLanguage()], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+/** Places with new messages: mentions, direct messages, then the busiest channels. */
+export function catchUpGroups(
+  input: Input & {
+    /** Groups the user already marked read here. */
+    dismissed?: ReadonlySet<string>
+  },
+): Group[] {
+  const { channels, conversations } = textPlaces(input)
+  const fresh = channels.filter((c) => c.count > 0)
+  return [
+    ...fresh.filter((c) => c.mentions > 0),
+    ...conversations.filter((c) => c.count > 0),
+    ...fresh.filter((c) => c.mentions === 0).sort((a, b) => b.count - a.count),
+  ].filter((g) => !input.dismissed?.has(g.key))
+}
 
-/** "at 21:00" today, else "Fri 12 Dec at 21:00". */
-function startsAt(at: string, now: number) {
-  const day = (t: Date) => t.toDateString()
-  if (day(new Date(at)) === day(new Date(now))) return t('home.atTime', { time: clock(at) })
-  const date = new Date(at).toLocaleDateString(DATE_LOCALES[currentLanguage()], {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
+/** How many places "where you left off" lists. */
+const LAST_PLACES = 3
+
+/**
+ * Where the user was last (ADR 0168), for when nothing is new: `visited` are
+ * the addresses this device keeps, newest first (ADR 0051); conversations with
+ * messages fill the rest.
+ */
+export function lastPlaces(input: Input & { visited: string[] }): Group[] {
+  const { channels, conversations } = textPlaces(input)
+  const text = new Set(
+    (input.places?.channels ?? []).filter((c) => c.kind === 'text').map((c) => `channel:${c.id}`),
+  )
+  const talked = new Set(
+    (input.conversations ?? []).filter((c) => c.last_message_at).map((c) => `conversation:${c.id}`),
+  )
+  const all = [
+    ...channels.filter((c) => text.has(c.key)),
+    ...conversations.filter((c) => talked.has(c.key)),
+  ]
+  const been = input.visited.flatMap((href) => all.find((g) => g.href === href) ?? [])
+  return [...new Set([...been, ...all.filter((g) => talked.has(g.key))])].slice(0, LAST_PLACES)
+}
+
+/** A voice room on Home. */
+export type Room = {
+  communityId: string
+  channelId: string
+  name: string
+  community: string
+  /** Who is there; nobody when no friend is, as the server then says nothing. */
+  people: VoicePerson[]
+  /** Friends sharing their screen, by name. */
+  sharing: string[]
+}
+
+/** With fewer rooms in use than this, quiet ones take the free places. */
+const ROOMS = 2
+
+/** The rooms friends are in, the busiest first; then quiet ones, one a community. */
+export function roomsOf(voice: ActiveChannel[], places?: Places): Room[] {
+  const used: Room[] = voice.map((v) => ({
+    communityId: v.community_id,
+    channelId: v.channel_id,
+    name: shownName(v.channel_name),
+    community: v.community_name,
+    people: v.people,
+    sharing: v.live.flatMap((id) => v.people.find((p) => p.id === id)?.display_name ?? []),
+  }))
+  const quiet = (places?.communities ?? []).flatMap((c): Room[] => {
+    const room = places!.channels.find(
+      (ch) =>
+        ch.kind === 'voice' && ch.community_id === c.id && !used.some((u) => u.channelId === ch.id),
+    )
+    if (!room) return []
+    return [
+      {
+        communityId: c.id,
+        channelId: room.id,
+        name: room.name,
+        community: c.name,
+        people: [],
+        sharing: [],
+      },
+    ]
   })
-  return t('home.dateAtTime', { date, time: clock(at) })
+  return [...used, ...quiet.slice(0, Math.max(0, ROOMS - used.length))]
 }
 
 /** "Mert", "Mert and Can", "Mert, Can and 2 more". */

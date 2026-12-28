@@ -107,13 +107,14 @@ export default {
       `the lobby's edges: ${JSON.stringify({ card, row })}`,
     );
 
-    // "Copy" is beside the friends' pictures, not on them, in every language.
+    // "Copy" is beside the username, not on it, in every language.
     await A.goto(`${APP}/friends`);
-    await A.locator(".friends-share-faces .avatar").first().waitFor();
+    await A.getByRole("button", { name: "Add a friend" }).click();
+    await A.locator(".friends-share-name").waitFor();
     await settled(A);
     const spare = await A.locator(".friends-share").evaluate((card) => {
       const button = card.querySelector("button");
-      const row = card.querySelector(".friends-share-faces");
+      const name = card.querySelector(".friends-share-name");
       const said = button.textContent;
       const words = [
         "Copy",
@@ -124,26 +125,19 @@ export default {
       ];
       const found = words.map((word) => {
         button.firstChild.data = word;
-        const { top, bottom } = row.getBoundingClientRect();
-        const shown = [...row.children]
-          .map((e) => e.getBoundingClientRect())
-          .filter((b) => b.top < bottom - 1);
+        const b = button.getBoundingClientRect();
         return {
           word,
-          shown: shown.length,
-          whole: shown.every((b) => b.top >= top - 1 && b.bottom <= bottom + 1),
-          gap:
-            button.getBoundingClientRect().left -
-            Math.max(...shown.map((b) => b.right)),
+          gap: b.left - name.getBoundingClientRect().right,
+          inside: b.right <= card.getBoundingClientRect().right + 1,
         };
       });
       button.firstChild.data = said;
       return found;
     });
-    t.log(`beside the pictures: ${JSON.stringify(spare)}`);
     t.expect(
-      spare.every(({ shown, whole, gap }) => shown > 0 && whole && gap >= 4),
-      `the pictures end before the button: ${JSON.stringify(spare)}`,
+      spare.every(({ gap, inside }) => inside && gap >= 4),
+      `Copy stands beside the username: ${JSON.stringify(spare)}`,
     );
     await A.setViewportSize(size);
   },
