@@ -124,6 +124,8 @@ export type OpenVoiceTopic = (
 /** A message someone else wrote in one of the user's communities (ADR 0014). */
 export type MessageNotice = {
   message_id: string
+  /** Its number, for whether a count has it already (ADR 0175). */
+  seq?: number
   community_id: string
   community_name: string
   channel_id: string

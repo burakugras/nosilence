@@ -21,7 +21,9 @@ import {
   openChannelId as channelOnScreen,
   setCommunityUnread,
   setOpenChannel,
+  leftCommunity,
 } from './communityList'
+import { channelCounts } from './counted'
 import { latestOnly, STALE } from './latestOnly'
 import { inReadersLanguage } from './channelName'
 import { useLanguage } from '../i18n'
@@ -115,8 +117,10 @@ export function CommunityProvider({
     return () => ++last
   })
   const [shown, setShown] = useState(0)
+  const [counts] = useState(channelCounts)
   const reload = useCallback(() => {
     const number = nextNumber()
+    const counting = counts.load()
     load(communityId)
       .then((loaded) => {
         if (loaded === STALE) return
@@ -126,16 +130,14 @@ export function CommunityProvider({
         // The open channel keeps its own count: it is being read, and the
         // server may not have heard that yet.
         const open = channelOnScreen()
-        setUnread((was) =>
-          Object.fromEntries(
-            loaded.channels.map((c) => [c.id, (c.id === open ? was[c.id] : c.unread) ?? 0]),
-          ),
-        )
-        setMentions(Object.fromEntries(loaded.channels.map((c) => [c.id, c.mentions ?? 0])))
+        const now = counting.answered(loaded.channels)
+        setUnread((was) => (open ? { ...now.unread, [open]: was[open] ?? 0 } : now.unread))
+        setMentions(now.mentions)
       })
       .catch(() => setData(null))
+      .finally(counting.done)
     return number
-  }, [communityId, load, nextNumber])
+  }, [communityId, load, nextNumber, counts])
   useEffect(() => {
     reload()
   }, [reload])
@@ -173,8 +175,9 @@ export function CommunityProvider({
 
   useEffect(() => {
     setOpenChannel(openChannelId)
+    if (openChannelId) counts.opened(openChannelId)
     return () => setOpenChannel(undefined)
-  }, [openChannelId])
+  }, [openChannelId, counts])
 
   // The open channel's mentions are on screen: they never count while it is
   // open (even if a reload brings the server's count back), and stay cleared
@@ -192,29 +195,28 @@ export function CommunityProvider({
   useEffect(
     () =>
       subscribe((event) => {
-        // A thread's replies (ADR 0040) are not the channel's unread.
         if (
           event.type === 'message_created' &&
-          !event.message.thread_id &&
           event.message.channel_id !== openChannelId &&
           event.message.author?.id !== currentUserId
-        )
-          setUnread((u) => ({
-            ...u,
-            [event.message.channel_id]: (u[event.message.channel_id] ?? 0) + 1,
-          }))
-        if (
-          event.type === 'message_created' &&
-          event.message.channel_id !== openChannelId &&
-          event.message.author?.id !== currentUserId &&
-          !isBlocked(event.message.author?.id) &&
-          ((!!event.message.mention && !event.message.thread_id) ||
-            (event.message.mentions ?? []).includes(currentUserId))
-        )
-          setMentions((m) => ({
-            ...m,
-            [event.message.channel_id]: (m[event.message.channel_id] ?? 0) + 1,
-          }))
+        ) {
+          const { channel_id, seq, thread_id, author, mention, mentions } = event.message
+          const adds = counts.arrived({
+            channel: channel_id,
+            seq,
+            // A thread's replies (ADR 0040) are not the channel's unread.
+            unread: !thread_id,
+            mention:
+              !isBlocked(author?.id) &&
+              ((!!mention && !thread_id) || (mentions ?? []).includes(currentUserId)),
+          })
+          const plusOne = (n: Record<string, number>) => ({
+            ...n,
+            [channel_id]: (n[channel_id] ?? 0) + 1,
+          })
+          if (adds.unread) setUnread(plusOne)
+          if (adds.mention) setMentions(plusOne)
+        }
         if (event.type === 'member_joined' || event.type === 'member_removed')
           setMembersKey((k) => k + 1)
         if (event.type === 'member_updated') {
@@ -247,7 +249,7 @@ export function CommunityProvider({
               : d,
           )
       }),
-    [subscribe, openChannelId, currentUserId, reload, communityId],
+    [subscribe, openChannelId, currentUserId, reload, communityId, counts],
   )
 
   // The rail shows this community's totals.
@@ -260,7 +262,13 @@ export function CommunityProvider({
   useEffect(() => {
     if (data) showCounts(communityId, unread, shownMentions)
   }, [communityId, data, unread, shownMentions])
-  useEffect(() => () => keepCounts(communityId), [communityId])
+  useEffect(
+    () => () => {
+      keepCounts(communityId)
+      leftCommunity(communityId)
+    },
+    [communityId],
+  )
 
   const reportUnread = useCallback(
     (count: number) => {

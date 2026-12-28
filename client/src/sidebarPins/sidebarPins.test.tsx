@@ -124,6 +124,14 @@ describe('the pinned list', () => {
     expect(row()).toContain(', 1 unread')
   })
 
+  it('a message its counts have already adds nothing (ADR 0175)', async () => {
+    await shown([channel('general2', { unread: 2, unread_to: 7 })])
+    notify({ seq: 7 })
+    expect(screen.getByRole('link').textContent).toContain(', 2 unread')
+    notify({ seq: 8 })
+    expect(screen.getByRole('link').textContent).toContain(', 3 unread')
+  })
+
   it('moves with Shift and the arrows, and by dragging; quick moves keep the last order', async () => {
     await shown([channel('a'), channel('b'), channel('c')])
     const row = (name: string) => screen.getByRole('link', { name: `${name} in Oyun` })

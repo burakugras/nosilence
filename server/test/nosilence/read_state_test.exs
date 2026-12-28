@@ -49,6 +49,20 @@ defmodule Nosilence.ReadStateTest do
     assert page.read.message_id == first.id
   end
 
+  test "a count says how far it goes (ADR 0175)", ctx do
+    ch = ctx.text_channel
+    assert Messaging.unread_counted(ctx.reader, [ch.id]) == %{ch.id => {0, nil}}
+
+    _ = say(ctx.owner, ch, "one")
+    two = say(ctx.owner, ch, "two")
+    assert Messaging.unread_counted(ctx.reader, [ch.id]) == %{ch.id => {2, two.seq}}
+    # No one is mentioned: that count goes nowhere, though there are messages.
+    assert Messaging.mentions_counted(ctx.reader, [ch.id]) == %{ch.id => {0, nil}}
+
+    :ok = Messaging.mark_read(ctx.reader, ch.id, two.id)
+    assert Messaging.unread_counted(ctx.reader, [ch.id]) == %{ch.id => {0, nil}}
+  end
+
   test "the read position only moves forward", ctx do
     ch = ctx.text_channel
     a = say(ctx.owner, ch, "a")

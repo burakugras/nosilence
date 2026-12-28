@@ -16,6 +16,7 @@ import {
   type SidebarPin,
 } from '../api/sidebarPins'
 import { openChannelId } from '../communities/communityList'
+import { isNewer } from '../communities/counted'
 import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
 
@@ -139,8 +140,14 @@ function onNotice(notice: MessageNotice) {
         ? {
             ...p,
             // A thread's replies are not the channel's unread (ADR 0040).
-            unread: Math.min(100, p.unread + (notice.thread_id ? 0 : 1)),
-            mentions: Math.min(100, p.mentions + (notice.mentioned ? 1 : 0)),
+            unread: Math.min(
+              100,
+              p.unread + (!notice.thread_id && isNewer(notice.seq, p.unread_to) ? 1 : 0),
+            ),
+            mentions: Math.min(
+              100,
+              p.mentions + (notice.mentioned && isNewer(notice.seq, p.mentions_to) ? 1 : 0),
+            ),
           }
         : p,
     ),

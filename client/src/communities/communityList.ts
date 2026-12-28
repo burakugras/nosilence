@@ -8,6 +8,7 @@ import { renameCallCommunity } from '../voice/call'
 import { useSyncExternalStore } from 'react'
 import { listCommunities, type CommunitySummary } from '../api/communities'
 import type { MessageNotice } from '../gateway/types'
+import { isNewer } from './counted'
 import { onUserEvent } from '../gateway/userLive'
 
 let list: CommunitySummary[] | undefined
@@ -62,8 +63,18 @@ export function setOpenChannel(channelId: string | undefined) {
 /** The text channel on screen, if any. */
 export const openChannelId = () => openChannel
 
+// The community on screen counts its own channels and tells the sum, so its
+// messages are not added here as well (ADR 0175).
+let onScreen: string | undefined
+
+/** The community left the screen: its new messages are counted here again. */
+export function leftCommunity(communityId: string) {
+  if (onScreen === communityId) onScreen = undefined
+}
+
 /** Unread and mention counts for one community, as the community view knows them best. */
 export function setCommunityUnread(communityId: string, unread: number, mentions = 0) {
+  onScreen = communityId
   if (!list) return
   const current = list.find((c) => c.id === communityId)
   if (current && (current.unread !== unread || (current.mentions ?? 0) !== mentions))
@@ -92,15 +103,19 @@ export function followCommunities(load = listCommunities): () => void {
     }
     if (event !== 'notify' || !list) return
     const notice = payload as MessageNotice
-    if (notice.channel_id === openChannel) return
+    if (notice.channel_id === openChannel || notice.community_id === onScreen) return
     if (!list.some((c) => c.id === notice.community_id)) return void refreshCommunities(load)
     set(
       list.map((c) =>
         c.id === notice.community_id
           ? {
               ...c,
-              unread: Math.min(100, (c.unread ?? 0) + 1),
-              mentions: Math.min(100, (c.mentions ?? 0) + (notice.mentioned ? 1 : 0)),
+              unread: Math.min(100, (c.unread ?? 0) + (isNewer(notice.seq, c.unread_to) ? 1 : 0)),
+              mentions: Math.min(
+                100,
+                (c.mentions ?? 0) +
+                  (notice.mentioned && isNewer(notice.seq, c.mentions_to) ? 1 : 0),
+              ),
             }
           : c,
       ),

@@ -197,3 +197,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0172](0172-friend-side.md) | A friend in full beside the friends: what they do, the last message, communities in common; a request is a card, those away are small |
 | [0173](0173-home-cards.md) | Home as cards on one grid, as on Friends: rooms, then six places and "Show all"; events and friends around in a side at the edge |
 | [0174](0174-home-mosaic.md) | A mosaic behind the greeting on Home, from edge to edge, in the theme's colours |
+| [0175](0175-counted-once.md) | A message is counted once: a count from the server says how far it goes, and a live event the count has already adds nothing |

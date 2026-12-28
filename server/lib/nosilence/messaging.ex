@@ -315,8 +315,15 @@ defmodule Nosilence.Messaging do
   counted up to 100 (the client shows "99+"). Without a read position, every
   message from others counts. One query for any number of channels.
   """
-  def unread_counts(%User{id: user_id}, channel_ids) do
-    count_each(
+  def unread_counts(user, channel_ids), do: only_counts(unread_counted(user, channel_ids))
+
+  @doc """
+  `unread_counts/2` with how far each count goes, `%{channel_id => {count,
+  seq}}`: the `seq` of the newest message in it (nil: none). An app that hears
+  of a message live knows from it whether the count has it already (ADR 0175).
+  """
+  def unread_counted(%User{id: user_id}, channel_ids) do
+    counted_each(
       channel_ids,
       from(m in Message,
         left_join: r in ReadState,
@@ -325,7 +332,7 @@ defmodule Nosilence.Messaging do
           m.channel_id == parent_as(:each).id and is_nil(m.thread_id) and
             (is_nil(m.author_id) or m.author_id != ^user_id) and
             (is_nil(r.last_read_seq) or m.seq > r.last_read_seq),
-        select: %{id: m.id},
+        select: %{id: m.id, seq: m.seq},
         limit: @unread_cap
       )
     )
@@ -337,10 +344,13 @@ defmodule Nosilence.Messaging do
   In a thread (ADR 0040) the count goes by the thread's read position, and
   everyone/here reach only its followers. One query for any number of channels.
   """
-  def mention_counts(%User{id: user_id}, channel_ids) do
+  def mention_counts(user, channel_ids), do: only_counts(mentions_counted(user, channel_ids))
+
+  @doc "`mention_counts/2` with how far each count goes, as `unread_counted/2`."
+  def mentions_counted(%User{id: user_id}, channel_ids) do
     blocked = Nosilence.Social.blocked_ids(user_id)
 
-    count_each(
+    counted_each(
       channel_ids,
       from(m in Message,
         left_join: r in ReadState,
@@ -356,7 +366,7 @@ defmodule Nosilence.Messaging do
                (not is_nil(m.thread_id) and m.seq > coalesce(f.last_read_seq, 0) and
                   (fragment("? = ANY(?)", type(^user_id, :binary_id), m.mentions) or
                      (not is_nil(m.mention_scope) and f.following)))),
-        select: %{id: m.id},
+        select: %{id: m.id, seq: m.seq},
         limit: @unread_cap
       )
     )
@@ -371,9 +381,15 @@ defmodule Nosilence.Messaging do
   `limited` runs for each as a lateral subquery, using the same indexes as
   before (`messages (channel_id, seq)`), instead of one query per id.
   """
-  def count_each([], _limited), do: %{}
+  def count_each(ids, limited), do: only_counts(counted_each(ids, limited))
 
-  def count_each(ids, limited) do
+  defp only_counts(counted), do: Map.new(counted, fn {id, {count, _to}} -> {id, count} end)
+
+  # The count and its newest row in one query: read apart, a message between
+  # the two would be in one and not in the other.
+  defp counted_each([], _limited), do: %{}
+
+  defp counted_each(ids, limited) do
     ids = Enum.uniq(ids)
 
     from(e in fragment("SELECT unnest(?::uuid[]) AS id", type(^ids, {:array, Ecto.UUID})),
@@ -381,7 +397,7 @@ defmodule Nosilence.Messaging do
       left_lateral_join: row in subquery(limited),
       on: true,
       group_by: e.id,
-      select: {type(e.id, Ecto.UUID), count(row.id)}
+      select: {type(e.id, Ecto.UUID), {count(row.id), max(row.seq)}}
     )
     |> Repo.all()
     |> Map.new()

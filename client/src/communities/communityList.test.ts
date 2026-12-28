@@ -3,7 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CommunitySummary } from '../api/communities'
 import { emitUserEventForTests } from '../gateway/userLive'
-import { dropCommunity, followCommunities, useCommunityList } from './communityList'
+import {
+  dropCommunity,
+  followCommunities,
+  leftCommunity,
+  setCommunityUnread,
+  useCommunityList,
+} from './communityList'
 
 /** A list load the test answers when it chooses. */
 function loads() {
@@ -70,6 +76,36 @@ describe('the rail list', () => {
     await waitFor(() => expect(pending).toHaveLength(3))
     await act(async () => pending[2]([]))
     expect(result.current).toEqual([])
+  })
+
+  it('counts a message once, whoever tells of it first (ADR 0175)', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    await act(async () =>
+      pending[0]([{ ...named('Ekip')[0], unread: 2, unread_to: 9, mentions: 1, mentions_to: 9 }]),
+    )
+    const notify = (seq: number) =>
+      act(() =>
+        emitUserEventForTests('notify', {
+          community_id: 'c1',
+          channel_id: 't1',
+          mentioned: true,
+          seq,
+        }),
+      )
+    const counts = () => [result.current?.[0].unread, result.current?.[0].mentions]
+    notify(9)
+    expect(counts()).toEqual([2, 1])
+    notify(10)
+    expect(counts()).toEqual([3, 2])
+    // On screen, its view tells the sum; the same message adds nothing here.
+    act(() => setCommunityUnread('c1', 4, 3))
+    notify(11)
+    expect(counts()).toEqual([4, 3])
+    act(() => leftCommunity('c1'))
+    notify(12)
+    expect(counts()).toEqual([5, 4])
   })
 
   it('shows only the newest of overlapping loads', async () => {
