@@ -71,6 +71,8 @@ const PATHS = {
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
   // Larger, in its own page (the small stage), and what moves it.
   enlarge: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+  popOut: 'M11 5H5a1 1 0 00-1 1v12a1 1 0 001 1h14a1 1 0 001-1v-5M14 4h6v6M20 4l-8 8',
+  popIn: 'M11 5H5a1 1 0 00-1 1v12a1 1 0 001 1h14a1 1 0 001-1v-5M12 6v6h6M20 4l-8 8',
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   bell: 'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0',

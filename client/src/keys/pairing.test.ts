@@ -10,6 +10,7 @@ import {
   initSync,
   newIdentitySecret,
 } from '../e2ee/mls-pkg/nosilence_mls.js'
+import { startUserLive } from '../gateway/userLive'
 import { fromBase64, toBase64 } from './base64'
 import { identitySecret, identityState, settleIdentity } from './identity'
 import {
@@ -183,6 +184,24 @@ describe('pairing a new device (ADR 0050)', () => {
     await cancelPairing()
     expect(last('cancel').pairing).toBe('pair-3')
     expect(view).toBeNull()
+  })
+
+  it('asks only once answers can reach it, and not when cancelled before that', async () => {
+    let emit: (event: 'joined', payload: null) => void = () => {}
+    const stop = startUserLive('u1', (_, onEvent) => {
+      emit = onEvent
+      return () => {}
+    })
+    const first = startPairing()
+    await vi.waitFor(() => expect(view).toEqual({ role: 'new', phase: 'waiting' }))
+    expect(sent).toEqual([])
+    await cancelPairing()
+    const second = startPairing()
+    await vi.waitFor(() => expect(view).toEqual({ role: 'new', phase: 'waiting' }))
+    emit('joined', null)
+    await Promise.all([first, second])
+    expect(sent.filter((m) => m.step === 'request')).toHaveLength(1)
+    stop()
   })
 
   it('an unconfirmed device does not answer requests', async () => {

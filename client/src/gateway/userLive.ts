@@ -10,17 +10,30 @@ type Handler = (event: UserEventName, payload: unknown) => void
 
 const handlers = new Set<Handler>()
 let stop: (() => void) | undefined
+let live = Promise.resolve()
+let nowLive: () => void = () => {}
 
 /** Opens the topic while signed in. Returns a function that closes it. */
 export function startUserLive(userId: string, open = openUserTopic): () => void {
   stop?.()
-  const close = open(userId, (event, payload) => handlers.forEach((h) => h(event, payload)))
+  live = new Promise((r) => (nowLive = r))
+  const close = open(userId, (event, payload) => {
+    if (event === 'joined') nowLive()
+    handlers.forEach((h) => h(event, payload))
+  })
   stop = close
   return () => {
     close()
     if (stop === close) stop = undefined
   }
 }
+
+/**
+ * Resolves once the topic is joined. Whoever asks for something that is
+ * answered there waits for it first: on a page just opened, the answer could
+ * come before anyone listens, and is not sent again.
+ */
+export const whenUserLive = () => live
 
 export function onUserEvent(handler: Handler): () => void {
   handlers.add(handler)

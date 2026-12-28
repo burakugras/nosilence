@@ -13,7 +13,7 @@ import { useSyncExternalStore } from 'react'
 import { sendPairing, type PairingMessage } from '../api/identity'
 import type { Pairing } from '../e2ee/mls-pkg/nosilence_mls'
 import { loadWasm } from '../e2ee/wasm'
-import { onUserEvent } from '../gateway/userLive'
+import { onUserEvent, whenUserLive } from '../gateway/userLive'
 import { fromBase64, toBase64 } from './base64'
 import { acceptPairedIdentity, identitySecret } from './identity'
 
@@ -85,7 +85,9 @@ export async function startPairing() {
     end({ role: 'new', phase: 'failed' })
   }, WAIT_MS)
   show({ role: 'new', phase: 'waiting' })
-  await send('request', pairing.commitment)
+  await whenUserLive()
+  // Cancelled, or started again, while waiting.
+  if (active?.pairing === pairing) await send('request', pairing.commitment)
 }
 
 /** On the existing device: the user wants to go on with a request. */

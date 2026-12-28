@@ -73,6 +73,8 @@ export function WatchView() {
       closeLabel={host ? t('watch.stopForEveryone') : t('watch.hide')}
       onClose={() => (host ? stopWatch() : openWatch(false))}
       resizeLabel={t('voice.resizeTheStream')}
+      // YouTube's player belongs in the page (ADR 0128).
+      stays={youtube}
     >
       {youtube ? (
         opened ? (

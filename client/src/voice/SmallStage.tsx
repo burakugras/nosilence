@@ -24,7 +24,7 @@ export function SmallStage() {
     if (!el) return
     const box = theWindow()
     el.append(box)
-    const release = addStreamSlot(box, true)
+    const release = addStreamSlot(box, 'small')
     return () => {
       release()
       // Already carried over when the next layout came first.

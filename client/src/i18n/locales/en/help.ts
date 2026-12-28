@@ -92,8 +92,9 @@ export default {
     },
     smallStage: {
       title: 'Watch while you read',
-      text: 'On another page, the stream, camera or video you watch in a call goes on in a small window. Drag it to any corner.',
-      words: 'floating window small picture stream corner mini',
+      text: 'On another page, the stream, camera or video you watch in a call goes on in a small window. Drag it to any corner. The arrow button in its header moves it out of the app, over other programs or a game.',
+      words:
+        'floating window small picture stream corner mini over other programs game outside always on top',
     },
     screenShare: {
       title: 'Share your screen',

@@ -92,8 +92,9 @@ export default {
     },
     smallStage: {
       title: 'Beim Lesen weiterschauen',
-      text: 'Auf einer anderen Seite läuft der Stream, die Kamera oder das Video aus dem Anruf in einem kleinen Fenster weiter. Zieh es in eine Ecke.',
-      words: 'schwebendes fenster klein stream ecke mini',
+      text: 'Auf einer anderen Seite läuft der Stream, die Kamera oder das Video aus dem Anruf in einem kleinen Fenster weiter. Zieh es in eine Ecke. Die Pfeil-Schaltfläche in der Kopfzeile holt es aus der App, über andere Programme oder ein Spiel.',
+      words:
+        'schwebendes fenster klein stream ecke mini über anderen programmen spiel außerhalb immer im vordergrund',
     },
     screenShare: {
       title: 'Bildschirm teilen',
