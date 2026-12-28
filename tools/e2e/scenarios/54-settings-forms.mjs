@@ -26,6 +26,7 @@ export default {
     );
     await row.getByRole("button", { name: `More for ${bName}` }).click();
     const menu = A.getByRole("dialog", { name: `${bName} menu` });
+    await menu.waitFor();
     t.expect(
       (await menu.getByRole("button", { name: "Remove friend" }).count()) ===
         1 && (await menu.getByRole("button", { name: "Block" }).count()) === 1,

@@ -11,6 +11,7 @@ import {
   extendStroke,
   getBoard,
   getStrokes,
+  HERE_MS,
   MAX_POINTS,
   mayEnd,
   mayIEnd,
@@ -37,8 +38,9 @@ beforeEach(() => {
     selfName: () => 'Me',
     others: () => others,
     nameOf: (id) => (id === 'zed' ? 'Zed' : ''),
-    send: (data) => {
-      sent.push(JSON.parse(new TextDecoder().decode(data)))
+    send: (data, to) => {
+      const message = JSON.parse(new TextDecoder().decode(data))
+      sent.push(to ? { ...message, to } : message)
       return Promise.resolve()
     },
   })
@@ -215,7 +217,7 @@ describe('who may clear or end the board (ADR 0135)', () => {
     // Someone else's app sending a clear or an end anyway: nothing happens.
     receiveBoard(encode({ v: 1, t: 'clear', board: 'b1' }), 'amy')
     receiveBoard(encode({ v: 1, t: 'close', board: 'b1' }), 'amy')
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(10)
     expect(refreshRoles).toHaveBeenCalled()
     expect(getStrokes()).toHaveLength(1)
     expect(getBoard().board?.id).toBe('b1')
@@ -234,7 +236,7 @@ describe('who may clear or end the board (ADR 0135)', () => {
     afterRefresh = new Set(['mod'])
     receiveBoard(encode({ v: 1, t: 'clear', board: 'b1' }), 'mod')
     expect(getStrokes()).toHaveLength(1)
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(10)
     expect(getStrokes()).toEqual([])
 
     receiveBoard(encode({ v: 1, t: 'close', board: 'b1' }), 'mod')
@@ -273,5 +275,111 @@ describe('the picture (ADR 0135)', () => {
     expect(pictureName('Whiteboard', new Date(2026, 11, 24, 9, 5))).toBe(
       'Whiteboard 2026-12-24 09.05.png',
     )
+  })
+})
+
+describe('a lost message (ADR 0169)', () => {
+  const board = { id: 'b1', by: 'zed', name: 'Zed', startedAt: 1 }
+  const here = (change = {}) => ({
+    v: 1,
+    t: 'here',
+    board: 'b1',
+    startedAt: 1,
+    digest: 0,
+    ...change,
+  })
+  const stroke = (id: string, points = [1, 2, 3, 4]) => ({
+    id,
+    by: 'zed',
+    color: 1,
+    size: 'thin',
+    points,
+    done: true,
+  })
+  const from = (m: unknown, who = 'zed') => receiveBoard(encode(m), who)
+  const ofType = (t: string) => sent.filter((m) => m.t === t)
+
+  it('who has the board says so, unless someone just said the same or nobody is there', () => {
+    openBoard()
+    const mine = getBoard().board!
+    vi.advanceTimersByTime(HERE_MS)
+    expect(ofType('here')).toEqual([here({ board: mine.id, startedAt: mine.startedAt })])
+    vi.advanceTimersByTime(HERE_MS - 1000)
+    from(here({ board: mine.id, startedAt: mine.startedAt }))
+    vi.advanceTimersByTime(1000)
+    expect(ofType('here')).toHaveLength(1)
+    others = []
+    vi.advanceTimersByTime(HERE_MS * 3)
+    expect(ofType('here')).toHaveLength(1)
+  })
+
+  it('a lost opening: a line or the next word of it asks for the board', () => {
+    from({ v: 1, t: 'line', board: 'b1', id: 's1', color: 1, size: 'thin', points: [1, 2] })
+    expect(sent).toEqual([{ v: 1, t: 'ask', board: 'b1', to: 'zed' }])
+    vi.advanceTimersByTime(2000)
+    from(here())
+    expect(ofType('ask')).toHaveLength(2)
+    from({ v: 1, t: 'state', board, strokes: [stroke('s1')] })
+    expect(getBoard()).toMatchObject({ board: { id: 'b1' }, open: true })
+    expect(getStrokes().map((s) => s.id)).toEqual(['s1'])
+  })
+
+  it('answers with the finished lines, to the one who asks, once a second', () => {
+    openBoard()
+    const id = beginStroke(0, 'thin', 0, 0)!
+    endStroke(id)
+    beginStroke(0, 'thin', 9, 9)
+    const question = { v: 1, t: 'ask', board: getBoard().board!.id }
+    from(question)
+    from(question)
+    expect(ofType('state')).toEqual([
+      expect.objectContaining({ to: 'zed', strokes: [expect.objectContaining({ id })] }),
+    ])
+  })
+
+  it('a lost piece: the whole line takes its place, and late pieces add nothing', () => {
+    from({ v: 1, t: 'open', board })
+    const line = { v: 1, t: 'line', board: 'b1', id: 's1', color: 1, size: 'thin' }
+    from({ ...line, points: [3, 4], done: true })
+    from(here({ digest: 7 }))
+    expect(ofType('ask')).toHaveLength(1)
+    from({ v: 1, t: 'state', board, strokes: [stroke('s1')] })
+    from({ ...line, points: [3, 4], done: true })
+    expect(getStrokes()).toEqual([expect.objectContaining({ id: 's1', points: [1, 2, 3, 4] })])
+  })
+
+  it('asks about the same difference three times at most', () => {
+    from({ v: 1, t: 'open', board })
+    for (let i = 0; i < 6; i++) {
+      from(here({ digest: 7 }))
+      vi.advanceTimersByTime(2000)
+    }
+    expect(ofType('ask')).toHaveLength(3)
+  })
+
+  it('what was erased does not come back, and the other learns it', () => {
+    from({ v: 1, t: 'open', board })
+    from({ v: 1, t: 'state', board, strokes: [stroke('s1'), stroke('s2')] })
+    eraseStrokes(['s1'])
+    sent.length = 0
+    from({ v: 1, t: 'state', board, strokes: [stroke('s1'), stroke('s2')] })
+    expect(getStrokes().map((s) => s.id)).toEqual(['s2'])
+    expect(sent).toEqual([{ v: 1, t: 'erase', board: 'b1', ids: ['s1'], to: 'zed' }])
+  })
+
+  it('an ended board does not come back; who ended it says so again', () => {
+    openBoard()
+    const { id, startedAt } = getBoard().board!
+    endBoard()
+    sent.length = 0
+    from(here({ board: id, startedAt }))
+    expect(sent).toEqual([{ v: 1, t: 'close', board: id, to: 'zed' }])
+    from({ v: 1, t: 'open', board })
+    from({ v: 1, t: 'close', board: 'b1' })
+    sent.length = 0
+    from(here())
+    from({ v: 1, t: 'state', board, strokes: [stroke('s1')] })
+    expect(sent).toEqual([])
+    expect(getBoard().board).toBeNull()
   })
 })

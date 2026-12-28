@@ -11,6 +11,7 @@ import { followFriends } from './friendsStore'
 import { HomeSidebar } from '../layout/HomeSidebar'
 import { CommunityNav } from '../layout/CommunityNav'
 import { setLevelsForTests } from '../notifications/levels'
+import { resetFriendsPresenceForTests } from '../presence/friendsPresence'
 
 const calls: string[] = []
 const friends = {
@@ -104,6 +105,21 @@ describe('social pages', () => {
     // The list is kept between renders: start each test from the server's one,
     // not what the test before left (ADR 0147).
     await refreshConversations(() => Promise.resolve([direct]))
+    emitUserEventForTests('friends_presence', { presence: {} })
+  })
+
+  it('friends are not shown as offline before it is known who is online (ADR 0169)', async () => {
+    resetFriendsPresenceForTests()
+    render(<FriendsPage username="burak" />)
+    await screen.findByRole('searchbox')
+    expect(screen.queryByRole('list', { name: 'Offline' })).toBeNull()
+    act(() =>
+      emitUserEventForTests('friends_presence', { presence: { u2: [{ status: 'online' }] } }),
+    )
+    expect(
+      within(screen.getByRole('list', { name: 'Around now' })).getByText('Ayşe'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Offline' })).toBeNull()
   })
 
   it('a username is checked before it is sent', async () => {

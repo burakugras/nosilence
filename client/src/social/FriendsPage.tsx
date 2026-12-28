@@ -21,7 +21,11 @@ import { GameLine } from '../games/GameViews'
 import { useUserEvents } from '../gateway/userLive'
 import { joinVoiceChannel } from '../home/joinVoice'
 import { useFriendsActivity, type FriendVoice } from '../presence/friendsActivity'
-import { useFriendsPresence, type FriendPresence } from '../presence/friendsPresence'
+import {
+  useFriendsPresence,
+  useFriendsPresenceKnown,
+  type FriendPresence,
+} from '../presence/friendsPresence'
 import { liveStatusText, statusLabel, type Status } from '../presence/status'
 import { navigate } from '../router'
 import { Avatar, FigureArt } from '../ui/Avatar'
@@ -61,6 +65,8 @@ export function FriendsPage({
   const [query, setQuery] = useState('')
   const [joining, setJoining] = useState<string>()
   const presence = useFriendsPresence()
+  // Else everyone would show as offline first, and then move.
+  const known = useFriendsPresenceKnown()
   const activity = useFriendsActivity()
 
   const load = useCallback(() => {
@@ -164,7 +170,7 @@ export function FriendsPage({
       {open && <AddFriend id="friend-add" own={own} onAdd={add} />}
       <FormMessage text={notice?.text} kind={notice?.kind} reserve={open} />
 
-      {list === undefined ? (
+      {list === undefined || (friends.length > 0 && !known) ? (
         <Skeleton kind="people" rows={4} className="friends-loading" />
       ) : (
         <>

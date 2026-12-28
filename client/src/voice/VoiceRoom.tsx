@@ -287,8 +287,12 @@ export function VoiceRoom({
       nameOf: (id) => room.remoteParticipants.get(id)?.name || '',
       isModerator: (id) => moderators.has(id),
       refreshRoles: loadRoles,
-      send: (data) =>
-        room.localParticipant.publishData(data, { reliable: true, topic: BOARD_TOPIC }),
+      send: (data, to) =>
+        room.localParticipant.publishData(data, {
+          reliable: true,
+          topic: BOARD_TOPIC,
+          ...(to ? { destinationIdentities: [to] } : {}),
+        }),
     })
     const onData = (
       data: Uint8Array,
