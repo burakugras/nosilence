@@ -87,7 +87,7 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
       disabled={joining !== undefined}
       onClick={() => void joinChannel(c)}
     >
-      {joining === c.id ? t('communities.joining') : t('communities.join')}
+      {joining === c.id ? t('home.joining') : t('home.join')}
     </button>
   )
   const interest = (e: CommunityEvent, on: boolean) =>

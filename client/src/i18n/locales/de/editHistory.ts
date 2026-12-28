@@ -7,6 +7,6 @@ export default {
   couldNotLoad: 'Der Bearbeitungsverlauf konnte nicht geladen werden.',
   locked: 'Diese Fassung lässt sich auf diesem Gerät nicht öffnen.',
   notKept: 'Bearbeitungen von vor dem Verlauf wurden nicht aufbewahrt.',
-  shownToModerators: 'Frühere Fassungen sehen nur die verfassende Person und die Moderation.',
+  shownToModerators: 'Frühere Fassungen sehen nur der Verfasser und die Moderatoren.',
   shownToAuthor: 'Frühere Fassungen siehst nur du.',
 }

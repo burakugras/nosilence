@@ -5,6 +5,7 @@ import type { Channel, Member } from '../../api/communities'
 import type { CommunityEvent } from '../../api/events'
 import { ApiError } from '../../api/http'
 import type { LiveEvent } from '../../gateway/types'
+import { setLanguage } from '../../i18n'
 import { eventNotification } from '../../notifications/notifications'
 import { EventsDialog } from './EventsDialog'
 import { useCommunityEvents } from './eventsStore'
@@ -239,6 +240,20 @@ describe('repeating events (ADR 0066)', () => {
     expect(
       repeatText({ repeat: null, time_zone: null, repeat_until: null, starts_at: '' }),
     ).toBeUndefined()
+  })
+
+  it("the Russian ordinal follows the weekday's gender (ADR 0180)", async () => {
+    await setLanguage('ru')
+    try {
+      const monthly = (day: string) =>
+        repeatChoices(new Date(`${day}T12:00:00Z`), 'Europe/Istanbul')[3].label
+      expect(monthly('2027-01-12')).toBe('Каждый месяц: второй вторник')
+      expect(monthly('2027-01-13')).toBe('Каждый месяц: вторая среда')
+      expect(monthly('2027-01-10')).toBe('Каждый месяц: второе воскресенье')
+      expect(monthly('2027-01-30')).toBe('Каждый месяц: последняя суббота')
+    } finally {
+      await setLanguage('en')
+    }
   })
 
   it('a moderator makes an event repeat every week, until a day', async () => {

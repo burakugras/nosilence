@@ -8,7 +8,7 @@ export default {
   reportMember: 'Mitglied melden',
   thanksForTellingUs: 'Danke für deinen Hinweis.',
   theModeratorsOfWillLook:
-    'Die Moderatoren von {{communityName}} sehen es sich an. Du bekommst eine Benachrichtigung, wenn sie es getan haben.',
+    'Die Moderatoren von {{communityName}} sehen es sich an. Sobald sie fertig sind, bekommst du eine Benachrichtigung.',
   done: 'Fertig',
   whatIsWrong: 'Was nicht stimmt',
   noteForTheModeratorsOptional: 'Notiz für die Moderatoren (optional)',
@@ -24,7 +24,7 @@ export default {
   reportsToShow: 'Anzuzeigende Meldungen',
   waiting: 'Offen',
   closed: 'Geschlossen',
-  nothingWaiting: 'Nichts offen.',
+  nothingWaiting: 'Keine offenen Meldungen.',
   noClosedReports: 'Keine geschlossenen Meldungen.',
   reports: 'Meldungen',
   messageBy: 'Nachricht von {{value}}',

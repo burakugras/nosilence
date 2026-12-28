@@ -169,7 +169,7 @@ function WatchMenu({
             id="watch-link"
             type="url"
             value={link}
-            placeholder="https://youtu.be/…"
+            placeholder="youtu.be/…"
             aria-invalid={wrong || undefined}
             aria-describedby={wrong ? 'watch-link-problem' : undefined}
             onChange={(e) => {

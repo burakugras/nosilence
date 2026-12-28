@@ -25,6 +25,7 @@ import { ReportDialog } from '../reports/ReportDialog'
 import { isTimedOut } from './timeouts'
 import { whenAhead } from './when'
 import { timeOut } from '../api/moderation'
+import { shownName } from './channelName'
 import { outranks } from './roles'
 import { confirmAction } from '../ui/confirm'
 import { GameLine } from '../games/GameViews'
@@ -55,6 +56,7 @@ export function MembersColumn() {
   const { speaking } = useCallState()
   const callHere =
     call?.kind === 'channel' && call.communityId === community.id ? call.channel : undefined
+  const callName = callHere ? shownName(callHere.name) : ''
   const inCall = callHere ? live.online.filter((m) => m.voice_channel_id === callHere.id) : []
   // Joining a call shows its people at once (no frame of the members list
   // first); the user's own choice holds until the call changes. On the
@@ -141,7 +143,7 @@ export function MembersColumn() {
             type="button"
             role="tab"
             aria-selected={showVoice}
-            title={onRoomPage ? callHere.name : t('communities.open', { name: callHere.name })}
+            title={onRoomPage ? callName : t('communities.open', { name: callName })}
             onClick={() => {
               setTab('voice')
               // Away from the room, its name takes the user there (ADR 0078).
@@ -149,7 +151,7 @@ export function MembersColumn() {
             }}
           >
             <Icon name="speaker" />
-            <span className="column-tab-name">{callHere.name}</span>{' '}
+            <span className="column-tab-name">{callName}</span>{' '}
             <span className="column-tab-count">· {inCall.length}</span>
           </button>
         </div>

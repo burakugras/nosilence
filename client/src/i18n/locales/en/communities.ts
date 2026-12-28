@@ -319,6 +319,7 @@ export default {
   recordAVoiceMessage: 'Record a voice message',
   voiceMessageUpTo3: 'Voice message (up to 3 minutes)',
   message2: 'Message {{composerName}}',
+  messageVoiceChat: 'Message {{name}} chat',
   messageThisThread: 'Message this thread',
   messageConversation: 'Message {{name}}',
   send: 'Send',

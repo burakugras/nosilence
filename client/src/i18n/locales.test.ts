@@ -17,6 +17,8 @@ function flat(words: object, prefix = ''): Map<string, string> {
 }
 
 const PLURAL = /_(zero|one|two|few|many|other)$/
+// A form for a word's gender (Russian ordinals before a weekday, ADR 0180).
+const GENDER = /_(female|neuter)$/
 const placeholders = (s: string) =>
   [...s.matchAll(/\{\{(\w+)\}\}|<(\w+)>/g)].map((m) => m[1] ?? `<${m[2]}>`).sort()
 
@@ -28,7 +30,7 @@ describe('the four languages (ADR 0084)', () => {
       for (const key of source.keys()) expect(other.has(key), `${name} misses ${key}`).toBe(true)
       for (const [key, value] of other) {
         // A plural form the English does not have (Russian few, many) follows its other form.
-        const base = key.replace(PLURAL, '')
+        const base = key.replace(PLURAL, '').replace(GENDER, '')
         const english = source.get(key) ?? source.get(`${base}_other`) ?? source.get(base)
         expect(english, `${name} has a stray ${key}`).toBeDefined()
         // Any plural form may show {{count}} or leave it out: Russian "one" also covers 21, 31…

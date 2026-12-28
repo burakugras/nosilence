@@ -11,7 +11,7 @@ export default {
   loading: 'Загрузка…',
   couldNotLoad: 'Не удалось загрузить файлы.',
   tryAgain: 'Попробовать ещё раз',
-  lookFurtherBack: 'Искать раньше',
+  lookFurtherBack: 'Искать более ранние',
   showInChat: 'Показать в чате',
   showNameInChat: 'Показать в чате: {{name}}',
   openPicture: '{{name}}, {{about}}, открыть крупнее',

@@ -4,7 +4,7 @@ export default {
   clip: 'Clip',
   clipSaved_one: 'Die letzte Sekunde als Datei gespeichert',
   clipSaved_other: 'Die letzten {{count}} Sekunden als Datei gespeichert',
-  nothingToClipYet: 'Noch nichts zu speichern: der Anruf hat gerade begonnen.',
+  nothingToClipYet: 'Noch nichts zu speichern: Der Anruf hat gerade begonnen.',
   someoneSavedAClip: '{{name}} hat die letzten 30 Sekunden des Anrufs gespeichert',
   theCameraIsNotAllowed: 'Die Kamera ist nicht erlaubt. Prüfe die Berechtigung.',
   theCameraIsInUse: 'Die Kamera wird von einer anderen App verwendet.',
@@ -16,7 +16,7 @@ export default {
   camera2: 'Kamera {{value}}',
   cameraPreview: 'Kameravorschau',
   stopPreview: 'Vorschau beenden',
-  previewCamera: 'Kamera ansehen',
+  previewCamera: 'Kamera testen',
   blurMyBackground: 'Meinen Hintergrund unscharf machen',
   blurHint:
     'Andere sehen dich, der Raum hinter dir ist unscharf. Das geschieht auf diesem Gerät, bevor das Video gesendet wird.',
@@ -25,7 +25,7 @@ export default {
   theBlurCouldNotStartOff:
     'Der Hintergrund konnte nicht unscharf gemacht werden, deshalb blieb deine Kamera aus.',
   blurringIsHardWork:
-    'Der unscharfe Hintergrund ist für dieses Gerät anstrengend. Das Video kann ruckeln.',
+    'Der unscharfe Hintergrund fordert dieses Gerät stark. Das Video kann ruckeln.',
   yourCameraIsAlwaysOff:
     'Deine Kamera ist beim Betreten eines Anrufs immer aus. Du siehst dich gespiegelt; die anderen sehen dich, wie du bist.',
   you: 'Du',
@@ -50,7 +50,7 @@ export default {
   microphoneLevel: 'Mikrofonpegel',
   userVolume: 'Lautstärke der Person',
   muteForMe: 'Für mich stummschalten',
-  onlyYouHearThisChange: 'Nur du hörst diese Änderung.',
+  onlyYouHearThisChange: 'Das ändert sich nur für dich.',
   resetTo100: 'Auf 100 % zurücksetzen',
   theQualityCouldNotBe: 'Die Qualität konnte nicht geändert werden.',
   theScreenCouldNotBe: 'Der Bildschirm konnte nicht geteilt werden.',
@@ -86,20 +86,20 @@ export default {
   testMicrophone: 'Mikrofon testen',
   noiseSuppression: 'Rauschunterdrückung',
   strongRunsRnnoiseOnThis:
-    'Stark nutzt RNNoise auf diesem Gerät: deine Stimme wird bereinigt, bevor sie verschlüsselt wird.',
+    '„Stark“ nutzt RNNoise auf diesem Gerät: Deine Stimme wird bereinigt, bevor sie verschlüsselt wird.',
   strongCouldNotStartOn:
-    'Stark konnte auf diesem Gerät nicht starten; in diesem Anruf wird Standard verwendet.',
+    '„Stark“ konnte auf diesem Gerät nicht starten; in diesem Anruf gilt „Standard“.',
   speaker: 'Lautsprecher',
   thisBrowserAlwaysPlaysCalls: 'Dieser Browser spielt Anrufe immer über den Systemlautsprecher ab.',
   screenSharing: 'Bildschirmfreigabe',
   usedTheNextTimeYou: 'Gilt, wenn du deinen Bildschirm das nächste Mal teilst.',
   howYouTalk: 'Wie du sprichst',
-  voiceActivity: 'Sprachaktivität',
+  voiceActivity: 'Sprachaktivierung',
   sentWheneverYouSpeak: 'Wird gesendet, sobald du sprichst',
   pushToTalk: 'Push-to-Talk',
   sentWhileYouHold: 'Wird gesendet, solange du {{value}} hältst',
   worksWhileOtherAppsAre:
-    'Funktioniert, während andere Apps im Vordergrund sind; die Tasten funktionieren auch dort.',
+    'Funktioniert auch, wenn andere Apps im Vordergrund sind; die Tasten wirken dort weiterhin.',
   inTheBrowserItWorks:
     'Im Browser funktioniert es, solange dieser Tab im Vordergrund ist. Die Desktop-App funktioniert auch, während du andere Apps nutzt.',
   holdTheNewKeys: 'Halte die neuen Tasten…',
@@ -117,7 +117,7 @@ export default {
   afterMinutes_one: 'Nach {{count}} Minute',
   afterMinutes_other: 'Nach {{count}} Minuten',
   awayHint:
-    'Abwesend heißt: nicht sprechen und die App nicht benutzen (Tastatur, Maus). Andere sehen einen Mond neben dir; das Mikrofon schaltest du selbst wieder ein.',
+    '„Abwesend“ heißt: Du sprichst nicht und benutzt die App nicht (Tastatur, Maus). Andere sehen einen Mond neben dir; das Mikrofon schaltest du selbst wieder ein.',
   ended_unsupported:
     'Dieser Browser kann Anrufe nicht Ende-zu-Ende verschlüsseln. Versuche ein aktuelles Chrome, Edge oder Firefox.',
   ended_failed: 'Der Anruf konnte nicht verschlüsselt werden, daher wurdest du getrennt.',

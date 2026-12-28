@@ -39,13 +39,11 @@ export default {
   directMessage: 'Direktnachricht',
   files_one: '{{count}} Datei',
   files_other: '{{count}} Dateien',
-  emptyHint:
-    'Wenn dich jemand in deinen Communities erwähnt oder dir antwortet, erscheint es hier.',
+  emptyHint: 'Wenn dich jemand in deinen Communitys erwähnt oder dir antwortet, erscheint es hier.',
   emptyHintGroups:
-    'Wenn dich jemand in deinen Communities oder Gruppenchats erwähnt oder dir antwortet, erscheint es hier.',
+    'Wenn dich jemand in deinen Communitys oder Gruppenchats erwähnt oder dir antwortet, erscheint es hier.',
   emptyHintCalls:
     'Wenn du einen Anruf in einer Direktnachricht oder einem Gruppenchat verpasst, erscheint er hier.',
-  emptyHintGroupPosts:
-    'Wenn jemand einer Gruppe beitritt, die du gepostet hast, erscheint es hier.',
+  emptyHintGroupPosts: 'Wenn jemand deiner Suche nach Mitspielern beitritt, erscheint es hier.',
   emptyHintReminders: 'Wenn eine Erinnerung an eine Nachricht fällig ist, erscheint sie hier.',
 }

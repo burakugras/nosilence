@@ -2,14 +2,14 @@
 export default {
   slowMode: 'Langsamer Modus',
   membersWaitBetweenTheirMessages:
-    'Mitglieder warten zwischen ihren Nachrichten in einem Kanal und in jedem seiner Threads. Moderatoren und der Inhaber nicht.',
+    'Mitglieder warten zwischen ihren Nachrichten in einem Kanal und in jedem seiner Threads. Moderatoren und der Eigentümer nicht.',
   couldNotChangeIt: 'Konnte nicht geändert werden.',
   off: 'Aus',
   theWordFilterIsOff: 'Der Wortfilter ist aus.',
   couldNotSaveTheWord: 'Der Wortfilter konnte nicht gespeichert werden.',
   wordFilter: 'Wortfilter',
   aMessageWithOneOf:
-    'Eine Nachricht mit einem dieser Einträge wird nicht gesendet; der Verfasser erfährt, welches Wort er ändern muss. Kommt trotzdem eine durch, blenden die Apps der Mitglieder sie aus und melden sie dir. Die Liste ist mit dem Schlüssel der Community versiegelt: Der Server kann sie nicht lesen, die App jedes Mitglieds schon.',
+    'Eine Nachricht mit einem dieser Einträge wird nicht gesendet; der Verfasser erfährt, welches Wort er ändern muss. Kommt trotzdem eine durch, blenden die Apps der Mitglieder sie aus und melden sie dir. Die Liste ist mit dem Schlüssel der Community verschlüsselt: Der Server kann sie nicht lesen, die App jedes Mitglieds schon.',
   thisDeviceCannotOpenThe:
     'Dieses Gerät kann die Liste noch nicht öffnen: Es wartet auf den Schlüssel der Community.',
   wordsAndPhrases: 'Wörter und Ausdrücke',

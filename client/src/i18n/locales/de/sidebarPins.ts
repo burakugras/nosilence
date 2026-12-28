@@ -6,5 +6,5 @@ export default {
   unpinName: '{{name}} nicht mehr anheften',
   nameIn: '{{name}} in {{community}}',
   movedTo: '{{name}}: {{place}} von {{count}}',
-  couldNotChange: 'Konnte nicht geändert werden. Versuch es noch einmal.',
+  couldNotChange: 'Konnte nicht geändert werden. Versuche es noch einmal.',
 }

@@ -5,7 +5,7 @@ export default {
   rulesHint: 'Akzeptiere sie, um hier zu schreiben und zu reagieren. Lesen kannst du schon alles.',
   accept: 'Ich habe die Regeln gelesen',
   continue: 'Weiter',
-  pickChannels: 'Was möchtest du verfolgen?',
+  pickChannels: 'Welche Kanäle interessieren dich?',
   pickHint: 'Kanäle ohne Häkchen werden für dich stummgeschaltet. Öffnen kannst du sie trotzdem.',
   back: 'Zurück',
   finish: 'Fertig',

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
-  soundsShowHere: 'Hinzugefügte Sounds erscheinen hier.',
+  soundsShowHere: 'Hinzugefügte Töne erscheinen hier.',
   giveTheSoundAName: 'Gib dem Ton einen Namen.',
   useAtMostCharacters: 'Verwende höchstens {{MAXNAME}} Zeichen.',
   pickOneEmojiForIt: 'Wähle ein Emoji dafür.',
   soundEffects: 'Soundeffekte',
-  hearThem: 'Anhören',
+  hearThem: 'Effekte hören',
   playForEveryoneInThe: 'Für alle im Anruf abspielen',
   thisCommunity: 'Diese Community',
   thisCommunitySSounds: 'Töne dieser Community',

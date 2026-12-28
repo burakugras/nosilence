@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/http'
+import { shownName } from '../communities/channelName'
 import { joinVoiceChannel } from '../home/joinVoice'
 import { navigate } from '../router'
 import { Avatar } from '../ui/Avatar'
@@ -50,11 +51,13 @@ function ReadyCard({ card }: { card: Card }) {
       <Avatar id={from.id} name={from.display_name} size="large" avatar={from.avatar} />
       <div className="ring-card-text">
         <strong>{title}</strong>
-        <span>{channel ? `${channel.name} · ${card.communityName}` : card.communityName}</span>
+        <span>
+          {channel ? `${shownName(channel.name)} · ${card.communityName}` : card.communityName}
+        </span>
       </div>
       <div className="ready-card-actions">
         <button type="button" disabled={busy} onClick={() => void answer()}>
-          {channel ? t('communities.join') : t('ready.openTheLobby')}
+          {channel ? t('home.join') : t('ready.openTheLobby')}
         </button>
         <button type="button" className="secondary" onClick={() => dropCard(card)}>
           {t('communities.notNow')}

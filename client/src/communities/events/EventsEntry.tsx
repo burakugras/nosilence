@@ -42,7 +42,7 @@ export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) 
                 aria-label={t('communities.joinIn', { title: e.title, name: channel.name })}
                 onClick={() => onJoin(channel)}
               >
-                {t('communities.join')}
+                {t('home.join')}
               </button>
             )}
           </div>

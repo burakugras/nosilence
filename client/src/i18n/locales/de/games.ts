@@ -12,7 +12,7 @@ export default {
     'Sollen deine Freunde und die Leute in deinen Communitys sehen, was du spielst? Nur der Name des Spiels wird geteilt.',
   show: 'Anzeigen',
   dontShow: 'Nicht anzeigen',
-  inSettings: 'Später in den Einstellungen ändern',
+  inSettings: 'Das kannst du später in den Einstellungen ändern',
   showToggle: 'Zeigen, was ich spiele',
   showHint:
     'Für Freunde und die Leute in meinen Communitys. Nur der Name des Spiels wird geteilt, nie die anderen offenen Programme.',

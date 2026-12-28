@@ -320,6 +320,7 @@ export default {
   recordAVoiceMessage: 'Sesli mesaj kaydet',
   voiceMessageUpTo3: 'Sesli mesaj (en fazla 3 dakika)',
   message2: '{{composerName}} kanalına mesaj',
+  messageVoiceChat: '{{name}} sohbetine mesaj',
   messageThisThread: 'Bu başlığa mesaj yaz',
   messageConversation: 'Mesaj yaz: {{name}}',
   send: 'Gönder',

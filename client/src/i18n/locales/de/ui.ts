@@ -33,5 +33,5 @@ export default {
   deleteIt: 'Löschen',
   removeIt: 'Entfernen',
   blockIt: 'Blockieren',
-  unbanIt: 'Sperre aufheben',
+  unbanIt: 'Bann aufheben',
 }
