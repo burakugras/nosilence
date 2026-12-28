@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react'
 import { identityKeysOf, sendVerify, type VerifyEvent, type VerifyMessage } from '../api/identity'
 import type { Pairing } from '../e2ee/mls-pkg/nosilence_mls'
 import { loadWasm } from '../e2ee/wasm'
-import { onUserEvent } from '../gateway/userLive'
+import { onUserEvent, whenUserLive } from '../gateway/userLive'
 import { fromBase64, toBase64 } from './base64'
 import { identitySecret, publicOf } from './identity'
 import { recordVerified } from './verified'
@@ -126,7 +126,8 @@ export async function startVerify(peer: Peer) {
   a.pairing = new Pairing(true)
   arm(a)
   show({ peer, role: 'asker', phase: 'waiting' })
-  await send('request', a.pairing.commitment)
+  await whenUserLive()
+  if (active === a) await send('request', a.pairing.commitment)
 }
 
 /** The other person asked; the user goes on. */
