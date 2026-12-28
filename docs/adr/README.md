@@ -196,3 +196,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0171](0171-background-blur.md) | A blurred camera background, made on the sender's device by a model the app brings itself; the call only ever gets the finished picture |
 | [0172](0172-friend-side.md) | A friend in full beside the friends: what they do, the last message, communities in common; a request is a card, those away are small |
 | [0173](0173-home-cards.md) | Home as cards on one grid, as on Friends: rooms, then six places and "Show all"; events and friends around in a side at the edge |
+| [0174](0174-home-mosaic.md) | A mosaic behind the greeting on Home, from edge to edge, in the theme's colours |

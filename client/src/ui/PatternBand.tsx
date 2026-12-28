@@ -3,10 +3,7 @@
  * The pattern band (ADR 0055): rows of circles going off its edges, the lower
  * ones in the theme's pattern colours and one in the accent, breathing as if
  * someone is talking. Decorative; it fills its (positioned) parent.
- *
- * By default the circles grow with the parent (a lobby, the sign-in side).
- * `tiled` keeps them one size and repeats them as far as the parent goes,
- * as on Home's welcome strip: a wide window shows more circles, not bigger.
+ * The circles grow with the parent (a lobby, the sign-in side).
  */
 const BAND = (() => {
   const circle = (x: number, y: number, r: number) =>
@@ -45,40 +42,7 @@ const FILLS: Record<string, string> = {
   live: 'var(--pattern-live, var(--accent))',
 }
 
-/** Rows of circles of one size, from the left edge to well past any window. */
-const TILED = (() => {
-  const r = 26
-  const groups: Record<string, string[]> = Object.fromEntries(
-    Object.keys(FILLS).map((k) => [k, []]),
-  )
-  const order = ['p4', 'p2', 'd2', 'p1', 'p3', 'p2', 'd1', 'p4', 'p1', 'p3', 'live']
-  for (let row = 0; row < 3; row++) {
-    const y = 12 + row * 48
-    for (let i = -1; i < 90; i++) {
-      const x = i * 2 * r + (row % 2 ? r : 0)
-      const key = row >= 1 ? order[(i + 1 + row * 3) % order.length] : (i + row) % 2 ? 'd1' : 'd2'
-      // One breathing circle is enough: the others in its place are plain.
-      const k = key === 'live' && groups.live.length > 0 ? 'p2' : key
-      groups[k].push(`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`)
-    }
-  }
-  return Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.join('')]))
-})()
-
-export function PatternBand({ tiled = false }: { tiled?: boolean }) {
-  if (tiled)
-    return (
-      <svg className="pattern-band tiled" aria-hidden="true">
-        {Object.entries(TILED).map(([key, d]) => (
-          <path
-            key={key}
-            d={d}
-            style={{ fill: FILLS[key] }}
-            className={key === 'live' ? 'breathing' : undefined}
-          />
-        ))}
-      </svg>
-    )
+export function PatternBand() {
   return (
     <svg
       className="pattern-band"
