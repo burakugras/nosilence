@@ -775,8 +775,23 @@ section.stack-form > :not(p) {
   font-size: var(--text-m);
 }
 
+/* A label beside its field, not around it, is as near to it (ADR 0176). */
+.stack-form > label[for] + :is(input, select, textarea) {
+  margin-top: calc(var(--space-1) - var(--space-3));
+}
+
 .stack-form > button {
   justify-self: start;
+}
+
+/* Its name over the field and the button beside it. */
+.inline-form.username-form {
+  margin: 0;
+}
+
+.username-form > label {
+  flex: 1 0 100%;
+  margin-bottom: calc(-1 * var(--space-1));
 }
 
 .display-name-form > h3 {
@@ -3311,6 +3326,9 @@ button.mention:hover {
 }
 
 .layout-group {
+  /* The rows start and end where the page's words do; the frame that shows a
+     drop stands outside them (ADR 0176). */
+  margin-inline: calc(-1 * var(--space-2) - 1px);
   padding: 0 var(--space-2) var(--space-1);
   border: 1px solid transparent;
   border-radius: var(--radius-s);
@@ -5463,9 +5481,8 @@ button.mention:hover {
   border-radius: 0;
 }
 
-.sound-settings > legend.section-title {
-  padding: 0;
-  margin-bottom: var(--space-2);
+.sound-settings > legend {
+  margin: 0 0 var(--space-2);
 }
 
 /* Label, slider and sample in columns, so both volume rows line up (ADR 0087). */
@@ -7787,8 +7804,6 @@ input[type='range'] {
 .poll-options legend {
   margin-bottom: var(--space-1);
   padding: 0;
-  font-size: var(--text-s);
-  color: var(--text-muted);
 }
 
 .poll-option-row {
@@ -9246,6 +9261,8 @@ span.gif-still {
 
 .empty-state {
   color: var(--text-muted);
+  /* No single word left on a second line (ADR 0176). */
+  text-wrap: balance;
 }
 
 .empty-state.small {
@@ -10401,7 +10418,7 @@ span.gif-still {
 /* Keyboard shortcuts (ADR 0054). */
 .shortcuts {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 /* Its own dialog: the list scrolls. In Settings the section does (ADR 0108). */
@@ -10478,6 +10495,7 @@ span.gif-still {
 .switcher-section,
 .soundboard-section,
 .shortcuts h3,
+.help-group h3,
 .modal nav > p,
 .modal nav > h2 {
   font-family: var(--font-mono);
@@ -10528,7 +10546,7 @@ span.gif-still {
 
 .lobby-name {
   position: absolute;
-  left: var(--space-5);
+  left: var(--page-inline);
   top: var(--space-5);
   display: flex;
   align-items: center;
@@ -10563,7 +10581,7 @@ span.gif-still {
 
 .lobby-live {
   position: relative;
-  margin: var(--space-5) var(--space-5) 0;
+  margin: var(--space-5) var(--page-inline) 0;
   padding: var(--space-4) var(--space-5) var(--space-5);
   border: 1px solid var(--border);
   border-bottom: 5px solid var(--accent);
@@ -10664,8 +10682,8 @@ span.gif-still {
 
 .main-scroll > .lobby-list {
   /* Its rows end where the room's card above ends. */
-  max-width: calc(760px + 2 * var(--space-5));
-  padding: var(--space-5) var(--space-5) var(--space-6);
+  max-width: calc(760px + 2 * var(--page-inline));
+  padding: var(--space-5) var(--page-inline) var(--space-6);
 }
 
 .lobby-list h2 {
@@ -10746,8 +10764,16 @@ button.lobby-tag.action {
 }
 
 .look-form > legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
+  margin: 0 0 var(--space-2);
+}
+
+/* A line under a control is smaller than the page's own words (ADR 0176). */
+.look-form > p,
+.community-color-setting > p,
+.community-picture-setting > p,
+.look-pattern-note,
+.username-form + p {
+  font-size: var(--text-s);
 }
 
 .theme-cards,
@@ -12914,8 +12940,7 @@ fieldset.choice-cards,
 }
 
 fieldset.choice-cards > legend {
-  padding: 0;
-  margin-bottom: var(--space-2);
+  margin: 0 0 var(--space-2);
 }
 
 fieldset.choice-cards > p {
@@ -12946,6 +12971,11 @@ fieldset.choice-cards > p {
   color: var(--text-muted);
   font-size: var(--text-m);
   cursor: pointer;
+}
+
+/* No single word left on a second line (ADR 0176). */
+.toggle-row .level-hint {
+  text-wrap: balance;
 }
 
 .toggle-row input {
@@ -13690,6 +13720,10 @@ fieldset.choice-cards > p {
   margin: 0;
 }
 
+.group-when-choice > p {
+  font-size: var(--text-s);
+}
+
 .inbox-why.group {
   display: inline-flex;
   align-items: center;
@@ -14316,8 +14350,11 @@ button.edited.link-button:hover {
 /* These labels look like every other field's label. */
 .welcome-setting > label,
 .welcome-rule-list legend,
+.poll-options legend,
+.group-when-choice legend,
 .automod-part form > label {
   font-size: var(--text-s);
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -14371,6 +14408,10 @@ button.edited.link-button:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+.stats > p {
+  margin: 0;
 }
 
 .stat-tiles {

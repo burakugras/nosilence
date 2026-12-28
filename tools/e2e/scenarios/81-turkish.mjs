@@ -27,7 +27,11 @@ export default {
       const url = `${APP}/c/${c.id}/${c.text.id}`;
       await P.goto(url);
       // The account's language comes with its settings: wait for it, briefly.
-      await P.waitForFunction(() => document.documentElement.lang === "tr", null, { timeout: 3_000 }).catch(() => {});
+      await P.waitForFunction(
+        () => document.documentElement.lang === "tr",
+        null,
+        { timeout: 3_000 },
+      ).catch(() => {});
       if ((await P.evaluate(() => document.documentElement.lang)) !== "tr") {
         await P.getByRole("button", { name: "Settings" }).click();
         const s = P.getByRole("dialog", { name: "Settings" });
@@ -69,7 +73,9 @@ export default {
       const [field, button] = await settings
         .locator(".inline-form")
         .evaluate((f) =>
-          [...f.children].map((e) => Math.round(e.getBoundingClientRect().top)),
+          [...f.querySelectorAll("input, button")].map((e) =>
+            Math.round(e.getBoundingClientRect().top),
+          ),
         );
       t.expect(
         Math.abs(field - button) <= 2,

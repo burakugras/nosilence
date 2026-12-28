@@ -185,10 +185,14 @@ function MembersList({
       <ul className="plain-list side-members" aria-label={t('communities.membersOnline')}>
         {on.map((m) => row(m, true))}
       </ul>
-      <p className="section-title">{t('communities.offline', { length: off.length })}</p>
-      <ul className="plain-list side-members" aria-label={t('communities.membersOffline')}>
-        {off.map((m) => row(m, false))}
-      </ul>
+      {off.length > 0 && (
+        <>
+          <p className="section-title">{t('communities.offline', { length: off.length })}</p>
+          <ul className="plain-list side-members" aria-label={t('communities.membersOffline')}>
+            {off.map((m) => row(m, false))}
+          </ul>
+        </>
+      )}
     </>
   )
 }

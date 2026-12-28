@@ -387,13 +387,26 @@ export function AppLayout({
       false,
     )
 
+  // The same tools on every page of Home (ADR 0176).
+  const homeTools = (
+    <>
+      <SearchBox scope={{ kind: 'conversations' }} label={t('layout.searchYourConversations')} />
+      <InboxButton />
+      <SavedButton />
+    </>
+  )
   const page =
     view === 'inbox' ? (
       <InboxPanel currentUserId={user.id} />
     ) : view === 'you' ? (
       <YouPage user={user} />
     ) : path === '/messages' ? (
-      <Page title={t('layout.newGroup')} icon="people" menuButton={menuButton}>
+      <Page
+        title={t('layout.newGroup')}
+        icon="people"
+        menuButton={menuButton}
+        headerEnd={homeTools}
+      >
         <MessagesPage />
       </Page>
     ) : path === '/invite' ? (
@@ -414,16 +427,7 @@ export function AppLayout({
         icon="people"
         menuButton={menuButton}
         wide
-        headerEnd={
-          <>
-            <SearchBox
-              scope={{ kind: 'conversations' }}
-              label={t('layout.searchYourConversations')}
-            />
-            <InboxButton />
-            <SavedButton />
-          </>
-        }
+        headerEnd={homeTools}
       >
         <FriendsPage
           username={user.username}

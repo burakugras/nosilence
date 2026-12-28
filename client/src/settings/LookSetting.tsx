@@ -55,7 +55,7 @@ export function LookSetting({ user, onSaved }: { user: User; onSaved: (user: Use
           )
         })}
       </div>
-      <p className="muted">{t('settings.profile.patternShows')}</p>
+      <p className="muted look-pattern-note">{t('settings.profile.patternShows')}</p>
       {value !== null && (
         <button type="button" className="secondary" onClick={() => void change(null)}>
           {t('settings.profile.patternAutomatic')}

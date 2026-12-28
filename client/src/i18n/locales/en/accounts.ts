@@ -117,7 +117,7 @@ export default {
   couldNotSignItOut: 'Could not sign it out.',
   signedInDevices: 'Signed-in devices',
   whereYourAccountIsSigned:
-    'Where your account is signed in now. Sign out any device you do not recognize.',
+    'Where your account is signed in now. Sign out any device you do not recognise.',
   unknownDevice: 'Unknown device',
   desktopApp: 'Nosilence app',
   deviceOn: '{{app}} on {{os}}',

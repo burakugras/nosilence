@@ -13,6 +13,7 @@ export default {
   activeNote_one: '30 günde {{count}}',
   activeNote_other: '30 günde {{count}}',
   messages: 'Mesajlar',
+  underOneADay: "Günde 1'den az",
   aDay_one: 'Günde {{count}}',
   aDay_other: 'Günde {{count}}',
   timeInVoice: 'Seste geçen süre',

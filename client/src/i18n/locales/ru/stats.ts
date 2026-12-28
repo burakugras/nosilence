@@ -15,6 +15,7 @@ export default {
   activeNote_many: '{{count}} за 30 дней',
   activeNote_other: '{{count}} за 30 дней',
   messages: 'Сообщения',
+  underOneADay: 'меньше 1 в день',
   aDay_one: '{{count}} в день',
   aDay_few: '{{count}} в день',
   aDay_many: '{{count}} в день',
