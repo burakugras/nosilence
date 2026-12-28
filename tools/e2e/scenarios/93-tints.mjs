@@ -95,15 +95,14 @@ export default {
     await text.fill("");
     t.expect((await height()) === one, "one line again");
 
-    // The lobby: the list ends where the room's card ends.
+    // The lobby: the channels start where the rooms start.
     await A.goto(`${APP}/c/${t.community.id}`);
-    await A.locator(".lobby-list li").first().waitFor();
+    await A.locator(".lobby .catch-up-card").first().waitFor();
     await settled(A);
-    const card = await box(A.locator(".lobby-live").first());
-    const row = await box(A.locator(".lobby-list li").first());
+    const card = await box(A.locator(".lobby-room").first());
+    const row = await box(A.locator(".lobby .catch-up-card").first());
     t.expect(
-      Math.abs(card.right - row.right) <= 1 &&
-        Math.abs(card.left - row.left) <= 1,
+      Math.abs(card.left - row.left) <= 1,
       `the lobby's edges: ${JSON.stringify({ card, row })}`,
     );
 

@@ -24,7 +24,7 @@ export default {
       await A.goto(APP + t.channelUrl());
       await setLook(A, theme);
       await A.locator(".side-list").getByText("Lobby", { exact: true }).click();
-      const card = await rect(A.locator(".lobby-live"));
+      const card = await rect(A.locator(".lobby-rooms > ul"));
       const page = await rect(A.locator(".main-scroll"));
       t.expect(
         card.left - page.left >= 16 && page.right - card.right >= 16,

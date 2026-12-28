@@ -92,6 +92,14 @@ export default {
         await person.evaluate((el) => el === document.activeElement),
         "the moved row keeps the focus",
       );
+      // Saved before it goes back: else the order asked for below could still be
+      // the one from the start, and the reload would cut the saving off.
+      const saved = async () =>
+        (await call("/api/sidebar-pins", { cookie: t.a.cookie })).pins[0].type;
+      await t.until(
+        async () => (await saved()) !== "channel",
+        "the server has the first move",
+      );
       await person.dragTo(channel);
       await t.until(
         async () => (await order()).join() === [first, second].join(),
@@ -99,9 +107,7 @@ export default {
       );
       // On screen at once; kept once the server has it.
       await t.until(
-        async () =>
-          (await call("/api/sidebar-pins", { cookie: t.a.cookie })).pins[0]
-            .type === "channel",
+        async () => (await saved()) === "channel",
         "the server has the order",
       );
       await A.reload();

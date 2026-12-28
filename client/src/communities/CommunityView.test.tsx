@@ -201,16 +201,46 @@ describe('a community', () => {
     renderCommunity(`/c/${C}`)
     const lobby = await screen.findByRole('heading', { level: 1, name: 'Ekip' })
     expect(lobby).toBeInTheDocument()
-    const list = screen.getByRole('heading', { name: /Rooms and channels/ }).parentElement!
-    expect(within(list).getByRole('link', { name: /^general/ })).toHaveAttribute(
+    const list = screen.getByRole('list', { name: /Text channels/ })
+    expect(within(list).getByRole('link', { name: 'general' })).toHaveAttribute(
       'href',
       `/c/${C}/${T1}`,
     )
+    // A channel's card says what waits and its newest message (ADR 0177).
+    expect(within(list).getByText('4 unread')).toBeInTheDocument()
+    expect(await within(list).findAllByText('hello')).toHaveLength(2)
+    // Nobody is in the room: its seats, and Join.
+    const rooms = screen.getByRole('heading', { name: 'Voice rooms' }).parentElement!
+    expect(within(rooms).getByText('8 empty seats')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Lobby' })).toHaveAttribute('aria-current', 'page')
     // No channel is open: no message box.
     expect(screen.queryByRole('textbox', { name: /^Message / })).toBeNull()
     // The members counted in the language's words (ADR 0088).
     expect(screen.getByText(/2 members/)).toBeInTheDocument()
+  })
+
+  it('the lobby shows who is in a room, and joins it (ADR 0177)', async () => {
+    const { state } = renderCommunity(`/c/${C}`)
+    await screen.findByRole('heading', { level: 1, name: 'Ekip' })
+    act(() =>
+      state.listener!.presence([
+        {
+          id: 'u2',
+          display_name: 'Ayşe',
+          voice_channel_id: VOICE,
+          avatar: null,
+          status: 'online',
+          status_text: null,
+          status_expires_at: null,
+        },
+      ]),
+    )
+    const people = await screen.findByRole('list', { name: 'Talking in General now' })
+    expect(within(people).getByText('Ayşe')).toBeInTheDocument()
+    expect(screen.getByText(/1 in voice/)).toBeInTheDocument()
+    const join = screen.getByRole('button', { name: 'Join General from the lobby' })
+    fireEvent.click(join)
+    await vi.waitFor(() => expect(join).toBeDisabled())
   })
 
   it('a live event in a voice channel is joined from its lobby row (ADR 0088)', async () => {
@@ -233,9 +263,8 @@ describe('a community', () => {
     ]
     try {
       renderCommunity(`/c/${C}`)
-      const rooms = (await screen.findByRole('heading', { name: /Rooms and channels/ }))
-        .parentElement!
-      const join = await within(rooms).findByRole('button', { name: 'Join Game night in General' })
+      const planned = await screen.findByRole('list', { name: 'Upcoming events' })
+      const join = within(planned).getByRole('button', { name: 'Join Game night in General' })
       fireEvent.click(join)
       await vi.waitFor(() => expect(join).toBeDisabled())
     } finally {
