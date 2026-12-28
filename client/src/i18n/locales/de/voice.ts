@@ -42,6 +42,7 @@ export default {
   shownOutside: 'Wird in einem eigenen Fenster gezeigt.',
   bringBackShort: 'Zurückholen',
   fullScreen: 'Vollbild',
+  leaveFullScreen: 'Vollbild verlassen',
   closeTheLargeVideo: 'Großes Video schließen',
   close: 'Schließen',
   resizeTheVideo: 'Videogröße ändern',

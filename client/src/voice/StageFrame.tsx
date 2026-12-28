@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { dragStageWindow, isDesktop, shiftStageWindow } from '../platform'
@@ -31,6 +38,10 @@ type Props = {
   /** Before the title, while large. */
   mark: ReactNode
   title: ReactNode
+  /** The picture says it itself: no mark or title while large (ADR 0179). */
+  untitled?: boolean
+  /** The player has a full-screen button of its own. */
+  ownFullScreen?: boolean
   /** The sound's controls, short in the small window. */
   sound?: (short: boolean) => ReactNode
   /** What only fits while large. */
@@ -94,28 +105,47 @@ function CloseButton({ closeLabel, onClose }: Pick<Props, 'closeLabel' | 'onClos
   )
 }
 
+const onFullScreen = (l: () => void) => {
+  document.addEventListener('fullscreenchange', l)
+  return () => document.removeEventListener('fullscreenchange', l)
+}
+
 function Large({ slot, ...p }: Props & { slot: HTMLElement }) {
   const { t } = useTranslation()
   const own = useRef<HTMLElement>(null)
   const box = p.box ?? own
+  // Closing full screen goes back to the page; what is on goes on (ADR 0179).
+  const full = useSyncExternalStore(
+    onFullScreen,
+    () => !!document.fullscreenElement && document.fullscreenElement === box.current,
+  )
   return (
-    <section className={`stream-view ${p.className ?? ''}`} aria-label={p.label} ref={box}>
+    <section className={`stream-view large ${p.className ?? ''}`} aria-label={p.label} ref={box}>
       <header className="stream-view-header">
-        {p.mark}
-        <strong>{p.title}</strong>
+        {!p.untitled && p.mark}
+        {!p.untitled && <strong>{p.title}</strong>}
         {p.sound?.(false)}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t('voice.fullScreen')}
-          title={t('voice.fullScreen')}
-          onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
-        >
-          <Icon name="fullscreen" />
-        </button>
-        <OutButton stays={p.stays} />
+        {!full && !p.ownFullScreen && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('voice.fullScreen')}
+            title={t('voice.fullScreen')}
+            onClick={() => void box.current?.requestFullscreen?.().catch(() => {})}
+          >
+            <Icon name="fullscreen" />
+          </button>
+        )}
+        {!full && <OutButton stays={p.stays} />}
         {p.extra}
-        <CloseButton {...p} />
+        {full ? (
+          <CloseButton
+            closeLabel={t('voice.leaveFullScreen')}
+            onClose={() => void document.exitFullscreen().catch(() => {})}
+          />
+        ) : (
+          <CloseButton {...p} />
+        )}
       </header>
       {p.children}
       {/* Drag to share the column between the stage and the chat. */}

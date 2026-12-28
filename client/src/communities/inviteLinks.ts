@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createInvite } from '../api/communities'
+import { createInvite, listInvites } from '../api/communities'
 
-export type Made = { url: string; hours: number; maxUses: number | null; until: number }
+export type Made = { id: string; url: string; hours: number; maxUses: number | null; until: number }
 
 /**
  * The link made for each community in this session: opening the dialog again
@@ -11,20 +11,46 @@ export type Made = { url: string; hours: number; maxUses: number | null; until: 
 const made = new Map<string, Made>()
 
 /** Forgets the links made in this session (tests). */
-export const forgetMadeInvites = () => made.clear()
+export const forgetMadeInvites = () => {
+  made.clear()
+  asked.clear()
+}
 
 export const DEFAULT_HOURS = 168
 export const DEFAULT_USES = 5
 
-/** A link kept from this session, while it lasts. */
-export const keptFor = (communityId: string) => {
+/** A link kept from this session, while its time lasts. */
+const keptFor = (communityId: string) => {
   const kept = made.get(communityId)
   return kept && kept.until > Date.now() ? kept : undefined
 }
 
+// One at a time for each community: two askers get the same link.
+const asked = new Map<string, Promise<Made>>()
+
+/**
+ * The link to show: the one made earlier in this session, else a new one.
+ * The kept one may have been revoked or used up since (ADR 0179), so the
+ * server is asked whether it still works.
+ */
+export function readyLink(communityId: string): Promise<Made> {
+  const going = asked.get(communityId)
+  if (going) return going
+  const link = (async () => {
+    const kept = keptFor(communityId)
+    if (kept && (await listInvites(communityId)).some((i) => i.id === kept.id)) return kept
+    return makeLink(communityId, DEFAULT_HOURS, DEFAULT_USES)
+  })().finally(() => asked.delete(communityId))
+  asked.set(communityId, link)
+  return link
+}
+
 export async function makeLink(communityId: string, hours: number, maxUses: number | null) {
-  const { url } = await createInvite(communityId, { expires_in_hours: hours, max_uses: maxUses })
-  const next = { url, hours, maxUses, until: Date.now() + hours * 3_600_000 }
+  const { invite, url } = await createInvite(communityId, {
+    expires_in_hours: hours,
+    max_uses: maxUses,
+  })
+  const next = { id: invite.id, url, hours, maxUses, until: Date.now() + hours * 3_600_000 }
   made.set(communityId, next)
   return next
 }

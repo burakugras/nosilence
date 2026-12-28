@@ -39,6 +39,7 @@ export default {
   shownOutside: 'Shown in its own window.',
   bringBackShort: 'Bring back',
   fullScreen: 'Full screen',
+  leaveFullScreen: 'Leave full screen',
   closeTheLargeVideo: 'Close the large video',
   close: 'Close',
   resizeTheVideo: 'Resize the video',

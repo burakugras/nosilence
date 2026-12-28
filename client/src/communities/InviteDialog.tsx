@@ -7,7 +7,7 @@ import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
 import { Dialog } from '../ui/Modal'
 import { useCommunity } from './communityContext'
 import { LIFETIMES, USES } from './inviteChoices'
-import { DEFAULT_HOURS, DEFAULT_USES, keptFor, makeLink, type Made } from './inviteLinks'
+import { DEFAULT_HOURS, DEFAULT_USES, makeLink, readyLink, type Made } from './inviteLinks'
 
 /**
  * "Invite people" (ADR 0099): a small dialog with a link ready to copy. How
@@ -17,10 +17,10 @@ import { DEFAULT_HOURS, DEFAULT_USES, keptFor, makeLink, type Made } from './inv
 export function InviteDialog() {
   const { t } = useTranslation()
   const { community } = useCommunity()
-  const [link, setLink] = useState<Made | undefined>(() => keptFor(community.id))
+  const [link, setLink] = useState<Made>()
   const [changing, setChanging] = useState(false)
-  const [hours, setHours] = useState(link?.hours ?? DEFAULT_HOURS)
-  const [maxUses, setMaxUses] = useState<number | null>(link ? link.maxUses : DEFAULT_USES)
+  const [hours, setHours] = useState(DEFAULT_HOURS)
+  const [maxUses, setMaxUses] = useState<number | null>(DEFAULT_USES)
   const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState<string>()
 
@@ -38,12 +38,16 @@ export function InviteDialog() {
   const failure = (e: unknown) =>
     e instanceof ApiError ? e.message : t('communities.couldNotCreateTheInvite')
 
-  // A link is made as the dialog opens, unless one from this session is kept.
+  // A link is made as the dialog opens, unless one from this session still works.
   useEffect(() => {
-    if (keptFor(community.id)) return
     let live = true
-    makeLink(community.id, DEFAULT_HOURS, DEFAULT_USES)
-      .then((next) => live && setLink(next))
+    readyLink(community.id)
+      .then((next) => {
+        if (!live) return
+        setLink(next)
+        setHours(next.hours)
+        setMaxUses(next.maxUses)
+      })
       .catch(
         (e: unknown) =>
           live &&

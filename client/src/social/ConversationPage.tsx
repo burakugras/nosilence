@@ -194,12 +194,12 @@ export function ConversationPage({
         headerEnd={
           <>
             <ConversationBell id={id} name={title} />
+            <SavedButton />
             <SearchBox
               scope={{ kind: 'conversations' }}
               label={t('social.searchYourConversations')}
             />
             <InboxButton />
-            <SavedButton />
           </>
         }
         focusId={focusId}

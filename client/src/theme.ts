@@ -71,7 +71,15 @@ export function appliedTheme(value: ThemeChoice = choice): 'dark' | 'light' {
   return value
 }
 
+/**
+ * A laptop's screen, by the screen and not the window: a window made smaller
+ * on a large screen keeps its text (ADR 0179).
+ */
+const onLaptop = () =>
+  typeof window !== 'undefined' && window.screen?.width >= 1000 && window.screen.height <= 900
+
 function apply() {
+  document.documentElement.toggleAttribute('data-laptop', onLaptop())
   document.documentElement.dataset.theme = appliedTheme()
   // Violet is the tokens' own; the others override them.
   if (tone === 'violet') delete document.documentElement.dataset.tone
@@ -94,6 +102,10 @@ export function setThemeChoice(value: ThemeChoice) {
 /** Call once at start: applies the theme and follows system changes. */
 export function startTheme() {
   apply()
+  // Taken over to another screen, the window changes size as well.
+  window.addEventListener('resize', () =>
+    document.documentElement.toggleAttribute('data-laptop', onLaptop()),
+  )
   systemQuery()?.addEventListener?.('change', () => {
     if (choice === 'system') apply()
   })

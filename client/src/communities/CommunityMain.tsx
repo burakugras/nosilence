@@ -147,6 +147,13 @@ export function CommunityMain({
   // The page's tools, in a channel and in the lobby alike.
   const tools = (
     <>
+      <SavedButton />
+      <SearchBox
+        scope={{ kind: 'community', id: view.community.id }}
+        label={t('communities.search', { name: view.community.name })}
+      />
+      <InboxButton />
+      {/* Last, beside the column it opens (ADR 0179). */}
       <button
         type="button"
         className="icon-button"
@@ -156,12 +163,6 @@ export function CommunityMain({
       >
         <Icon name="people" />
       </button>
-      <SearchBox
-        scope={{ kind: 'community', id: view.community.id }}
-        label={t('communities.search', { name: view.community.name })}
-      />
-      <InboxButton />
-      <SavedButton />
     </>
   )
 

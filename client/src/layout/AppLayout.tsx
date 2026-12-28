@@ -390,9 +390,9 @@ export function AppLayout({
   // The same tools on every page of Home (ADR 0176).
   const homeTools = (
     <>
+      <SavedButton />
       <SearchBox scope={{ kind: 'conversations' }} label={t('layout.searchYourConversations')} />
       <InboxButton />
-      <SavedButton />
     </>
   )
   const page =
@@ -443,13 +443,13 @@ export function AppLayout({
         menuButton={menuButton}
         headerEnd={
           <>
+            <SavedButton />
             <SearchBox
               scope={{ kind: 'conversations' }}
               label={t('layout.searchYourConversations')}
             />
             <EventsButton />
             <InboxButton />
-            <SavedButton />
           </>
         }
       >

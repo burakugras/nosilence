@@ -14,8 +14,11 @@ import { Icon } from '../ui/Icon'
 import { callPlace, channelOf, endCall } from '../voice/call'
 import { toggleDeafen, toggleMute, useCallState, useControls } from '../voice/callState'
 import { toggleCamera, useCamera } from '../voice/camera'
-import { toggleScreenShare, useScreenShare } from '../voice/screenShare'
+import { toggleScreenShare, useScreenShare, watchScreen } from '../voice/screenShare'
 import { VoiceCards } from '../voice/VoiceCards'
+import { openBoard, useBoard } from '../board/board'
+import type { OnlineMember } from '../gateway/types'
+import { openWatch, useWatch } from '../watch/watchTogether'
 import { useCommunity } from './communityContext'
 import { useJoinVoice } from './useJoinVoice'
 
@@ -41,6 +44,7 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
         {here.length > 0 && <span className="live-dot" aria-hidden="true" />}
         <strong>{here.length === 0 ? t('communities.nobodyHereYet') : count}</strong>
         {inThisCall && <span className="room-scene-you">{t('communities.youAreHere')}</span>}
+        <RoomNow here={here} me={currentUserId} inCall={inThisCall} folded={folded} />
         {inThisCall && <CallControls />}
         <button
           type="button"
@@ -103,6 +107,89 @@ export function VoiceRoomScene({ channel }: { channel: Channel }) {
         </>
       )}
     </section>
+  )
+}
+
+/**
+ * What goes on in the room and is not in sight (ADR 0179), in its header line:
+ * screens shared while the cards are folded away, a video or the whiteboard
+ * the user hid. A click shows it.
+ */
+function RoomNow({
+  here,
+  me,
+  inCall,
+  folded,
+}: {
+  here: OnlineMember[]
+  me: string
+  inCall: boolean
+  folded: boolean
+}) {
+  const { t } = useTranslation()
+  const { watching } = useScreenShare()
+  const { session, open } = useWatch()
+  const { board, open: boardOpen } = useBoard()
+  // The cards say who shares, unless they are away.
+  const screens = folded ? here.filter((m) => m.screen_sharing && m.id !== watching) : []
+  const video = inCall && !!session && session.host !== me && (!open || !!watching)
+  const drawing = inCall && !session && !!board && (!boardOpen || !!watching)
+  if (screens.length === 0 && !video && !drawing) return null
+  return (
+    <div className="room-now">
+      {screens.map((m) =>
+        inCall && m.id !== me ? (
+          <button
+            key={m.id}
+            type="button"
+            className="room-now-item"
+            aria-label={t('communities.watchSScreen', { displayName: m.display_name })}
+            title={t('communities.watchSScreen', { displayName: m.display_name })}
+            onClick={() => watchScreen(m.id)}
+          >
+            <Icon name="screen" />
+            <span>{m.display_name}</span>
+          </button>
+        ) : (
+          <span
+            key={m.id}
+            className="room-now-item"
+            title={
+              m.id === me
+                ? t('communities.youAreSharingYourScreen')
+                : t('voice.sScreen', { name: m.display_name })
+            }
+          >
+            <Icon name="screen" />
+            <span>{m.id === me ? t('communities.youAreSharingYourScreen') : m.display_name}</span>
+          </span>
+        ),
+      )}
+      {video && (
+        <button
+          type="button"
+          className="room-now-item"
+          title={t('watch.openTheVideo')}
+          aria-label={t('watch.openTheVideo')}
+          onClick={() => openWatch(true)}
+        >
+          <Icon name="play" />
+          <span>{t('watch.video')}</span>
+        </button>
+      )}
+      {drawing && (
+        <button
+          type="button"
+          className="room-now-item"
+          title={t('board.showIt')}
+          aria-label={t('board.showIt')}
+          onClick={openBoard}
+        >
+          <Icon name="edit" />
+          <span>{t('board.whiteboard')}</span>
+        </button>
+      )}
+    </div>
   )
 }
 

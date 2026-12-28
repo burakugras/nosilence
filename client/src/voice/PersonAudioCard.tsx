@@ -32,13 +32,11 @@ export function PersonAudioCard({ person }: { person: Person }) {
           max={MAX_VOLUME * 100}
           step={5}
           value={percent}
-          list="person-volume-marks"
           aria-valuetext={`${percent}%`}
           onChange={(e) => setPersonAudio(person.id, { volume: Number(e.target.value) / 100 })}
         />
-        <datalist id="person-volume-marks">
-          <option value={100} />
-        </datalist>
+        {/* Where 100 % is: the middle. */}
+        <span className="person-volume-mark" aria-hidden="true" />
       </label>
       <label className="checkbox">
         <input

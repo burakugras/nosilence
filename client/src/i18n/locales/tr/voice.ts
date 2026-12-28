@@ -38,6 +38,7 @@ export default {
   shownOutside: 'Kendi penceresinde gösteriliyor.',
   bringBackShort: 'Geri al',
   fullScreen: 'Tam ekran',
+  leaveFullScreen: 'Tam ekrandan çık',
   closeTheLargeVideo: 'Büyük videoyu kapat',
   close: 'Kapat',
   resizeTheVideo: 'Videoyu yeniden boyutlandır',

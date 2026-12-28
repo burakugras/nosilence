@@ -2,6 +2,7 @@
 import { useScrollEdges } from './scrollEdges'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon, type IconName } from './Icon'
 import { useOpenQuestion, type Question } from './confirm'
 import { useListKeys } from './listKeys'
@@ -121,7 +122,9 @@ export function Dialog({
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   useTrappedFocus(ref, onClose, first)
-  return (
+  // In the body: a list whose edges fade (ADR 0088) would cut the dialog of a
+  // button inside it off at the list's own edges (ADR 0179).
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={(e) => {
@@ -148,7 +151,8 @@ export function Dialog({
         </header>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -167,7 +171,8 @@ function ConfirmDialog({ question }: { question: Question }) {
   const ref = useRef<HTMLDivElement>(null)
   const no = () => question.answer(false)
   useTrappedFocus(ref, no, '.confirm-cancel')
-  return (
+  // In the body as well, after the dialog that asks: over it.
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={(e) => {
@@ -197,7 +202,8 @@ function ConfirmDialog({ question }: { question: Question }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
