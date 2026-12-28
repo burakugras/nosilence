@@ -75,6 +75,9 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | @livekit/components-react | 2.9.25 | Apache-2.0 |
 | @livekit/mutex | 1.1.1 | Apache-2.0 |
 | @livekit/protocol | 1.53.0 | Apache-2.0 |
+| @livekit/track-processors (blurred background, ADR 0171) | 0.9.0 | Apache-2.0 |
+| ↳ @mediapipe/tasks-vision (its WebAssembly is served by the app) | 0.10.14 | Apache-2.0 |
+| ↳ MediaPipe selfie segmenter, square (Google; the model, `client/src/voice/selfie_segmenter.tflite`) | float16, version 1 | Apache-2.0 |
 | @sapphi-red/web-noise-suppressor (RNNoise filter, ADR 0024) | 0.4.1 | MIT |
 | ↳ @shiguredo/rnnoise-wasm (bundled in the filter's worklet) | 2022.2.0 | Apache-2.0 |
 | ↳ RNNoise (Xiph.Org Foundation, Jean-Marc Valin; in that WebAssembly build) | as built there | BSD-3-Clause |

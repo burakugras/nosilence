@@ -82,8 +82,9 @@ export default {
     },
     voiceSettings: {
       title: 'Mikrofon, Kamera und Ton',
-      text: 'Geräte wählen, Mikrofon testen, Rauschunterdrückung und Push-to-Talk.',
-      words: 'mikrofon kamera lautsprecher kopfhörer rauschen push to talk lautstärke gerät video',
+      text: 'Geräte wählen, Mikrofon testen, Rauschunterdrückung und Push-to-Talk. Die Kamera kann deinen Hintergrund unscharf machen.',
+      words:
+        'mikrofon kamera lautsprecher kopfhörer rauschen push to talk lautstärke gerät video unscharf hintergrund',
     },
     calls: {
       title: 'Anrufe mit Freunden',

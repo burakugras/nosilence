@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
+import { canBlur } from './backgroundBlur'
 import { unfocusCamera, useCamera, useCameraVideos } from './camera'
 import { CameraVideo } from './CameraVideo'
 import { useCallPeople, useScreenShare } from './screenShare'
+import { updateVoiceSettings, useVoiceSettings } from './settings'
 import { StageFrame } from './StageFrame'
 
 /**
@@ -34,9 +36,32 @@ export function CameraStage({ selfId }: { selfId: string }) {
       title={title}
       closeLabel={t('voice.closeTheLargeVideo')}
       onClose={unfocusCamera}
+      extra={self && <BlurButton />}
       resizeLabel={t('voice.resizeTheVideo')}
     >
       <CameraVideo track={track} mirrored={self} className="stream-video" />
     </StageFrame>
+  )
+}
+
+/** Blurs the user's background, or not, during the call (ADR 0171). */
+function BlurButton() {
+  const { t } = useTranslation()
+  const { cameraBlur } = useVoiceSettings()
+  const { busy } = useCamera()
+  if (!canBlur() && !cameraBlur) return null
+  const label = t('voice.blurMyBackground')
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={label}
+      title={label}
+      aria-pressed={cameraBlur}
+      disabled={busy}
+      onClick={() => updateVoiceSettings({ cameraBlur: !cameraBlur })}
+    >
+      <Icon name="blur" />
+    </button>
   )
 }

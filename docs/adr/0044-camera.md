@@ -44,7 +44,7 @@ be on together; video is encrypted end to end like the voice.
 
 - No new server state: whose camera is on comes from LiveKit itself, so the
   channel list outside the call does not show it.
-- Background blur is deferred (ROADMAP): it runs a model on every frame of the
-  sender's device.
+- Background blur was deferred here: it runs a model on every frame of the
+  sender's device. Done in ADR 0171.
 - More people with cameras on means more upload for each sender only while
   someone looks; downloads stay small because cards take the smallest layer.

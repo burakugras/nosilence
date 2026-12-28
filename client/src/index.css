@@ -6261,6 +6261,11 @@ button.live-pill:hover {
   color: var(--media-text);
 }
 
+.stream-view-header .icon-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
 /* The watched stream's sound (ADR 0126): on/off and a short slider. */
 .stream-sound {
   display: flex;

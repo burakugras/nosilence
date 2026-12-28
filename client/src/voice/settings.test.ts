@@ -21,6 +21,7 @@ describe('voice settings', () => {
       microphoneId: '',
       speakerId: '',
       cameraId: '',
+      cameraBlur: false,
       mode: 'voice',
       pushKeys: ['Ctrl', 'Shift'],
       noise: 'standard',
@@ -50,6 +51,14 @@ describe('voice settings', () => {
       pushKeys: ['Ctrl', 'KeyV'],
       microphoneId: 'mic-2',
     })
+  })
+
+  it('blurs the background only when that was chosen', () => {
+    localStorage.setItem('nosilence.voice-settings', '{"cameraBlur":"yes"}')
+    expect(getVoiceSettings().cameraBlur).toBe(false)
+    updateVoiceSettings({ cameraBlur: true })
+    resetVoiceSettingsForTests()
+    expect(getVoiceSettings().cameraBlur).toBe(true)
   })
 
   it('ignores broken or unknown stored values', () => {

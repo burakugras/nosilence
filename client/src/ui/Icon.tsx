@@ -65,6 +65,8 @@ const PATHS = {
     'M3 7h12a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1zM16 10.5l6-3.5v10l-6-3.5',
   cameraOff:
     'M3 3l18 18M9.5 7H15a1 1 0 011 1v5.5M16 10.5l6-3.5v10l-3-1.75M14.5 17H3a1 1 0 01-1-1V8a1 1 0 011-1h1.5',
+  // A person before a background that dissolves.
+  blur: 'M12 6a3 3 0 100 6 3 3 0 000-6zM6.5 20a5.5 5.5 0 0111 0M3 8h.01M3 13h.01M3 18h.01M21 8h.01M21 13h.01M21 18h.01M6 4h.01M18 4h.01',
   // A picture to choose (a frame, a hill and the sun), not the camera.
   image:
     'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 16l5-5 4 4 2-2 5 5M15.5 8a1.5 1.5 0 100 3 1.5 1.5 0 000-3z',
