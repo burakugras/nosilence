@@ -26,6 +26,12 @@ export default {
   moveTheWindow: 'Fenster verschieben: ziehen oder Pfeiltasten benutzen',
   showOnCallPage: 'Groß auf der Seite des Anrufs zeigen',
   windowSize: 'Fenstergröße',
+  moveOut: 'In einem Fenster über anderen Programmen zeigen',
+  bringBack: 'Zurück in die App holen',
+  moveOutside:
+    'Fenster verschieben: ziehen oder Pfeiltasten benutzen; mit Umschalt ändern sie die Größe',
+  shownOutside: 'Wird in einem eigenen Fenster gezeigt.',
+  bringBackShort: 'Zurückholen',
   fullScreen: 'Vollbild',
   closeTheLargeVideo: 'Großes Video schließen',
   close: 'Schließen',

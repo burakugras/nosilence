@@ -10,6 +10,7 @@
 mod games;
 mod preview;
 mod ptt;
+mod stage;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -337,12 +338,29 @@ pub fn run() {
             quit_now,
             call_ringing,
             ptt::set_push_to_talk,
+            stage::close_stage,
+            stage::drag_stage,
+            stage::shift_stage,
             games::steam_game,
             games::window_programs,
             preview::preview_page,
             preview::preview_image
         ])
         .setup(|app| {
+            // Made here, not by the configuration alone, for its one say in
+            // which windows the page may open (ADR 0166).
+            let config = app.config().app.windows[0].clone();
+            let handle = app.handle().clone();
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+                .on_new_window(move |url, features| stage::open(&handle, url, features))
+                // The page starts anew: a window it filled has nothing behind it.
+                .on_page_load(|window, load| {
+                    if load.event() == tauri::webview::PageLoadEvent::Started {
+                        stage::close(window.app_handle());
+                    }
+                })
+                .build()?;
+
             let show = MenuItem::with_id(app, "show", "Show Nosilence", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
@@ -371,7 +389,9 @@ pub fn run() {
         })
         // Closing the window hides it to the tray, so a call keeps going.
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && window.label() != stage::LABEL
+            {
                 api.prevent_close();
                 let _ = window.hide();
             }

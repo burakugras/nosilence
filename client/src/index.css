@@ -6137,6 +6137,107 @@ button.live-pill:hover {
   font-size: var(--text-s);
 }
 
+/* In a window outside the app (ADR 0166) the picture is all of it; the controls
+   lie over it while the pointer is there or the keyboard is on them. */
+.stage-out {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--media-bg);
+}
+
+.stream-view.outside .stream-view-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  gap: 0;
+  height: 36px;
+  padding: 0 var(--space-1);
+  font-size: var(--text-s);
+  cursor: grab;
+  user-select: none;
+}
+
+.stream-view.outside .stream-view-header .icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.stream-view.outside .stage-move {
+  cursor: inherit;
+}
+
+/* The window ends right beside them: the focus ring goes inside. */
+.stream-view.outside .stream-view-header .icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
+.stage-call {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--space-2);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-m);
+  background: var(--media-bar);
+}
+
+.stage-call .icon-button {
+  width: 32px;
+  height: 32px;
+  color: var(--media-text);
+}
+
+/* The host's video has the player's own controls along the bottom. */
+.stream-view.outside:has(video[controls]) .stage-call {
+  bottom: 64px;
+}
+
+.stream-view.outside :is(.stream-view-header, .stage-call) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.stream-view.outside:is(:hover, :focus-within) :is(.stream-view-header, .stage-call) {
+  opacity: 1;
+}
+
+.stream-view.outside .board-paper {
+  padding: 0;
+}
+
+.stream-view.outside .board-canvas {
+  cursor: default;
+}
+
+.stream-view.outside :is(.watch-choose, .watch-problem) {
+  overflow-y: auto;
+  padding: 36px var(--space-3) 56px;
+  font-size: var(--text-s);
+}
+
+/* On the call's page, while its stage is in that window. */
+.stage-away {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.stage-away span {
+  flex: 1;
+  min-width: 0;
+}
+
 .stage-size {
   position: absolute;
   z-index: 1;

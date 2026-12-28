@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useRef, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { dragStageWindow, isDesktop, shiftStageWindow } from '../platform'
 import { navigate } from '../router'
 import { Icon } from '../ui/Icon'
 import { callPage, useCall } from './call'
-import { useStageFloating, useStreamSlot } from './screenShare'
+import { toggleDeafen, toggleMute, useControls } from './callState'
+import { useStagePlace, useStreamSlot } from './screenShare'
 import { resizeStage, useStageShare } from './stage'
 import {
   CORNERS,
@@ -16,6 +18,7 @@ import {
   useStageFloat,
   type Corner,
 } from './stageFloat'
+import { bringStageIn, canMoveOut, holdStage, moveStageOut } from './stageOut'
 
 /** Moved less than this, a press is a click. */
 const DRAG_PX = 5
@@ -36,22 +39,44 @@ type Props = {
   onClose: () => void
   resizeLabel: string
   box?: RefObject<HTMLElement | null>
+  /** Never outside the app (ADR 0166). */
+  stays?: boolean
   children: ReactNode
 }
 
 /**
  * What the call's screen, camera, video and whiteboard share: a header over
  * the picture, in the page's place for it (ADR 0103). Large on the call's own
- * page; elsewhere a small window in a corner (ADR 0163).
+ * page; elsewhere a small window in a corner (ADR 0163), or one outside the
+ * app when the user moved it there (ADR 0166).
  */
 export function StageFrame(props: Props) {
   const slot = useStreamSlot()
-  const floating = useStageFloating()
+  const place = useStagePlace()
+  const { stays } = props
   useStageShare(slot)
+  useEffect(holdStage, [])
+  useEffect(() => {
+    if (stays && place === 'outside') bringStageIn(true)
+  }, [stays, place])
   if (!slot) return null
-  return createPortal(
-    floating ? <Small {...props} slot={slot} /> : <Large {...props} slot={slot} />,
-    slot,
+  const View = { large: Large, small: Small, outside: Outside }[place]
+  return createPortal(<View {...props} slot={slot} />, slot)
+}
+
+function OutButton({ stays }: Pick<Props, 'stays'>) {
+  const { t } = useTranslation()
+  if (stays || !canMoveOut()) return null
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={t('voice.moveOut')}
+      title={t('voice.moveOut')}
+      onClick={() => void moveStageOut()}
+    >
+      <Icon name="popOut" />
+    </button>
   )
 }
 
@@ -88,6 +113,7 @@ function Large({ slot, ...p }: Props & { slot: HTMLElement }) {
         >
           <Icon name="fullscreen" />
         </button>
+        <OutButton stays={p.stays} />
         {p.extra}
         <CloseButton {...p} />
       </header>
@@ -114,6 +140,7 @@ function Small({
   sound,
   closeLabel,
   onClose,
+  stays,
   children,
 }: Props & { slot: HTMLElement }) {
   const { t } = useTranslation()
@@ -165,6 +192,7 @@ function Small({
             <Icon name="enlarge" />
           </button>
         )}
+        <OutButton stays={stays} />
         <CloseButton closeLabel={closeLabel} onClose={onClose} />
       </header>
       {children}
@@ -195,6 +223,85 @@ function Small({
           setStageFloat({ width: to })
         }}
       />
+    </section>
+  )
+}
+
+/**
+ * In its own window over other programs: the picture alone. The controls lie
+ * over it while the pointer is there or the keyboard is on them.
+ */
+function Outside({ box, label, className, title, sound, closeLabel, onClose, children }: Props) {
+  const { t } = useTranslation()
+  const { muted, deafened } = useControls()
+  return (
+    <section className={`stream-view outside ${className ?? ''}`} aria-label={label} ref={box}>
+      {children}
+      <header
+        className="stream-view-header"
+        onPointerDown={(e) => {
+          const button = (e.target as Element).closest('button')
+          if (e.button !== 0 || (button && !button.classList.contains('stage-move'))) return
+          // The browser's window has a bar of its own to move it by.
+          if (isDesktop) dragStageWindow()
+        }}
+      >
+        {isDesktop && (
+          <button
+            type="button"
+            className="icon-button stage-move"
+            aria-label={t('voice.moveOutside')}
+            title={t('voice.moveOutside')}
+            onKeyDown={(e) => {
+              const by = {
+                ArrowLeft: [-STEP, 0],
+                ArrowRight: [STEP, 0],
+                ArrowUp: [0, -STEP],
+                ArrowDown: [0, STEP],
+              }[e.key]
+              if (!by) return
+              e.preventDefault()
+              shiftStageWindow(by[0], by[1], e.shiftKey)
+            }}
+          >
+            <Icon name="grip" />
+          </button>
+        )}
+        <strong title={label}>{title}</strong>
+        {sound?.(true)}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t('voice.bringBack')}
+          title={t('voice.bringBack')}
+          onClick={() => bringStageIn(true)}
+        >
+          <Icon name="popIn" />
+        </button>
+        <CloseButton closeLabel={closeLabel} onClose={onClose} />
+      </header>
+      <div className="stage-call">
+        <button
+          type="button"
+          className={muted ? 'icon-button off' : 'icon-button'}
+          aria-pressed={muted}
+          aria-label={t('layout.mute')}
+          title={muted ? t('layout.unmute') : t('layout.mute')}
+          onClick={toggleMute}
+        >
+          <Icon name={muted ? 'micOff' : 'mic'} />
+        </button>
+        <button
+          type="button"
+          className={deafened ? 'icon-button off' : 'icon-button'}
+          aria-pressed={deafened}
+          aria-label={t('layout.deafen')}
+          title={deafened ? t('layout.undeafen') : t('layout.deafenHearNothing')}
+          onClick={toggleDeafen}
+        >
+          <Icon name={deafened ? 'headphonesOff' : 'headphones'} />
+        </button>
+      </div>
     </section>
   )
 }

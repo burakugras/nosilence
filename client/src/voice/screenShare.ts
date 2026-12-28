@@ -25,7 +25,7 @@ let state = IDLE
 let handler: ((on: boolean) => Promise<void>) | undefined
 let qualityHandler: ((q: ShareQuality) => Promise<void>) | undefined
 let slot: HTMLElement | null = null
-let floating = false
+let kind: StagePlace = 'large'
 // The people in the user's voice channel, from the community's presence.
 let callPeople: OnlineMember[] = []
 const listeners = new Set<() => void>()
@@ -117,20 +117,25 @@ export const viewersOf = (people: OnlineMember[], id: string) =>
 /**
  * Places for the stream: the call's own page has one under its header (ADR
  * 0103); the small window in a corner takes over on every other (ADR 0163).
+ * A window outside the app goes before both while it is open (ADR 0166).
  */
-const slots: { el: HTMLElement; floating: boolean }[] = []
+export type StagePlace = 'large' | 'small' | 'outside'
+const slots: { el: HTMLElement; kind: StagePlace }[] = []
 
 function pickSlot() {
-  const next = slots.findLast((s) => !s.floating) ?? slots.at(-1)
+  const next =
+    slots.findLast((s) => s.kind === 'outside') ??
+    slots.findLast((s) => s.kind === 'large') ??
+    slots.at(-1)
   if (slot === (next?.el ?? null)) return
   slot = next?.el ?? null
-  floating = !!next?.floating
+  kind = next?.kind ?? 'large'
   notify()
 }
 
 /** Adds a place for the stream; returns what takes it away again. */
-export function addStreamSlot(el: HTMLElement, floating = false) {
-  const entry = { el, floating }
+export function addStreamSlot(el: HTMLElement, kind: StagePlace = 'large') {
+  const entry = { el, kind }
   slots.push(entry)
   pickSlot()
   return () => {
@@ -149,6 +154,7 @@ const subscribe = (l: () => void) => {
 
 export const useScreenShare = () => useSyncExternalStore(subscribe, () => state)
 export const useStreamSlot = () => useSyncExternalStore(subscribe, () => slot)
-/** Whether that place is the small window (ADR 0163). */
-export const useStageFloating = () => useSyncExternalStore(subscribe, () => floating)
+export const useStagePlace = () => useSyncExternalStore(subscribe, () => kind)
+/** Whether that place is a small one, to look at only (ADR 0163, 0166). */
+export const useStageFloating = () => useStagePlace() !== 'large'
 export const useCallPeople = () => useSyncExternalStore(subscribe, () => callPeople)

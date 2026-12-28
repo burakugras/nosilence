@@ -237,3 +237,42 @@ export const desktopPreviewPage = (url: string) =>
 /** A preview's picture fetched by the desktop app: its type and bytes (Base64). */
 export const desktopPreviewImage = (url: string) =>
   invoke<{ type: string; data: string }>('preview_image', { url })
+
+/** Where the stage's window was, and how large (CSS pixels). */
+export type StageWindowPlace = { width: number; height: number; left?: number; top?: number }
+
+type PictureInPicture = {
+  requestWindow(size: { width: number; height: number }): Promise<Window>
+}
+const pictureInPicture = () =>
+  (window as { documentPictureInPicture?: PictureInPicture }).documentPictureInPicture
+
+/**
+ * Whether an empty window over other programs can be opened (ADR 0166): our
+ * own in the desktop app, the browser's in Chrome and Edge.
+ */
+export const canOpenStageWindow = () => isDesktop || !!pictureInPicture()
+
+/** Opens it; needs a click. The page may reach into it: both have one origin. */
+export async function openStageWindow(place: StageWindowPlace): Promise<Window | null> {
+  if (!isDesktop) {
+    const { width, height } = place
+    return (await pictureInPicture()?.requestWindow({ width, height })) ?? null
+  }
+  const features = Object.entries(place).map(([k, v]) => `${k}=${Math.round(v)}`)
+  return window.open('about:blank', 'stage', ['popup', ...features].join(','))
+}
+
+/** `show`: the app's own window comes forward, also from the tray. */
+export function closeStageWindow(win: Window, show: boolean) {
+  if (isDesktop) return void invoke('close_stage', { show }).catch(() => undefined)
+  win.close()
+  if (show) window.focus()
+}
+
+/** Desktop app: the stage's window follows the pointer until it is let go. */
+export const dragStageWindow = () => void invoke('drag_stage').catch(() => undefined)
+
+/** Desktop app: moves the stage's window, or changes its size, by pixels. */
+export const shiftStageWindow = (x: number, y: number, resize: boolean) =>
+  void invoke('shift_stage', { x, y, resize }).catch(() => undefined)
