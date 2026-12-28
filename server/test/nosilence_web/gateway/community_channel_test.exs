@@ -337,4 +337,224 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
                NosilenceWeb.Gateway.Presence.list(socket.topic)
     end
   end
+
+  describe "I'm here (ADR 0178)" do
+    defp ready_of(socket, user) do
+      _ = :sys.get_state(socket.channel_pid)
+
+      case NosilenceWeb.Gateway.Presence.list(socket.topic)[user.id] do
+        nil -> :absent
+        %{metas: metas} -> Enum.find_value(metas, & &1[:ready_until])
+      end
+    end
+
+    defp say_ready(socket) do
+      ref = push(socket, "ready", %{"on" => true})
+      assert_reply ref, :ok, %{until: until}
+      until
+    end
+
+    defp own_topic(user), do: @endpoint.subscribe("user:" <> user.id)
+
+    test "shows in the presence for an hour at most, until taken back", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      own_topic(ctx.member)
+      assert ready_of(socket, ctx.member) == nil
+
+      until = say_ready(socket)
+      assert ready_of(socket, ctx.member) == until
+      {:ok, ends, _} = DateTime.from_iso8601(until)
+      assert_in_delta DateTime.diff(ends, DateTime.utc_now()), 3600, 5
+
+      # Another one's end leaves it alone.
+      ref = push(socket, "ready", %{"on" => false, "until" => "2026-01-01T00:00:00.000Z"})
+      assert_reply ref, :ok
+      assert ready_of(socket, ctx.member) == until
+
+      ref = push(socket, "ready", %{"on" => false, "until" => until})
+      assert_reply ref, :ok
+      assert ready_of(socket, ctx.member) == nil
+      cid = ctx.community.id
+
+      assert_receive %Phoenix.Socket.Broadcast{
+        event: "ready_ended",
+        payload: %{community_id: ^cid, until: ^until}
+      }
+    end
+
+    test "after a reconnect it goes on for the time left, never longer", ctx do
+      socket = join_community(ctx.member, ctx.community)
+
+      soon =
+        DateTime.utc_now()
+        |> DateTime.add(600)
+        |> DateTime.truncate(:millisecond)
+        |> DateTime.to_iso8601()
+
+      ref = push(socket, "ready", %{"on" => true, "until" => soon})
+      assert_reply ref, :ok, %{until: ^soon}
+
+      far = DateTime.utc_now() |> DateTime.add(86_400) |> DateTime.to_iso8601()
+      ref = push(socket, "ready", %{"on" => true, "until" => far})
+      assert_reply ref, :ok, %{until: until}
+      assert until < far
+
+      past = DateTime.utc_now() |> DateTime.add(-1) |> DateTime.to_iso8601()
+      ref = push(socket, "ready", %{"on" => true, "until" => past})
+      assert_reply ref, :error, %{reason: "over"}
+    end
+
+    test "ends by itself", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      own_topic(ctx.member)
+      soon = DateTime.utc_now() |> DateTime.add(150, :millisecond) |> DateTime.to_iso8601()
+      ref = push(socket, "ready", %{"on" => true, "until" => soon})
+      assert_reply ref, :ok, %{until: until}
+
+      assert_receive %Phoenix.Socket.Broadcast{event: "ready_ended", payload: %{until: ^until}},
+                     2000
+
+      assert ready_of(socket, ctx.member) == nil
+    end
+
+    test "entering a voice channel or turning invisible ends it; neither can say it", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      say_ready(socket)
+      ref = push(socket, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+      assert ready_of(socket, ctx.member) == nil
+      ref = push(socket, "ready", %{"on" => true})
+      assert_reply ref, :error, %{reason: "in_voice"}
+      ref = push(socket, "voice_leave", %{})
+      assert_reply ref, :ok
+      assert ready_of(socket, ctx.member) == nil
+
+      say_ready(socket)
+      member = Nosilence.Repo.get!(Nosilence.Accounts.User, ctx.member.id)
+      {:ok, member} = Nosilence.Profiles.set_status(member, %{"status" => "invisible"})
+      assert ready_of(socket, ctx.member) == :absent
+      ref = push(socket, "ready", %{"on" => true})
+      assert_reply ref, :error, %{reason: "invisible"}
+      # Visible again: it does not come back.
+      {:ok, _} = Nosilence.Profiles.set_status(member, %{"status" => "online"})
+      assert ready_of(socket, ctx.member) == nil
+    end
+
+    test "one per person: the last connection holds it, any can end it", ctx do
+      first = join_community(ctx.member, ctx.community)
+      second = join_community(ctx.member, ctx.community)
+      _ = :sys.get_state(first.channel_pid)
+      _ = :sys.get_state(second.channel_pid)
+
+      metas = fn ->
+        _ = :sys.get_state(first.channel_pid)
+        _ = :sys.get_state(second.channel_pid)
+        %{metas: metas} = NosilenceWeb.Gateway.Presence.list(first.topic)[ctx.member.id]
+        metas |> Enum.map(& &1.ready_until) |> Enum.reject(&is_nil/1)
+      end
+
+      say_ready(first)
+      Process.sleep(2)
+      until = say_ready(second)
+      assert metas.() == [until]
+
+      ref = push(first, "ready", %{"on" => false, "until" => until})
+      assert_reply ref, :ok
+      assert metas.() == []
+
+      say_ready(second)
+      ref = push(first, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+      assert metas.() == []
+    end
+
+    test "said again after a reconnect, the old connection's end is not told", ctx do
+      old = join_community(ctx.member, ctx.community)
+      _ = :sys.get_state(old.channel_pid)
+      until = say_ready(old)
+      own_topic(ctx.member)
+
+      new = join_community(ctx.member, ctx.community)
+      ref = push(new, "ready", %{"on" => true, "until" => until})
+      assert_reply ref, :ok, %{until: ^until}
+      refute_receive %Phoenix.Socket.Broadcast{event: "ready_ended"}, 100
+      assert ready_of(new, ctx.member) == until
+    end
+
+    test "someone timed out cannot say it; it is limited", ctx do
+      socket = join_community(ctx.member, ctx.community)
+      for _ <- 1..10, do: say_ready(socket)
+      ref = push(socket, "ready", %{"on" => true})
+      assert_reply ref, :error, %{reason: "rate_limited"}
+
+      other = confirmed_user_fixture()
+      :ok = join_fixture(ctx.owner, ctx.community, other)
+      {:ok, _} = Nosilence.Moderation.timeout(ctx.owner, ctx.community.id, other.id, 3600)
+      socket = join_community(other, ctx.community)
+      ref = push(socket, "ready", %{"on" => true})
+      assert_reply ref, :error, %{reason: "forbidden"}
+    end
+
+    test "from a room, those who wait are invited; blocked people silently not", ctx do
+      waiting = join_community(ctx.member, ctx.community)
+      blocked = confirmed_user_fixture()
+      :ok = join_fixture(ctx.owner, ctx.community, blocked)
+      :ok = Nosilence.Social.block(blocked, ctx.owner.id)
+      blocking = join_community(blocked, ctx.community)
+      idle = confirmed_user_fixture()
+      :ok = join_fixture(ctx.owner, ctx.community, idle)
+      join_community(idle, ctx.community)
+      say_ready(waiting)
+      say_ready(blocking)
+      Enum.each([ctx.member, blocked, idle], &own_topic/1)
+
+      caller = join_community(ctx.owner, ctx.community)
+      ref = push(caller, "ready_call", %{})
+      assert_reply ref, :error, %{reason: "not_in_voice"}
+
+      ref = push(caller, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+      ref = push(caller, "ready_call", %{})
+      assert_reply ref, :ok
+
+      topic = "user:" <> ctx.member.id
+      channel_id = ctx.channel.id
+      owner_id = ctx.owner.id
+
+      assert_receive %Phoenix.Socket.Broadcast{
+        topic: ^topic,
+        event: "voice_invite",
+        payload: %{channel_id: ^channel_id, from: %{id: ^owner_id, display_name: "Owner"}}
+      }
+
+      refute_receive %Phoenix.Socket.Broadcast{event: "voice_invite"}, 100
+
+      for _ <- 1..2 do
+        ref = push(caller, "ready_call", %{})
+        assert_reply ref, :ok
+      end
+
+      ref = push(caller, "ready_call", %{})
+      assert_reply ref, :error, %{reason: "rate_limited"}
+    end
+
+    test "no more are invited than the room has seats", ctx do
+      ctx.channel |> Ecto.Changeset.change(capacity: 2) |> Nosilence.Repo.update!()
+      late = confirmed_user_fixture()
+      :ok = join_fixture(ctx.owner, ctx.community, late)
+      say_ready(join_community(ctx.member, ctx.community))
+      Process.sleep(2)
+      say_ready(join_community(late, ctx.community))
+      Enum.each([ctx.member, late], &own_topic/1)
+
+      caller = join_community(ctx.owner, ctx.community)
+      ref = push(caller, "voice_join", %{"channel_id" => ctx.channel.id})
+      assert_reply ref, :ok
+      ref = push(caller, "ready_call", %{})
+      assert_reply ref, :ok
+      topic = "user:" <> ctx.member.id
+      assert_receive %Phoenix.Socket.Broadcast{event: "voice_invite", topic: ^topic}
+      refute_receive %Phoenix.Socket.Broadcast{event: "voice_invite"}, 100
+    end
+  end
 end

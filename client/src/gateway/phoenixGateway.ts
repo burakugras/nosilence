@@ -6,7 +6,7 @@ import { socketUrl } from '../platform'
 import { statusOf, type PresenceMeta } from '../presence/status'
 import { rememberAvatars } from '../ui/avatars'
 import { forgetConnection, noteSocket } from './connection'
-import type { ConnectCommunity, OnlineMember, OpenVoiceTopic } from './types'
+import type { ConnectCommunity, OnlineMember, OpenVoiceTopic, ReadyAnswer } from './types'
 
 // Retry quickly at first so a short network drop recovers within the 3 s target.
 const RECONNECT_MS = [100, 500, 1000, 2000]
@@ -84,6 +84,10 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     muted: metas.find((m) => m.voice_channel_id)?.muted === true,
     deafened: metas.find((m) => m.voice_channel_id)?.deafened === true,
     away: metas.find((m) => m.voice_channel_id)?.away === true,
+    // In voice on another device: they are talking already.
+    ready_until: metas.some((m) => m.voice_channel_id)
+      ? null
+      : (metas.map((m) => m.ready_until).find(Boolean) ?? null),
     avatar: first.avatar ?? null,
     look: first.look,
     status: statusOf(metas),
@@ -91,6 +95,10 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
     status_expires_at: first.status_expires_at ?? null,
   }
 }
+
+/** Joined now; while it is not, joining again says what is to be said. The types leave `state` out. */
+const isJoined = (ch: ReturnType<Socket['channel']>) =>
+  (ch as unknown as { state: string }).state === 'joined'
 
 /** One shared WebSocket; one channel per open community page. */
 export const connectCommunity: ConnectCommunity = (communityId, listener) => {
@@ -104,6 +112,25 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
       channel?.push('voice_state', voiceState)
   }
   let channel: ReturnType<Socket['channel']> | undefined
+  // "I'm here" (ADR 0178), while the user means it.
+  let ready: { until?: string; answer: ReadyAnswer } | undefined
+  const pushReady = () => {
+    const mine = ready
+    if (!mine || !channel || !isJoined(channel)) return
+    channel
+      .push('ready', { on: true, until: mine.until ?? null })
+      .receive('ok', ({ until }: { until: string }) => {
+        // Taken back before the answer came.
+        if (ready !== mine) return channel?.push('ready', { on: false, until })
+        mine.until = until
+        mine.answer.said(until)
+      })
+      .receive('error', ({ reason }: { reason?: string }) => {
+        if (ready !== mine) return
+        ready = undefined
+        mine.answer.refused(reason ?? '')
+      })
+  }
 
   void acquireSocket().then((s) => {
     if (closed) return releaseSocket()
@@ -151,6 +178,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
         if (voiceChannelId && watching) ch.push('screen_watch', { user_id: watching })
         if (voiceChannelId) pushVoiceState()
         if (idle) ch.push('activity', { idle })
+        pushReady()
         listener.joined()
       })
       .receive('error', () => listener.removed())
@@ -177,6 +205,18 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     setVoiceState(state) {
       voiceState = state
       if (voiceChannelId) channel?.push('voice_state', state)
+    },
+    sayReady(answer) {
+      ready = { answer }
+      // Not joined yet: joining says it.
+      pushReady()
+    },
+    endReady(until) {
+      ready = undefined
+      if (until && channel && isJoined(channel)) channel.push('ready', { on: false, until })
+    },
+    callReady() {
+      channel?.push('ready_call', {})
     },
     close() {
       if (closed) return
@@ -247,6 +287,9 @@ const USER_EVENTS = [
   'call_state',
   'call_ring',
   'call_ring_end',
+  // "I'm here" (ADR 0178): called to someone's room; one's own ended.
+  'voice_invite',
+  'ready_ended',
 ] as const
 export type UserEventName = (typeof USER_EVENTS)[number] | 'joined'
 

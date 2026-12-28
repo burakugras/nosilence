@@ -135,7 +135,14 @@ config :nosilence, Nosilence.RateLimit,
   # pages and pictures fetched for link previews per user (ADR 0041)
   link_preview: [limit: 20, window: 60_000],
   # posts through one webhook (ADR 0123): 30 a minute
-  webhook: [limit: 30, window: 60_000]
+  webhook: [limit: 30, window: 60_000],
+  # saying "I'm here" in a community (ADR 0178), per user
+  ready: [limit: 10, window: 60_000],
+  # calling those who are here to one's room (ADR 0178), per user
+  voice_invite: [limit: 3, window: 60_000]
+
+# How long "I'm here" lasts before it ends by itself (ADR 0178).
+config :nosilence, NosilenceWeb.Gateway.Ready, minutes: 60
 
 # Text messages (limits are configuration, see docs/ROADMAP.md rule 6).
 config :nosilence, Nosilence.Messaging, max_message_length: 2000, page_size: 50

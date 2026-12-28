@@ -17,17 +17,22 @@ import { Icon } from '../ui/Icon'
 import { toast } from '../ui/toasts'
 import { dropRing, ringNames, useRings, type Ring } from './conversationCalls'
 import { joinConversationCall } from './joinConversationCall'
+import { useReadyCards } from './ready'
+import { ReadyCards } from './ReadyCards'
 
 export function RingCards() {
   const rings = useRings()
+  const ready = useReadyCards()
   // Names come from the conversation list: follow it as it loads.
   useConversations()
-  if (rings.length === 0) return null
+  if (rings.length === 0 && ready.length === 0) return null
   return (
     <div className="ring-cards">
       {rings.map((ring) => (
         <RingCard key={ring.conversation_id} ring={ring} />
       ))}
+      {/* "I'm here" (ADR 0178) */}
+      <ReadyCards />
     </div>
   )
 }

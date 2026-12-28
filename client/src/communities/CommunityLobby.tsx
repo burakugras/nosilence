@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 /**
  * A community's lobby (ADR 0055, 0177): what opens when no channel is picked.
  * A band of circles in the community's colours with its name and, in the
- * circles, who is in voice now; then cards as on Home: the voice rooms with
+ * circles, who is in voice now; who would talk (ADR 0178); then cards as on Home: the voice rooms with
  * Join, the text channels with their newest message (opened on this device),
  * and beside them what is planned.
  */
@@ -27,6 +27,7 @@ import { useCommunity } from './communityContext'
 import { whenText } from './events/eventTime'
 import { useCommunityEvents } from './events/eventsStore'
 import { LobbyBand } from './LobbyBand'
+import { LobbyReady } from './LobbyReady'
 import { lobbyPreviewsKey } from './lobbyPreviews'
 import { useJoinVoice } from './useJoinVoice'
 
@@ -125,6 +126,13 @@ export function CommunityLobby({ header }: { header: ReactNode }) {
 
         <div className="lobby-body">
           <FormMessage reserve={false} text={message} />
+          {voice.length > 0 && (
+            <LobbyReady
+              rooms={voice.map((c) => ({ channel: c, people: inRoom(c).length }))}
+              joining={joining !== undefined}
+              join={joinChannel}
+            />
+          )}
           {voice.length > 0 && (
             <section className="home-block lobby-rooms" aria-labelledby="lobby-rooms">
               <h2 id="lobby-rooms">{t('home.voiceRooms')}</h2>

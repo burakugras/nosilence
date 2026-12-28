@@ -31,6 +31,8 @@ import { Popover } from '../ui/Popover'
 import { useCallState } from '../voice/callState'
 import { channelOf } from '../voice/call'
 import { usePeopleAudio } from '../voice/peopleAudio'
+import { readyNames, readyPeople } from '../voice/ready'
+import { useBlocked } from '../social/friendsStore'
 import { watchScreen } from '../voice/screenShare'
 import { PersonAudioCard } from '../voice/PersonAudioCard'
 import { VoiceStateIcons } from '../voice/VoiceStateIcons'
@@ -102,6 +104,9 @@ export function CommunitySidebar({
   // Someone joining later makes the list longer at the foot (ADR 0143): it
   // follows them, but only while the user still has the channel in sight,
   // so reading other channels is not pulled away.
+  // Who would talk now (ADR 0178), without the people the user blocked.
+  useBlocked()
+  const ready = readyPeople(live.online, currentUserId)
   const inCallHere = live.online.filter(
     (m) => callChannelId !== undefined && m.voice_channel_id === callChannelId,
   ).length
@@ -399,6 +404,18 @@ export function CommunitySidebar({
         >
           <Icon name="home" />
           <span className="name">{t('communities.lobby')}</span>
+          {/* Who would talk now (ADR 0178), seen from any channel. */}
+          {ready.length > 0 && (
+            <span
+              className="lobby-ready-count"
+              title={t('ready.upForATalk', { names: readyNames(ready), count: ready.length })}
+            >
+              <span aria-hidden="true">{ready.length}</span>
+              <span className="visually-hidden">
+                {t('ready.upForATalk', { names: readyNames(ready), count: ready.length })}
+              </span>
+            </span>
+          )}
         </Link>
         <EventsEntry onJoin={(c) => void joinChannel(c)} />
         {groups(categories, channels).map(({ category, channels: inGroup }) => {

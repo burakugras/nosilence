@@ -4,7 +4,7 @@
 // and say they match. A shield shows beside each. Then B starts over with a
 // new identity and rejoins: A sees a yellow warning, and the call goes on.
 import { confirmIn } from "../lib/confirm.mjs";
-import { call } from "../lib/api.mjs";
+import { APP, call } from "../lib/api.mjs";
 import { joinVoice } from "../lib/voice.mjs";
 
 /** A and B verified no one: a run that failed half way may have left records. */
@@ -70,6 +70,11 @@ export default {
   async run(t) {
     const { A, B } = t;
     await forgetEachOther(t);
+    // Not on whatever the scenario before left open.
+    for (const page of [A, B]) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(APP + "/");
+    }
     await confirmed(A);
     await confirmed(B);
     await joinVoice(t, A);

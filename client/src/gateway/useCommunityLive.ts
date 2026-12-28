@@ -67,6 +67,10 @@ export type CommunityLive = {
   setVoiceChannel: (channelId: string | null) => void
   /** The user is typing in one of the community's text channels (ADR 0022). */
   typing: (channelId: string) => void
+  /** Ends the user's "I'm here" (ADR 0178), wherever they said it. */
+  endReady: (until: string) => void
+  /** Invites those who said it to the user's voice channel. */
+  callReady: () => void
   subscribe: (handler: Handler) => () => void
 }
 
@@ -133,6 +137,14 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     connection.current?.typing?.(id)
   }, [])
 
+  const endReady = useCallback((until: string) => {
+    connection.current?.endReady?.(until)
+  }, [])
+
+  const callReady = useCallback(() => {
+    connection.current?.callReady?.()
+  }, [])
+
   const subscribe = useCallback((handler: Handler) => {
     handlers.current.add(handler)
     return () => {
@@ -140,5 +152,15 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
     }
   }, [])
 
-  return { online, synced, generation, joins, setVoiceChannel, typing, subscribe }
+  return {
+    online,
+    synced,
+    generation,
+    joins,
+    setVoiceChannel,
+    typing,
+    endReady,
+    callReady,
+    subscribe,
+  }
 }

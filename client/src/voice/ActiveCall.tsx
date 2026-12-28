@@ -12,6 +12,7 @@ import { reportCallPeople, useScreenShare } from './screenShare'
 import { useControls } from './callState'
 import { watchAway } from './away'
 import { streamSounds, type StreamPresence } from './streamSounds'
+import { noteCalled, takeCallOver } from './ready'
 
 // LiveKit is large; load it only when the user joins a channel.
 const VoiceRoom = lazy(() => import('./VoiceRoom').then((m) => ({ default: m.VoiceRoom })))
@@ -89,7 +90,13 @@ function CallHolder({ call }: { call: ChannelCall }) {
           topic={`voice:${call.channel.id}`}
           communityId={call.communityId}
           joinStartedAt={call.startedAt}
-          onConnected={() => connection.current?.setVoiceChannel(call.channel.id)}
+          onConnected={() => {
+            connection.current?.setVoiceChannel(call.channel.id)
+            // "Go together" (ADR 0178): those who wait are called to this room.
+            if (!takeCallOver(call.channel.id)) return
+            connection.current?.callReady?.()
+            noteCalled(call.communityId)
+          }}
           onLeave={endCall}
         />
       </Suspense>

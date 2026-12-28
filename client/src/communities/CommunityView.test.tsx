@@ -243,6 +243,36 @@ describe('a community', () => {
     await vi.waitFor(() => expect(join).toBeDisabled())
   })
 
+  it('the lobby says who would talk, and the user says it too (ADR 0178)', async () => {
+    const { state } = renderCommunity(`/c/${C}`)
+    const strip = await screen.findByRole('region', { name: 'Who is up for a talk' })
+    expect(within(strip).getByText('Up for a talk?')).toBeInTheDocument()
+    const ayse = {
+      id: 'u2',
+      display_name: 'Ayşe',
+      voice_channel_id: null,
+      avatar: null,
+      status: 'online' as const,
+      status_text: null,
+      status_expires_at: null,
+      ready_until: '2026-11-19T11:00:00.000Z',
+    }
+    act(() => state.listener!.presence([ayse]))
+    expect(within(strip).getByText('Ayşe is up for a talk')).toBeInTheDocument()
+    // Also from any channel: at the Lobby's row.
+    expect(screen.getByRole('link', { name: /^Lobby.*Ayşe is up for a talk/ })).toBeInTheDocument()
+    expect(within(strip).queryByRole('button', { name: 'Go together' })).toBeNull()
+
+    const me = { ...ayse, id: 'u1', display_name: 'Burak', ready_until: '2026-11-19T11:30:00.000Z' }
+    act(() => state.listener!.presence([ayse, me]))
+    expect(within(strip).getByText('General is empty. Go in together?')).toBeInTheDocument()
+    expect(within(strip).getByRole('button', { name: 'Go together' })).toBeEnabled()
+
+    act(() => state.listener!.presence([me]))
+    expect(within(strip).getByText("You're here, waiting")).toBeInTheDocument()
+    expect(within(strip).getByRole('button', { name: 'Never mind' })).toBeEnabled()
+  })
+
   it('a live event in a voice channel is joined from its lobby row (ADR 0088)', async () => {
     lobbyEvents = [
       {

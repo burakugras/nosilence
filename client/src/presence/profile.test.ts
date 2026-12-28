@@ -37,6 +37,8 @@ describe('status', () => {
           deafened: false,
           // The desktop app plays (ADR 0117); the other tab does not clear it.
           game: { name: 'Celeste', since: '2026-12-23T10:00:00Z' },
+          // Said on another device: in a call, they are talking already.
+          ready_until: '2026-12-28T20:00:00.000Z',
         },
       ]),
     ).toEqual({
@@ -53,7 +55,15 @@ describe('status', () => {
       muted: true,
       deafened: false,
       away: false,
+      ready_until: null,
     })
+  })
+
+  it('"I\'m here" on any connection shows (ADR 0178)', () => {
+    const until = '2026-12-28T20:00:00.000Z'
+    expect(toOnlineMember('u1', [{ ready_until: null }, { ready_until: until }]).ready_until).toBe(
+      until,
+    )
   })
 
   it('a status text disappears when it ends', () => {

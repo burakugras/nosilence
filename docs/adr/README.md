@@ -200,3 +200,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0175](0175-counted-once.md) | A message is counted once: a count from the server says how far it goes, and a live event the count has already adds nothing |
 | [0176](0176-one-shape-again.md) | One shape again: one kind of heading in settings, labels equally near their fields, edges in line, a band that fills its width |
 | [0177](0177-living-lobby.md) | The lobby's band seats who is in voice in its circles; rooms and channels are cards, a channel's with its newest message |
+| [0178](0178-im-here.md) | "I'm here": a member says they would talk before entering a room, kept in the presence for an hour at most; others are invited to a room, never moved |
