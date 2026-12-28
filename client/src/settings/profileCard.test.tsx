@@ -7,7 +7,7 @@ import { setMyProfile } from '../presence/myProfile'
 import { BioForm } from './BioForm'
 import { LookSetting } from './LookSetting'
 
-const api = vi.hoisted(() => ({ saveLook: vi.fn(), saveBio: vi.fn(), fetchBio: vi.fn() }))
+const api = vi.hoisted(() => ({ saveLook: vi.fn(), saveBio: vi.fn(), fetchAbout: vi.fn() }))
 vi.mock('../api/profile', () => api)
 
 const user = { id: 'u1', email: 'a@b.c', display_name: 'Ada' } as User

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTouch } from '../ui/phone'
-import { callLineText } from '../voice/callDuration'
 import { useTranslation } from 'react-i18next'
-import { t, useLanguage } from '../i18n'
+import { useLanguage } from '../i18n'
 /**
  * Home (ADR 0056, 0168): people first. A greeting, the voice rooms friends
  * are in, then a row per place with something new: its newest message (opened
@@ -13,9 +12,7 @@ import { toast } from '../ui/toasts'
 import { keep, recall } from '../data/memoryCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { listConversations, openDirect, type ConversationSummary } from '../api/conversations'
-import { mentionable } from '../communities/mentionNames'
 import { inReadersLanguage } from '../communities/channelName'
-import { namesForMentions } from '../communities/mentions'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
 import { listPlaces, type Places } from '../api/places'
 import { listFriends, type Person } from '../api/social'
@@ -25,7 +22,6 @@ import { setCreateJoinOpen } from '../communities/createJoinStore'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { useUserEvents } from '../gateway/userLive'
-import { channelApi, conversationMessages } from '../keys/sealedMessages'
 import { useFriendsPresence } from '../presence/friendsPresence'
 import { activeChannels, useFriendsActivity } from '../presence/friendsActivity'
 import {
@@ -38,7 +34,6 @@ import { Skeleton } from '../ui/Skeleton'
 import { Icon, type IconName } from '../ui/Icon'
 import { navigate } from '../router'
 import { setSwitcherOpen, SHORTCUT } from '../switcher/switcherStore'
-import { formatDay, formatTime } from '../ui/dates'
 import { recentPlaces } from '../switcher/recent'
 import {
   catchUpGroups,
@@ -48,34 +43,20 @@ import {
   summary,
   type Group,
   type Room,
-  type Source,
 } from './catchUpGroups'
 import { ComingUp } from './ComingUp'
 import { Rooms } from './Rooms'
 import { joinVoiceChannel } from './joinVoice'
 import { awayFor } from './lastSeen'
+import { apiFor, newest, sent, type Preview } from './newest'
 
 /** Places whose newest message is shown (the rest show their count). */
 const PREVIEWS = 6
-
-/** `call`: the newest is a call's line (ADR 0110), not a message to answer. */
-type Preview = {
-  id: string
-  who: string
-  text: string
-  /** When it was sent. */
-  at: string
-  call?: 'answered' | 'missed' | 'declined'
-}
 
 const KEY = 'catch-up'
 
 /** Friends around, beside what is new; the rest are on the Friends page. */
 const AROUND = 6
-
-/** The time today, else the day. */
-const sent = (at: string) =>
-  new Date(at).toDateString() === new Date().toDateString() ? formatTime(at) : formatDay(at)
 
 const few = (count: number) => (count > 99 ? '99+' : count)
 
@@ -84,40 +65,6 @@ type KeptCatchUp = {
   events?: UpcomingEvent[]
   friends?: Person[]
   previews: Record<string, Preview | null>
-}
-
-const apiFor = (s: Source) =>
-  s.kind === 'channel'
-    ? { api: channelApi(s.communityId, s.channelId), where: s.channelId }
-    : { api: conversationMessages(s.conversationId), where: s.conversationId }
-
-/** The newest message of a place, opened here. */
-async function newest(source: Source, currentUserId: string): Promise<Preview | null> {
-  const { api, where } = apiFor(source)
-  const page = await api.list(where)
-  const m = page.messages[page.messages.length - 1]
-  if (!m) return null
-  if (m.call)
-    return {
-      id: m.id,
-      who: '',
-      text: callLineText(m, currentUserId),
-      at: m.inserted_at,
-      call: m.call.declined ? 'declined' : m.call.missed ? 'missed' : 'answered',
-    }
-  const text = m.locked
-    ? t('home.anEncryptedMessageItsKey')
-    : m.text.trim() ||
-      (m.sticker ? t('home.sentASticker') : m.attachments?.length ? t('home.sentAFile') : '…')
-  return {
-    id: m.id,
-    at: m.inserted_at,
-    who: m.webhook?.name ?? m.author?.display_name ?? t('home.deletedUser'),
-    text: (m.mentions?.length ? namesForMentions(text, await mentionable(source)) : text).slice(
-      0,
-      160,
-    ),
-  }
 }
 
 export function CatchUp({

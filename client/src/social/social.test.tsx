@@ -150,7 +150,7 @@ describe('social pages', () => {
   it('friends: accept, add by username, search, block', async () => {
     render(<FriendsPage />)
     const incoming = await screen.findByRole('list', { name: 'Requests to you' })
-    expect(incoming).toHaveTextContent('Cem wants to be friends')
+    expect(incoming).toHaveTextContent('Cem@cemWants to be your friend')
     fireEvent.click(within(incoming).getByRole('button', { name: 'Accept' }))
 
     // The form is behind its button (ADR 0168).
@@ -163,16 +163,17 @@ describe('social pages', () => {
     expect(await screen.findByText('Request sent to @deniz.')).toBeInTheDocument()
     expect(screen.getByLabelText('Add a friend by username')).toHaveValue('')
 
-    // Nobody is around; the others are in rows, and the search finds them.
+    // Nobody is around; the others are small below, and the search finds them.
     expect(screen.getByText('None of your friends is online right now.')).toBeInTheDocument()
     const search = screen.getByRole('searchbox', { name: 'Search your friends' })
     fireEvent.change(search, { target: { value: 'zzz' } })
     expect(screen.getByText('No friend matches.')).toBeInTheDocument()
     fireEvent.change(search, { target: { value: '@AYS' } })
     const list = screen.getByRole('list', { name: 'Offline' })
-    // Removing and blocking are in the row's menu (ADR 0075).
-    fireEvent.click(within(list).getByRole('button', { name: 'More for Ayşe' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Block' }))
+    expect(within(list).getByRole('button', { name: 'Ayşe' })).toBeInTheDocument()
+    // Removing and blocking are beside, with the rest about them (ADR 0172).
+    const side = screen.getByRole('complementary', { name: 'Ayşe' })
+    fireEvent.click(within(side).getByRole('button', { name: 'Block' }))
     await confirmWith('Block')
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
   })
@@ -196,6 +197,58 @@ describe('social pages', () => {
     expect(join).toHaveBeenCalledWith('c1', 'v1')
     expect(screen.queryByRole('list', { name: 'Offline' })).toBeNull()
     act(() => emitUserEventForTests('friends_activity', { activity: {} }))
+  })
+
+  it('the friend chosen shows beside, and stays when others come (ADR 0172)', async () => {
+    const before = friends.friends
+    friends.friends = [...before, { id: 'u4', display_name: 'Bora', username: 'bora' }]
+    render(<FriendsPage />)
+    // The first one until someone is chosen.
+    await screen.findByRole('complementary', { name: 'Ayşe' })
+    fireEvent.click(screen.getByRole('button', { name: 'Bora' }))
+    expect(screen.getByRole('complementary', { name: 'Bora' })).toHaveTextContent('Offline')
+    expect(screen.getByRole('button', { name: 'Bora' })).toHaveAttribute('aria-pressed', 'true')
+    act(() => emitUserEventForTests('friends_presence', { presence: { u2: [{ status: 'dnd' }] } }))
+    // A click anywhere on a card but its buttons chooses.
+    const card = within(screen.getByRole('list', { name: 'Around now' })).getByRole('listitem')
+    expect(screen.getByRole('complementary', { name: 'Bora' })).toBeInTheDocument()
+    fireEvent.click(card)
+    expect(screen.getByRole('complementary', { name: 'Ayşe' })).toHaveTextContent('Do not disturb')
+    friends.friends = before
+  })
+
+  it('without room beside, the friend opens over their card (ADR 0172)', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    render(<FriendsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ayşe' }))
+    expect(screen.queryByRole('complementary', { name: 'Ayşe' })).toBeNull()
+    expect(
+      within(screen.getByRole('dialog', { name: 'Ayşe' })).getByRole('button', { name: 'Message' }),
+    ).toBeInTheDocument()
+    width.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('many requests fold into one card (ADR 0172)', async () => {
+    const before = friends.incoming
+    friends.incoming = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+      id,
+      display_name: `Asker ${id}`,
+      username: id,
+    }))
+    render(<FriendsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: '2 more requests' }))
+    expect(
+      within(screen.getByRole('list', { name: 'Requests to you' })).getAllByRole('listitem'),
+    ).toHaveLength(5)
+    friends.incoming = before
   })
 
   it("the user's own username is said to be theirs, and nothing is sent (ADR 0106)", async () => {

@@ -1,6 +1,6 @@
 # ADR 0168: Home and Friends, people first
 
-- Status: accepted
+- Status: accepted; Friends changed by ADR 0172
 - Date: 2026-12-28
 - Builds on: ADR 0047 (friends' activity), ADR 0056 (Catch up), ADR 0101 (first
   steps)

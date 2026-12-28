@@ -45,10 +45,13 @@ defmodule NosilenceWeb.ProfileController do
          do: json(conn, %{user: UserJSON.user(user)})
   end
 
-  @doc "What a person wrote about themselves, for those who may see their picture."
+  @doc """
+  What a person wrote about themselves and the communities shared with them, for
+  those who may see their picture.
+  """
   def bio(conn, %{"user_id" => user_id}) do
-    with {:ok, bio} <- Profiles.get_bio(conn.assigns.current_user, user_id),
-         do: json(conn, %{bio: bio})
+    with {:ok, about} <- Profiles.get_about(conn.assigns.current_user, user_id),
+         do: json(conn, about)
   end
 
   def set_locale(conn, params) do

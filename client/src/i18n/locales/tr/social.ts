@@ -109,5 +109,10 @@ export default {
   groupPeople_one: 'Grup: {{count}} kişi',
   groupPeople_other: 'Grup: {{count}} kişi',
   searchYourFriends: 'Arkadaşlarında ara',
-  wantsToBeFriends: '{{name}} arkadaşın olmak istiyor',
+  wantsToBeYourFriend: 'Arkadaşın olmak istiyor',
+  rightNow: 'Şu an',
+  lastMessage: 'Son mesaj',
+  sharedCommunities: 'Ortak topluluklar',
+  moreRequests_one: '{{count}} istek daha',
+  moreRequests_other: '{{count}} istek daha',
 }

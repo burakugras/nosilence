@@ -186,12 +186,25 @@ defmodule Nosilence.Profiles do
 
   def set_bio(_user, _text), do: {:error, {:invalid, "bio"}}
 
-  @doc "What `user_id` says about themselves; seen by those who see their picture."
-  def get_bio(%User{id: viewer}, user_id) do
+  @doc """
+  What `user_id` says about themselves, and the ids of the communities both are
+  in (ADR 0172); seen by those who see their picture.
+  """
+  def get_about(%User{id: viewer}, user_id) do
     with {:ok, id} <- Ecto.UUID.cast(user_id),
          true <- may_see?(viewer, id),
          %User{} = user <- Repo.get(User, id) do
-      {:ok, user.bio}
+      shared =
+        Repo.all(
+          from m in Membership,
+            join: o in Membership,
+            on: o.community_id == m.community_id and o.user_id == ^viewer,
+            where: m.user_id == ^id,
+            order_by: m.community_id,
+            select: m.community_id
+        )
+
+      {:ok, %{bio: user.bio, communities: shared}}
     else
       _ -> {:error, :not_found}
     end

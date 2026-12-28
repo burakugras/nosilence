@@ -12,7 +12,7 @@ export default {
     const { A } = t;
     const bName = t.b.user.display_name;
 
-    // Friends: Message on the card; remove and block in its menu.
+    // Friends: Message on the card; remove and block beside (ADR 0172).
     await A.goto(APP + "/friends");
     const row = A.locator(".friend-rows li", {
       hasText: bName,
@@ -24,15 +24,14 @@ export default {
         (await row.textContent()).includes(`@${t.b.user.username}`),
       "a friend's card shows Message and their @username, not Block",
     );
-    await row.getByRole("button", { name: `More for ${bName}` }).click();
-    const menu = A.getByRole("dialog", { name: `${bName} menu` });
-    await menu.waitFor();
+    await row.getByRole("button", { name: bName, exact: true }).click();
+    const side = A.getByRole("complementary", { name: bName });
+    await side.waitFor();
     t.expect(
-      (await menu.getByRole("button", { name: "Remove friend" }).count()) ===
-        1 && (await menu.getByRole("button", { name: "Block" }).count()) === 1,
-      "its menu holds Remove friend and Block",
+      (await side.getByRole("button", { name: "Remove friend" }).count()) ===
+        1 && (await side.getByRole("button", { name: "Block" }).count()) === 1,
+      "Remove friend and Block are beside, with the rest about them",
     );
-    await A.keyboard.press("Escape");
 
     // A new group: cards, chips, and Create says why with too few (ADR 0109).
     // It needs two friends; accounts new to this run have only B.

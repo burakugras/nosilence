@@ -194,3 +194,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0169](0169-lost-board-messages.md) | A whiteboard that survives lost messages: who has it says so every few seconds, and who missed the opening, a line or the end is told again |
 | [0170](0170-clip-notice.md) | The notice of a clip reaches everyone: each device answers it, and who has not is told again |
 | [0171](0171-background-blur.md) | A blurred camera background, made on the sender's device by a model the app brings itself; the call only ever gets the finished picture |
+| [0172](0172-friend-side.md) | A friend in full beside the friends: what they do, the last message, communities in common; a request is a card, those away are small |
