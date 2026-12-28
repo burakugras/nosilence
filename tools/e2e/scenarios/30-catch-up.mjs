@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Home is Catch up (ADR 0056): what came while the user was elsewhere, a card
-// per place with its newest message opened on the device, Open and Mark
-// read; a mention comes first; friends talking in voice with Join; events
-// starting soon (live: made while Home is open), and all of them under
-// Events in the header; on the side, what each friend is doing. The friends
-// page has its own place.
+// Home (ADR 0056, 0168): what came while the user was elsewhere, a row per
+// place with its newest message opened on the device, Open and Mark read; a
+// mention comes first; the voice rooms on top, with friends in them and Join;
+// events (live: made while Home is open) and friends around on the side. The
+// friends page has its own place.
 import { APP, call, freshCommunity } from "../lib/api.mjs";
 import { say } from "../lib/ui.mjs";
 import { joinVoice } from "../lib/voice.mjs";
@@ -32,7 +31,6 @@ export default {
       body: {
         title,
         channel_id: c.voice.id,
-        // Tomorrow: under Events, not in All (only events on or soon).
         starts_at: new Date(Date.now() + 26 * 3600_000).toISOString(),
       },
     });
@@ -57,13 +55,14 @@ export default {
     await list
       .getByRole("listitem")
       .first()
-      .filter({ hasText: "Mention" })
+      .filter({ hasText: ", Mention" })
       .waitFor({ timeout: 15_000 });
     t.expect(true, "the mention is on top");
     await A.screenshot({ path: `${t.results}/catch-up-A.png` });
 
-    // Mark read: the card goes.
+    // Mark read: the row goes. Its buttons come with the pointer.
     const mentioned = list.getByRole("listitem").first();
+    await mentioned.hover();
     await mentioned
       .getByRole("button", { name: `Mark # ${c.text.name} read` })
       .click();
@@ -74,40 +73,42 @@ export default {
       .waitFor({ state: "detached", timeout: 10_000 });
     t.expect(true, "marking it read takes it away");
 
-    // Events: soon in the feed (with the Events filter) and in the header.
+    // Events: beside what is new, with a star for interest, and in the header.
+    const coming = A.getByRole("region", { name: "Upcoming events" });
+    const planned = coming.getByRole("listitem").filter({ hasText: title });
+    await planned.waitFor({ timeout: 10_000 });
+    t.expect(true, "a new event shows on Home at once");
+    const star = planned.getByRole("button", { name: /^I'm interested/ });
+    await star.click();
+    await t.until(
+      async () => (await star.getAttribute("aria-pressed")) === "true",
+      "the star says the user is interested",
+    );
     await A.getByRole("button", { name: "Upcoming events" }).click();
     await A.getByRole("dialog", { name: "Upcoming events" })
       .getByText(title)
       .waitFor({ timeout: 10_000 });
     await A.keyboard.press("Escape");
-    await A.getByRole("group", { name: "Show" })
-      .getByRole("button", { name: "Events" })
-      .click();
-    await list.getByText(title).waitFor({ timeout: 10_000 });
-    t.expect(true, "a new event shows on Home at once");
-    await A.getByRole("group", { name: "Show" })
-      .getByRole("button", { name: "All" })
-      .click();
 
     // B talks in voice: A joins from Home and stays there.
     await joinVoice(t, B, c);
-    const room = list
+    const room = A.getByRole("list", { name: "Voice rooms" })
       .getByRole("listitem")
-      .filter({ hasText: c.voice.name })
-      .filter({
-        hasText: "talking",
-      });
+      .filter({ hasText: c.name })
+      .filter({ hasText: "1 person talking" });
     await room.waitFor({ timeout: 15_000 });
-    // The side says what each friend is doing.
-    const doing = A.getByRole("complementary", {
-      name: "What friends are doing",
-    });
-    await doing
-      .getByRole("listitem")
-      .filter({ hasText: t.b.user.display_name })
-      .getByRole("link", { name: new RegExp(`Talking in ${c.voice.name}`) })
-      .waitFor({ timeout: 15_000 });
-    t.expect(true, "the side says B is talking in the voice channel");
+    t.expect(
+      (await room.textContent()).includes(t.b.user.display_name),
+      "the room shows B in it",
+    );
+    // Who is in a room is not listed again beside it.
+    await t.until(
+      async () =>
+        (await A.locator(".catch-up-friends li", {
+          hasText: t.b.user.display_name,
+        }).count()) === 0,
+      "B is not among those around as well",
+    );
     await A.screenshot({ path: `${t.results}/catch-up-activity-A.png` });
     await room.getByRole("button", { name: "Join" }).click();
     await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({
@@ -115,19 +116,32 @@ export default {
     });
     t.expect(new URL(A.url()).pathname === "/", "A stays on Home");
     await A.getByRole("button", { name: "Leave call" }).click();
-    await B.getByRole("button", { name: "Leave call" }).click();
 
     // The friends page, on its own.
     await A.getByRole("navigation", { name: "Home" })
       .getByRole("link", { name: /^Friends/ })
       .click();
-    await A.getByRole("tablist", { name: "Friends" }).waitFor({
+    await A.getByRole("searchbox", { name: "Search your friends" }).waitFor({
       timeout: 10_000,
     });
     t.expect(
       new URL(A.url()).pathname === "/friends",
       "Friends has its own page",
     );
+    // B, still talking, is on a card of those around, with the room and Join.
+    const friend = A.getByRole("list", { name: "Around now" })
+      .getByRole("listitem")
+      .filter({ hasText: t.b.user.display_name });
+    await friend
+      .getByRole("link", { name: `${c.voice.name} · ${c.name}` })
+      .waitFor({ timeout: 10_000 });
+    await friend.getByRole("button", { name: "Join" }).click();
+    await A.getByRole("button", { name: /^Voice connected:/ }).waitFor({
+      timeout: 20_000,
+    });
+    t.expect(true, "A joins B's room from the friends page");
+    await A.getByRole("button", { name: "Leave call" }).click();
+    await B.getByRole("button", { name: "Leave call" }).click();
 
     await call(`/api/events/${event.id}`, {
       method: "DELETE",

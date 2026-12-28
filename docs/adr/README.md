@@ -190,3 +190,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0165](0165-tints-and-edges.md) | Words on tints, and edges in line: inks that stay readable on a tint of their own colour in every look, a message box that grows with its lines, and aligned edges |
 | [0166](0166-stage-outside.md) | The small stage outside the app: a window over other programs that the page fills itself, the picture alone with its controls on hover |
 | [0167](0167-russian-headings.md) | Russian headings in Golos Text: Bricolage Grotesque has no Cyrillic letters |
+| [0168](0168-people-first.md) | Home and Friends, people first: voice rooms with their faces on top, then what waits for the user or where they left off; friends as cards in their own pattern, with search and no tabs |

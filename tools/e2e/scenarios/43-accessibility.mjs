@@ -10,7 +10,10 @@ import { axeViolations, setLook } from "../lib/a11y.mjs";
 import { say, settled } from "../lib/ui.mjs";
 
 const LOOKS = ["dark", "light"].flatMap((theme) =>
-  ["violet", "ocean", "matcha", "peach", "graphite"].map((tone) => ({ theme, tone })),
+  ["violet", "ocean", "matcha", "peach", "graphite"].map((tone) => ({
+    theme,
+    tone,
+  })),
 );
 
 export default {
@@ -51,6 +54,12 @@ export default {
     await A.locator(".side-item.unread").first().waitFor();
     await settle();
     await everyLook("catch up");
+
+    // Friends, with the form open, in every look.
+    await A.goto(`${APP}/friends`);
+    await A.getByRole("button", { name: "Add a friend" }).click();
+    await settle();
+    await everyLook("friends");
 
     // A text channel with messages, in every look.
     await A.goto(`${APP}${t.channelUrl()}`);

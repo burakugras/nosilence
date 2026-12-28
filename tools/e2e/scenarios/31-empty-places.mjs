@@ -22,7 +22,9 @@ export default {
 
       // Friends: no scene behind the page.
       await A.goto(`${APP}/friends`);
-      await A.getByRole("tab", { name: /^Pending/ }).waitFor({ timeout: 10_000 });
+      await A.getByRole("button", { name: "Add a friend" }).waitFor({
+        timeout: 10_000,
+      });
       t.expect(
         (await A.locator(".main svg.backdrop, .illustration").count()) === 0,
         "no drawing behind the friends page",
@@ -36,7 +38,8 @@ export default {
       // The start says where the user is; no second "No messages yet" (ADR 0094).
       const words = await empty.textContent();
       t.expect(
-        words.includes("This is the start") && !words.includes("No messages yet"),
+        words.includes("This is the start") &&
+          !words.includes("No messages yet"),
         `the channel's start stands alone: ${words}`,
       );
       const tile = await empty
@@ -47,7 +50,9 @@ export default {
         `the start's tile is in the community's two colours (${tile})`,
       );
       t.expect(
-        (await A.locator(".text-channel svg.backdrop, .illustration").count()) === 0,
+        (await A.locator(
+          ".text-channel svg.backdrop, .illustration",
+        ).count()) === 0,
         "no drawing in the channel",
       );
       await A.screenshot({ path: `${t.results}/empty-channel-${scheme}.png` });

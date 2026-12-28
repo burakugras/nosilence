@@ -128,42 +128,63 @@ describe('social pages', () => {
     expect(calls).toEqual(['username Burak.U'])
   })
 
-  it('friends: add by username, accept, block', async () => {
+  const openAdding = () =>
+    screen.findByRole('button', { name: 'Add a friend' }).then((b) => fireEvent.click(b))
+
+  it('friends: accept, add by username, search, block', async () => {
     render(<FriendsPage />)
-    // A request waiting: the page opens on Pending, which counts it.
-    const pending = await screen.findByRole('tab', { name: 'Pending, 1 request' })
-    expect(pending).toHaveAttribute('aria-selected', 'true')
-    const incoming = screen.getByRole('list', { name: 'Requests to you' })
+    const incoming = await screen.findByRole('list', { name: 'Requests to you' })
+    expect(incoming).toHaveTextContent('Cem wants to be friends')
     fireEvent.click(within(incoming).getByRole('button', { name: 'Accept' }))
 
+    // The form is behind its button (ADR 0168).
+    expect(screen.queryByLabelText('Add a friend by username')).toBeNull()
+    await openAdding()
     fireEvent.change(screen.getByLabelText('Add a friend by username'), {
       target: { value: '@deniz' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
-    expect(
-      await screen.findByText('Request sent to @deniz. It waits under Pending.'),
-    ).toBeInTheDocument()
-    // Pending shows, where the request is (ADR 0106).
-    expect(screen.getByRole('tab', { name: /^Pending/ })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('Request sent to @deniz.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Add a friend by username')).toHaveValue('')
 
-    // Nobody is online: Online says so; All lists everyone.
-    fireEvent.click(screen.getByRole('tab', { name: /^Online/ }))
+    // Nobody is around; the others are in rows, and the search finds them.
     expect(screen.getByText('None of your friends is online right now.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /^All/ }))
-    const list = screen.getByRole('list', { name: 'Friends — 1' })
+    const search = screen.getByRole('searchbox', { name: 'Search your friends' })
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.getByText('No friend matches.')).toBeInTheDocument()
+    fireEvent.change(search, { target: { value: '@AYS' } })
+    const list = screen.getByRole('list', { name: 'Offline' })
     // Removing and blocking are in the row's menu (ADR 0075).
     fireEvent.click(within(list).getByRole('button', { name: 'More for Ayşe' }))
     fireEvent.click(screen.getByRole('button', { name: 'Block' }))
     await confirmWith('Block')
     await vi.waitFor(() => expect(calls).toEqual(['accept u3', 'request deniz', 'block u2']))
+  })
 
-    fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }))
-    expect(screen.getByText('Nobody is blocked.')).toBeInTheDocument()
+  it('a friend in a voice room is a card with Join (ADR 0168)', async () => {
+    const join = vi.fn(async () => {})
+    render(<FriendsPage join={join} />)
+    await screen.findByRole('list', { name: 'Offline' })
+    const room = {
+      community_id: 'c1',
+      community_name: 'Club',
+      channel_id: 'v1',
+      channel_name: 'Lounge',
+      live: false,
+      people: [{ id: 'u2', display_name: 'Ayşe' }],
+    }
+    act(() => emitUserEventForTests('friends_activity', { activity: { u2: [room] } }))
+    const card = within(screen.getByRole('list', { name: 'Around now' })).getByRole('listitem')
+    expect(card).toHaveTextContent('Lounge · Club')
+    await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Join' })))
+    expect(join).toHaveBeenCalledWith('c1', 'v1')
+    expect(screen.queryByRole('list', { name: 'Offline' })).toBeNull()
+    act(() => emitUserEventForTests('friends_activity', { activity: {} }))
   })
 
   it("the user's own username is said to be theirs, and nothing is sent (ADR 0106)", async () => {
     render(<FriendsPage username="Burak" />)
-    await screen.findByRole('list', { name: 'Requests to you' })
+    await openAdding()
     fireEvent.change(screen.getByLabelText('Add a friend by username'), {
       target: { value: '@burak' },
     })
@@ -174,18 +195,20 @@ describe('social pages', () => {
 
   it('a long username is set smaller in its card, a short one large (ADR 0106)', async () => {
     const { unmount } = render(<FriendsPage username="ada" />)
+    await openAdding()
     expect(await screen.findByText('@ada')).toHaveClass('friends-share-name')
     expect(screen.getByText('@ada')).not.toHaveClass('long')
     unmount()
     render(<FriendsPage username="e2e_tourdark_mxyhl25x" />)
+    await openAdding()
     expect(await screen.findByText('@e2e_tourdark_mxyhl25x')).toHaveClass('long')
   })
 
   it('a message line keeps its place: nothing below moves when a result shows', async () => {
     render(<FriendsPage />)
-    await screen.findByRole('list', { name: 'Requests to you' })
+    await openAdding()
     const form = screen.getByRole('form', { name: 'Add a friend' })
-    const slot = form.nextElementSibling!
+    const slot = form.parentElement!.nextElementSibling!
     expect(slot).toHaveClass('message-slot')
     expect(slot).toBeEmptyDOMElement()
 
