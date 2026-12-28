@@ -11,6 +11,7 @@ import {
   AudioPresets,
   ConnectionState,
   createLocalAudioTrack,
+  LocalVideoTrack,
   isE2EESupported,
   LocalAudioTrack,
   RemoteAudioTrack,
@@ -55,7 +56,15 @@ import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
-import { endCamera, reportCamera, reportCameraVideos, setCameraHandler } from './camera'
+import {
+  endCamera,
+  reportCamera,
+  reportCameraBusy,
+  reportCameraVideos,
+  setCameraHandler,
+} from './camera'
+import { BlurError } from './backgroundBlur'
+import { openCamera, type OpenedCamera } from './openCamera'
 import { CameraStage } from './CameraStage'
 import { watchPushToTalk } from './pushToTalk'
 import { canFilterNoise, NoiseFilterProcessor } from './noiseFilter'
@@ -74,6 +83,7 @@ import {
   SHARE_QUALITY,
   useVoiceSettings,
   type NoiseLevel,
+  updateVoiceSettings,
 } from './settings'
 import { StreamView } from './StreamView'
 import { summariseInbound, type InboundAudioSample } from './stats'
@@ -669,57 +679,130 @@ function ScreenShare() {
   return null
 }
 
+/** The chosen camera at 720p, its background blurred if the user wants that. */
+const openCallCamera = () => {
+  const { cameraId, cameraBlur } = getVoiceSettings()
+  return openCamera({
+    deviceId: cameraId,
+    width: 1280,
+    height: 720,
+    blur: cameraBlur,
+    onSlow: () => toast(translate('voice.blurringIsHardWork')),
+  })
+}
+
 /**
  * The camera (ADR 0044): off when the call starts, on when the voice panel
- * asks, with the chosen device. Sent in three layers (180p, 360p, 720p at
- * 30 frames), encrypted like the voice; each viewer gets the layer that fits
+ * asks. Sent in three sizes at up to 720p; each person gets the one that fits
  * where they show it. Reports every camera video in the call for the cards.
+ *
+ * The app opens the camera itself and gives LiveKit the finished picture:
+ * with a blurred background (ADR 0171) LiveKit never holds the camera's own,
+ * so none can go out, not even while a lost connection is made again.
  */
 function Camera() {
   const room = useRoomContext()
-  const { cameraId } = useVoiceSettings()
+  const { cameraId, cameraBlur } = useVoiceSettings()
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false })
+  const sending = useRef<{ camera: OpenedCamera; track: LocalVideoTrack; id: string }>(undefined)
+  // Turning on, off and changing: one at a time.
+  const changes = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
-    setCameraHandler(async (on) => {
-      await room.localParticipant.setCameraEnabled(
-        on,
-        {
-          deviceId: getVoiceSettings().cameraId || undefined,
-          resolution: VideoPresets.h720.resolution,
-        },
-        {
+    let gone = false
+    const inTurn = <T,>(step: () => Promise<T>) => {
+      const next = changes.current.then(step)
+      changes.current = next.catch(() => undefined)
+      return next
+    }
+    const turnOff = async () => {
+      const now = sending.current
+      sending.current = undefined
+      if (!now) return
+      now.camera.stop()
+      await room.localParticipant.unpublishTrack(now.track, true)
+    }
+    const turnOn = async () => {
+      if (sending.current) return
+      const id = getVoiceSettings().cameraId
+      const camera = await openCallCamera()
+      if (gone) return camera.stop()
+      const track = new LocalVideoTrack(camera.track, undefined, true)
+      try {
+        await room.localParticipant.publishTrack(track, {
+          source: Track.Source.Camera,
           simulcast: true,
           videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
           videoEncoding: VideoPresets.h720.encoding,
-        },
-      )
-      reportCamera(room.localParticipant.isCameraEnabled)
+        })
+      } catch (e) {
+        camera.stop()
+        throw e
+      }
+      if (gone) return camera.stop()
+      sending.current = { camera, track, id }
+      watchEnd(camera)
+    }
+    // A camera that stopped by itself (unplugged) is off.
+    const watchEnd = (camera: OpenedCamera) =>
+      camera.onEnded(() => {
+        if (sending.current?.camera === camera) void inTurn(turnOff).then(report, report)
+      })
+    const report = () => reportCamera(room.localParticipant.isCameraEnabled)
+
+    setCameraHandler(async (on) => {
+      await inTurn(on ? turnOn : turnOff)
+      report()
     })
-    // Also a camera that stopped by itself (unplugged).
+    changeCamera.current = () =>
+      inTurn(async () => {
+        const now = sending.current
+        const { cameraId: id, cameraBlur: blur } = getVoiceSettings()
+        if (!now || (now.id === id && now.camera.blur === blur)) return
+        reportCameraBusy(true)
+        try {
+          const camera = await openCallCamera()
+          if (gone) return camera.stop()
+          await now.track.replaceTrack(camera.track, true)
+          sending.current = { camera, track: now.track, id }
+          watchEnd(camera)
+          now.camera.stop()
+        } catch (e) {
+          // The picture stays as it was; so does what the settings say of it.
+          if (blur && !now.camera.blur) updateVoiceSettings({ cameraBlur: false })
+          toast(
+            translate(
+              e instanceof BlurError ? 'voice.theBlurCouldNotStart' : 'voice.theCameraCouldNotBe',
+            ),
+            'error',
+          )
+        } finally {
+          if (!gone) reportCameraBusy(false)
+        }
+      })
     const changed = (pub: { source: Track.Source }) =>
-      pub.source === Track.Source.Camera && reportCamera(room.localParticipant.isCameraEnabled)
+      pub.source === Track.Source.Camera && report()
     room.on(RoomEvent.LocalTrackPublished, changed)
     room.on(RoomEvent.LocalTrackUnpublished, changed)
     room.on(RoomEvent.TrackMuted, changed)
     room.on(RoomEvent.TrackUnmuted, changed)
     return () => {
+      gone = true
       room.off(RoomEvent.LocalTrackPublished, changed)
       room.off(RoomEvent.LocalTrackUnpublished, changed)
       room.off(RoomEvent.TrackMuted, changed)
       room.off(RoomEvent.TrackUnmuted, changed)
+      sending.current?.camera.stop()
+      sending.current = undefined
       endCamera()
     }
   }, [room])
 
-  // Another camera chosen in the settings while it is on.
-  const chosen = useRef(cameraId)
+  // Another camera chosen, or the background blurred or not, while it is on.
+  const changeCamera = useRef<() => Promise<void>>(undefined)
   useEffect(() => {
-    if (cameraId === chosen.current) return
-    chosen.current = cameraId
-    if (room.localParticipant.isCameraEnabled)
-      void room.switchActiveDevice('videoinput', cameraId || 'default').catch(() => {})
-  }, [room, cameraId])
+    void changeCamera.current?.()
+  }, [cameraId, cameraBlur])
 
   // Everyone's camera video now (muted ones left out), for the cards.
   useEffect(() => {

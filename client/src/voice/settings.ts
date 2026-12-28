@@ -66,6 +66,8 @@ export type VoiceSettings = {
   speakerId: string
   /** The camera for video in calls (ADR 0044); empty: the system default. */
   cameraId: string
+  /** Others see the user's background blurred (ADR 0171). */
+  cameraBlur: boolean
   mode: TalkMode
   /** Key ids (see `keyId`), all held together to talk. */
   pushKeys: string[]
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   microphoneId: '',
   speakerId: '',
   cameraId: '',
+  cameraBlur: false,
   mode: 'voice',
   pushKeys: ['Ctrl', 'Shift'],
   noise: 'standard',
@@ -161,6 +164,7 @@ function read(): VoiceSettings {
       microphoneId: typeof raw.microphoneId === 'string' ? raw.microphoneId : '',
       speakerId: typeof raw.speakerId === 'string' ? raw.speakerId : '',
       cameraId: typeof raw.cameraId === 'string' ? raw.cameraId : '',
+      cameraBlur: raw.cameraBlur === true,
       mode: raw.mode === 'push' ? 'push' : 'voice',
       pushKeys: keys.length > 0 ? keys : DEFAULT_SETTINGS.pushKeys,
       noise: raw.noise === 'off' || raw.noise === 'strong' ? raw.noise : 'standard',

@@ -3,6 +3,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { cspPlugin } from './csp.ts'
+import { visionPlugin } from './vision.ts'
 
 // `--mode desktop` builds the client for the Tauri app (desktop/): its own output
 // folder and port, and the server URL from .env.desktop (no proxy: the app calls
@@ -12,6 +13,7 @@ export default defineConfig(({ mode }) => ({
   // (desktop/tauri.conf.json), which Tauri adds itself.
   plugins: [
     react(),
+    visionPlugin(),
     ...(mode === 'desktop' ? [] : [cspPlugin(loadEnv(mode, '.', 'VITE_').VITE_CSP_CONNECT)]),
   ],
   server: {

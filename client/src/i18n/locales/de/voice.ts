@@ -17,6 +17,15 @@ export default {
   cameraPreview: 'Kameravorschau',
   stopPreview: 'Vorschau beenden',
   previewCamera: 'Kamera ansehen',
+  blurMyBackground: 'Meinen Hintergrund unscharf machen',
+  blurHint:
+    'Andere sehen dich, der Raum hinter dir ist unscharf. Das geschieht auf diesem Gerät, bevor das Video gesendet wird.',
+  blurNeedsGraphics: 'Dieses Gerät hat keine Grafikkarte, die die App dafür nutzen kann.',
+  theBlurCouldNotStart: 'Der Hintergrund konnte nicht unscharf gemacht werden.',
+  theBlurCouldNotStartOff:
+    'Der Hintergrund konnte nicht unscharf gemacht werden, deshalb blieb deine Kamera aus.',
+  blurringIsHardWork:
+    'Der unscharfe Hintergrund ist für dieses Gerät anstrengend. Das Video kann ruckeln.',
   yourCameraIsAlwaysOff:
     'Deine Kamera ist beim Betreten eines Anrufs immer aus. Du siehst dich gespiegelt; die anderen sehen dich, wie du bist.',
   you: 'Du',

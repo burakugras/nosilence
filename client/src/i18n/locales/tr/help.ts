@@ -83,8 +83,9 @@ export default {
     },
     voiceSettings: {
       title: 'Mikrofon, kamera ve ses',
-      text: 'Cihazlarını seç, mikrofonunu dene; gürültü bastırma ve bas-konuş.',
-      words: 'mikrofon kamera hoparlör kulaklık gürültü bas konuş ses seviyesi cihaz video',
+      text: 'Cihazlarını seç, mikrofonunu dene; gürültü bastırma ve bas-konuş. Kamera arka planını bulanıklaştırabilir.',
+      words:
+        'mikrofon kamera hoparlör kulaklık gürültü bas konuş ses seviyesi cihaz video bulanık arka plan',
     },
     calls: {
       title: 'Arkadaşlarla arama',

@@ -16,6 +16,13 @@ export default {
   cameraPreview: 'Kamera önizlemesi',
   stopPreview: 'Önizlemeyi durdur',
   previewCamera: 'Kamerayı önizle',
+  blurMyBackground: 'Arka planımı bulanıklaştır',
+  blurHint:
+    'Diğerleri seni net, arkandaki odayı bulanık görür. Bu iş, görüntü gönderilmeden önce bu cihazda yapılır.',
+  blurNeedsGraphics: 'Bu cihazda uygulamanın bunun için kullanabileceği bir ekran kartı yok.',
+  theBlurCouldNotStart: 'Arka plan bulanıklaştırılamadı.',
+  theBlurCouldNotStartOff: 'Arka plan bulanıklaştırılamadı, bu yüzden kameran kapalı kaldı.',
+  blurringIsHardWork: 'Arka planı bulanıklaştırmak bu cihazı zorluyor. Görüntü takılabilir.',
   yourCameraIsAlwaysOff:
     'Bir aramaya katıldığında kameran her zaman kapalıdır. Kendini ayna görüntüsü olarak görürsün; diğerleri seni olduğun gibi görür.',
   you: 'Sen',

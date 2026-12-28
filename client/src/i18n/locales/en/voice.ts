@@ -16,6 +16,14 @@ export default {
   cameraPreview: 'Camera preview',
   stopPreview: 'Stop preview',
   previewCamera: 'Preview camera',
+  blurMyBackground: 'Blur my background',
+  blurHint:
+    'Others see you, and the room behind you out of focus. It happens on this device, before the video is sent.',
+  blurNeedsGraphics: 'This device has no graphics card the app can use for it.',
+  theBlurCouldNotStart: 'The background could not be blurred.',
+  theBlurCouldNotStartOff: 'The background could not be blurred, so your camera stayed off.',
+  blurringIsHardWork:
+    'Blurring the background is hard work for this device. The video may stutter.',
   yourCameraIsAlwaysOff:
     'Your camera is always off when you join a call. You see yourself mirrored; others see you as you are.',
   you: 'You',

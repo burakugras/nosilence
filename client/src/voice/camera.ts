@@ -53,7 +53,9 @@ export async function toggleCamera() {
           ? t('voice.theCameraIsNotAllowed')
           : name === 'NotReadableError'
             ? t('voice.theCameraIsInUse')
-            : t('voice.theCameraCouldNotBe'),
+            : name === 'BlurError'
+              ? t('voice.theBlurCouldNotStartOff')
+              : t('voice.theCameraCouldNotBe'),
     })
   } finally {
     set({ busy: false })
@@ -62,6 +64,9 @@ export async function toggleCamera() {
 
 /** The call reports what LiveKit publishes. */
 export const reportCamera = (on: boolean) => set({ on })
+
+/** The call opens the camera anew (another one, or its background blurred or not). */
+export const reportCameraBusy = (busy: boolean) => set({ busy })
 
 /** The call reports the camera videos in it (the user's own included). */
 export function reportCameraVideos(next: Record<string, VideoTrack>) {

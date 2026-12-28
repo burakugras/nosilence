@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
+import { BlurError, canBlur } from './backgroundBlur'
+import { openCamera, type OpenedCamera } from './openCamera'
 import { updateVoiceSettings, useVoiceSettings } from './settings'
 
 /**
@@ -17,36 +19,61 @@ export function CameraSettings({
   onAllowed: () => void
 }) {
   const { t } = useTranslation()
-  const { cameraId } = useVoiceSettings()
-  const [preview, setPreview] = useState<MediaStream>()
+  const { cameraId, cameraBlur } = useVoiceSettings()
+  const [preview, setPreview] = useState<OpenedCamera>()
+  const [opening, setOpening] = useState(false)
   const [problem, setProblem] = useState<string>()
   const video = useRef<HTMLVideoElement>(null)
 
-  useEffect(() => {
-    if (video.current) video.current.srcObject = preview ?? null
-    return () => preview?.getTracks().forEach((t) => t.stop())
-  }, [preview])
+  // A slower answer than a later question's is not shown.
+  const asked = useRef(0)
+  const able = canBlur()
 
-  async function startPreview(id = cameraId) {
+  useEffect(() => {
+    if (video.current) video.current.srcObject = preview ? new MediaStream([preview.track]) : null
+    return () => preview?.stop()
+  }, [preview])
+  useEffect(
+    () => () => {
+      asked.current = -1
+    },
+    [],
+  )
+
+  async function startPreview(id = cameraId, blur = cameraBlur) {
+    const turn = ++asked.current
     setProblem(undefined)
+    setOpening(true)
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: id ? { exact: id } : undefined,
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-        },
-      })
-      setPreview(stream)
+      const camera = await openCamera({ deviceId: id, exact: true, width: 640, height: 360, blur })
+      if (turn !== asked.current) return camera.stop()
+      setPreview(camera)
       onAllowed()
-    } catch {
-      setProblem(t('voice.theCameraCouldNotBe2'))
+    } catch (e) {
+      if (turn !== asked.current) return
+      setPreview(undefined)
+      setProblem(
+        t(e instanceof BlurError ? 'voice.theBlurCouldNotStart' : 'voice.theCameraCouldNotBe2'),
+      )
+    } finally {
+      if (turn === asked.current) setOpening(false)
     }
+  }
+
+  function stopPreview() {
+    asked.current++
+    setOpening(false)
+    setPreview(undefined)
   }
 
   function choose(id: string) {
     updateVoiceSettings({ cameraId: id })
     if (preview) void startPreview(id)
+  }
+
+  function chooseBlur(blur: boolean) {
+    updateVoiceSettings({ cameraBlur: blur })
+    if (preview) void startPreview(cameraId, blur)
   }
 
   const cameras = devices.filter(
@@ -77,15 +104,31 @@ export function CameraSettings({
       )}
       <div className="meter-row">
         {preview ? (
-          <button type="button" className="secondary" onClick={() => setPreview(undefined)}>
+          <button type="button" className="secondary" onClick={stopPreview}>
             {t('voice.stopPreview')}
           </button>
         ) : (
-          <button type="button" className="secondary" onClick={() => void startPreview()}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void startPreview()}
+            disabled={opening}
+          >
             {t('voice.previewCamera')}
           </button>
         )}
       </div>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={cameraBlur}
+          // Off can always be chosen: a wish this device cannot meet keeps the camera off.
+          disabled={!able && !cameraBlur}
+          onChange={(e) => chooseBlur(e.target.checked)}
+        />
+        {t('voice.blurMyBackground')}
+      </label>
+      <p className="muted">{t(able ? 'voice.blurHint' : 'voice.blurNeedsGraphics')}</p>
       {problem && <p className="problem">{problem}</p>}
       <p className="muted">{t('voice.yourCameraIsAlwaysOff')}</p>
     </>

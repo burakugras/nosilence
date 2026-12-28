@@ -82,8 +82,9 @@ export default {
     },
     voiceSettings: {
       title: 'Microphone, camera and sound',
-      text: 'Choose your devices, test your microphone, noise suppression and push to talk.',
-      words: 'microphone mic camera speaker headphones noise push to talk volume device video',
+      text: 'Choose your devices, test your microphone, noise suppression and push to talk. The camera can blur your background.',
+      words:
+        'microphone mic camera speaker headphones noise push to talk volume device video blur background',
     },
     calls: {
       title: 'Calls with friends',
