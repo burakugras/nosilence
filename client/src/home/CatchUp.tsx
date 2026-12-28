@@ -3,14 +3,14 @@ import { isTouch } from '../ui/phone'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../i18n'
 /**
- * Home (ADR 0056, 0168): people first. A greeting, the voice rooms friends
- * are in, then a row per place with something new: its newest message (opened
- * on this device), Open and Mark read; with nothing new, the places the user
- * was in last. On the side, the next events and the friends around.
+ * Home (ADR 0056, 0168, 0173): people first. A greeting, the voice rooms
+ * friends are in, then a card per place with something new: its newest message
+ * (opened on this device) and Mark read; with nothing new, the places the user
+ * was in last. On the side, as on Friends, the next events and who is around.
  */
 import { toast } from '../ui/toasts'
 import { keep, recall } from '../data/memoryCache'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { listConversations, openDirect, type ConversationSummary } from '../api/conversations'
 import { inReadersLanguage } from '../communities/channelName'
 import { listUpcomingEvents, type UpcomingEvent } from '../api/events'
@@ -50,8 +50,10 @@ import { joinVoiceChannel } from './joinVoice'
 import { awayFor } from './lastSeen'
 import { apiFor, newest, sent, type Preview } from './newest'
 
-/** Places whose newest message is shown (the rest show their count). */
+/** Cards shown before "Show all". */
 const PREVIEWS = 6
+/** With all shown, places whose newest message is opened (the rest show their count). */
+const ALL_PREVIEWS = 24
 
 const KEY = 'catch-up'
 
@@ -70,10 +72,13 @@ type KeptCatchUp = {
 export function CatchUp({
   currentUserId,
   name,
+  notices,
   join = joinVoiceChannel,
 }: {
   currentUserId: string
   name: string
+  /** What asks for an answer, above the greeting. */
+  notices?: ReactNode
   join?: typeof joinVoiceChannel
 }) {
   const { t } = useTranslation()
@@ -87,6 +92,7 @@ export function CatchUp({
   useEffect(() => {
     if (places) keep<KeptCatchUp>(KEY, { places, events, friends, previews })
   }, [places, events, friends, previews])
+  const [all, setAll] = useState(false)
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
   const conversations = useConversations()
@@ -147,15 +153,16 @@ export function CatchUp({
 
   // The newest message of the first places with messages, opened here.
   const previewKey = (g: Group) => `${g.key}:${g.count}`
-  const wanted = shown.slice(0, PREVIEWS).map(previewKey).join(' ')
+  const opened = shown.slice(0, all ? ALL_PREVIEWS : PREVIEWS)
+  const wanted = opened.map(previewKey).join(' ')
   useEffect(() => {
     let active = true
-    for (const g of shown.slice(0, PREVIEWS)) {
+    for (const g of opened) {
       const key = previewKey(g)
       if (key in previews) continue
       newest(g.source, currentUserId)
-        .then((p) => active && setPreviews((all) => ({ ...all, [key]: p })))
-        .catch(() => active && setPreviews((all) => ({ ...all, [key]: null })))
+        .then((p) => active && setPreviews((had) => ({ ...had, [key]: p })))
+        .catch(() => active && setPreviews((had) => ({ ...had, [key]: null })))
     }
     return () => {
       active = false
@@ -222,31 +229,38 @@ export function CatchUp({
     friends?.length === 0 &&
     conversations?.length === 0
 
+  const fold = groups.length > PREVIEWS && !all
+  const cards = fold ? shown.slice(0, PREVIEWS) : shown
+
   return (
     <div className="catch-up">
-      <div className="catch-up-welcome">
-        <h2>{fresh ? t('home.welcome', { name }) : t('home.welcomeBack', { name })}</h2>
-        <p>
-          {fresh
-            ? t('home.hereIsWhereToStart')
-            : places
-              ? summary(groups, awayFor())
-              : t('home.lookingAtWhatIsNew')}
-        </p>
-      </div>
-      {!fresh && !(error && !places) && (
-        <Rooms rooms={places && rooms} busy={busy} onJoin={(room) => void joinRoom(room)} />
-      )}
       <div className="catch-up-main">
+        {notices}
+        <div className="catch-up-welcome">
+          <h2>{fresh ? t('home.welcome', { name }) : t('home.welcomeBack', { name })}</h2>
+          <p>
+            {fresh
+              ? t('home.hereIsWhereToStart')
+              : places
+                ? summary(groups, awayFor())
+                : t('home.lookingAtWhatIsNew')}
+          </p>
+        </div>
+        {!fresh && !(error && !places) && (
+          <Rooms rooms={places && rooms} busy={busy} onJoin={(room) => void joinRoom(room)} />
+        )}
         <FormMessage reserve={false} text={error} />
         {!places ? (
-          !error && <Skeleton kind="people" rows={3} label={t('home.loadingWhatIsNew')} />
+          !error && <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
         ) : shown.length === 0 ? (
           <Ideas />
         ) : (
           <section className="home-block">
             <div className="home-block-head">
-              <h3>{groups.length > 0 ? t('home.waitingForYou') : t('home.whereYouLeftOff')}</h3>
+              <h3>
+                {groups.length > 0 ? t('home.waitingForYou') : t('home.whereYouLeftOff')}
+                {groups.length > 0 && <span className="home-count">{groups.length}</span>}
+              </h3>
               {groups.length > 0 && (
                 <button
                   type="button"
@@ -262,8 +276,8 @@ export function CatchUp({
               className="catch-up-list"
               aria-label={groups.length > 0 ? t('home.whatIsNew') : t('home.whereYouLeftOff')}
             >
-              {shown.map((g) => (
-                <PlaceRow
+              {cards.map((g) => (
+                <PlaceCard
                   key={g.key}
                   group={g}
                   preview={previews[previewKey(g)]}
@@ -273,66 +287,76 @@ export function CatchUp({
                 />
               ))}
             </ul>
+            {fold && (
+              <button type="button" className="home-all" onClick={() => setAll(true)}>
+                {t('home.showAll', { count: groups.length })}
+              </button>
+            )}
           </section>
         )}
       </div>
       <div className="catch-up-side">
-        <ComingUp
-          events={events ?? []}
-          currentUserId={currentUserId}
-          onChanged={reload}
-          onError={() => setError(t('social.somethingWentWrongPleaseTry'))}
-        />
-        {friends && (around.length > 0 || doing.length === 0) && (
-          <aside className="home-block" aria-label={t('home.whatFriendsAreDoing')}>
-            <h3>
-              {t('home.aroundNow')}
-              {around.length > 0 && <span className="home-count">{around.length}</span>}
-            </h3>
-            {around.length === 0 ? (
-              <p className="muted">
-                {friends.length === 0 ? t('home.addFriendsToSee') : t('home.noneOfYourFriendsIs')}
-              </p>
-            ) : (
-              <ul className="catch-up-friends">
-                {around.slice(0, AROUND).map((d) => (
-                  <li key={d.id}>
-                    <Avatar id={d.id} name={d.name} avatar={d.avatar} status={d.status} />
-                    <span className="catch-up-doing">
-                      <strong>{d.name}</strong>
-                      <span>{d.what}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={t('home.messageTo', { name: d.name })}
-                      title={t('social.message')}
-                      onClick={() => void message(d.id)}
-                    >
-                      <Icon name="chat" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {around.length > AROUND && (
-              <Link to="/friends" className="home-all">
-                {t('home.allFriends')}
-              </Link>
-            )}
-          </aside>
-        )}
+        <div>
+          <ComingUp
+            events={events ?? []}
+            currentUserId={currentUserId}
+            onChanged={reload}
+            onError={() => setError(t('social.somethingWentWrongPleaseTry'))}
+          />
+          {friends && (
+            <aside className="home-block" aria-label={t('home.whatFriendsAreDoing')}>
+              <h3>
+                {t('home.aroundNow')}
+                {around.length > 0 && <span className="home-count">{around.length}</span>}
+              </h3>
+              {around.length === 0 ? (
+                <p className="muted">
+                  {friends.length === 0
+                    ? t('home.addFriendsToSee')
+                    : doing.length > 0
+                      ? t('home.everyoneIsInARoom')
+                      : t('home.noneOfYourFriendsIs')}
+                </p>
+              ) : (
+                <ul className="catch-up-friends">
+                  {around.slice(0, AROUND).map((d) => (
+                    <li key={d.id}>
+                      <Avatar id={d.id} name={d.name} avatar={d.avatar} status={d.status} />
+                      <span className="catch-up-doing">
+                        <Link to={`/friends?with=${d.id}`}>{d.name}</Link>
+                        <span>{d.what}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={t('home.messageTo', { name: d.name })}
+                        title={t('social.message')}
+                        onClick={() => void message(d.id)}
+                      >
+                        <Icon name="chat" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {around.length > AROUND && (
+                <Link to="/friends" className="home-all">
+                  {t('home.allFriends')}
+                </Link>
+              )}
+            </aside>
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
 /**
- * A place on one row (ADR 0168): whose it is, its newest message in one line,
- * when, and how many are new. The whole row opens it; Open and Mark read come
- * over its end with the pointer or the keyboard.
+ * A place on a card (ADR 0173): whose it is and how many are new, its newest
+ * message in two lines, when, and Mark read. The whole card opens it.
  */
-function PlaceRow({
+function PlaceCard({
   group: g,
   preview,
   pending,
@@ -342,7 +366,7 @@ function PlaceRow({
   group: Group
   /** Undefined until it is opened, null if it could not be. */
   preview?: Preview | null
-  /** Its newest message is asked for: its line keeps its place (ADR 0078). */
+  /** Its newest message is asked for. */
   pending: boolean
   busy: boolean
   /** Only where something is new. */
@@ -351,11 +375,23 @@ function PlaceRow({
   const { t } = useTranslation()
   return (
     <li className="catch-up-card">
-      <CatchUpMark group={g} />
-      <div className="catch-up-words">
+      <div className="catch-up-head">
+        <CatchUpMark group={g} />
         <Link to={g.href} className="catch-up-title">
-          {g.title} <span>{g.place}</span>
+          <strong>{g.title}</strong> <span>{g.place}</span>
         </Link>
+        {g.count > 0 && onRead && (
+          <span className={g.mentions > 0 ? 'catch-up-count mention' : 'catch-up-count'}>
+            <span aria-hidden="true">{g.mentions > 0 ? `@${few(g.mentions)}` : few(g.count)}</span>
+            <span className="visually-hidden">
+              {t('home.newMessages', { count: g.count })}
+              {g.mentions > 0 && `, ${t('home.mention')}`}
+            </span>
+          </span>
+        )}
+      </div>
+      {/* Two lines high from the start, so nothing moves (ADR 0078). */}
+      <div className="catch-up-words">
         {preview === undefined && pending && (
           <p className="catch-up-preview pending" aria-hidden="true">
             <span className="skeleton-bar" />
@@ -376,7 +412,7 @@ function PlaceRow({
               </>
             ) : (
               <>
-                {/* In a direct conversation the row's title says who already. */}
+                {/* In a direct conversation the card's title says who already. */}
                 {preview.who !== g.title && <strong>{preview.who} </strong>}
                 {preview.text}
               </>
@@ -384,19 +420,8 @@ function PlaceRow({
           </p>
         )}
       </div>
-      <span className="catch-up-when">
+      <div className="catch-up-foot">
         {preview && <time dateTime={preview.at}>{sent(preview.at)}</time>}
-        {g.count > 0 && onRead && (
-          <span className={g.mentions > 0 ? 'catch-up-count mention' : 'catch-up-count'}>
-            <span aria-hidden="true">{g.mentions > 0 ? `@${few(g.mentions)}` : few(g.count)}</span>
-            <span className="visually-hidden">
-              {t('home.newMessages', { count: g.count })}
-              {g.mentions > 0 && `, ${t('home.mention')}`}
-            </span>
-          </span>
-        )}
-      </span>
-      <span className="catch-up-actions">
         {onRead && (
           <button
             type="button"
@@ -409,12 +434,7 @@ function PlaceRow({
             <Icon name="check" />
           </button>
         )}
-        <Link to={g.href} className="catch-up-open">
-          {onRead && g.source.kind === 'conversation' && !preview?.call
-            ? t('home.reply')
-            : t('home.open')}
-        </Link>
-      </span>
+      </div>
     </li>
   )
 }
@@ -459,7 +479,7 @@ function Ideas() {
   )
 }
 
-/** The row's mark (ADR 0087): whose or where it is, at a glance. */
+/** The card's mark (ADR 0087): whose or where it is, at a glance. */
 function CatchUpMark({ group }: { group: Group }) {
   const communities = useCommunityList()
   const mark = group.mark

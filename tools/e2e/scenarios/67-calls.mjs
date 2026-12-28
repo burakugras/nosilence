@@ -81,16 +81,17 @@ export default {
       .getByText("Nobody answered your call")
       .last()
       .waitFor({ timeout: 10_000 });
-    // Catch up says so, with Open rather than Reply (ADR 0111).
+    // Catch up says so; its card opens the conversation (ADR 0111, 0173).
     await B.goto(APP + "/");
     const missed = B.locator(".catch-up-card", {
       hasText: `Missed call from ${aName}`,
     });
     await missed.waitFor({ timeout: 15_000 });
     t.expect(
-      (await missed.getByRole("link", { name: "Open" }).count()) === 1 &&
-        (await missed.getByRole("link", { name: "Reply" }).count()) === 0,
-      "a missed call in Catch up opens the conversation, not a reply",
+      (await missed.getByRole("link").getAttribute("href")).startsWith(
+        "/messages/",
+      ),
+      "a missed call in Catch up opens the conversation",
     );
     // The inbox has it under Missed calls (ADR 0112); a click opens the conversation.
     await B.getByRole("button", { name: /^Inbox/ })

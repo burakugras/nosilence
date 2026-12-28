@@ -15,8 +15,6 @@ export default {
   whatIsNew: 'Neler yeni',
   joining: 'Katılınıyor…',
   join: 'Katıl',
-  reply: 'Yanıtla',
-  open: 'Aç',
   markRead: '{{title}} okundu işaretle',
   markRead2: 'Okundu işaretle',
   whatFriendsAreDoing: 'Arkadaşların ne yapıyor',
@@ -71,4 +69,6 @@ export default {
   couldNotOpenTheConversation: 'Sohbet açılamadı.',
   sharingScreen_one: '{{who}} ekranını paylaşıyor',
   sharingScreen_other: '{{who}} ekranını paylaşıyor',
+  showAll: 'Tümünü göster ({{count}})',
+  everyoneIsInARoom: 'Burada olan herkes bir ses odasında.',
 }

@@ -15,8 +15,6 @@ export default {
   whatIsNew: 'What is new',
   joining: 'Joining…',
   join: 'Join',
-  reply: 'Reply',
-  open: 'Open',
   markRead: 'Mark {{title}} read',
   markRead2: 'Mark read',
   whatFriendsAreDoing: 'What friends are doing',
@@ -71,4 +69,6 @@ export default {
   couldNotOpenTheConversation: 'Could not open the conversation.',
   sharingScreen_one: '{{who}} is sharing their screen',
   sharingScreen_other: '{{who}} are sharing their screens',
+  showAll: 'Show all ({{count}})',
+  everyoneIsInARoom: 'Everyone who is around is in a voice room.',
 }

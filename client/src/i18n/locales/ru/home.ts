@@ -15,8 +15,6 @@ export default {
   whatIsNew: 'Что нового',
   joining: 'Подключение…',
   join: 'Войти',
-  reply: 'Ответить',
-  open: 'Открыть',
   markRead: 'Отметить {{title}} прочитанным',
   markRead2: 'Отметить прочитанным',
   whatFriendsAreDoing: 'Чем заняты друзья',
@@ -87,4 +85,6 @@ export default {
   sharingScreen_few: '{{who}}: показ экрана',
   sharingScreen_many: '{{who}}: показ экрана',
   sharingScreen_other: '{{who}}: показ экрана',
+  showAll: 'Показать все ({{count}})',
+  everyoneIsInARoom: 'Все, кто на месте, сейчас в голосовых комнатах.',
 }

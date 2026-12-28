@@ -198,6 +198,28 @@ describe('mentions in plain text (ADR 0089)', () => {
 })
 
 describe('the Catch up page', () => {
+  it('shows six cards, and the rest when asked (ADR 0173)', async () => {
+    const had = places.channels
+    places.channels = Array.from({ length: 8 }, (_, i) => ({
+      ...had[0],
+      id: `m${i}`,
+      name: `room-${i}`,
+    }))
+    try {
+      const { CatchUp } = await import('./CatchUp')
+      render(<CatchUp currentUserId="u1" name="Burak" />)
+      const more = await screen.findByRole('button', { name: 'Show all (8)' })
+      const list = screen.getByRole('list', { name: 'What is new' })
+      expect(within(list).getAllByRole('listitem')).toHaveLength(6)
+      await act(async () => fireEvent.click(more))
+      expect(within(list).getAllByRole('listitem')).toHaveLength(8)
+      expect(await within(list).findAllByText('see you tonight')).toHaveLength(8)
+      expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull()
+    } finally {
+      places.channels = had
+    }
+  })
+
   it('shows each place with its newest message, and marks one read', async () => {
     const { CatchUp } = await import('./CatchUp')
     render(<CatchUp currentUserId="u1" name="Burak" />)
@@ -244,7 +266,8 @@ describe('the Catch up page', () => {
     )
     const card = (await screen.findByText('Strategy table')).closest('li')!
     expect(card).toHaveTextContent('Mert')
-    expect(card).toHaveTextContent('Weekend Raiders · 1 person talking')
+    expect(card).toHaveTextContent('Weekend Raiders')
+    expect(card).toHaveTextContent('1 person talking')
     // A quiet room beside it does not claim to be empty.
     expect(screen.getByText('Lounge').closest('li')).toHaveTextContent('no friends here yet')
     await act(async () => fireEvent.click(within(card).getByRole('button', { name: 'Join' })))

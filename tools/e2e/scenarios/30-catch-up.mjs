@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Home (ADR 0056, 0168): what came while the user was elsewhere, a row per
-// place with its newest message opened on the device, Open and Mark read; a
+// Home (ADR 0056, 0168, 0173): what came while the user was elsewhere, a card
+// per place with its newest message opened on the device, and Mark read; a
 // mention comes first; the voice rooms on top, with friends in them and Join;
 // events (live: made while Home is open) and friends around on the side. The
 // friends page has its own place.
@@ -60,9 +60,8 @@ export default {
     t.expect(true, "the mention is on top");
     await A.screenshot({ path: `${t.results}/catch-up-A.png` });
 
-    // Mark read: the row goes. Its buttons come with the pointer.
+    // Mark read: the card goes.
     const mentioned = list.getByRole("listitem").first();
-    await mentioned.hover();
     await mentioned
       .getByRole("button", { name: `Mark # ${c.text.name} read` })
       .click();

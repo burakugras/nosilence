@@ -80,10 +80,13 @@ function useSideRoom(ref: RefObject<HTMLElement | null>) {
 export function FriendsPage({
   username: own,
   currentUserId = '',
+  who,
   join = joinVoiceChannel,
 }: {
   username?: string | null
   currentUserId?: string
+  /** The friend to show at first (from Home). */
+  who?: string
   join?: typeof joinVoiceChannel
 }) {
   const { t } = useTranslation()
@@ -94,7 +97,7 @@ export function FriendsPage({
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const [joining, setJoining] = useState<string>()
-  const [chosen, setChosen] = useState<string>()
+  const [chosen, setChosen] = useState(who)
   // Where there is no room beside: the card the friend opened over.
   const [over, setOver] = useState<HTMLElement>()
   const [allRequests, setAllRequests] = useState(false)

@@ -425,7 +425,11 @@ export function AppLayout({
           </>
         }
       >
-        <FriendsPage username={user.username} currentUserId={user.id} />
+        <FriendsPage
+          username={user.username}
+          currentUserId={user.id}
+          who={params.get('with') ?? undefined}
+        />
       </Page>
     ) : (
       <Page
@@ -445,8 +449,7 @@ export function AppLayout({
           </>
         }
       >
-        <OwnershipOffers />
-        <CatchUp currentUserId={user.id} name={user.display_name} />
+        <CatchUp currentUserId={user.id} name={user.display_name} notices={<OwnershipOffers />} />
       </Page>
     )
   return layout(home, page, false)
