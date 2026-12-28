@@ -33,7 +33,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | idna | 8.0.0 | MIT |
 | jason | 1.4.5 | Apache-2.0 |
 | mime | 2.0.7 | Apache-2.0 |
-| mint | 1.11.0 | Apache-2.0 |
+| mint | 1.12.2 | Apache-2.0 |
 | nimble_options | 1.2.0 | Apache-2.0 |
 | nimble_pool | 1.2.0 | Apache-2.0 |
 | phoenix | 1.8.18 | MIT |
