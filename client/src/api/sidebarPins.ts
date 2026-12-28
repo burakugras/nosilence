@@ -12,6 +12,9 @@ export type PinnedChannel = {
   announcement: boolean
   unread: number
   mentions: number
+  /** How far each count goes: its newest message's `seq` (ADR 0175). */
+  unread_to?: number | null
+  mentions_to?: number | null
 }
 export type SidebarPin = PinnedChannel | { type: 'conversation'; id: string }
 export type PinTarget = SidebarPin['type']

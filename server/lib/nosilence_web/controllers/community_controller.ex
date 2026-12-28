@@ -14,8 +14,8 @@ defmodule NosilenceWeb.CommunityController do
     communities = Communities.list_communities(user)
     channels = Communities.message_channels_of(Enum.map(communities, & &1.community.id))
     all_channels = channels |> Map.values() |> List.flatten()
-    unread = Nosilence.Messaging.unread_counts(user, all_channels)
-    mentions = Nosilence.Messaging.mention_counts(user, all_channels)
+    unread = Nosilence.Messaging.unread_counted(user, all_channels)
+    mentions = Nosilence.Messaging.mentions_counted(user, all_channels)
 
     json(conn, %{
       communities:
@@ -23,8 +23,8 @@ defmodule NosilenceWeb.CommunityController do
           # Unread messages from others in all its text channels, and those that
           # mention the user (the rail: a dot, and a red count; ADR 0018).
           ids = Map.get(channels, c.id, [])
-          total = ids |> Enum.map(&unread[&1]) |> Enum.sum()
-          mentioned = ids |> Enum.map(&mentions[&1]) |> Enum.sum()
+          {total, unread_to} = together(ids, unread)
+          {mentioned, mentions_to} = together(ids, mentions)
 
           %{
             id: c.id,
@@ -33,10 +33,19 @@ defmodule NosilenceWeb.CommunityController do
             picture: c.picture_version,
             role: role,
             unread: min(total, 100),
-            mentions: min(mentioned, 100)
+            unread_to: unread_to,
+            mentions: min(mentioned, 100),
+            mentions_to: mentions_to
           }
         end)
     })
+  end
+
+  # The counts of several channels as one, and the newest message in them.
+  defp together(ids, counted) do
+    counts = Enum.map(ids, &counted[&1])
+    newest = for {_count, to} when to != nil <- counts, do: to
+    {counts |> Enum.map(&elem(&1, 0)) |> Enum.sum(), Enum.max(newest, fn -> nil end)}
   end
 
   @doc """
@@ -95,8 +104,8 @@ defmodule NosilenceWeb.CommunityController do
     with {:ok, %{community: c, categories: categories, channels: channels, membership: m}} <-
            Communities.get_community(conn.assigns.current_user, id) do
       ids = Enum.map(channels, & &1.id)
-      unread = Nosilence.Messaging.unread_counts(conn.assigns.current_user, ids)
-      mentions = Nosilence.Messaging.mention_counts(conn.assigns.current_user, ids)
+      unread = Nosilence.Messaging.unread_counted(conn.assigns.current_user, ids)
+      mentions = Nosilence.Messaging.mentions_counted(conn.assigns.current_user, ids)
 
       json(conn, %{
         community: %{
@@ -115,7 +124,15 @@ defmodule NosilenceWeb.CommunityController do
         categories: Enum.map(categories, &%{id: &1.id, name: &1.name}),
         channels:
           Enum.map(channels, fn ch ->
-            Map.merge(channel_json(ch), %{unread: unread[ch.id], mentions: mentions[ch.id]})
+            {unread, unread_to} = unread[ch.id]
+            {mentions, mentions_to} = mentions[ch.id]
+
+            Map.merge(channel_json(ch), %{
+              unread: unread,
+              unread_to: unread_to,
+              mentions: mentions,
+              mentions_to: mentions_to
+            })
           end)
       })
     end

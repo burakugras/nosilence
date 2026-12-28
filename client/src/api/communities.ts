@@ -16,6 +16,9 @@ export type CommunitySummary = {
   unread?: number
   /** Unread messages that mention the user (up to 100). */
   mentions?: number
+  /** How far each count goes: its newest message's `seq` (ADR 0175). */
+  unread_to?: number | null
+  mentions_to?: number | null
   /** Sound effects in its calls (ADR 0052); in the community's own details. */
   sound_effects?: boolean
   /** The word filter (ADR 0053), sealed with the community's key; null: none. */
@@ -42,6 +45,9 @@ type ChannelBase = {
   unread?: number
   /** Unread messages that mention the user (ADR 0018). */
   mentions?: number
+  /** How far each count goes: its newest message's `seq` (ADR 0175). */
+  unread_to?: number | null
+  mentions_to?: number | null
   /** Seconds a member waits between messages here (ADR 0053); 0: off. */
   slow_mode?: number
   /** Text channels: only moderators and the owner write here (ADR 0131). */

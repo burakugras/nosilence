@@ -45,11 +45,14 @@ defmodule Nosilence.SidebarPins do
   def list(%User{} = user) do
     found = visible(user.id)
     channel_ids = for {_entry, %Channel{id: id}} <- found, do: id
-    unread = Messaging.unread_counts(user, channel_ids)
-    mentions = Messaging.mention_counts(user, channel_ids)
+    unread = Messaging.unread_counted(user, channel_ids)
+    mentions = Messaging.mentions_counted(user, channel_ids)
 
     Enum.map(found, fn
       {_entry, %Channel{} = c} ->
+        {unread, unread_to} = Map.get(unread, c.id, {0, nil})
+        {mentions, mentions_to} = Map.get(mentions, c.id, {0, nil})
+
         %{
           type: "channel",
           id: c.id,
@@ -57,8 +60,10 @@ defmodule Nosilence.SidebarPins do
           name: c.name,
           kind: c.kind,
           announcement: c.announcement,
-          unread: Map.get(unread, c.id, 0),
-          mentions: Map.get(mentions, c.id, 0)
+          unread: unread,
+          unread_to: unread_to,
+          mentions: mentions,
+          mentions_to: mentions_to
         }
 
       {entry, nil} ->

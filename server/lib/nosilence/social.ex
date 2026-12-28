@@ -1144,7 +1144,7 @@ defmodule Nosilence.Social do
         where:
           m.conversation_id == parent_as(:each).id and m.author_id != ^user_id and
             (is_nil(me.last_read_seq) or m.seq > me.last_read_seq),
-        select: %{id: m.id},
+        select: %{id: m.id, seq: m.seq},
         limit: @unread_cap
       )
     )

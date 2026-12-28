@@ -259,6 +259,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
         # The content as it came: a ciphertext the app opens (ADR 0030).
         push(socket, "notify", %{
           message_id: message.id,
+          seq: message.seq,
           community_id: names.community_id,
           community_name: names.community_name,
           channel_id: message.channel_id,
