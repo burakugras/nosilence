@@ -189,3 +189,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0164](0164-phone-layout.md) | A phone layout: four tabs at the bottom, one page at a time, a message's actions from a held finger, a one-line message box; only on narrow touched screens |
 | [0165](0165-tints-and-edges.md) | Words on tints, and edges in line: inks that stay readable on a tint of their own colour in every look, a message box that grows with its lines, and aligned edges |
 | [0166](0166-stage-outside.md) | The small stage outside the app: a window over other programs that the page fills itself, the picture alone with its controls on hover |
+| [0167](0167-russian-headings.md) | Russian headings in Golos Text: Bricolage Grotesque has no Cyrillic letters |

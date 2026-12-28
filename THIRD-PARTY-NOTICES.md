@@ -63,6 +63,7 @@ Last reviewed: 2026-11-27 (Phase 11b-2; the desktop table now also lists the cra
 | @floating-ui/dom | 1.8.0 | MIT |
 | @floating-ui/utils | 0.2.12 | MIT |
 | @fontsource/bricolage-grotesque (Bricolage Grotesque font, ADR 0055) | 5.3.0 | OFL-1.1 |
+| @fontsource/golos-text (Golos Text font, ADR 0167) | 5.3.0 | OFL-1.1 |
 | @fontsource/inter (Inter font, ADR 0055) | 5.3.0 | OFL-1.1 |
 | @fontsource/jetbrains-mono (JetBrains Mono font, ADR 0055) | 5.3.0 | OFL-1.1 |
 | @tauri-apps/api (desktop app only) | 2.12.5 | Apache-2.0 OR MIT |

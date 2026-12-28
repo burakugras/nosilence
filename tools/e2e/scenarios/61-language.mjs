@@ -61,6 +61,21 @@ export default {
     await second.getByText("E-postanı gir.").waitFor();
     t.expect(true, "the form's checks speak Turkish too");
 
+    // Russian headings: Golos Text, fetched only once such letters show (ADR 0167).
+    const golos = () =>
+      first.evaluate(() =>
+        [...document.fonts]
+          .filter((f) => f.family.includes("Golos") && f.status === "loaded")
+          .map((f) => f.weight),
+      );
+    t.expect((await golos()).length === 0, "not fetched for other languages");
+    await settings.locator("label", { hasText: "Русский" }).click();
+    await first.getByRole("heading", { name: "Язык" }).waitFor();
+    await t.until(
+      async () => (await golos()).includes("700"),
+      "Russian headings are in Golos Text",
+    );
+
     t.expect(errors.length === 0, `no page errors: ${errors.join(" | ")}`);
     await first.context().close();
     await second.context().close();

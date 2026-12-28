@@ -47,7 +47,16 @@ export default {
     // Open again: it says when, and takes it off.
     await messageAction(row, "Change reminder");
     await remind.getByText(/^Reminder /).waitFor();
-    await remind.getByRole("button", { name: "Cancel reminder" }).click();
+    // The mark goes before the server knows: a late delete would take the next
+    // reminder off this message too.
+    await Promise.all([
+      B.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/reminders") &&
+          r.request().method() === "DELETE",
+      ),
+      remind.getByRole("button", { name: "Cancel reminder" }).click(),
+    ]);
     await mark.waitFor({ state: "detached", timeout: 10_000 });
 
     // One a few seconds ahead falls due (the server looks every 15 s); B
