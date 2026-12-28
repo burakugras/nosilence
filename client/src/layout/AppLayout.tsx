@@ -425,7 +425,7 @@ export function AppLayout({
           </>
         }
       >
-        <FriendsPage username={user.username} />
+        <FriendsPage username={user.username} currentUserId={user.id} />
       </Page>
     ) : (
       <Page

@@ -109,5 +109,10 @@ export default {
   groupPeople_one: 'Group: {{count}} person',
   groupPeople_other: 'Group: {{count}} people',
   searchYourFriends: 'Search your friends',
-  wantsToBeFriends: '{{name}} wants to be friends',
+  wantsToBeYourFriend: 'Wants to be your friend',
+  rightNow: 'Now',
+  lastMessage: 'Last message',
+  sharedCommunities: 'Communities in common',
+  moreRequests_one: '{{count}} more request',
+  moreRequests_other: '{{count}} more requests',
 }

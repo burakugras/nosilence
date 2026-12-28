@@ -110,5 +110,10 @@ export default {
   groupPeople_one: 'Gruppe: {{count}} Person',
   groupPeople_other: 'Gruppe: {{count}} Personen',
   searchYourFriends: 'Freunde durchsuchen',
-  wantsToBeFriends: '{{name}} möchte mit dir befreundet sein',
+  wantsToBeYourFriend: 'Möchte mit dir befreundet sein',
+  rightNow: 'Gerade',
+  lastMessage: 'Letzte Nachricht',
+  sharedCommunities: 'Gemeinsame Communitys',
+  moreRequests_one: '{{count}} weitere Anfrage',
+  moreRequests_other: '{{count}} weitere Anfragen',
 }

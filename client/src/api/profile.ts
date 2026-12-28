@@ -23,8 +23,9 @@ export const saveLook = async (look: string | null) =>
 export const saveBio = async (bio: string) =>
   (await request<{ user: User }>('/api/me/bio', { method: 'PUT', body: { bio } })).user
 
-export const fetchBio = async (userId: string) =>
-  (await request<{ bio: string | null }>(`/api/users/${userId}/bio`)).bio
+/** What someone's card says: their words, and the communities shared with them (ADR 0172). */
+export const fetchAbout = (userId: string) =>
+  request<{ bio: string | null; communities: string[] }>(`/api/users/${userId}/bio`)
 
 /** Stores a new profile picture (a 256×256 WebP made by `ui/avatarImage.ts`). */
 export const uploadAvatar = async (webpBase64: string) =>

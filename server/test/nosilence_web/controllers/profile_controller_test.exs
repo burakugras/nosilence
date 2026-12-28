@@ -56,6 +56,14 @@ defmodule NosilenceWeb.ProfileControllerTest do
              authed(ctx.owner) |> put(~p"/api/me/bio", %{bio: " "}) |> json_response(200)
   end
 
+  test "the communities both are in come with it, no others (ADR 0172)", ctx do
+    # One only the owner is in, which stays theirs.
+    community_fixture(ctx.owner)
+    path = ~p"/api/users/#{ctx.owner.id}/bio"
+    assert %{"communities" => [shared]} = authed(ctx.member) |> get(path) |> json_response(200)
+    assert shared == ctx.community.id
+  end
+
   test "a pattern and colour: only known ones; people lists carry it", ctx do
     assert %{"user" => %{"look" => "ring.mint"}} =
              authed(ctx.owner)
