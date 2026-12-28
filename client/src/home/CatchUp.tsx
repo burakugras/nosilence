@@ -3,7 +3,8 @@ import { isTouch } from '../ui/phone'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../i18n'
 /**
- * Home (ADR 0056, 0168, 0173): people first. A greeting, the voice rooms
+ * Home (ADR 0056, 0168, 0173): people first. A greeting on a mosaic that
+ * reaches the page's edges (ADR 0174), the voice rooms
  * friends are in, then a card per place with something new: its newest message
  * (opened on this device) and Mark read; with nothing new, the places the user
  * was in last. On the side, as on Friends, the next events and who is around.
@@ -31,6 +32,7 @@ import {
 } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { Skeleton } from '../ui/Skeleton'
+import { TileBand } from '../ui/TileBand'
 import { Icon, type IconName } from '../ui/Icon'
 import { navigate } from '../router'
 import { setSwitcherOpen, SHORTCUT } from '../switcher/switcherStore'
@@ -77,7 +79,7 @@ export function CatchUp({
 }: {
   currentUserId: string
   name: string
-  /** What asks for an answer, above the greeting. */
+  /** What asks for an answer, under the greeting. */
   notices?: ReactNode
   join?: typeof joinVoiceChannel
 }) {
@@ -235,17 +237,20 @@ export function CatchUp({
   return (
     <div className="catch-up">
       <div className="catch-up-main">
-        {notices}
-        <div className="catch-up-welcome">
-          <h2>{fresh ? t('home.welcome', { name }) : t('home.welcomeBack', { name })}</h2>
-          <p>
-            {fresh
-              ? t('home.hereIsWhereToStart')
-              : places
-                ? summary(groups, awayFor())
-                : t('home.lookingAtWhatIsNew')}
-          </p>
+        <div className="catch-up-band">
+          <TileBand />
+          <div className="catch-up-welcome">
+            <h2>{fresh ? t('home.welcome', { name }) : t('home.welcomeBack', { name })}</h2>
+            <p>
+              {fresh
+                ? t('home.hereIsWhereToStart')
+                : places
+                  ? summary(groups, awayFor())
+                  : t('home.lookingAtWhatIsNew')}
+            </p>
+          </div>
         </div>
+        {notices}
         {!fresh && !(error && !places) && (
           <Rooms rooms={places && rooms} busy={busy} onJoin={(room) => void joinRoom(room)} />
         )}

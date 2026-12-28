@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Home as cards with a side (ADR 0173): rooms and places on one grid, the side
 // at the page's edge, more than six places folded, a friend from Home chosen
-// on Friends; narrow, all in one column. Nothing is cut, in any theme.
+// on Friends; narrow, all in one column; the greeting's mosaic (ADR 0174). Nothing is cut, in any theme.
 import {
   APP,
   befriend,
@@ -53,6 +53,22 @@ export default {
       ),
     );
 
+    /** The greeting's mosaic touches the page's top, left and right (ADR 0174). */
+    const bandReaches = async (width, right) => {
+      const page = await mine.locator(".main-scroll").evaluate((e) => {
+        e.scrollTop = 0;
+        const { x, y } = e.getBoundingClientRect();
+        return { x, y, right: x + e.clientWidth };
+      });
+      const band = await mine.locator(".catch-up-band").boundingBox();
+      t.expect(
+        Math.abs(band.x - page.x) <= 1 &&
+          Math.abs(band.y - page.y) <= 1 &&
+          Math.abs(band.x + band.width - (right ?? page.right)) <= 1,
+        `the mosaic reaches the page's edges at ${width}`,
+      );
+    };
+
     try {
       await mine.setViewportSize({ width: 1440, height: 900 });
       await mine.goto(`${APP}/`);
@@ -94,11 +110,13 @@ export default {
         "rooms and places share one grid",
       );
       t.expect(first.height === second.height, "cards are of one height");
+      // Up to a scroll bar, and at least to the bottom of the window.
       t.expect(
-        Math.abs(side.x + side.width - (main.x + main.width)) <= 2 &&
-          Math.abs(side.y + side.height - (main.y + main.height)) <= 2,
+        side.x + side.width >= main.x + main.width - 16 &&
+          side.y + side.height >= main.y + main.height - 2,
         "the side reaches the page's edges",
       );
+      await bandReaches(1440, side.x);
       for (const theme of ["dark", "light"]) {
         await setLook(mine, theme, "violet");
         const bad = await axeViolations(mine, ".catch-up");
@@ -121,6 +139,7 @@ export default {
           .locator(".main-scroll")
           .evaluate((e) => e.scrollWidth - e.clientWidth);
         t.expect(over <= 0, `nothing is past the edge at ${width}`);
+        await bandReaches(width);
         await mine.screenshot({ path: `${t.results}/home-cards-${width}.png` });
       }
       await mine.setViewportSize({ width: 1900, height: 900 });

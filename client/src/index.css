@@ -2186,7 +2186,10 @@ button.voice-person:focus-visible {
 .main-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-6);
+  /* Named, so that a band can reach over them to the page's edges. */
+  --page-block: var(--space-5);
+  --page-inline: var(--space-6);
+  padding: var(--page-block) var(--page-inline);
 }
 
 .main-scroll > section {
@@ -3695,7 +3698,8 @@ button.mention:hover {
   }
 
   .main-scroll {
-    padding: var(--space-4);
+    --page-block: var(--space-4);
+    --page-inline: var(--space-4);
   }
 
   .settings {
@@ -10504,13 +10508,6 @@ span.gif-still {
 }
 
 /* The accent circle breathes, as if someone is talking. */
-/* One size of circle, anchored to the bottom edge, cut off on the right. */
-.pattern-band.tiled {
-  top: auto;
-  bottom: 0;
-  height: 134px;
-}
-
 .pattern-band .breathing {
   transform-box: fill-box;
   transform-origin: center;
@@ -11214,7 +11211,7 @@ button.lobby-tag.action {
   }
 
   .catch-up-main {
-    padding: var(--space-5) var(--space-6);
+    padding: var(--page-block) var(--page-inline);
   }
 
   .catch-up-side {
@@ -11229,9 +11226,43 @@ button.lobby-tag.action {
   }
 }
 
+/* The greeting's mosaic, out over the page's own margins to its edges. */
+.catch-up-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 156px;
+  margin: calc(var(--page-block) * -1) calc(var(--page-inline) * -1) 0;
+  padding: var(--space-4) var(--page-inline);
+  overflow: hidden;
+}
+
+.tile-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.catch-up-welcome {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+}
+
+/* Two rows of tiles where there is less room. */
+@container main (max-width: 700px) {
+  .catch-up-band {
+    min-height: 104px;
+    padding-block: var(--space-3);
+  }
+}
+
 .catch-up-welcome h2 {
   margin: 0;
-  font-size: var(--text-3xl);
+  font-size: var(--text-2xl);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -11239,8 +11270,9 @@ button.lobby-tag.action {
 }
 
 .catch-up-welcome p {
-  margin: var(--space-1-5) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
+  font-size: var(--text-s);
 }
 
 /* One grid for rooms, places and what is loading: their edges line up. */
