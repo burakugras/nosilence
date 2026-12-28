@@ -10,7 +10,7 @@ export default {
   choice_tomorrow: 'Morgen',
   choice_nextWeek: 'Nächste Woche',
   pickATimeChoice: 'Zeit wählen',
-  remindAt: 'Erinnern um',
+  remindAt: 'Zeit der Erinnerung',
   set: 'Erinnerung setzen',
   pickATime: 'Wähle eine Zeit.',
   timeHasPassed: 'Diese Zeit ist vorbei.',

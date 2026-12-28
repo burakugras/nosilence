@@ -10,7 +10,7 @@ export default {
   move: 'wechseln',
   openIt: 'öffnen',
   close: 'schließen',
-  nothingFound: 'Nichts zu „{{typed}}“. Versuche ein anderes Wort.',
+  nothingFound: 'Nichts zu „{{typed}}“ gefunden. Versuche ein anderes Wort.',
   inACommunityYouOwn: 'In einer Community, die dir gehört: dort öffnen.',
   inACommunityYouModerate: 'In einer Community, die du moderierst: dort öffnen.',
   groups: {
@@ -77,7 +77,7 @@ export default {
     },
     linkPreviews: {
       title: 'Linkvorschauen',
-      text: 'Ein Link, den du sendest, bekommt eine Karte mit Titel und Bild. Abschalten unter Datenschutz.',
+      text: 'Ein Link, den du sendest, bekommt eine Karte mit Titel und Bild. Abschalten unter „Name und Privatsphäre“.',
       words: 'link vorschau karte webseite datenschutz',
     },
     voiceSettings: {
@@ -114,7 +114,7 @@ export default {
     },
     soundboard: {
       title: 'Soundeffekte',
-      text: 'Im Anruf spielt die Schaltfläche Soundeffekte einen kurzen Sound der Community für alle.',
+      text: 'Im Anruf spielt die Schaltfläche Soundeffekte einen kurzen Ton der Community für alle.',
       words: 'soundboard soundeffekt klang abspielen',
     },
     clips: {
@@ -124,17 +124,17 @@ export default {
     },
     away: {
       title: 'Abwesend im Anruf',
-      text: 'Nach einigen Minuten ohne dich geht dein Mikrofon aus und andere sehen einen Mond. Die Zeit stellst du unter Sprache ein.',
+      text: 'Nach einigen Minuten ohne dich geht dein Mikrofon aus und andere sehen einen Mond. Die Zeit stellst du unter „Audio und Video“ ein.',
       words: 'abwesend afk inaktiv mond stumm',
     },
     invite: {
       title: 'Leute einladen',
-      text: 'Im Menü der Community: Leute einladen, ein Link zum Teilen. Unter Einladungen listest und beendest du sie.',
+      text: 'Im Menü der Community: Leute einladen, ein Link zum Teilen. Unter „Einladungen“ siehst und widerrufst du sie.',
       words: 'einladen link beitreten freunde hinzufügen',
     },
     events: {
-      title: 'Veranstaltungen',
-      text: 'Veranstaltungen in der Kanalliste plant einen Spieleabend oder ein Treffen; Mitglieder sagen zu.',
+      title: 'Events',
+      text: '„Events“ in der Kanalliste plant einen Spieleabend oder ein Treffen; Mitglieder sagen zu.',
       words: 'veranstaltung event kalender plan treffen datum',
     },
     lookingForGroup: {
@@ -154,21 +154,21 @@ export default {
     },
     announcements: {
       title: 'Ankündigungskanäle',
-      text: 'Das Megafon in der Zeile eines Textkanals: Dort schreiben nur Inhaber und Moderatoren.',
+      text: 'Das Megafon in der Zeile eines Textkanals: Dort schreiben nur Eigentümer und Moderatoren.',
       words: 'ankündigung megafon neuigkeiten nur lesen',
     },
     roles: {
       title: 'Mitglieder und Rollen',
-      text: 'Mitglieder zu Moderatoren machen, stummschalten oder entfernen.',
+      text: 'Mitglieder zu Moderatoren machen, zeitweise sperren oder entfernen.',
       words: 'mitglied rolle moderator admin entfernen timeout sperren',
     },
     autoModeration: {
-      title: 'Automatische Moderation',
-      text: 'Ein Wortfilter und der Langsam-Modus halten eine volle Community ruhig.',
+      title: 'Auto-Moderation',
+      text: 'Ein Wortfilter und der langsame Modus halten eine volle Community ruhig.',
       words: 'automatische moderation filter wort langsam modus spam',
     },
     customEmoji: {
-      title: 'Emoji, Sticker und Sounds',
+      title: 'Emoji, Sticker und Töne',
       text: 'Die eigenen Emoji, Sticker und Soundeffekte der Community.',
       words: 'eigene emoji sticker sound hochladen',
     },
@@ -183,9 +183,9 @@ export default {
       words: 'statistik zahlen diagramm wachstum aktivität',
     },
     catchUp: {
-      title: 'Aufholen',
+      title: 'Neuigkeiten',
       text: 'Die Startseite zeigt in einer kurzen Liste, was du in deinen Communitys verpasst hast.',
-      words: 'aufholen startseite verpasst ungelesen zusammenfassung',
+      words: 'aufholen neuigkeiten startseite verpasst ungelesen zusammenfassung',
     },
     profile: {
       title: 'Profil und Status',
@@ -218,9 +218,9 @@ export default {
       words: 'spiel aktivität spielen status steam',
     },
     security: {
-      title: 'Zweistufige Bestätigung und Geräte',
-      text: 'Zweistufige Bestätigung und deine angemeldeten Geräte: melde die ab, die du nicht nutzt.',
-      words: 'sicherheit passwort zweistufig 2fa gerät sitzung abmelden',
+      title: 'Zwei-Faktor-Authentifizierung und Geräte',
+      text: 'Zwei-Faktor-Authentifizierung und deine angemeldeten Geräte: Melde die ab, die du nicht nutzt.',
+      words: 'sicherheit passwort zweistufig zwei-faktor 2fa gerät sitzung abmelden',
     },
     verify: {
       title: 'Verschlüsselung prüfen',

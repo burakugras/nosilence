@@ -7,6 +7,7 @@
 import { stopWatching } from './screenShare'
 import { useSyncExternalStore } from 'react'
 import type { Channel } from '../api/communities'
+import { shownName } from '../communities/channelName'
 import type { VoiceJoin } from '../api/voice'
 
 /** In a community's voice channel. */
@@ -37,7 +38,8 @@ export const channelOf = (call: Call | null | undefined) =>
   call?.kind === 'channel' ? call.channel : undefined
 
 /** Where the call is: the channel's name, or the conversation's. */
-export const callPlace = (call: Call) => (call.kind === 'channel' ? call.channel.name : call.name)
+export const callPlace = (call: Call) =>
+  call.kind === 'channel' ? shownName(call.channel.name) : call.name
 
 /** The call's own page in the app. */
 export const callPage = (call: Call) =>

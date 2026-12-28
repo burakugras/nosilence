@@ -33,5 +33,5 @@ export default {
   deleteIt: 'Удалить',
   removeIt: 'Исключить',
   blockIt: 'Заблокировать',
-  unbanIt: 'Снять бан',
+  unbanIt: 'Разблокировать',
 }

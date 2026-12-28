@@ -15,15 +15,15 @@ export default {
   deleteAccount: 'Konto löschen',
   downloadYourDataFirstIf: 'Lade zuerst deine Daten herunter, wenn du eine Kopie behalten willst.',
   communitiesYouOwnOfferEach:
-    'Communities, die dir gehören: biete jede bis zu drei Mitgliedern an (der Reihe nach gefragt, je 72 Stunden), oder sie wird für alle mit allen Nachrichten gelöscht. Nimmt niemand an, wird sie nach einer Woche Vorankündigung gelöscht.',
-  alsoDeleteMyMessagesIn: 'Auch meine Nachrichten in anderen Communities löschen',
+    'Communitys, die dir gehören: Biete jede bis zu drei Mitgliedern an (der Reihe nach gefragt, je 72 Stunden), oder sie wird für alle mit allen Nachrichten gelöscht. Nimmt niemand an, wird sie nach einer Woche Vorankündigung gelöscht.',
+  alsoDeleteMyMessagesIn: 'Auch meine Nachrichten in anderen Communitys löschen',
   yourMessagesWillBeRemoved: 'Deine Nachrichten werden überall entfernt.',
   signInRecordsAreKept: 'Anmeldedaten werden ein Jahr aufbewahrt, wie es das Gesetz verlangt.',
   typeYourEmailToConfirm: 'Gib zur Bestätigung deine E-Mail ein',
   password: 'Passwort',
   deleting: 'Wird gelöscht…',
   deleteMyAccount: 'Mein Konto löschen',
-  noOtherMembersItWill: 'Keine anderen Mitglieder: sie wird gelöscht.',
+  noOtherMembersItWill: 'Keine anderen Mitglieder: Sie wird gelöscht.',
   choiceForThisCommunity: 'Wahl {{value}} für diese Community',
   choiceShort: 'Wahl {{value}}',
   nobodyDeleteIt: 'Niemand: löschen',
@@ -161,7 +161,7 @@ export default {
   thisLinkIsIncomplete: 'Dieser Link ist unvollständig.',
   keepTwoStepVerificationOn: 'Zwei-Faktor-Authentifizierung eingeschaltet lassen',
   cancelledTwoStepVerificationStays:
-    'Abgebrochen. Die Zwei-Faktor-Authentifizierung bleibt an. Wenn du das nicht angefragt hast, ändere dein Passwort: jemand kennt es.',
+    'Abgebrochen. Die Zwei-Faktor-Authentifizierung bleibt an. Wenn du das nicht angefragt hast, ändere dein Passwort: Jemand kennt es.',
   someoneAskedToTurnOff2:
     'Jemand hat gebeten, die Zwei-Faktor-Authentifizierung für dein Konto auszuschalten. Stoppe es hier.',
   invalidValue: 'Ungültiger Wert.',
@@ -183,5 +183,5 @@ export default {
   someoneAsked:
     '<strong>Jemand hat gebeten, die Zwei-Faktor-Authentifizierung für dein Konto auszuschalten.</strong> Es kann nach {{at}} abgeschlossen werden. Falls du es nicht warst, brich es ab.',
   waitingStarted:
-    'Die Wartezeit hat begonnen. Melde dich nach <strong>{{at}}</strong> mit deinem Passwort an, um abzuschließen: die Zwei-Faktor-Authentifizierung geht aus und alle anderen Geräte werden abgemeldet.',
+    'Die Wartezeit hat begonnen. Melde dich nach <strong>{{at}}</strong> mit deinem Passwort an, um abzuschließen: Die Zwei-Faktor-Authentifizierung geht aus und alle anderen Geräte werden abgemeldet.',
 }

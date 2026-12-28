@@ -8,7 +8,7 @@ import { listThreads, type Message } from '../api/messages'
 import { SearchBox } from '../search/SearchBox'
 import { Icon } from '../ui/Icon'
 import { communityVars } from '../ui/colors'
-import { channelPlace } from './channelName'
+import { channelPlace, shownName } from './channelName'
 import { useCommunity } from './communityContext'
 import { OwnershipSection } from './OwnershipSection'
 import { channelApi, openChannelMessages } from '../keys/sealedMessages'
@@ -199,9 +199,11 @@ export function CommunityMain({
             api={channelApi(view.community.id, channel.id)}
             title={channel.name}
             // A voice channel's chat (ADR 0037): its speaker, not a hash.
-            composerLabel={t('communities.message2', {
-              composerName: channelPlace(channel.name, channel.kind),
-            })}
+            composerLabel={
+              channel.kind === 'voice'
+                ? t('communities.messageVoiceChat', { name: shownName(channel.name) })
+                : t('communities.message2', { composerName: channelPlace(channel.name) })
+            }
             icon={<Icon name={channelIcon(channel)} />}
             headerStart={menuButton}
             headerEnd={tools}

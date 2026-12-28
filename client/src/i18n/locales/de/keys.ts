@@ -66,7 +66,7 @@ export default {
   emoji_pin: 'Pin',
   yourKeysAreNotOpen: 'Deine Schlüssel sind auf diesem Gerät nicht geöffnet.',
   theKeyToTheseMessages:
-    'Der Schlüssel zu diesen Nachrichten hat dich noch nicht erreicht: die App eines Mitglieds teilt ihn, wenn es online ist.',
+    'Der Schlüssel zu diesen Nachrichten hat dich noch nicht erreicht: Die App eines Mitglieds teilt ihn, wenn es online ist.',
   startOverWithANew:
     'Mit einer neuen Anrufidentität neu beginnen? Wer dich verifiziert hat, sieht, dass sie sich geändert hat, und deine anderen Geräte müssen erneut bestätigt werden.',
   couldNotStartOverTry: 'Neubeginn fehlgeschlagen. Versuche es erneut.',
@@ -111,7 +111,7 @@ export default {
   signOut: 'Abmelden',
   sentASticker: 'Hat einen Sticker gesendet',
   isVerified: '{{name}} ist verifiziert',
-  verifiedThisIsReallyThem: 'Verifiziert: das ist wirklich diese Person',
+  verifiedThisIsReallyThem: 'Verifiziert: Das ist wirklich diese Person',
   identityWarnings: 'Identitätswarnungen',
   sSecurityCodeChangedIt:
     'Der Sicherheitscode von {{displayName}} hat sich geändert. Es kann ein neues Gerät sein; wenn du unsicher bist, verifiziere erneut.',
@@ -132,11 +132,11 @@ export default {
   isVerifiedAShieldShows: '{{name}} ist verifiziert. In Anrufen steht ein Schild daneben.',
   verifiedYouToo: '{{name}} hat dich auch verifiziert.',
   theEmojiDidNotMatch:
-    'Die Emoji stimmten nicht überein. Jemand könnte zwischen dir und {{name}} sein: teile in diesem Anruf nichts Privates und versuche es später erneut.',
+    'Die Emoji stimmten nicht überein. Jemand könnte zwischen dir und {{name}} sein: Teile in diesem Anruf nichts Privates und versuche es später erneut.',
   close: 'Schließen',
-  failed_noIdentity: '{{name}} hat noch keine Anrufidentität: keines der Geräte ist bestätigt.',
+  failed_noIdentity: '{{name}} hat noch keine Anrufidentität: Keines der Geräte ist bestätigt.',
   failed_unconfirmed:
-    '{{name}} kann von diesem Gerät nicht verifiziert werden: bestätige es zuerst unter Einstellungen → Anrufidentität.',
+    '{{name}} kann von diesem Gerät nicht verifiziert werden: Bestätige es zuerst unter Einstellungen → Anrufidentität.',
   failed_cancelled: '{{name}} hat das Verifizieren beendet.',
   failed_timeout: '{{name}} hat nicht geantwortet.',
 }

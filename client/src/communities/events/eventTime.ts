@@ -70,6 +70,11 @@ export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'last'] as const
 
+// Sunday first. Russian weekdays have a gender and "second" follows it
+// (второй вторник, вторая среда, второе воскресенье); the other languages have
+// no such forms and use the plain one.
+const GENDER = ['neuter', undefined, undefined, 'female', undefined, 'female', 'female'] as const
+
 /** The weekday and which one of the month ("second", or "last" for a fifth), in `zone`. */
 function weekdayOf(at: Date, zone?: string) {
   const weekday = new Intl.DateTimeFormat(DATE_LOCALES[currentLanguage()], {
@@ -79,7 +84,9 @@ function weekdayOf(at: Date, zone?: string) {
   const day = Number(
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: zone }).format(at),
   )
-  return { weekday, nth: t(`communities.nth_${ORDINAL[Math.floor((day - 1) / 7)]}`) }
+  const english = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: zone }).format(at)
+  const context = GENDER[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(english)]
+  return { weekday, nth: t(`communities.nth_${ORDINAL[Math.floor((day - 1) / 7)]}`, { context }) }
 }
 
 /** The repeat choices for a first time: "Every week on Tuesday", and so on. */

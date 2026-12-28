@@ -9110,6 +9110,8 @@ span.gif-still {
   /* The start and the end as wide as each other: a narrower start cut
      "03:00 AM" to "03:00 A" (ADR 0088). */
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  /* A label of two lines does not push its field below the others. */
+  align-items: end;
   gap: var(--space-2);
 }
 

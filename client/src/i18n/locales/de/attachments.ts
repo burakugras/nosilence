@@ -2,7 +2,7 @@
 export default {
   openLarger: '{{name}}, größer öffnen',
   couldNotOpen: 'Konnte nicht geöffnet werden',
-  couldNotKeepTheGif: 'GIF konnte nicht behalten werden.',
+  couldNotKeepTheGif: 'GIF konnte nicht gespeichert werden.',
   removeFromFavoriteGifs: 'Aus Lieblings-GIFs entfernen',
   addToFavoriteGifs: 'Zu Lieblings-GIFs hinzufügen',
   opening: 'Wird geöffnet…',

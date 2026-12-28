@@ -24,7 +24,7 @@ export default {
   called: 'Gerufen',
   invisible: 'Du bist unsichtbar, also würde niemand sehen, dass du da bist.',
   couldNotSay:
-    'Es konnte nicht mitgeteilt werden, dass du da bist. Versuche es gleich noch einmal.',
+    'Das hat nicht geklappt: Die anderen sehen nicht, dass du da bist. Versuche es gleich noch einmal.',
   whoIsUp: 'Wer Lust zu reden hat',
   hereToo: '{{name}} hat auch Lust zu reden',
   openTheLobby: 'Lobby öffnen',

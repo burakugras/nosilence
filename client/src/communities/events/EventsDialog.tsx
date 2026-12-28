@@ -249,7 +249,7 @@ function EventCard({
         <span className="event-actions">
           {live && channel && (
             <button type="button" className="event-join" onClick={() => onJoin(channel)}>
-              {t('communities.join')}
+              {t('home.join')}
             </button>
           )}
           <button
