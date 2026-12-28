@@ -48,6 +48,9 @@ export default {
     await A.keyboard.press("Alt+ArrowDown");
     await A.waitForURL(at(other.id));
     await A.locator(".first-unseen").waitFor({ timeout: 10_000 });
+    // The channel shows as it was at once, and what is new a moment later:
+    // Escape before that would rightly leave the new message new.
+    await A.getByText("never mind").waitFor();
     await A.getByRole("textbox", { name: /^Message / }).focus();
     await A.keyboard.press("Escape");
     await A.locator(".first-unseen").waitFor({ state: "detached", timeout: 5_000 });
@@ -57,7 +60,8 @@ export default {
     await A.keyboard.type("hello");
     t.expect((await box.inputValue()) === "hello", "typing went into the message box");
     await box.press("Enter");
-    await A.getByText("hello", { exact: true }).waitFor();
+    // In the list: the box may still hold it for a moment.
+    await A.locator(".message-text").getByText("hello", { exact: true }).waitFor();
     // The live copy can show before the send returns and empties the box.
     await A.waitForFunction(
       () => document.querySelector('textarea[aria-label^="Message "]')?.value === "",

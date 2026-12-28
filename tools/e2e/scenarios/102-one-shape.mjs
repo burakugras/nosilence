@@ -48,7 +48,7 @@ export default {
     // The lobby has Home's inset.
     const inset = await A.locator(".main-scroll").evaluate((m) => {
       const name = m.querySelector(".lobby-name").getBoundingClientRect();
-      const list = m.querySelector(".lobby-list h2").getBoundingClientRect();
+      const list = m.querySelector(".lobby-rooms h2").getBoundingClientRect();
       const x = m.getBoundingClientRect().x;
       return [name.x - x, list.x - x].map(Math.round);
     });

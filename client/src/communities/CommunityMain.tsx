@@ -254,6 +254,7 @@ export function CommunityMain({
         </div>
       ) : (
         <CommunityLobby
+          key={community.id}
           header={
             <header className="main-header">
               {menuButton}

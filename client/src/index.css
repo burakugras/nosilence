@@ -10510,12 +10510,130 @@ span.gif-still {
 
 .lobby-band {
   position: relative;
-  /* The room card sits under the band, not over its edge: over it, slices
-     of circles showed either side of the card (ADR 0088). */
+  /* The rows of circles are placed for this height (bandSeats.ts). */
   height: 200px;
-  overflow: hidden;
+  /* Not "hidden": the lower row is cut, and must not scroll into sight. */
+  overflow: clip;
   background: var(--bg-main);
   border-bottom: 1px solid var(--border);
+}
+
+/* The circles, and in them who is in voice now (ADR 0177). */
+.lobby-dots,
+.lobby-dots > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.lobby-dots > svg {
+  max-width: none;
+}
+
+/* With people in the band the other circles step back. */
+.lobby-dots > svg path {
+  transition: opacity 0.4s;
+}
+
+.lobby-dots.live > svg path {
+  opacity: 0.42;
+}
+
+.lobby-seat {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.lobby-seat .avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.lobby-seat.more {
+  display: grid;
+  place-items: center;
+  background: var(--bg-main);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.lobby-seat.speaking {
+  z-index: 1;
+}
+
+.lobby-seat.speaking .avatar {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 0 2px var(--bg-main),
+    0 0 0 6px var(--success);
+}
+
+/* Who it is and where, on their circle's foot. */
+.lobby-seat-words {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  max-width: 108px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--bg-main);
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.lobby-seat-words > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-seat-words > span {
+  color: var(--text-muted);
+}
+
+.lobby-seat:hover {
+  z-index: 2;
+}
+
+.lobby-seat:hover .lobby-seat-words {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lobby-seat {
+    transition:
+      left 0.5s ease,
+      top 0.5s ease;
+    animation: lobby-seat-in 0.35s ease-out;
+  }
+
+  .lobby-seat .avatar {
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .lobby-seat-words {
+    transition: opacity 0.12s;
+  }
+}
+
+@keyframes lobby-seat-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
 }
 
 .pattern-band {
@@ -10526,7 +10644,8 @@ span.gif-still {
 }
 
 /* The accent circle breathes, as if someone is talking. */
-.pattern-band .breathing {
+.pattern-band .breathing,
+.lobby-dots:not(.live) .breathing {
   transform-box: fill-box;
   transform-origin: center;
   animation: lobby-breathe 2.4s ease-in-out infinite;
@@ -10539,13 +10658,16 @@ span.gif-still {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pattern-band .breathing {
+  .pattern-band .breathing,
+  .lobby-dots:not(.live) .breathing {
     animation: none;
   }
 }
 
 .lobby-name {
   position: absolute;
+  /* Over a circle that grows beside it. */
+  z-index: 3;
   left: var(--page-inline);
   top: var(--space-5);
   display: flex;
@@ -10555,6 +10677,13 @@ span.gif-still {
   border-radius: var(--radius-l);
   background: var(--bg-main);
   box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Clear of the lower row, the one with room for people here. */
+@container main (max-width: 700px) {
+  .lobby-name {
+    top: var(--space-2);
+  }
 }
 
 .lobby-name h1 {
@@ -10579,176 +10708,165 @@ span.gif-still {
   color: var(--text-muted);
 }
 
-.lobby-live {
-  position: relative;
-  margin: var(--space-5) var(--page-inline) 0;
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  border: 1px solid var(--border);
-  border-bottom: 5px solid var(--accent);
-  border-radius: var(--radius-l);
-  background: var(--bg-main);
+.lobby-body {
   display: grid;
-  gap: var(--space-3);
-}
-
-.lobby-live-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.lobby-live-top h2 {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 700;
-}
-
-.lobby-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: 3px 9px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.lobby-pill.live {
-  color: var(--text);
-}
-
-.lobby-pill .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--success);
-}
-
-.lobby-live-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.lobby-people {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lobby-people li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 3px var(--space-3) 3px 3px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-hover);
-  font-weight: 500;
-}
-
-.lobby-people li.speaking {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.lobby-open {
-  padding: 9px var(--space-4);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.lobby-open:hover {
-  background: var(--bg-hover);
-}
-
-/* The same size and type as "Open chat" next to it; the fill tells them apart. */
-.lobby-join {
-  padding: 9px var(--space-4);
-  border: 1px solid transparent;
-  font-weight: 600;
-}
-
-.main-scroll > .lobby-list {
-  /* Its rows end where the room's card above ends. */
-  max-width: calc(760px + 2 * var(--page-inline));
+  gap: var(--space-5);
   padding: var(--space-5) var(--page-inline) var(--space-6);
 }
 
-.lobby-list h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+.lobby-body > .form-message {
+  margin: 0;
 }
 
-.lobby-count {
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-s);
-  background: var(--bg-hover);
+/* Channels, and beside them what is planned. */
+.lobby-more {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
 }
 
-.lobby-list ul {
+@container main (min-width: 820px) {
+  .lobby-more {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+    gap: var(--space-4);
+  }
+}
+
+.lobby-rooms > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lobby-list li {
+.lobby-room {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
-}
-
-.lobby-row-name {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
 }
 
-a.lobby-row-name:hover {
-  text-decoration: underline;
+.lobby-room:hover {
+  border-color: var(--text-faint);
 }
 
-.lobby-row-name .muted {
-  font-weight: 400;
-  font-size: var(--text-xs);
-}
-
-.lobby-tag {
-  padding: 3px 9px;
-  border-radius: var(--radius-s);
+.lobby-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-m);
   background: var(--bg-hover);
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-button.lobby-tag.action {
-  min-height: 24px;
-  background: var(--accent);
-  color: var(--accent-text);
+.lobby-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.lobby-icon.live {
+  background: color-mix(in srgb, var(--success) 18%, var(--bg-main));
+  color: var(--ink-success);
+}
+
+.lobby-room-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-room-words > a {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole card opens the room; Join lies over it. */
+.lobby-room-words > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.lobby-room-words > a:focus-visible {
+  outline: none;
+}
+
+.lobby-room:has(a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lobby-room-words > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.lobby-room-words > ul {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.lobby-room-words .avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 2px var(--bg-raised);
+}
+
+.lobby-room-words li + li {
+  margin-left: -4px;
+}
+
+.lobby-room-words li:last-child:not(:has(.avatar)) {
+  margin-left: var(--space-1-5);
+}
+
+.lobby-room-words li.speaking {
+  z-index: 1;
+}
+
+.lobby-room-words li.speaking .avatar {
+  box-shadow: 0 0 0 2px var(--success);
+}
+
+.lobby-room > button {
+  position: relative;
+  flex: none;
+}
+
+.lobby-leave {
+  background: color-mix(in srgb, var(--danger) 14%, var(--bg-main));
+  color: var(--ink-danger);
+}
+
+.lobby-leave:hover {
+  background: color-mix(in srgb, var(--danger) 22%, var(--bg-main));
 }
 
 /* ---- Appearance: theme and colour cards (ADR 0055) -------------------- */
@@ -11466,7 +11584,8 @@ button.lobby-tag.action {
 }
 
 /* A part of Home or Friends: a small label, then its list. */
-.home-block h3 {
+.home-block h3,
+.lobby .home-block h2 {
   display: flex;
   gap: var(--space-2);
   margin: 0 0 var(--space-2);
@@ -11716,6 +11835,11 @@ button.lobby-tag.action {
   display: grid;
   min-width: 0;
   line-height: 1.35;
+}
+
+.home-event-words > strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .home-event-words a {
@@ -12242,6 +12366,8 @@ button.lobby-tag.action {
 :root[data-connection='lost'] .members,
 :root[data-connection='lost'] .catch-up-friends,
 :root[data-connection='lost'] .home-rooms,
+:root[data-connection='lost'] .lobby-rooms,
+:root[data-connection='lost'] .lobby-seat,
 :root[data-connection='lost'] .friend-rows > li {
   opacity: 0.55;
   transition: opacity 0.2s;

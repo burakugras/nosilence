@@ -26,6 +26,7 @@ import {
 import { channelCounts } from './counted'
 import { latestOnly, STALE } from './latestOnly'
 import { inReadersLanguage } from './channelName'
+import { lobbyPreviewsKey } from './lobbyPreviews'
 import { useLanguage } from '../i18n'
 import { keepCounts, showCounts } from '../sidebarPins/pinsStore'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
@@ -157,6 +158,7 @@ export function CommunityProvider({
     setLeft(name)
     setData(null)
     forgetKeptKey(`community:${communityId}`)
+    forgetKeptKey(lobbyPreviewsKey(communityId))
     dropCommunity(communityId)
   }, [name, communityId])
   const live = useCommunityLive(communityId, onRemoved)
