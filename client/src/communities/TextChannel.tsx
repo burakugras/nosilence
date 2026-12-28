@@ -2559,7 +2559,14 @@ function ReactionChoices({ onPick }: { onPick: (emoji: string) => void }) {
   )
 }
 
-/** Edits the user's own message in place: Enter saves, Escape cancels. */
+/** Changed and left by a click elsewhere, by message: there again next time. */
+const leftEdits = new Map<string, string>()
+
+/**
+ * Edits the user's own message in place: Enter saves, Escape cancels wherever
+ * the focus is, and so does a click elsewhere, which keeps what was changed
+ * for the next time (ADR 0179).
+ */
 function EditBox({
   message,
   edit,
@@ -2572,17 +2579,54 @@ function EditBox({
   wordFilter?: (text: string) => string | null
 }) {
   const { t } = useTranslation()
-  const [text, setText] = useState(() => toTyped(message.text))
+  const [text, setText] = useState(() => leftEdits.get(message.id) ?? toTyped(message.text))
   const [error, setError] = useState<string>()
+  const box = useRef<HTMLDivElement>(null)
+
+  const leave = useRef<(keep: boolean) => void>(() => {})
+  useEffect(() => {
+    leave.current = (keep) => {
+      if (keep && text !== toTyped(message.text)) leftEdits.set(message.id, text)
+      else leftEdits.delete(message.id)
+      onDone()
+    }
+  })
+  useEffect(() => {
+    // What is open over the page (a menu, a dialog) has the key and the click first.
+    const over = '[role="dialog"], [role="alertdialog"]'
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.isComposing || document.querySelector(over)) return
+      // Not also "all read" or the end of a reply.
+      e.preventDefault()
+      e.stopPropagation()
+      leave.current(false)
+    }
+    const onDown = (e: globalThis.MouseEvent) => {
+      const at = e.target as Element
+      if (box.current?.contains(at) || at.closest?.(over)) return
+      // A scroll bar: the user looks around while editing.
+      const { left } = at.getBoundingClientRect()
+      if (at.clientWidth > 0 && e.clientX - left > at.clientLeft + at.clientWidth) return
+      leave.current(true)
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [])
 
   async function save() {
     const problem = messageError(text)
     if (problem) return setError(problem)
-    if (text.trim() === toTyped(message.text)) return onDone()
+    if (text.trim() === toTyped(message.text)) return leave.current(false)
     const listed = wordFilter?.(text)
     if (listed) return setError(notAllowed(listed))
     try {
-      onDone(await edit(message.id, text.trim()))
+      const edited = await edit(message.id, text.trim())
+      leftEdits.delete(message.id)
+      onDone(edited)
     } catch (e) {
       setError(
         e instanceof ApiError
@@ -2593,7 +2637,7 @@ function EditBox({
   }
 
   return (
-    <div className="edit-box">
+    <div className="edit-box" ref={box}>
       <textarea
         aria-label={t('communities.editMessage')}
         value={text}
@@ -2603,7 +2647,6 @@ function EditBox({
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (formatShortcut(e, setText)) return
-          if (e.key === 'Escape') onDone()
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault()
             void save()

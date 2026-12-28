@@ -5,11 +5,17 @@ import { InviteDialog } from './InviteDialog'
 import { forgetMadeInvites } from './inviteLinks'
 
 const made: unknown[] = []
+const revoked = new Set<string>()
 vi.mock('../api/communities', () => ({
   createInvite: (id: string, options: unknown) => {
     made.push([id, options])
-    return Promise.resolve({ invite: {}, url: `https://nosilence.test/invite#t${made.length}` })
+    return Promise.resolve({
+      invite: { id: `t${made.length}` },
+      url: `https://nosilence.test/invite#t${made.length}`,
+    })
   },
+  listInvites: () =>
+    Promise.resolve(made.map((_, i) => ({ id: `t${i + 1}` })).filter((i) => !revoked.has(i.id))),
 }))
 vi.mock('./communityContext', () => ({
   useCommunity: () => ({ community: { id: 'k1', name: 'Agalar' } }),
@@ -18,6 +24,7 @@ vi.mock('./communityContext', () => ({
 describe('InviteDialog (ADR 0099)', () => {
   beforeEach(() => {
     made.length = 0
+    revoked.clear()
     forgetMadeInvites()
   })
 
@@ -31,10 +38,18 @@ describe('InviteDialog (ADR 0099)', () => {
 
     unmount()
     render(<InviteDialog />)
-    expect(screen.getByRole('textbox', { name: 'Invite link' })).toHaveValue(
-      'https://nosilence.test/invite#t1',
-    )
+    expect(await screen.findByDisplayValue('https://nosilence.test/invite#t1')).toBeInTheDocument()
     expect(made).toHaveLength(1)
+  })
+
+  it('makes a new link when the kept one was revoked or used up (ADR 0179)', async () => {
+    const { unmount } = render(<InviteDialog />)
+    await screen.findByDisplayValue('https://nosilence.test/invite#t1')
+    unmount()
+    revoked.add('t1')
+    render(<InviteDialog />)
+    expect(await screen.findByDisplayValue('https://nosilence.test/invite#t2')).toBeInTheDocument()
+    expect(made).toHaveLength(2)
   })
 
   it('"Change" makes a new link with the chosen terms', async () => {

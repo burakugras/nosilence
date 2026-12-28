@@ -8,15 +8,17 @@ import { Popover } from '../ui/Popover'
 import { navigate } from '../router'
 import { callPage, getCall, useCall } from '../voice/call'
 import { useCallState } from '../voice/callState'
+import { useScreenShare } from '../voice/screenShare'
 import { videoLength } from './video'
-import { amHost, openWatch, startWatch, useWatch } from './watchTogether'
-import { openBoard, useBoard } from '../board/board'
+import { amHost, openWatch, startWatch, stopWatch, useWatch } from './watchTogether'
+import { hideBoard, openBoard, useBoard } from '../board/board'
 import { parseYouTube, youTubeAllowed } from './youtube'
 
 /**
  * The voice panel's play button (ADR 0127, 0128, 0133): with nothing going
  * on, a small menu: a video file on this device, a YouTube link, or the
- * whiteboard. While a video plays or the board is there, it shows it again.
+ * whiteboard. While a video plays, its host stops it there or starts another;
+ * for the others, and for the board, it shows and hides it (ADR 0179).
  */
 export function WatchButton() {
   const { t } = useTranslation()
@@ -39,13 +41,27 @@ export function WatchButton() {
     }
   }
 
-  const board = useBoard().board
+  const { board, open: boardOpen } = useBoard()
+  const { watching } = useScreenShare()
+  const hosting = !!watch.session && amHost()
   const playing = !!watch.session || !!board
-  const label = watch.session
-    ? t('watch.openTheVideo')
-    : board
-      ? t('board.showIt')
-      : t('watch.watchVideoTogether')
+  // Something of someone else's, or the board: shown and hidden from here.
+  const switches = playing && !hosting
+  const shown = !watching && (watch.session ? watch.open : boardOpen)
+  const label = !switches
+    ? t('watch.watchVideoTogether')
+    : watch.session
+      ? shown
+        ? t('watch.hide')
+        : t('watch.openTheVideo')
+      : shown
+        ? t('board.hide')
+        : t('board.showIt')
+  const toggle = () => {
+    if (watch.session) openWatch(!shown)
+    else if (shown) hideBoard()
+    else openBoard()
+  }
   return (
     <>
       <input
@@ -64,20 +80,14 @@ export function WatchButton() {
         type="button"
         className={playing ? 'media-button icon-only active' : 'media-button icon-only'}
         aria-label={label}
-        aria-haspopup={playing ? undefined : 'dialog'}
-        aria-expanded={playing ? undefined : !!anchor}
+        aria-haspopup={switches ? undefined : 'dialog'}
+        aria-expanded={switches ? undefined : !!anchor}
         title={problem ? t('watch.cannotPlay') : label}
-        onClick={(e) =>
-          watch.session
-            ? openWatch(true)
-            : board
-              ? openBoard()
-              : setAnchor(anchor ? null : e.currentTarget)
-        }
+        onClick={(e) => (switches ? toggle() : setAnchor(anchor ? null : e.currentTarget))}
       >
         <Icon name="play" />
       </button>
-      {anchor && !playing && (
+      {anchor && !switches && (
         <Popover
           anchor={anchor}
           side="above"
@@ -86,6 +96,7 @@ export function WatchButton() {
           onClose={() => setAnchor(null)}
         >
           <WatchMenu
+            hosting={hosting}
             onFile={() => {
               setAnchor(null)
               input.current?.click()
@@ -99,13 +110,36 @@ export function WatchButton() {
 }
 
 /** A video file, or a YouTube link pasted and played. */
-function WatchMenu({ onFile, onDone }: { onFile: () => void; onDone: () => void }) {
+function WatchMenu({
+  hosting,
+  onFile,
+  onDone,
+}: {
+  hosting: boolean
+  onFile: () => void
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const [link, setLink] = useState('')
   const [wrong, setWrong] = useState(false)
   return (
     <>
       <p className="share-menu-title">{t('watch.watchVideoTogether')}</p>
+      {hosting && (
+        <>
+          <button
+            type="button"
+            className="watch-menu-item danger-item"
+            onClick={() => {
+              stopWatch()
+              onDone()
+            }}
+          >
+            <strong>{t('watch.stopForEveryone')}</strong>
+          </button>
+          <hr />
+        </>
+      )}
       <button type="button" className="watch-menu-item" onClick={onFile}>
         <strong>{t('watch.videoFile')}</strong>
         <span>{t('watch.videoFileHint')}</span>
@@ -153,21 +187,25 @@ function WatchMenu({ onFile, onDone }: { onFile: () => void; onDone: () => void 
           </p>
         )}
       </form>
-      <hr />
-      <button
-        type="button"
-        className="watch-menu-item"
-        onClick={() => {
-          openBoard()
-          // To draw, not to look at in a corner (ADR 0163).
-          const call = getCall()
-          if (call) navigate(callPage(call))
-          onDone()
-        }}
-      >
-        <strong>{t('board.menuItem')}</strong>
-        <span>{t('board.menuHint')}</span>
-      </button>
+      {!hosting && (
+        <>
+          <hr />
+          <button
+            type="button"
+            className="watch-menu-item"
+            onClick={() => {
+              openBoard()
+              // To draw, not to look at in a corner (ADR 0163).
+              const call = getCall()
+              if (call) navigate(callPage(call))
+              onDone()
+            }}
+          >
+            <strong>{t('board.menuItem')}</strong>
+            <span>{t('board.menuHint')}</span>
+          </button>
+        </>
+      )}
     </>
   )
 }

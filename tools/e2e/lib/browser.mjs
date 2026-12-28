@@ -72,6 +72,8 @@ export async function signedInPage(
   const ctx = await browser.newContext({
     locale: "en-US",
     viewport: { width: 1280, height: 900 },
+    // A small screen makes everything smaller (ADR 0179): a scenario asks for one.
+    screen: { width: 1920, height: 1080 },
     permissions: ["microphone", "camera"],
     acceptDownloads: true,
     ...options,

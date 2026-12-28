@@ -42,6 +42,7 @@ export default {
   shownOutside: 'Показывается в отдельном окне.',
   bringBackShort: 'Вернуть',
   fullScreen: 'Во весь экран',
+  leaveFullScreen: 'Выйти из полноэкранного режима',
   closeTheLargeVideo: 'Закрыть крупное видео',
   close: 'Закрыть',
   resizeTheVideo: 'Изменить размер видео',

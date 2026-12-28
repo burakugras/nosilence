@@ -100,7 +100,7 @@
   /* Counts in small circles, and small mono labels. */
   --text-3xs: max(10px, calc(10px * var(--text-scale)));
   --text-2xs: max(11px, calc(11px * var(--text-scale)));
-  --text-xs: calc(12px * var(--text-scale));
+  --text-xs: max(11px, calc(12px * var(--text-scale)));
   --text-s: calc(13px * var(--text-scale));
   --text-m: calc(15px * var(--text-scale));
   --text-l: calc(18px * var(--text-scale));
@@ -142,6 +142,26 @@
 
 :root[data-text='larger'] {
   --text-scale: 1.27;
+}
+
+/* A laptop's screen (ADR 0179): everything a little smaller and closer, so
+   as much of the page fits as on a large one. */
+:root[data-laptop] {
+  --text-scale: 0.93;
+  --header-height: 48px;
+  --gutter: 8px;
+}
+
+:root[data-laptop][data-text='small'] {
+  --text-scale: 0.87;
+}
+
+:root[data-laptop][data-text='large'] {
+  --text-scale: 1.06;
+}
+
+:root[data-laptop][data-text='larger'] {
+  --text-scale: 1.2;
 }
 
 :root[data-theme='light'] {
@@ -2651,8 +2671,11 @@ button.voice-person:focus-visible {
   border: 0;
   background: none;
   padding: var(--space-1-5) var(--space-2);
-  /* Grows with its lines, then scrolls; without field-sizing it scrolls. */
-  max-height: 160px;
+  /* Grows with its lines, then scrolls; without field-sizing it scrolls. In a
+     short window it stops at three lines: the chat needs the room (ADR 0179).
+     Whole pixels: a line of 20.2 px left an idle scroll bar beside it. */
+  line-height: round(1.45em, 1px);
+  max-height: clamp(calc(3 * 1.45em + 2 * var(--space-1-5)), 60vh - 312px, 160px);
   field-sizing: content;
 }
 
@@ -2697,6 +2720,20 @@ button.voice-person:focus-visible {
   :root[data-theme='light'] .channel-split {
     --community-ink: oklch(from var(--community-a, var(--accent)) 0.55 calc(c * 1.6) h);
   }
+}
+
+:root[data-laptop] .composer {
+  padding: var(--space-1);
+}
+
+/* What Enter does is not worth a line of a laptop's screen; the wait before
+   the next message is (ADR 0179). */
+:root[data-laptop] .composer-hint:not(:has(.slow-mode-hint)) {
+  display: none;
+}
+
+:root[data-laptop] .composer:not(:has(+ .composer-hint .slow-mode-hint)) {
+  margin-bottom: var(--space-3);
 }
 
 .channel-split .composer:focus-within {
@@ -6039,6 +6076,14 @@ button.mention:hover {
   accent-color: var(--accent);
 }
 
+.person-volume-mark {
+  justify-self: center;
+  align-self: center;
+  width: 2px;
+  height: 5px;
+  background: var(--border-strong);
+}
+
 .person-audio .checkbox {
   font-size: var(--text-s);
 }
@@ -6502,6 +6547,12 @@ button.live-pill:hover {
   min-height: min(160px, 40%);
 }
 
+/* Two messages stay in sight whatever is on above them (ADR 0179), unless the
+   window is so low that the message box would leave it. */
+.stream-slot:not(:empty) ~ :is(.messages-wrap, .messages-start-only, .messages-loading) {
+  min-height: clamp(0px, 100vh - 540px, 7 * var(--text-m));
+}
+
 .stream-view {
   position: relative;
   flex: 1;
@@ -6674,6 +6725,140 @@ button.live-pill:hover {
   font-size: var(--text-s);
 }
 
+/* With a pointer, the controls wait until it is over the picture (ADR 0179). */
+@media (hover: hover) {
+  .stream-view:is(.large:not(.board-view), .small) .stream-view-header {
+    position: absolute;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .stream-view:is(.large:not(.board-view), .small):is(
+      :hover,
+      :has(.stream-view-header :focus-visible)
+    )
+    .stream-view-header,
+  .stage-float[data-dragging] .stream-view-header {
+    opacity: 1;
+  }
+
+  /* Large: over the picture's upper edge. */
+  .stream-view.large .stream-view-header {
+    inset: 0 0 auto;
+    justify-content: flex-end;
+    height: 44px;
+    padding-left: var(--space-3);
+    border: 0;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 80%), rgb(0 0 0 / 45%) 60%, transparent);
+  }
+
+  /* Nothing plays yet (a question, a file to choose): there from the start. */
+  .stream-view.large:has(> :is(.watch-choose, .watch-problem)) .stream-view-header {
+    opacity: 1;
+  }
+
+  /* YouTube's player has its own controls along every edge and may not be
+     covered (ADR 0128): ours stand beside it. */
+  .stream-view.large:has(> .watch-youtube):not(:fullscreen) {
+    padding-inline: 44px;
+  }
+
+  .stream-view.large:has(> .watch-youtube):not(:fullscreen) .stream-view-header {
+    inset: 0 0 6px auto;
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+    width: 44px;
+    height: auto;
+    padding: var(--space-1) 0;
+    background: none;
+  }
+
+  .stream-view.large:has(> .watch-youtube):not(:fullscreen) .stream-sound {
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 32px;
+  }
+
+  .stream-view.large:has(> .watch-youtube):not(:fullscreen) .stream-sound input {
+    flex: 0 1 80px;
+    width: 16px;
+    min-height: 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+  }
+
+  .stream-view.large:has(> .watch-youtube):not(:fullscreen) .stream-resize {
+    margin-inline: -44px;
+  }
+
+  /* Full screen: at the top edge only, where the pointer goes to leave; seen
+     for a moment at first. */
+  .stream-view.large:fullscreen .stream-view-header {
+    animation: stage-bar 3s;
+  }
+
+  .stream-view.large:fullscreen:hover .stream-view-header:not(:hover, :has(:focus-visible)) {
+    opacity: 0;
+  }
+
+  .stream-view.large:fullscreen .stream-resize {
+    display: none;
+  }
+
+  /* Small: on top of the window, or under one at the page's top. */
+  .stage-float {
+    overflow: visible;
+    /* Its bar has room on the page as well. */
+    max-height: calc(
+      100% - var(--header-height) - var(--composer-room, 0px) - 2 * var(--space-3) - 36px
+    );
+  }
+
+  .stage-float .stream-view.small,
+  .stream-view.small > :is(.stream-video, .watch-player, .board-paper) {
+    border-radius: calc(var(--radius-m) - 1px);
+  }
+
+  .stream-view.small > .watch-player {
+    overflow: hidden;
+  }
+
+  .stream-view.small .stream-view-header {
+    inset: auto -1px 100%;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+  }
+
+  [data-corner^='top'] .stream-view.small .stream-view-header {
+    inset: 100% -1px auto;
+    border-radius: 0 0 var(--radius-m) var(--radius-m);
+  }
+
+  .stream-view.small .stage-size {
+    opacity: 0;
+  }
+
+  .stream-view.small:hover .stage-size,
+  .stream-view.small .stage-size:focus-visible {
+    opacity: 1;
+  }
+
+  [data-corner^='bottom'] .stage-size {
+    top: 0;
+  }
+}
+
+@keyframes stage-bar {
+  from,
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 /* In a window outside the app (ADR 0166) the picture is all of it; the controls
    lie over it while the pointer is there or the keyboard is on them. */
 .stage-out {
@@ -6796,8 +6981,10 @@ button.live-pill:hover {
   border-color: var(--on-color);
 }
 
-[data-corner^='bottom'] .stage-size {
-  top: 36px;
+@media (hover: none) {
+  [data-corner^='bottom'] .stage-size {
+    top: 36px;
+  }
 }
 
 [data-corner^='top'] .stage-size {
@@ -7635,8 +7822,10 @@ button.live-pill:hover {
   justify-self: start;
 }
 
-/* Sliders in the app's accent, like its checkboxes and radio buttons. */
+/* Sliders in the app's accent, like its checkboxes and radio buttons. A text
+   field's padding would keep the thumb short of both ends (ADR 0179). */
 input[type='range'] {
+  padding-inline: 0;
   accent-color: var(--accent);
 }
 
@@ -12752,6 +12941,51 @@ span.gif-still {
 .room-join svg {
   width: 18px;
   height: 18px;
+}
+
+/* What goes on in the room, out of sight (ADR 0179). */
+.room-now {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.room-now-item {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 28px;
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+button.room-now-item:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+button.room-now-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.room-now-item .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.room-now-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .room-control-row {

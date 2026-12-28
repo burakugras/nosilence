@@ -69,6 +69,9 @@ export function WatchView() {
           </span>
         </>
       }
+      untitled
+      // Two full screens at once and YouTube's own button no longer leaves it.
+      ownFullScreen={youtube && host && opened}
       sound={(short) => !host && opened && <StreamSound short={short} />}
       closeLabel={host ? t('watch.stopForEveryone') : t('watch.hide')}
       onClose={() => (host ? stopWatch() : openWatch(false))}
