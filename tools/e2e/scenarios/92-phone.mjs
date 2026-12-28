@@ -221,6 +221,8 @@ async function onPhone(t, P) {
   await P.locator(".voice-line .side-item").first().tap();
   const call = P.getByRole("region", { name: "Call", exact: true });
   await call.getByText("Voice connected").waitFor({ timeout: 20_000 });
+  // The name in the list under it comes in softly.
+  await P.locator(".voice-person").first().waitFor();
   await good("the call above the tabs");
   await call.getByRole("button", { name: "Mute" }).tap();
   await call.locator(".icon-button.off").waitFor();

@@ -3,7 +3,7 @@
  * Friends' status (ADR 0018), live from the user's own topic: the server sends
  * it only to friends, and never for someone invisible.
  */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { onUserEvent } from '../gateway/userLive'
 import { rememberAvatars } from '../ui/avatars'
 import { statusOf, type Game, type PresenceMeta, type Status } from './status'
@@ -17,6 +17,8 @@ export type FriendPresence = {
 }
 
 let presence = new Map<string, FriendPresence>()
+// The server said once who is online: before that, nobody is known to be offline.
+let known = false
 const listeners = new Set<() => void>()
 
 function toPresence(metas: PresenceMeta[]): FriendPresence | undefined {
@@ -37,6 +39,7 @@ function changed() {
 export function applyFriendEvent(event: string, payload: unknown) {
   if (event === 'friends_presence') {
     const all = (payload as { presence: Record<string, PresenceMeta[]> }).presence
+    known = true
     presence = new Map(
       Object.entries(all).flatMap(([id, metas]) => {
         const p = toPresence(metas)
@@ -75,8 +78,24 @@ const subscribe = (l: () => void) => {
 /** Every friend who is online now, by id; anyone missing is offline. */
 export const useFriendsPresence = () => useSyncExternalStore(subscribe, () => presence)
 
+/** Without a connection a list does not wait longer than this for it. */
+const KNOWN_WAIT_MS = 1500
+
+/** Whether it is known who is online, or not worth waiting for any more. */
+export function useFriendsPresenceKnown() {
+  const now = useSyncExternalStore(subscribe, () => known)
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    if (now) return
+    const timer = window.setTimeout(() => setWaited(true), KNOWN_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [now])
+  return now || waited
+}
+
 /** Tests only. */
 export function resetFriendsPresenceForTests() {
   presence = new Map()
+  known = false
   changed()
 }

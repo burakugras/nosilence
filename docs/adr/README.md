@@ -191,3 +191,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0166](0166-stage-outside.md) | The small stage outside the app: a window over other programs that the page fills itself, the picture alone with its controls on hover |
 | [0167](0167-russian-headings.md) | Russian headings in Golos Text: Bricolage Grotesque has no Cyrillic letters |
 | [0168](0168-people-first.md) | Home and Friends, people first: voice rooms with their faces on top, then what waits for the user or where they left off; friends as cards in their own pattern, with search and no tabs |
+| [0169](0169-lost-board-messages.md) | A whiteboard that survives lost messages: who has it says so every few seconds, and who missed the opening, a line or the end is told again |

@@ -12,6 +12,11 @@
  * Someone who joins later gets the board from one person already there (the
  * one with the smallest id, so only one sends). Leaving the call forgets it.
  *
+ * A message can be lost: whenever someone joins or leaves, the call's key
+ * changes, and a device that is a little behind cannot open what was sent
+ * with the new one. So who has the board says so every few seconds, with a
+ * digest of its lines, and who has another picture asks for it (ADR 0169).
+ *
  * Points are kept as whole numbers from 0 to SCALE across and down a 16:9
  * board, so every screen draws the same picture at its own size.
  */
@@ -28,6 +33,12 @@ export const COLORS = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue'
 export const SIZES = ['thin', 'thick'] as const
 /** A line's width, as a share of the board's width. */
 export const WIDTH = { thin: 0.003, thick: 0.009 } as const
+/** Who has the board says so this often, unless someone just said the same. */
+export const HERE_MS = 4000
+/** At most one question (and one answer to a person) in this time. */
+const ASK_MS = 1000
+/** The same difference is asked about this many times: then it stays. */
+const MAX_ASKS = 3
 // Bytes of JSON in one message, well under a data message's limit.
 const CHUNK = 12_000
 
@@ -61,6 +72,8 @@ type Message =
   | { v: 1; t: 'clear'; board: string }
   | { v: 1; t: 'close'; board: string }
   | { v: 1; t: 'state'; board: Board; strokes: Stroke[] }
+  | { v: 1; t: 'here'; board: string; startedAt: number; digest: number }
+  | { v: 1; t: 'ask'; board: string }
 
 type Attached = {
   selfId: string
@@ -73,7 +86,8 @@ type Attached = {
   isModerator?: (identity: string) => boolean
   /** Loads the roles again (someone may have just been made a moderator). */
   refreshRoles?: () => Promise<void>
-  send: (data: Uint8Array<ArrayBuffer>) => Promise<void>
+  /** To everyone in the call, or to one person. */
+  send: (data: Uint8Array<ArrayBuffer>, to?: string) => Promise<void>
 }
 
 export type BoardState = {
@@ -98,9 +112,52 @@ function set(change: Partial<BoardState>) {
 }
 const changed = () => set({ version: state.version + 1 })
 
-function send(message: Message) {
-  void attached?.send(encoder.encode(JSON.stringify(message))).catch(() => {})
+function send(message: Message, to?: string) {
+  void attached?.send(encoder.encode(JSON.stringify(message)), to).catch(() => {})
 }
+
+// What is gone stays gone: a copy that missed the message brings nothing back.
+const erased = new Set<string>()
+const ended = new Set<string>()
+/** The board this user ended, to say so again to someone who still has it. */
+let endedHere: string | undefined
+
+let hereTimer: number | undefined
+let heardSame = -Infinity
+let lastAsk = -Infinity
+const asks = new Map<string, number>()
+const answers = new Map<string, number>()
+
+/** The finished lines as one number, whatever their order. */
+function digest() {
+  let all = 0
+  for (const s of strokes) {
+    if (!s.done) continue
+    let h = 5381
+    for (const c of `${s.id}:${s.points.length}`) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0
+    all = (all ^ h) >>> 0
+  }
+  return all
+}
+
+function sayHere() {
+  const board = state.board
+  if (!board || !attached?.others().length) return
+  if (Date.now() - heardSame < HERE_MS) return
+  send({ v: 1, t: 'here', board: board.id, startedAt: board.startedAt, digest: digest() })
+}
+
+function ask(board: string, from: string) {
+  const now = Date.now()
+  if (now - lastAsk < ASK_MS) return false
+  lastAsk = now
+  send({ v: 1, t: 'ask', board }, from)
+  return true
+}
+
+/** Whether a board opened at `a` stays over one opened at `b`: the earlier one. */
+const staysOver = (a: Pick<Board, 'id' | 'startedAt'>, b: Pick<Board, 'id' | 'startedAt'>) =>
+  a.startedAt < b.startedAt || (a.startedAt === b.startedAt && a.id < b.id)
 
 function reset() {
   strokes = []
@@ -108,6 +165,12 @@ function reset() {
   // A piece waiting to go out belonged to the board that is gone (ADR 0147).
   window.clearTimeout(flushTimer)
   flushTimer = undefined
+  window.clearInterval(hereTimer)
+  hereTimer = undefined
+  heardSame = lastAsk = -Infinity
+  asks.clear()
+  answers.clear()
+  erased.clear()
   set({ ...IDLE, version: state.version + 1 })
 }
 
@@ -117,6 +180,8 @@ export function attachBoard(a: Attached) {
   return () => {
     if (attached === a) {
       attached = undefined
+      ended.clear()
+      endedHere = undefined
       reset()
     }
   }
@@ -138,8 +203,14 @@ export function openBoard() {
   }
   strokes = []
   set({ board, open: true, version: state.version + 1 })
+  startHere()
   send({ v: 1, t: 'open', board })
   return true
+}
+
+function startHere() {
+  window.clearInterval(hereTimer)
+  hereTimer = window.setInterval(sayHere, HERE_MS)
 }
 
 /** Hides the board on this device only. */
@@ -160,7 +231,9 @@ export function mayEnd(identity: string) {
 /** Ends the board for everyone. */
 export function endBoard() {
   if (!state.board || !attached || !mayEnd(attached.selfId)) return
-  send({ v: 1, t: 'close', board: state.board.id })
+  endedHere = state.board.id
+  ended.add(endedHere)
+  send({ v: 1, t: 'close', board: endedHere })
   reset()
 }
 
@@ -251,7 +324,10 @@ export function eraseStrokes(ids: string[]) {
   const before = strokes.length
   strokes = strokes.filter((s) => !gone.has(s.id))
   if (strokes.length === before || !state.board) return
-  ids.forEach((id) => pending.delete(id))
+  ids.forEach((id) => {
+    pending.delete(id)
+    erased.add(id)
+  })
   send({ v: 1, t: 'erase', board: state.board.id, ids })
   changed()
 }
@@ -267,6 +343,7 @@ export function undo() {
 /** Empties the board for everyone. */
 export function clearBoard() {
   if (!state.board || !attached || !mayEnd(attached.selfId)) return
+  strokes.forEach((s) => erased.add(s.id))
   strokes = []
   pending.clear()
   send({ v: 1, t: 'clear', board: state.board.id })
@@ -286,40 +363,74 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
   const current = state.board
 
   if (m.t === 'open' || m.t === 'state') {
-    if (!validBoard(m.board)) return
+    if (!validBoard(m.board) || ended.has(m.board.id)) return
     // Who opened it is who sent the opening (a later copy keeps the first).
     if (m.t === 'open' && m.board.by !== from) return
     if (current?.id === m.board.id) m.board = current
     if (current && current.id !== m.board.id) {
       // Two opened at once: the earlier one stays.
-      const earlier =
-        current.startedAt < m.board.startedAt ||
-        (current.startedAt === m.board.startedAt && current.id < m.board.id)
-      if (earlier) return
+      if (staysOver(current, m.board)) return
       strokes = []
     }
     const fresh = !current || current.id !== m.board.id
     if (m.t === 'state' && Array.isArray(m.strokes)) {
-      const known = new Set(strokes.map((s) => s.id))
-      for (const s of m.strokes) if (validStroke(s) && !known.has(s.id)) strokes.push({ ...s })
+      const known = new Map(strokes.map((s, i) => [s.id, i]))
+      const gone: string[] = []
+      for (const s of m.strokes) {
+        if (!validStroke(s)) continue
+        const i = known.get(s.id)
+        if (erased.has(s.id)) gone.push(s.id)
+        else if (i === undefined) strokes.push({ ...s })
+        // Ours missed a piece: the whole line takes its place.
+        else if (
+          s.done &&
+          strokes[i].by !== attached.selfId &&
+          s.by === strokes[i].by &&
+          s.points.length > strokes[i].points.length
+        )
+          strokes[i] = { ...s, doneAt: strokes[i].doneAt }
+      }
+      // They missed that these were taken away.
+      if (gone.length) send({ v: 1, t: 'erase', board: m.board.id, ids: gone }, from)
     }
     set({ board: m.board, version: state.version + 1, ...(fresh ? { open: true } : {}) })
-    if (fresh) stopWatching()
+    if (fresh) {
+      stopWatching()
+      startHere()
+    }
     return
   }
+
+  if (m.t === 'here') return heardHere(m, from)
+  if (m.t === 'ask') {
+    if (!current || m.board !== current.id) return
+    const now = Date.now()
+    if (now - (answers.get(from) ?? -Infinity) < ASK_MS) return
+    answers.set(from, now)
+    // A line still being drawn comes from its author, piece by piece.
+    return sendState(
+      strokes.filter((s) => s.done),
+      from,
+    )
+  }
+  // A line on a board nobody told us about: its opening was lost.
+  if (m.t === 'line' && !current && typeof m.board === 'string' && !ended.has(m.board))
+    return void ask(m.board, from)
 
   if (!current || m.board !== current.id) return
   if (m.t === 'close' || m.t === 'clear') return allowed(from, current.id, () => apply(m.t))
   if (m.t === 'erase') {
     if (!Array.isArray(m.ids)) return
     const gone = new Set(m.ids)
+    gone.forEach((id) => erased.add(id))
     strokes = strokes.filter((s) => !gone.has(s.id))
     return changed()
   }
   if (m.t === 'line') {
-    if (typeof m.id !== 'string' || !validPoints(m.points)) return
+    if (typeof m.id !== 'string' || !validPoints(m.points) || erased.has(m.id)) return
     let s = strokes.find((s) => s.id === m.id)
-    if (s && s.by !== from) return
+    // Finished: this piece came with the whole line already.
+    if (s && (s.by !== from || s.done)) return
     if (!s) {
       if (!(m.color in COLORS) || !SIZES.includes(m.size)) return
       s = { id: m.id, by: from, color: m.color, size: m.size, points: [], done: false }
@@ -333,9 +444,34 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
 }
 
 function apply(t: 'close' | 'clear') {
-  if (t === 'close') return reset()
+  if (t === 'close') {
+    if (state.board) ended.add(state.board.id)
+    return reset()
+  }
+  strokes.forEach((s) => erased.add(s.id))
   strokes = []
   changed()
+}
+
+/** Someone says which board they have: ask for it if ours is another picture. */
+function heardHere(m: Extract<Message, { t: 'here' }>, from: string) {
+  if (typeof m.board !== 'string' || typeof m.startedAt !== 'number') return
+  if (ended.has(m.board)) {
+    if (m.board === endedHere) send({ v: 1, t: 'close', board: m.board }, from)
+    return
+  }
+  const current = state.board
+  if (current?.id !== m.board) {
+    if (!current || !staysOver(current, { id: m.board, startedAt: m.startedAt })) ask(m.board, from)
+    return
+  }
+  if (m.digest === digest()) {
+    heardSame = Date.now()
+    return
+  }
+  const key = `${from}:${m.digest}`
+  const times = asks.get(key) ?? 0
+  if (times < MAX_ASKS && ask(m.board, from)) asks.set(key, times + 1)
 }
 
 /**
@@ -371,10 +507,17 @@ export function someoneJoinedBoard(identity: string) {
   if (!attached || !board) return
   const here = [attached.selfId, ...attached.others().filter((id) => id !== identity)].sort()
   if (here[0] !== attached.selfId) return
+  sendState(strokes)
+}
+
+/** The board with these lines, in pieces that fit a message. */
+function sendState(lines: Stroke[], to?: string) {
+  const board = state.board
+  if (!board) return
   let part: Stroke[] = []
   let size = 0
-  const out = () => send({ v: 1, t: 'state', board, strokes: part })
-  for (const s of strokes) {
+  const out = () => send({ v: 1, t: 'state', board, strokes: part }, to)
+  for (const s of lines) {
     const bytes = JSON.stringify(s).length
     if (part.length && size + bytes > CHUNK) {
       out()
@@ -482,5 +625,7 @@ export const mayIEnd = () => !!attached && mayEnd(attached.selfId)
 export function resetBoardForTests() {
   reset()
   mine.length = 0
+  ended.clear()
+  endedHere = undefined
   attached = undefined
 }
