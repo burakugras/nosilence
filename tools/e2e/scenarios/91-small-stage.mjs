@@ -72,7 +72,9 @@ export default {
     await B.locator(".lobby").waitFor();
     await inPlace("in the lobby");
     await B.screenshot({ path: `${t.results}/small-stage-lobby.png` });
-    await B.getByRole("link", { name: "Home", exact: true }).first().click();
+    await B.getByRole("link", { name: /^Home(,|$)/ })
+      .first()
+      .click();
     await B.locator(".lobby").waitFor({ state: "detached" });
     await settled(B);
     await inPlace("at Home");

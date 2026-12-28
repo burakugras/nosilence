@@ -39,7 +39,7 @@ import {
 import { WatchView } from '../watch/WatchView'
 import { BoardView } from '../board/BoardView'
 import { ClipKeeper } from './ClipKeeper'
-import { attachClipNotice, CLIP_TOPIC, isClipNotice } from './clips'
+import { attachClipNotice, CLIP_TOPIC, receiveClipNotice } from './clips'
 import { toast } from '../ui/toasts'
 import { t as translate } from '../i18n'
 import {
@@ -216,16 +216,23 @@ export function VoiceRoom({
 
   // Clips (ADR 0138): someone saving one is said to everyone in the call.
   useEffect(() => {
-    const detach = attachClipNotice((data) =>
-      room.localParticipant.publishData(data, { reliable: true, topic: CLIP_TOPIC }),
-    )
+    const detach = attachClipNotice({
+      others: () => [...room.remoteParticipants.keys()],
+      send: (data, to) =>
+        room.localParticipant.publishData(data, {
+          reliable: true,
+          topic: CLIP_TOPIC,
+          ...(to ? { destinationIdentities: to } : {}),
+        }),
+    })
     const onData = (
       data: Uint8Array,
       participant?: { identity: string },
       _kind?: unknown,
       topic?: string,
     ) => {
-      if (topic !== CLIP_TOPIC || !participant || !isClipNotice(data)) return
+      if (topic !== CLIP_TOPIC || !participant) return
+      if (!receiveClipNotice(data, participant.identity)) return
       const name = room.remoteParticipants.get(participant.identity)?.name || ''
       toast(translate('voice.someoneSavedAClip', { name }))
       play('viewer')

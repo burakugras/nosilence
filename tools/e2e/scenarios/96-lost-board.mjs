@@ -3,22 +3,7 @@
 // call its key changes, and a device a little behind cannot open what comes
 // with the new one: the message is gone. Here A opens none for a while, as B
 // opens the board and draws; and again as B ends it. A gets both all the same.
-import { joinVoice } from "../lib/voice.mjs";
-
-/** While `on`, this page opens no data message of the call, as with a missing key. */
-const deaf = (page, on) =>
-  page.evaluate((on) => {
-    const manager = window.__nosilenceRoom.engine.e2eeManager;
-    window.__e2eOpenData ??= manager.handleEncryptedData.bind(manager);
-    window.__e2eLost = 0;
-    manager.handleEncryptedData = on
-      ? () => {
-          window.__e2eLost++;
-          return Promise.reject(new Error("no key"));
-        }
-      : window.__e2eOpenData;
-  }, on);
-const lost = (page) => page.evaluate(() => window.__e2eLost);
+import { deaf, joinVoice, lost } from "../lib/voice.mjs";
 
 export default {
   name: "lost board",

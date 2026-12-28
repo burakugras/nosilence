@@ -26,9 +26,17 @@ function set(next: State) {
   listeners.forEach((l) => l())
 }
 
+// Two loads close together may be answered in the other order: an answer
+// older than the one shown is left out.
+let asked = 0
+let shown = 0
+
 export async function reloadFriends(load = listFriends) {
+  const turn = ++asked
   try {
     const list = await load()
+    if (turn < shown) return
+    shown = turn
     set({
       blocked: new Set(list.blocked.map((p) => p.id)),
       requests: list.incoming.length,
@@ -51,6 +59,9 @@ export function followFriends(): () => void {
   })
   return () => {
     stop()
+    // One still on its way belongs to who was signed in.
+    shown = asked + 1
+    asked = shown
     set(empty)
   }
 }

@@ -22,12 +22,21 @@ export default {
     await B.goto(`${APP}/friends`);
 
     const rail = A.getByRole("navigation", { name: "Communities" });
-    const before = await rail
-      .getByRole("link", { name: /^Home/ })
-      .locator(".visually-hidden")
-      .textContent();
-    const unread = (label) =>
-      Number(/(\d+) unread/.exec(label ?? "")?.[1] ?? 0);
+    const homeCount = async () =>
+      Number(
+        /(\d+) unread/.exec(
+          await rail.getByRole("link", { name: /^Home/ }).textContent(),
+        )?.[1] ?? 0,
+      );
+    // What is unread already, as the server has it: the page may not know yet.
+    const { conversations } = await call("/api/conversations", {
+      cookie: t.a.cookie,
+    });
+    const before = conversations.reduce((sum, c) => sum + c.unread, 0);
+    await t.until(
+      async () => (await homeCount()) === before,
+      `Home counts the ${before} unread messages`,
+    );
 
     // B sends the request; what is below the form stays where it was.
     const heading = B.locator(".message-slot");
@@ -66,7 +75,7 @@ export default {
 
     // A, elsewhere in the app: Home counts it, live.
     await rail
-      .getByRole("link", { name: `Home, ${unread(before) + 1} unread` })
+      .getByRole("link", { name: `Home, ${before + 1} unread` })
       .waitFor({ timeout: 10_000 });
     await A.goto(`${APP}/friends`);
     await A.getByRole("link", { name: "Friends, 1 friend request" }).waitFor({
@@ -83,13 +92,9 @@ export default {
     await A.getByRole("link", { name: "Friends", exact: true }).waitFor({
       timeout: 10_000,
     });
-    const after = await rail
-      .getByRole("link", { name: /^Home/ })
-      .locator(".visually-hidden")
-      .textContent();
-    t.expect(
-      unread(after) === unread(before),
-      `Home's count is back (${before} → ${after})`,
+    await t.until(
+      async () => (await homeCount()) === before,
+      `Home's count is back at ${before}`,
     );
   },
 };
