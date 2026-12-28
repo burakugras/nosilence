@@ -40,6 +40,7 @@ import social from './social'
 import soundboard from './soundboard'
 import switcher from './switcher'
 import typing from './typing'
+import ready from './ready'
 import ui from './ui'
 import updates from './updates'
 import validation from './validation'
@@ -77,6 +78,7 @@ const en = {
   phone,
   notifications,
   presence,
+  ready,
   reports,
   saved,
   search,

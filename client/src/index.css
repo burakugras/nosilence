@@ -10718,6 +10718,93 @@ span.gif-still {
   margin: 0;
 }
 
+/* "I'm here" (ADR 0178): who would talk now, on the community's second shade. */
+.lobby-ready {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 84px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--ready) 20%, var(--bg-main));
+}
+
+.lobby-ready-faces {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.lobby-ready-faces .avatar,
+.lobby-ready-seat {
+  width: 48px;
+  height: 48px;
+}
+
+.lobby-ready-seat {
+  border: 2px dashed color-mix(in srgb, var(--ready) 70%, var(--text));
+  border-radius: 50%;
+}
+
+.lobby-ready-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.lobby-ready-words h2 {
+  margin: 0;
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+
+.lobby-ready-words p {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.lobby-ready-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lobby-ready-actions .secondary {
+  background: var(--bg-main);
+}
+
+/* Narrow: the buttons go under the words. */
+@container main (max-width: 620px) {
+  .lobby-ready {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .lobby-ready-words {
+    flex-basis: 55%;
+  }
+
+  .lobby-ready-actions {
+    flex-basis: 100%;
+  }
+}
+
+/* The same people, counted at the channel list's Lobby. */
+.lobby-ready-count {
+  flex: none;
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 var(--space-1-5);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 18%, var(--bg-main));
+  color: var(--ink-success);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* Channels, and beside them what is planned. */
 .lobby-more {
   display: grid;
@@ -13442,6 +13529,26 @@ fieldset.choice-cards > p {
 .ring-decline:hover:not(:disabled),
 .ring-decline:focus-visible {
   background: color-mix(in srgb, var(--danger) 88%, #fff);
+}
+
+/* "I'm here" (ADR 0178): in words, with its buttons under them. */
+.ready-card {
+  flex-wrap: wrap;
+}
+
+.ready-card .ring-card-text strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ready-card-actions {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--space-2);
+}
+
+.ready-card-actions button {
+  flex: 1;
 }
 
 /* The call's own note in its header: ringing, or nobody answered. */

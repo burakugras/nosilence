@@ -7,6 +7,7 @@ import links from './links'
 import media from './media'
 import phone from './phone'
 import typing from './typing'
+import ready from './ready'
 import search from './search'
 import attachments from './attachments'
 import saved from './saved'
@@ -77,6 +78,7 @@ export default {
   phone,
   notifications,
   presence,
+  ready,
   reports,
   saved,
   search,

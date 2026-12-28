@@ -31,6 +31,8 @@ export type PresenceMeta = {
   muted?: boolean
   deafened?: boolean
   away?: boolean
+  /** "I'm here" (ADR 0178): when it ends by itself. */
+  ready_until?: string | null
 }
 
 /**

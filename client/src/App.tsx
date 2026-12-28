@@ -53,6 +53,7 @@ import { setCallsUser } from './voice/conversationCalls'
 import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { ActiveCall } from './voice/ActiveCall'
+import { ReadyKeeper } from './voice/ReadyKeeper'
 import { endCall } from './voice/call'
 import { saveLocale } from './api/profile'
 import { currentLanguage, setLanguage } from './i18n'
@@ -279,6 +280,7 @@ export default function App({ loadUser = currentUser }: Props) {
       <AppLayout user={user} path={path} params={params} />
       {/* The call belongs to the app, not a page, so moving around keeps it. */}
       <ActiveCall />
+      <ReadyKeeper key={user.id} userId={user.id} />
       {dialog?.kind === 'user' && (
         <UserSettingsDialog
           section={dialog.section}

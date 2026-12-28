@@ -78,6 +78,15 @@ export function sharing(connect: ConnectCommunity): ConnectCommunity {
       setVoiceState(state) {
         current.connection.setVoiceState?.(state)
       },
+      sayReady(answer) {
+        current.connection.sayReady?.(answer)
+      },
+      endReady(until) {
+        current.connection.endReady?.(until)
+      },
+      callReady() {
+        current.connection.callReady?.()
+      },
       close() {
         if (!current.listeners.delete(listener)) return
         if (current.voiceOwner === listener) {

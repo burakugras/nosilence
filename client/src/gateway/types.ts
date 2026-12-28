@@ -27,6 +27,8 @@ export type OnlineMember = {
   status: Status
   status_text: string | null
   status_expires_at: string | null
+  /** They said "I'm here" (ADR 0178): when it ends by itself. Not while in voice. */
+  ready_until?: string | null
   /** The game they are playing (ADR 0117), if they show it. */
   game?: Game | null
 }
@@ -79,6 +81,13 @@ export type CommunityListener = {
   removed: () => void
 }
 
+export type ReadyAnswer = {
+  /** When it ends by itself, by the server's word. */
+  said: (until: string) => void
+  /** Not taken ("rate_limited", "forbidden", "over"…): it is not said. */
+  refused: (reason: string) => void
+}
+
 export type CommunityConnection = {
   setVoiceChannel: (channelId: string | null) => void
   /** The user is typing in a text channel (ADR 0022). Fakes may leave it out. */
@@ -89,6 +98,12 @@ export type CommunityConnection = {
   setWatching?: (userId: string | null) => void
   /** The user's microphone off, or the sound too, in their voice channel (ADR 0082). */
   setVoiceState?: (state: { muted: boolean; deafened: boolean; away: boolean }) => void
+  /** Says "I'm here" (ADR 0178), and again after every reconnect until it ends. */
+  sayReady?: (answer: ReadyAnswer) => void
+  /** Ends the one that would end at `until`, also one another device said. */
+  endReady?: (until?: string) => void
+  /** Invites those who said it to the user's voice channel. */
+  callReady?: () => void
   close: () => void
 }
 

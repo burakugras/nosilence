@@ -12,12 +12,15 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   from `Nosilence.Profiles` on a server-only topic. Someone invisible is not in
   the presence at all, unless they are in a voice channel, where everyone hears
   them anyway: then they show as offline.
+
+  "I'm here" (ADR 0178) is one per person: the connection that said it last
+  holds it. The user's other connections hear about it on a server-only topic.
   """
   use Phoenix.Channel
 
   alias Nosilence.Accounts.User
-  alias Nosilence.{Communities, Profiles, Repo}
-  alias NosilenceWeb.Gateway.Presence
+  alias Nosilence.{Communities, Events, Profiles, RateLimit, Repo}
+  alias NosilenceWeb.Gateway.{Presence, Ready}
 
   intercept ["member_removed", "community_deleted", "voice_left"]
 
@@ -41,6 +44,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     # The socket's copy of the user may be older than their last status change.
     user = Repo.get!(User, socket.assigns.user.id)
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, ready_topic(socket))
     push(socket, "presence_state", Presence.list(socket))
 
     socket =
@@ -52,6 +56,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         watching: nil,
         muted: false,
         deafened: false,
+        ready_until: nil,
         tracked: false
       )
 
@@ -59,7 +64,19 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   end
 
   def handle_info({:profile_changed, fields}, socket),
-    do: {:noreply, sync_presence(assign(socket, :profile, fields))}
+    do: {:noreply, socket |> assign(:profile, fields) |> hide_ready() |> sync_presence()}
+
+  # "I'm here" ended (its time is up) or was ended on another of the user's
+  # connections: `until` says which one, `:any` whichever this one holds.
+  def handle_info({:ready_end, until}, socket) do
+    if socket.assigns[:ready_until] && until in [:any, socket.assigns.ready_until],
+      do: {:noreply, socket |> end_ready() |> sync_presence()},
+      else: {:noreply, socket}
+  end
+
+  # Another of the user's connections holds it now.
+  def handle_info({:ready_taken, until}, socket),
+    do: {:noreply, socket |> end_ready(until) |> sync_presence()}
 
   @impl true
   def handle_in("voice_join", %{"channel_id" => channel_id}, socket) do
@@ -122,6 +139,62 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   def handle_in("activity", %{"idle" => idle}, socket) when is_boolean(idle),
     do: {:reply, :ok, sync_presence(assign(socket, :idle, idle))}
 
+  # "I'm here" (ADR 0178): the user would talk. `until` is given after a
+  # reconnect, to go on for the time that was left. Not in a voice channel, and
+  # not while invisible: it would show them.
+  def handle_in("ready", %{"on" => true} = payload, socket) do
+    user = socket.assigns.user
+
+    with {:profile, %{status: status}} when status != "invisible" <-
+           {:profile, socket.assigns[:profile]},
+         {:voice, nil} <- {:voice, socket.assigns.voice_channel_id},
+         {:ok, _} <- Communities.authorize(user, socket.assigns.community_id, :join_voice),
+         :ok <- RateLimit.hit(:ready, user.id),
+         %DateTime{} = ends <- Ready.until(payload["until"]) do
+      until = DateTime.to_iso8601(ends)
+      tell_others(socket, {:ready_taken, until})
+      wait = max(DateTime.diff(ends, DateTime.utc_now(), :millisecond), 0)
+
+      socket =
+        socket
+        |> end_ready(until)
+        |> assign(
+          ready_until: until,
+          ready_timer: Process.send_after(self(), {:ready_end, until}, wait)
+        )
+
+      {:reply, {:ok, %{until: until}}, sync_presence(socket)}
+    else
+      {:profile, _} -> {:reply, {:error, %{reason: "invisible"}}, socket}
+      {:voice, _} -> {:reply, {:error, %{reason: "in_voice"}}, socket}
+      {:error, :rate_limited, _} -> {:reply, {:error, %{reason: "rate_limited"}}, socket}
+      nil -> {:reply, {:error, %{reason: "over"}}, socket}
+      _ -> {:reply, {:error, %{reason: "forbidden"}}, socket}
+    end
+  end
+
+  # No longer here: the one that ends at `until`, whichever connection holds it.
+  def handle_in("ready", %{"on" => false, "until" => until}, socket) when is_binary(until) do
+    tell_others(socket, {:ready_end, until})
+    {:noreply, socket} = handle_info({:ready_end, until}, socket)
+    {:reply, :ok, socket}
+  end
+
+  # In a voice channel: invites those who said they are here to it (ADR 0178).
+  def handle_in("ready_call", _payload, socket) do
+    user = socket.assigns.user
+
+    with channel_id when is_binary(channel_id) <- socket.assigns[:voice_channel_id],
+         :ok <- RateLimit.hit(:voice_invite, user.id) do
+      name = socket.assigns.profile.display_name
+      Ready.call_over(user, name, socket.assigns.community_id, channel_id)
+      {:reply, :ok, socket}
+    else
+      nil -> {:reply, {:error, %{reason: "not_in_voice"}}, socket}
+      {:error, :rate_limited, _} -> {:reply, {:error, %{reason: "rate_limited"}}, socket}
+    end
+  end
+
   # Someone is typing in a text channel of this community (ADR 0022): passed on
   # to the others on the topic, never stored. Nothing while invisible; at most
   # one signal a second per channel.
@@ -181,17 +254,51 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   end
 
   # Leaving (or changing) the voice channel also ends the screen share.
-  defp set_voice_channel(socket, channel_id),
-    do:
-      sync_presence(
-        assign(socket,
-          voice_channel_id: channel_id,
-          screen_sharing: false,
-          watching: nil,
-          muted: false,
-          deafened: false
-        )
-      )
+  # Entering one is what "I'm here" was for: it ends, on every connection.
+  defp set_voice_channel(socket, channel_id) do
+    if channel_id, do: tell_others(socket, {:ready_end, :any})
+
+    socket
+    |> then(&if(channel_id, do: end_ready(&1), else: &1))
+    |> assign(
+      voice_channel_id: channel_id,
+      screen_sharing: false,
+      watching: nil,
+      muted: false,
+      deafened: false
+    )
+    |> sync_presence()
+  end
+
+  defp ready_topic(socket),
+    do: "ready:#{socket.assigns.community_id}:#{socket.assigns.user.id}"
+
+  # To the user's other connections to this community, on the server only.
+  defp tell_others(socket, message),
+    do: Phoenix.PubSub.broadcast_from(Nosilence.PubSub, self(), ready_topic(socket), message)
+
+  defp hide_ready(%{assigns: %{profile: %{status: "invisible"}}} = socket), do: end_ready(socket)
+  defp hide_ready(socket), do: socket
+
+  # The user's own apps are told which one ended, unless the same one goes on
+  # (`goes_on`: said again after a reconnect, while the old connection still
+  # looked alive). The presence is not synced here.
+  defp end_ready(socket, goes_on \\ nil)
+
+  defp end_ready(%{assigns: %{ready_until: until}} = socket, goes_on) when is_binary(until) do
+    Process.cancel_timer(socket.assigns.ready_timer)
+
+    if until != goes_on,
+      do:
+        Events.to_user(socket.assigns.user.id, "ready_ended", %{
+          community_id: socket.assigns.community_id,
+          until: until
+        })
+
+    assign(socket, :ready_until, nil)
+  end
+
+  defp end_ready(socket, _goes_on), do: socket
 
   # Puts this connection's entry in the presence in line with the assigns:
   # tracked, updated or left out (invisible and not in voice).
@@ -231,7 +338,8 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
             watching: watching,
             muted: muted,
             deafened: deafened,
-            away: away
+            away: away,
+            ready_until: assigns[:ready_until]
           })
 
     cond do
