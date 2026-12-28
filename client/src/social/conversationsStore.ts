@@ -17,9 +17,18 @@ function set(next: ConversationSummary[] | undefined) {
   listeners.forEach((l) => l())
 }
 
+// Two loads close together may be answered in the other order: an answer
+// older than the one shown is left out.
+let asked = 0
+let shown = 0
+
 export async function refreshConversations(load = listConversations) {
+  const turn = ++asked
   try {
-    set(await load())
+    const next = await load()
+    if (turn < shown) return
+    shown = turn
+    set(next)
   } catch {
     // Offline for a moment: keep what we have; the next event reloads.
   }
@@ -41,6 +50,9 @@ export function followConversations(): () => void {
   return () => {
     stop()
     if (timer) clearTimeout(timer)
+    // One still on its way belongs to who was signed in.
+    shown = asked + 1
+    asked = shown
     set(undefined)
   }
 }

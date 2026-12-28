@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  attachClipNotice,
   clipName,
   CLIP_SECONDS,
-  isClipNotice,
   keepForTests,
+  receiveClipNotice,
   resample,
+  RETELL_FOR_MS,
+  RETELL_MS,
   soften,
   stopClips,
   takeClip,
+  tellClipSaved,
 } from './clips'
 
 afterEach(() => stopClips())
@@ -43,11 +47,83 @@ describe('clips (ADR 0138)', () => {
     expect(soften(quiet)).toBe(quiet)
   })
 
-  it('named for the local time; the notice is checked', () => {
+  it('named for the local time', () => {
     expect(clipName('Clip', new Date(2026, 11, 25, 7, 3))).toBe('Clip 2026-12-25 07.03.wav')
-    const encode = (m: unknown) => new TextEncoder().encode(JSON.stringify(m))
-    expect(isClipNotice(encode({ v: 1, t: 'saved' }))).toBe(true)
-    expect(isClipNotice(encode({ v: 2, t: 'saved' }))).toBe(false)
-    expect(isClipNotice(new TextEncoder().encode('not json'))).toBe(false)
+  })
+})
+
+describe('the notice of a clip (ADR 0170)', () => {
+  type Sent = { t: string; id: string; to?: string[] }
+  let sent: Sent[]
+  let others: string[]
+  let detach: () => void
+  const encode = (m: unknown) => new TextEncoder().encode(JSON.stringify(m))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    sent = []
+    others = ['abe', 'zed']
+    detach = attachClipNotice({
+      others: () => others,
+      send: (data, to) => {
+        const { t, id } = JSON.parse(new TextDecoder().decode(data)) as Sent
+        sent.push(to ? { t, id, to } : { t, id })
+        return Promise.resolve()
+      },
+    })
+  })
+  afterEach(() => {
+    detach()
+    vi.useRealTimers()
+  })
+
+  it('is told again to who has not answered, until all have', () => {
+    tellClipSaved()
+    const { id } = sent[0]
+    expect(sent).toEqual([{ t: 'saved', id }])
+    receiveClipNotice(encode({ v: 1, t: 'heard', id }), 'abe')
+    vi.advanceTimersByTime(RETELL_MS)
+    expect(sent.at(-1)).toEqual({ t: 'saved', id, to: ['zed'] })
+    receiveClipNotice(encode({ v: 1, t: 'heard', id }), 'zed')
+    vi.advanceTimersByTime(RETELL_MS * 5)
+    expect(sent).toHaveLength(2)
+  })
+
+  it('waits for who dropped out, gives up in the end, and stops with the call', () => {
+    tellClipSaved()
+    others = []
+    vi.advanceTimersByTime(RETELL_MS * 3)
+    expect(sent).toHaveLength(1)
+    others = ['zed', 'new']
+    vi.advanceTimersByTime(RETELL_MS)
+    expect(sent.at(-1)).toMatchObject({ to: ['zed'] })
+    vi.advanceTimersByTime(RETELL_FOR_MS)
+    const told = sent.length
+    vi.advanceTimersByTime(RETELL_FOR_MS)
+    expect(sent).toHaveLength(told)
+
+    tellClipSaved()
+    detach()
+    vi.advanceTimersByTime(RETELL_MS * 3)
+    expect(sent).toHaveLength(told + 1)
+  })
+
+  it('shows a clip once, however often it is told, and answers each time', () => {
+    const saved = encode({ v: 1, t: 'saved', id: 'c1' })
+    expect(receiveClipNotice(saved, 'zed')).toBe(true)
+    expect(receiveClipNotice(saved, 'zed')).toBe(false)
+    expect(sent).toEqual([
+      { t: 'heard', id: 'c1', to: ['zed'] },
+      { t: 'heard', id: 'c1', to: ['zed'] },
+    ])
+    expect(receiveClipNotice(encode({ v: 1, t: 'saved', id: 'c2' }), 'zed')).toBe(true)
+  })
+
+  it('takes nothing else', () => {
+    for (const m of [{ v: 2, t: 'saved', id: 'c' }, { v: 1, t: 'saved' }, null, 7])
+      expect(receiveClipNotice(encode(m), 'zed')).toBe(false)
+    expect(receiveClipNotice(new TextEncoder().encode('not json'), 'zed')).toBe(false)
+    expect(receiveClipNotice(encode({ v: 1, t: 'saved', id: 'c' }), undefined)).toBe(false)
+    expect(sent).toEqual([])
   })
 })

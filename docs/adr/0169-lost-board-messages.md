@@ -48,7 +48,7 @@ or the end of it.
 - With a board open, one small message goes out about every 4 seconds.
 - Watching together already repeats itself every 5 seconds and needed nothing.
 - Sound effects, and the notice that someone saved a clip, still go out once.
-  A device behind by that moment misses them.
+  A device behind by that moment misses them. (The clip notice no longer: ADR 0170.)
 - The scenario "lost board" makes a device lose the opening, a line and the end;
   without this change it fails.
 - Found on the way: opened directly, the friends page showed everyone as offline

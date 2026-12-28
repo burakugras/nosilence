@@ -99,7 +99,9 @@ export default {
 
     // It stays while the app goes from page to page; the call's page says so.
     const before = await frames(B);
-    await B.getByRole("link", { name: "Home", exact: true }).first().click();
+    await B.getByRole("link", { name: /^Home(,|$)/ })
+      .first()
+      .click();
     await t.until(
       async () => (await frames(B)) > before + 5,
       "it plays on while the app shows Home",

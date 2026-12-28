@@ -76,3 +76,20 @@ export async function showLarge(page) {
     .click();
   await page.locator(".stream-slot .stream-view").waitFor();
 }
+
+/** While `on`, this page opens no data message of the call, as with a missing
+    key (ADR 0169). */
+export const deaf = (page, on) =>
+  page.evaluate((on) => {
+    const manager = window.__nosilenceRoom.engine.e2eeManager;
+    window.__e2eOpenData ??= manager.handleEncryptedData.bind(manager);
+    window.__e2eLost = 0;
+    manager.handleEncryptedData = on
+      ? () => {
+          window.__e2eLost++;
+          return Promise.reject(new Error("no key"));
+        }
+      : window.__e2eOpenData;
+  }, on);
+/** How many it lost since. */
+export const lost = (page) => page.evaluate(() => window.__e2eLost);

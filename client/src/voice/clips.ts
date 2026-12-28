@@ -200,25 +200,89 @@ export function clipName(label: string, at = new Date()) {
   return `${label} ${day} ${two(at.getHours())}.${two(at.getMinutes())}.wav`
 }
 
-// The call's data messages, to tell the others a clip was saved.
-let sendNotice: ((data: Uint8Array<ArrayBuffer>) => Promise<void>) | undefined
+/** Who has not said they heard of a clip is told again this often… */
+export const RETELL_MS = 2000
+/** …for this long. */
+export const RETELL_FOR_MS = 60_000
+
+type NoticeLink = {
+  /** The others in the call, by id. */
+  others: () => string[]
+  /** To everyone in the call, or to these people. */
+  send: (data: Uint8Array<ArrayBuffer>, to?: string[]) => Promise<void>
+}
+type Notice = { v: 1; t: 'saved' | 'heard'; id: string }
+
+// The call's data messages, to tell the others a clip was saved. A message
+// can be lost while the call's key changes (ADR 0169), so each device answers.
+let link: NoticeLink | undefined
+/** The user's clips, and who has not answered about each yet. */
+const untold = new Map<string, { people: Set<string>; until: number }>()
+/** The others' clips already shown here: told twice, shown once. */
+const shown = new Set<string>()
+let retell: number | undefined
+
+function sendNotice(t: Notice['t'], id: string, to?: string[]) {
+  const data = new TextEncoder().encode(JSON.stringify({ v: 1, t, id } satisfies Notice))
+  void link?.send(data, to).catch(() => undefined)
+}
 
 /** The call connects the notice to its data messages; returns what detaches it. */
-export function attachClipNotice(send: (data: Uint8Array<ArrayBuffer>) => Promise<void>) {
-  sendNotice = send
+export function attachClipNotice(next: NoticeLink) {
+  link = next
   return () => {
-    if (sendNotice === send) sendNotice = undefined
+    if (link !== next) return
+    link = undefined
+    window.clearInterval(retell)
+    retell = undefined
+    untold.clear()
+    shown.clear()
   }
 }
 
-/** Whether a message on the clips' topic says someone saved one. */
-export function isClipNotice(data: Uint8Array) {
+/** Tells everyone in the call that a clip was saved, until each has answered. */
+export function tellClipSaved() {
+  const people = new Set(link?.others())
+  if (people.size === 0) return
+  const id = crypto.randomUUID()
+  untold.set(id, { people, until: Date.now() + RETELL_FOR_MS })
+  sendNotice('saved', id)
+  retell ??= window.setInterval(tellAgain, RETELL_MS)
+}
+
+function tellAgain() {
+  const here = new Set(link?.others())
+  for (const [id, { people, until }] of untold) {
+    if (people.size === 0 || Date.now() > until) {
+      untold.delete(id)
+      continue
+    }
+    // Someone who dropped out for a moment hears it when they are back.
+    const to = [...people].filter((p) => here.has(p))
+    if (to.length > 0) sendNotice('saved', id, to)
+  }
+  if (untold.size > 0) return
+  window.clearInterval(retell)
+  retell = undefined
+}
+
+/** A message on the clips' topic: whether it says that `from` saved a clip not shown yet. */
+export function receiveClipNotice(data: Uint8Array, from: string | undefined): boolean {
+  if (!from || !link) return false
+  let m: Partial<Notice> | null
   try {
-    const m = JSON.parse(new TextDecoder().decode(data)) as { v?: unknown; t?: unknown }
-    return m?.v === 1 && m.t === 'saved'
+    m = JSON.parse(new TextDecoder().decode(data)) as Partial<Notice> | null
   } catch {
     return false
   }
+  if (m?.v !== 1 || typeof m.id !== 'string' || m.id.length > 64) return false
+  if (m.t === 'heard') untold.get(m.id)?.people.delete(from)
+  if (m.t !== 'saved') return false
+  sendNotice('heard', m.id, [from])
+  const key = `${from}:${m.id}`
+  if (shown.has(key)) return false
+  shown.add(key)
+  return true
 }
 
 /**
@@ -238,9 +302,7 @@ export function saveClip(): boolean {
   )
   const seconds = Math.max(1, Math.round(samples.length / CLIP_RATE))
   toast(t('voice.clipSaved', { count: seconds }))
-  void sendNotice?.(new TextEncoder().encode(JSON.stringify({ v: 1, t: 'saved' }))).catch(
-    () => undefined,
-  )
+  tellClipSaved()
   return true
 }
 
