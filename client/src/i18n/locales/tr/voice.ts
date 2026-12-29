@@ -37,6 +37,11 @@ export default {
   moveOutside: 'Pencereyi taşı: sürükle ya da ok tuşlarını kullan; Shift ile boyutu değişir',
   shownOutside: 'Kendi penceresinde gösteriliyor.',
   bringBackShort: 'Geri al',
+  drawOnIt: 'Yayının üstüne çiz',
+  drawingIsOff: 'Yayınının üstüne çizim kapalı',
+  sharerTurnedDrawingOff: '{{name}} yayınına çizilmesini kapattı',
+  penWhite: 'Beyaz',
+  someoneDrewOnIt: '{{name}} yayınının üstüne çiziyor. CANLI düğmesinden bakabilirsin.',
   stageByItself: 'Uygulama küçültülünce izlemeye devam et',
   stageByItselfHint:
     'Görüşmede izlediğin şey diğer programların üstünde küçük bir pencereye geçer, uygulamayı açınca geri döner. YouTube geçmez. Gerçek tam ekran bir oyun pencereyi örter.',

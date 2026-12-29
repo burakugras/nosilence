@@ -84,6 +84,8 @@ export default {
   sharingTheSound: 'Звук тоже транслируется',
   withoutSound: 'Без звука: в следующий раз отметьте «Поделиться звуком» в окне выбора',
   stopSharing: 'Остановить показ',
+  viewersMayDraw: 'Зрители могут рисовать',
+  seeYourStream: 'Посмотреть трансляцию',
   measuringTheConnection: 'Измеряем соединение…',
   goodConnection: 'Хорошее соединение',
   fairConnection: 'Среднее соединение',

@@ -3,13 +3,22 @@ import { useTranslation } from 'react-i18next'
 import {
   isTrackReference,
   useConnectionState,
+  useRoomContext,
   useTracks,
   VideoTrack,
 } from '@livekit/components-react'
 import { ConnectionState, Track } from 'livekit-client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
-import { stopWatching, useCallPeople, useScreenShare, viewersOf } from './screenShare'
+import { InkLayer, InkTools } from './InkLayer'
+import { firstPen, mayDraw, undoLine, useInk } from './streamInk'
+import {
+  stopWatching,
+  useCallPeople,
+  useScreenShare,
+  useStageFloating,
+  viewersOf,
+} from './screenShare'
 import { updateVoiceSettings, useVoiceSettings } from './settings'
 import { StageFrame } from './StageFrame'
 import { Viewers } from './Viewers'
@@ -19,6 +28,9 @@ import { Viewers } from './Viewers'
  * inside the call (it needs the room) and placed in the page through a portal.
  * Only a watched screen is received: LiveKit sends video to an attached,
  * visible player only (adaptive stream).
+ *
+ * Large, it can be drawn on (ADR 0182). The one who shares may watch their own
+ * stream too, to see what the others draw.
  */
 export function StreamView() {
   const { t } = useTranslation()
@@ -27,7 +39,15 @@ export function StreamView() {
   const screen = screens.find((t) => t.participant.identity === watching)
   const people = useCallPeople()
   const sounds = useTracks([Track.Source.ScreenShareAudio], { onlySubscribed: false })
-  const hasSound = sounds.some((t) => t.participant.identity === watching)
+  // One's own sound is not played back.
+  const hasSound = sounds.some((t) => t.participant.identity === watching && !t.participant.isLocal)
+  const self = useRoomContext().localParticipant.identity
+  const floating = useStageFloating()
+  useInk()
+  const [pen, setPen] = useState<number>()
+  const [drawingOn, setDrawingOn] = useState<string>()
+  const may = !!watching && mayDraw(watching)
+  const drawing = may && !floating && !!screen && drawingOn === watching
 
   // The person stopped sharing (or left): nothing left to watch. Counted only
   // once connected, then a few seconds more: someone who just joined to watch
@@ -36,15 +56,38 @@ export function StreamView() {
   const gone = !!watching && connected && !screen
   useEffect(() => {
     if (!gone) return
-    const timer = window.setTimeout(stopWatching, 5000)
+    const timer = window.setTimeout(stopWatching, watching === self ? 0 : 5000)
     return () => window.clearTimeout(timer)
-  }, [gone])
+  }, [gone, watching, self])
+
+  // Escape puts the pen down, Ctrl+Z takes back the user's last line.
+  useEffect(() => {
+    if (!drawing) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"]'))
+        return
+      if (e.key === 'Escape') setDrawingOn(undefined)
+      else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') undoLine()
+      else return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [drawing])
 
   if (!watching || !screen || !isTrackReference(screen)) return null
   const name = screen.participant.name || t('voice.someone')
-  const title = t('voice.sScreen', { name })
+  const title = watching === self ? t('layout.yourStream2') : t('voice.sScreen', { name })
+  const color = pen ?? firstPen()
+  const drawLabel = !may
+    ? watching === self
+      ? t('voice.drawingIsOff')
+      : t('voice.sharerTurnedDrawingOff', { name })
+    : t('voice.drawOnIt')
   return (
     <StageFrame
+      className={drawing ? 'inking' : undefined}
       label={title}
       mark={
         <span className="live-pill" aria-hidden="true">
@@ -58,11 +101,26 @@ export function StreamView() {
           {hasSound && <StreamSound short={short} />}
         </>
       )}
+      extra={
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={drawLabel}
+          title={drawLabel}
+          aria-pressed={drawing}
+          disabled={!may}
+          onClick={() => setDrawingOn(drawing ? undefined : watching)}
+        >
+          <Icon name="edit" />
+        </button>
+      }
       closeLabel={t('voice.stopWatching')}
       onClose={stopWatching}
       resizeLabel={t('voice.resizeTheStream')}
     >
       <VideoTrack trackRef={screen} className="stream-video" />
+      <InkLayer on={watching} self={self} pen={drawing ? color : undefined} />
+      {drawing && <InkTools pen={color} choose={setPen} />}
     </StageFrame>
   )
 }

@@ -38,6 +38,11 @@ export default {
   moveOutside: 'Move the window: drag it, or use the arrow keys; with Shift they change its size',
   shownOutside: 'Shown in its own window.',
   bringBackShort: 'Bring back',
+  drawOnIt: 'Draw on the stream',
+  drawingIsOff: 'Drawing on your stream is off',
+  sharerTurnedDrawingOff: '{{name}} does not want drawing on their stream',
+  penWhite: 'White',
+  someoneDrewOnIt: '{{name}} is drawing on your stream. See it from the LIVE button.',
   stageByItself: 'Keep watching when the app is minimised',
   stageByItselfHint:
     'What you watch in a call goes to a small window over other programs, and comes back with the app. Not YouTube. A game in exclusive full screen covers it.',

@@ -99,8 +99,8 @@ export default {
     },
     screenShare: {
       title: 'Share your screen',
-      text: 'In a call, the screen button in the voice panel shares a screen or a window, with its sound.',
-      words: 'screen share stream window display present',
+      text: 'In a call, the screen button in the voice panel shares a screen or a window, with its sound. A viewer can draw on it with the pencil at its top; the lines fade after a few seconds.',
+      words: 'screen share stream window display present draw pencil point annotate',
     },
     watchTogether: {
       title: 'Watch together',

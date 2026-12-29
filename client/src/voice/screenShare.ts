@@ -153,6 +153,7 @@ const subscribe = (l: () => void) => {
 }
 
 export const useScreenShare = () => useSyncExternalStore(subscribe, () => state)
+export const getScreenShare = () => state
 export const useStreamSlot = () => useSyncExternalStore(subscribe, () => slot)
 export const useStagePlace = () => useSyncExternalStore(subscribe, () => kind)
 /** Whether that place is a small one, to look at only (ADR 0163, 0166). */
