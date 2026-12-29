@@ -2396,6 +2396,9 @@ button.voice-person:focus-visible {
 
 .message-text {
   margin: 0;
+  /* Some hundred letters: a longer line is hard to come back from (ADR 0184).
+     It grows with the text size. */
+  max-width: calc(50 * var(--text-m));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -10967,6 +10970,8 @@ span.gif-still {
   z-index: 3;
   left: var(--page-inline);
   top: var(--space-5);
+  /* As far from the right edge when the name is long (ADR 0184). */
+  max-width: calc(100% - 2 * var(--page-inline));
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -11751,6 +11756,68 @@ span.gif-still {
     position: sticky;
     top: 0;
     padding: var(--space-5);
+  }
+}
+
+/* A wide window: two blocks side by side, all else over both (ADR 0184). What
+   is loading has the place of what comes. One block alone keeps the width. */
+@container main (min-width: 1330px) {
+  /* From here each half has room for two cards. */
+  .catch-up-main:has(> .home-block ~ :is(.home-block, .skeleton)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .catch-up-main > * {
+    grid-column: 1 / -1;
+  }
+
+  .catch-up-main:has(> .home-block ~ :is(.home-block, .skeleton)) > :is(.home-block, .skeleton) {
+    grid-column: auto;
+  }
+
+  /* A notice between the two in the page's order would part them. */
+  .catch-up-main > .catch-up-band {
+    order: -2;
+  }
+
+  .catch-up-main > .form-message {
+    order: -1;
+  }
+}
+
+@container main (min-width: 1200px) {
+  .friends-main:has(> .home-block + .home-block) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    column-gap: var(--space-6);
+  }
+
+  .friends-main > * {
+    grid-column: 1 / -1;
+  }
+
+  /* The first two: a third goes under them. */
+  .friends-main > .home-block:has(+ .home-block):not(.home-block + .home-block),
+  .friends-main > .home-block + .home-block {
+    grid-column: auto;
+  }
+
+  .friends-main > .home-block + .home-block + .home-block {
+    grid-column: 1 / -1;
+  }
+
+  .lobby-body:has(> .lobby-rooms + div > .home-block) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: start;
+    column-gap: var(--space-6);
+  }
+
+  .lobby-body > :not(.lobby-rooms, .lobby-rooms + div) {
+    grid-column: 1 / -1;
+  }
+
+  /* One under the other, so that a name and its people have room. */
+  .lobby-body:has(> .lobby-rooms + div > .home-block) .lobby-rooms > ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
