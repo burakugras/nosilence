@@ -63,7 +63,7 @@ config :phoenix,
   sort_verified_routes_query_params: true
 
 # Fail over to the next MLS committer quickly in tests.
-config :nosilence, Nosilence.Voice.Group, commit_timeout_ms: 150
+config :nosilence, Nosilence.Voice.Group, commit_timeout_ms: 150, settle_timeout_ms: 150
 
 config :nosilence, desktop_origins: ["http://desktop.test"]
 

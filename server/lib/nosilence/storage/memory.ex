@@ -12,6 +12,9 @@ defmodule Nosilence.Storage.Memory do
 
   def stored?(key), do: Agent.get(__MODULE__, &Map.has_key?(&1, key))
 
+  @doc "Tests: the store does not delete `key`, as when it is away; or does again."
+  def stuck(key, on \\ true), do: Agent.update(__MODULE__, &Map.put(&1, {:stuck, key}, on))
+
   @impl true
   def upload_url(key, bytes), do: "memory://upload/#{key}?bytes=#{bytes}"
 
@@ -27,5 +30,11 @@ defmodule Nosilence.Storage.Memory do
   end
 
   @impl true
-  def delete(key), do: Agent.update(__MODULE__, &Map.delete(&1, key))
+  def delete(key) do
+    Agent.get_and_update(__MODULE__, fn objects ->
+      if objects[{:stuck, key}],
+        do: {{:error, :away}, objects},
+        else: {:ok, Map.delete(objects, key)}
+    end)
+  end
 end

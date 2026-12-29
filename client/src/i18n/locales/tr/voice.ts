@@ -174,4 +174,5 @@ export default {
   leaveCall: 'Aramadan ayrıl',
   missedCall: 'Cevapsız arama',
   callingInGroup: '{{group}} grubunda arıyor',
+  connectionLost: 'Ses sunucusuyla bağlantı koptu',
 }

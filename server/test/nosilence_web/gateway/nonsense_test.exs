@@ -26,7 +26,7 @@ defmodule NosilenceWeb.Gateway.NonsenseTest do
   @names ~w(channel_id conversation_id user_id on until minutes idle game muted deafened away epoch
             commit welcome screen_sharing watching)
   @events ~w(voice_join voice_leave screen_share voice_state screen_watch activity ready ready_call
-             typing playing commit refuse state unknown)
+             typing playing commit refuse applied state unknown)
 
   setup do
     owner = confirmed_user_fixture(%{"display_name" => "Owner"})

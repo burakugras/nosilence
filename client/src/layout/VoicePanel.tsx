@@ -75,11 +75,14 @@ export function VoicePanel() {
   const status = state.status
   const secured = status?.state === 'secured'
   const ended = status?.state === 'ended'
+  const connected = secured && !state.lost
   const label = ended
     ? t('layout.callEnded')
-    : secured
+    : connected
       ? t('layout.voiceConnected')
-      : t('layout.connecting')
+      : state.lost
+        ? t('layout.reconnecting')
+        : t('layout.connecting')
 
   const pushKeys = !ended && settings.mode === 'push' ? formatKeys(settings.pushKeys) : null
 
@@ -133,8 +136,8 @@ export function VoicePanel() {
             else navigate(room)
           }}
         >
-          <span className={ended ? 'state failed' : secured ? 'state' : 'state pending'}>
-            {secured && <Icon name="lock" />}
+          <span className={ended ? 'state failed' : connected ? 'state' : 'state pending'}>
+            {connected && <Icon name="lock" />}
             <span className="state-text">{label}</span>
           </span>{' '}
           <span className="where">

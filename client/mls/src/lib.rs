@@ -235,9 +235,11 @@ impl VoiceGroup {
             .map_err(err)
     }
 
-    /// Applies another member's commit, accepted by the server.
+    /// Applies another member's commit, accepted by the server. It must do
+    /// what was announced and nothing else (ADR 0186): `op` ("add" or
+    /// "remove") for the account `subject`. Otherwise the group stays as it is.
     #[wasm_bindgen(js_name = applyCommit)]
-    pub fn apply_commit(&mut self, commit: &[u8]) -> Result<(), Error> {
+    pub fn apply_commit(&mut self, commit: &[u8], op: &str, subject: &str) -> Result<(), Error> {
         let message = MlsMessageIn::tls_deserialize(&mut &commit[..])
             .map_err(err)?
             .try_into_protocol_message()
@@ -246,10 +248,14 @@ impl VoiceGroup {
         let processed = group
             .process_message(&self.provider, message)
             .map_err(err)?;
+        let sender = processed.credential().clone();
         match processed.into_content() {
-            ProcessedMessageContent::StagedCommitMessage(staged) => group
-                .merge_staged_commit(&self.provider, *staged)
-                .map_err(err),
+            ProcessedMessageContent::StagedCommitMessage(staged) => {
+                check_commit(group, &staged, &sender, op, subject)?;
+                group
+                    .merge_staged_commit(&self.provider, *staged)
+                    .map_err(err)
+            }
             _ => Err(Error::new("not a commit")),
         }
     }
@@ -324,6 +330,51 @@ impl VoiceGroup {
     }
 }
 
+/// Whether a commit does exactly what the server announced: nobody slipped in
+/// or thrown out on the way, and the committer is still who they were.
+fn check_commit(
+    group: &MlsGroup,
+    staged: &StagedCommit,
+    sender: &Credential,
+    op: &str,
+    subject: &str,
+) -> Result<(), Error> {
+    let mut done = 0;
+    for queued in staged.queued_proposals() {
+        let account = match queued.proposal() {
+            Proposal::Add(add) if op == "add" => {
+                let leaf = add.key_package().leaf_node();
+                let shown = member_identity(leaf.credential(), leaf.signature_key().as_slice())?;
+                if shown.ends_with(":!") {
+                    return Err(Error::new("the newcomer has a false identity proof"));
+                }
+                identity_of(leaf.credential())?
+            }
+            Proposal::Remove(remove) if op == "remove" => {
+                let member = group
+                    .member(remove.removed())
+                    .ok_or_else(|| Error::new("removes nobody"))?;
+                identity_of(member)?
+            }
+            _ => return Err(Error::new("the commit does something else")),
+        };
+        if account != subject {
+            return Err(Error::new("the commit is about someone else"));
+        }
+        done += 1;
+    }
+    // An account has one device in a call: one add; a remove takes all its leaves.
+    if done == 0 || (op == "add" && done != 1) {
+        return Err(Error::new("the commit does not do what was asked"));
+    }
+    match staged.update_path_leaf_node() {
+        Some(leaf) if leaf.credential() != sender => {
+            Err(Error::new("the committer changed who they are"))
+        }
+        _ => Ok(()),
+    }
+}
+
 impl VoiceGroup {
     fn group(&self) -> Result<&MlsGroup, Error> {
         self.group.as_ref().ok_or_else(|| Error::new("no group"))
@@ -346,7 +397,7 @@ mod tests {
         let commit = committer.add(&joiner.key_package().unwrap(), id).unwrap();
         committer.merge_pending().unwrap();
         for other in others.iter_mut() {
-            other.apply_commit(&commit.commit()).unwrap();
+            other.apply_commit(&commit.commit(), "add", id).unwrap();
         }
         joiner.join(&commit.welcome().unwrap(), GROUP).unwrap();
     }
@@ -384,7 +435,8 @@ mod tests {
         // Charlie left; bravo removes them and alfa applies the change.
         let commit = b.remove("charlie").unwrap();
         b.merge_pending().unwrap();
-        a.apply_commit(&commit.commit()).unwrap();
+        a.apply_commit(&commit.commit(), "remove", "charlie")
+            .unwrap();
 
         let new = a.voice_key().unwrap();
         assert_eq!(new, b.voice_key().unwrap());
@@ -447,11 +499,64 @@ mod tests {
         b.merge_pending().unwrap();
 
         a.discard_pending().unwrap();
-        a.apply_commit(&theirs.commit()).unwrap();
+        a.apply_commit(&theirs.commit(), "remove", "charlie")
+            .unwrap();
         assert_eq!(a.voice_key().unwrap(), b.voice_key().unwrap());
         // Charlie, removed, cannot apply a commit of a later epoch.
         let next = a.remove("bravo").unwrap();
-        assert!(c.apply_commit(&next.commit()).is_err());
+        assert!(c.apply_commit(&next.commit(), "remove", "bravo").is_err());
+    }
+
+    #[test]
+    fn a_commit_that_does_not_do_what_was_announced_changes_nothing() {
+        let (mut a, mut b, _c) = trio();
+        let before = a.voice_key().unwrap();
+        let mallory = VoiceGroup::new("mallory", None).unwrap();
+
+        // Announced: charlie leaves. Made: someone is let in.
+        let ghost = b.add(&mallory.key_package().unwrap(), "mallory").unwrap();
+        assert!(
+            a.apply_commit(&ghost.commit(), "remove", "charlie")
+                .is_err()
+        );
+        assert!(a.apply_commit(&ghost.commit(), "add", "delta").is_err());
+        assert_eq!(a.voice_key().unwrap(), before);
+        b.discard_pending().unwrap();
+
+        // Announced: delta comes. Made: charlie is thrown out.
+        let kick = b.remove("charlie").unwrap();
+        assert!(a.apply_commit(&kick.commit(), "add", "delta").is_err());
+        assert!(a.apply_commit(&kick.commit(), "remove", "alfa").is_err());
+        b.discard_pending().unwrap();
+
+        // Two at once: the one announced, and another.
+        let delta = VoiceGroup::new("delta", None).unwrap();
+        let read = |g: &VoiceGroup| {
+            KeyPackageIn::tls_deserialize(&mut &g.key_package().unwrap()[..])
+                .unwrap()
+                .validate(b.provider.crypto(), ProtocolVersion::Mls10)
+                .unwrap()
+        };
+        let both = [read(&delta), read(&mallory)];
+        let (commit, _, _) = b
+            .group
+            .as_mut()
+            .unwrap()
+            .add_members(&b.provider, &b.signer, &both)
+            .unwrap();
+        let commit = commit.tls_serialize_detached().unwrap();
+        assert!(a.apply_commit(&commit, "add", "delta").is_err());
+        assert!(a.apply_commit(b"not a commit", "add", "delta").is_err());
+        b.discard_pending().unwrap();
+
+        assert_eq!(a.epoch(), 2.0);
+        assert_eq!(a.members().unwrap(), vec!["alfa", "bravo", "charlie"]);
+        // And the group goes on.
+        let honest = b.remove("charlie").unwrap();
+        b.merge_pending().unwrap();
+        a.apply_commit(&honest.commit(), "remove", "charlie")
+            .unwrap();
+        assert_eq!(a.voice_key().unwrap(), b.voice_key().unwrap());
     }
 
     #[test]

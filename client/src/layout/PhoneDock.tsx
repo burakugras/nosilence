@@ -101,16 +101,18 @@ function Tabs({ path, view }: { path: string; view: PhoneView | undefined }) {
 function CallBar({ path, covered }: { path: string; covered: boolean }) {
   const { t } = useTranslation()
   const call = useCall()
-  const { status } = useCallState()
+  const { status, lost } = useCallState()
   const { muted } = useControls()
   // Its own page has the call's controls.
   if (!call || (!covered && path === callPage(call))) return null
   const label =
     status?.state === 'ended'
       ? t('layout.callEnded')
-      : status?.state === 'secured'
-        ? t('layout.voiceConnected')
-        : t('layout.connecting')
+      : lost
+        ? t('layout.reconnecting')
+        : status?.state === 'secured'
+          ? t('layout.voiceConnected')
+          : t('layout.connecting')
   return (
     <div className="phone-call" role="region" aria-label={t('phone.call')}>
       <button type="button" className="phone-call-place" onClick={() => navigate(callPage(call))}>

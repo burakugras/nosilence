@@ -30,7 +30,10 @@ class FakeServer {
   pending: { op: 'add' | 'remove'; user: string } | undefined
   queue: { op: 'add' | 'remove'; user: string }[] = []
   groupId = btoa('group-1')
+  /** In the server's list, but not in the group a Welcome leads to. */
+  ghosts: string[] = []
   refused: [string, object][] = []
+  applied: [string, { epoch: number; ok: boolean }][] = []
 
   openTopic = (_channel: string, params: () => object, handlers: VoiceTopicHandlers) => {
     let user = ''
@@ -52,7 +55,8 @@ class FakeServer {
     return {
       push: async (event: string, p: object) => {
         if (event === 'commit') return this.commit(user, p as Record<string, unknown>)
-        this.refused.push([event, p])
+        if (event === 'applied') this.applied.push([user, p as { epoch: number; ok: boolean }])
+        else this.refused.push([event, p])
         return true
       },
       close: () => this.leave(user),
@@ -81,7 +85,9 @@ class FakeServer {
     const { op, user } = this.pending
     for (const m of this.members)
       if (m !== from && m !== user)
-        this.devices.get(m)!.event('commit', { epoch: this.epoch, commit: p.commit })
+        this.devices
+          .get(m)!
+          .event('commit', { epoch: this.epoch, commit: p.commit, op, user_id: user })
     this.epoch += 1
     if (op === 'add') {
       this.members.push(user)
@@ -89,6 +95,7 @@ class FakeServer {
         epoch: this.epoch,
         welcome: p.welcome,
         group_id: this.groupId,
+        members: [...this.members, ...this.ghosts],
       })
     } else {
       this.members = this.members.filter((m) => m !== user)
@@ -204,6 +211,41 @@ describe('VoiceSession with real MLS', () => {
     expect(a.status.slice(opened).map((s) => s.state)).toEqual(['securing', 'secured'])
     expect(a.keys).toHaveLength(2)
     expect(a.keys[0]).not.toBe(a.keys[1])
+  })
+
+  it('a change that is broken, or not the one announced, leaves the keys as they are (ADR 0186)', async () => {
+    const server = new FakeServer()
+    const a = device(server, 'alfa')
+    await settle()
+    const b = device(server, 'bravo')
+    await settle()
+    expect(server.applied).toEqual([['bravo', { epoch: 0, ok: true }]])
+    const key = last(b.keys)
+    const status = b.status.length
+    const send = (op: string, user_id: string, commit: string) =>
+      server.devices.get('bravo')!.event('commit', { epoch: 1, op, user_id, commit })
+    send('add', 'charlie', btoa('garbage'))
+    await settle()
+    expect(last(server.applied)).toEqual(['bravo', { epoch: 1, ok: false }])
+    expect(last(b.keys)).toBe(key)
+    expect(b.status).toHaveLength(status)
+    // The honest change after it still works.
+    const c = device(server, 'charlie')
+    await settle()
+    expect(last(server.applied)[1]).toEqual({ epoch: 1, ok: true })
+    expect(last(b.keys)).toBe(last(a.keys))
+    expect(last(c.keys)).toBe(last(a.keys))
+  })
+
+  it('a Welcome into a group the server does not know is not taken (ADR 0186)', async () => {
+    const server = new FakeServer()
+    device(server, 'alfa')
+    await settle()
+    server.ghosts.push('ghost')
+    const b = device(server, 'bravo')
+    await settle()
+    expect(last(server.applied)).toEqual(['bravo', { epoch: 0, ok: false }])
+    expect(b.keys).toHaveLength(0)
   })
 
   it('being removed ends the session', async () => {

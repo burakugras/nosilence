@@ -9,7 +9,8 @@ export type MlsGroup = {
   remove(identity: string): MlsCommit
   mergePending(): void
   discardPending(): void
-  applyCommit(commit: Uint8Array): void
+  /** Throws, and stays as it was, unless the commit does `op` to `subject` and nothing else. */
+  applyCommit(commit: Uint8Array, op: string, subject: string): void
   join(welcome: Uint8Array, expectedGroupId: Uint8Array): void
   voiceKey(): Uint8Array
   epoch(): number
@@ -133,12 +134,19 @@ export class VoiceSession {
         return this.create(this.groupId)
       case 'welcome':
         this.groupId = fromB64(p.group_id)
-        mls.join(fromB64(p.welcome), this.groupId)
-        return this.newKey()
+        // The epoch the others came from, as they say it.
+        return this.judge(Number(p.epoch) - 1, () => {
+          mls.join(fromB64(p.welcome), this.groupId!)
+          // Into the group the server knows, with nobody more in it.
+          const expected = Array.isArray(p.members) ? [...p.members].sort().join() : undefined
+          if (expected !== undefined && mls.members().sort().join() !== expected)
+            throw new Error('another group')
+        })
       case 'commit':
         if (p.epoch !== mls.epoch()) return this.restart()
-        mls.applyCommit(fromB64(p.commit))
-        return this.newKey()
+        return this.judge(Number(p.epoch), () =>
+          mls.applyCommit(fromB64(p.commit), String(p.op), String(p.user_id)),
+        )
       case 'commit_request':
         if (p.epoch !== mls.epoch()) return this.restart()
         return this.commit(mls, p)
@@ -149,6 +157,22 @@ export class VoiceSession {
       case 'removed':
         return this.end('removed')
     }
+  }
+
+  /**
+   * Applies a change and tells the server whether it was good (ADR 0186). One
+   * that was not leaves the keys as they are: the server hears it from the
+   * others too, and takes the change back or has this device start over.
+   */
+  private judge(epoch: number, apply: () => void) {
+    let ok = true
+    try {
+      apply()
+    } catch {
+      ok = false
+    }
+    void this.topic?.push('applied', { epoch, ok })
+    if (ok) this.newKey()
   }
 
   private async commit(mls: MlsGroup, p: Record<string, unknown>) {

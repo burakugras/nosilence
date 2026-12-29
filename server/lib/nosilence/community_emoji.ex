@@ -155,7 +155,8 @@ defmodule Nosilence.CommunityEmoji do
   @doc "Deletes the pictures of a community about to be deleted (its rows go with it)."
   def delete_pictures(community_id) do
     Repo.all(from e in Emoji, where: e.community_id == ^community_id, select: e.id)
-    |> Enum.each(&Storage.delete(key(&1)))
+    |> Enum.map(&key/1)
+    |> Storage.delete()
   end
 
   @doc "The daily clean-up (Nosilence.Retention): uploads never finished."
@@ -169,7 +170,7 @@ defmodule Nosilence.CommunityEmoji do
           select: e.id
       )
 
-    Enum.each(ids, &Storage.delete(key(&1)))
+    ids |> Enum.map(&key/1) |> Storage.delete()
     {count, _} = Repo.delete_all(from e in Emoji, where: e.id in ^ids)
     count
   end

@@ -64,6 +64,7 @@ import { listMembers } from '../api/communities'
 import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
+import { brokeOff, patient, watchVoice } from './lostVoice'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
 import {
   endCamera,
@@ -129,6 +130,7 @@ function createRoom() {
     // nobody does.
     adaptiveStream: true,
     dynacast: true,
+    reconnectPolicy: patient,
     // `encryption` (not the older `e2ee`) also encrypts data messages, such
     // as sound effects (ADR 0052), with the same MLS keys.
     encryption: {
@@ -170,6 +172,7 @@ export function VoiceRoom({
     reportCall({ status })
   }, [status])
   useEffect(() => () => resetCallState(), [])
+  useEffect(() => watchVoice(room, (lost) => reportCall({ lost })), [room])
 
   useEffect(() => {
     if (!isE2EESupported()) return
@@ -427,7 +430,11 @@ export function VoiceRoom({
         quality.joined(joinStartedAt)
         onConnected?.()
       }}
-      onDisconnected={() => !ended && onLeave()}
+      onDisconnected={(reason) => {
+        if (ended) return
+        if (brokeOff(reason)) toast(translate('voice.connectionLost'), 'error')
+        onLeave()
+      }}
       className="voice-room"
     >
       {!ended && (

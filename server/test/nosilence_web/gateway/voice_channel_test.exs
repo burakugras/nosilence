@@ -66,6 +66,9 @@ defmodule NosilenceWeb.Gateway.VoiceChannelTest do
     ref = push(owner_socket, "commit", %{"epoch" => 0, "commit" => Base.encode64("again")})
     assert_reply ref, :error, %{reason: "stale"}
 
+    # The next change waits for the member to say the commit was good (ADR 0186).
+    push(member_socket, "applied", %{"epoch" => 0, "ok" => true})
+
     # The owner removes the member: their voice session ends and the owner is
     # asked to take them out of the group, which changes the key.
     Process.unlink(member_socket.channel_pid)

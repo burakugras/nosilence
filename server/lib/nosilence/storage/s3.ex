@@ -21,7 +21,7 @@ defmodule Nosilence.Storage.S3 do
 
   @impl true
   def size(key) do
-    case Req.request(method: :head, url: presign("HEAD", object_path(key), 60), retry: false) do
+    case request(:head, object_path(key)) do
       {:ok, %{status: 200} = resp} ->
         {:ok,
          resp
@@ -39,7 +39,7 @@ defmodule Nosilence.Storage.S3 do
 
   @impl true
   def delete(key) do
-    case Req.request(method: :delete, url: presign("DELETE", object_path(key), 60), retry: false) do
+    case request(:delete, object_path(key)) do
       {:ok, %{status: status}} when status in [200, 204, 404] -> :ok
       {:ok, %{status: status}} -> {:error, status}
       {:error, error} -> {:error, error}
@@ -51,9 +51,20 @@ defmodule Nosilence.Storage.S3 do
     path = "/" <> config()[:bucket]
 
     with {:ok, %{status: status}} when status in 200..299 or status == 409 <-
-           Req.request(method: :put, url: presign("PUT", path, 60), retry: false) do
+           request(:put, path) do
       :ok
     end
+  end
+
+  # Short waits: someone's request may be waiting for this one.
+  defp request(method, path) do
+    Req.request(
+      method: method,
+      url: presign(method |> Atom.to_string() |> String.upcase(), path, 60),
+      retry: false,
+      connect_options: [timeout: 3_000],
+      receive_timeout: 5_000
+    )
   end
 
   defp object_path(key), do: "/#{config()[:bucket]}/#{key}"

@@ -130,6 +130,37 @@ defmodule Nosilence.AttachmentsTest do
     assert Repo.get(Attachment, id)
   end
 
+  test "files the store does not delete, for it is away, are deleted later (ADR 0186)", ctx do
+    ch = ctx.text_channel.id
+    ids = for _ <- 1..3, do: upload(ctx.member, 100)
+    keys = Enum.map(ids, &Attachments.key/1)
+    {:ok, m} = send_text(ctx.member, ch, "x", %{"attachments" => Enum.map(ids, &meta/1)})
+    Enum.each(keys, &Memory.stuck/1)
+
+    assert :ok = Attachments.delete_for(:message, m.id)
+    assert Enum.all?(keys, &Memory.stored?/1)
+    # Still away: it says so, to be tried again soon.
+    assert_raise RuntimeError, ~r/3 files/, &Nosilence.Storage.delete_leftovers/0
+
+    [stuck | free] = keys
+    for key <- free, do: Memory.stuck(key, false)
+    # The one that stays holds the others up at most for a while.
+    for _ <- 1..60 do
+      try do
+        Nosilence.Storage.delete_leftovers()
+      rescue
+        RuntimeError -> :ok
+      end
+    end
+
+    refute Enum.any?(free, &Memory.stored?/1)
+    assert Memory.stored?(stuck)
+    Memory.stuck(stuck, false)
+    assert Nosilence.Storage.delete_leftovers() == 1
+    refute Memory.stored?(stuck)
+    assert Nosilence.Storage.delete_leftovers() == 0
+  end
+
   test "the messages with files, the newest first, threads included; members only", ctx do
     ch = ctx.text_channel.id
     stranger = confirmed_user_fixture()

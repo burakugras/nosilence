@@ -37,6 +37,7 @@ defmodule Nosilence.Retention do
       metrics: fn -> Nosilence.Metrics.delete_expired() end,
       attachments: fn -> Nosilence.Attachments.delete_unowned() end,
       community_emoji: fn -> Nosilence.CommunityEmoji.delete_unfinished() end,
+      storage_leftovers: fn -> Nosilence.Storage.delete_leftovers() end,
       community_sounds: fn -> Nosilence.CommunitySounds.delete_unfinished() end,
       moderation_log: fn -> Nosilence.Moderation.delete_old_log() end,
       reports: fn -> Nosilence.Reports.delete_old() end,

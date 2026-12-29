@@ -188,4 +188,5 @@ export default {
   leaveCall: 'Выйти из звонка',
   missedCall: 'Пропущенный звонок',
   callingInGroup: 'Звонит в {{group}}',
+  connectionLost: 'Связь с голосовым сервером потеряна',
 }

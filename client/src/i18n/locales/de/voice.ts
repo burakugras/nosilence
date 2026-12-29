@@ -180,4 +180,5 @@ export default {
   leaveCall: 'Anruf verlassen',
   missedCall: 'Verpasster Anruf',
   callingInGroup: 'Ruft in {{group}} an',
+  connectionLost: 'Die Verbindung zum Sprachserver ist abgebrochen',
 }

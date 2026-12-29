@@ -147,6 +147,20 @@ describe('the ongoing call', () => {
     }
   })
 
+  it('says so while the voice server is away (ADR 0186)', async () => {
+    renderCall()
+    act(() => startCall(call))
+    act(() =>
+      reportCall({
+        status: { state: 'secured', epoch: 1, members: ['u1'], code: '1' },
+        lost: true,
+      }),
+    )
+    expect(screen.getByRole('button', { name: /^Reconnecting…: General/ })).toBeInTheDocument()
+    act(() => reportCall({ lost: false }))
+    expect(screen.getByRole('button', { name: /^Voice connected: General/ })).toBeInTheDocument()
+  })
+
   it('a call that could not be encrypted says so and can be left', () => {
     renderCall()
     act(() => startCall(call))
