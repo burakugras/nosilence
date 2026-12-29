@@ -4,7 +4,6 @@ export default {
   sentASticker: 'Bir çıkartma gönderdi',
   sentAFile: 'Bir dosya gönderdi',
   deletedUser: 'Silinmiş kullanıcı',
-  couldNotLoadWhatIs: 'Yenilikler yüklenemedi.',
   couldNotMarkItRead: 'Okundu olarak işaretlenemedi.',
   markedAllRead: 'Hepsi okundu olarak işaretlendi',
   couldNotJoinTheChannel: 'Kanala katılınamadı.',

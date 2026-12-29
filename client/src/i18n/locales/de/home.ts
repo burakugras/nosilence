@@ -5,7 +5,6 @@ export default {
   sentASticker: 'Hat einen Sticker gesendet',
   sentAFile: 'Hat eine Datei gesendet',
   deletedUser: 'Gelöschter Benutzer',
-  couldNotLoadWhatIs: 'Die Neuigkeiten konnten nicht geladen werden.',
   couldNotMarkItRead: 'Konnte nicht als gelesen markiert werden.',
   markedAllRead: 'Alles als gelesen markiert',
   couldNotJoinTheChannel: 'Dem Kanal konnte nicht beigetreten werden.',

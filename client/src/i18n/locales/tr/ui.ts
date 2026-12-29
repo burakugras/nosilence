@@ -40,4 +40,6 @@ export default {
   reloadTheApp: 'Uygulamayı yeniden yükle',
   callFailed:
     'Görüşme bir sorun yüzünden kapandı. Yeniden katıl; sorun sürerse uygulamayı yeniden yükle.',
+  couldNotLoad: 'Yüklenemedi',
+  couldNotLoadHint: 'Kendiliğinden yeniden denenecek. Sürerse bağlantını kontrol et.',
 }

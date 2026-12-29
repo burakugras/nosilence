@@ -40,4 +40,7 @@ export default {
   reloadTheApp: 'App neu laden',
   callFailed:
     'Der Anruf wurde wegen eines Problems beendet. Tritt erneut bei oder lade die App neu, wenn es bleibt.',
+  couldNotLoad: 'Das konnte nicht geladen werden',
+  couldNotLoadHint:
+    'Es wird von selbst erneut versucht. Prüfe deine Verbindung, wenn es so bleibt.',
 }

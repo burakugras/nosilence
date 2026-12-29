@@ -16,6 +16,9 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
 
   The stranger may get no 2xx anywhere but on the routes listed in
   `@stranger_may`; the member none on the routes in `@member_may_not`.
+
+  The same routes, asked by the owner with nonsense in every field, answer with
+  a refusal and never crash (ADR 0185).
   """
   use NosilenceWeb.ConnCase, async: false
 
@@ -616,5 +619,151 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
           do: "#{verb |> to_string() |> String.upcase()} #{path}"
 
     assert Enum.sort(unreached) == Enum.sort(@owner_unreached)
+  end
+
+  # ---- Nonsense (ADR 0185) -------------------------------------------------
+
+  # Every name a body or a query may use.
+  @names ~w(id ids user_id user_ids name title text content ciphertext params message_id channel_id
+            conversation_id community_id thread_id category_id reply_to thread emoji option options
+            choices poll group size starts_at ends_at send_at remind_at repeat time_zone location
+            description until duration seconds minutes hours level type kind capacity color bytes
+            width height key_version search_tokens mentions mention attachments embeds image version
+            envelopes escrow sealed signature identity_key verification step password
+            current_password code secret email username display_name locale bio look status
+            status_text friend_requests_from community_members_can_message age_confirmed word_filter
+            welcome rules channels categories saved on interested order positions items muted
+            max_uses expires_in_hours reason delete_messages note category resolution message user
+            token ticket template query terms before after around cursor filter unread limit url
+            candidates confirm confirm_email replace member_ids role active group_chats nonce)
+  # What no field is for: nothing, the wrong kind, a zero byte, broken UTF-8
+  # is refused before (the JSON parser), far too large, far too long.
+  @nonsense [
+    nil,
+    "",
+    "x",
+    <<0>>,
+    7,
+    -1,
+    99_999_999_999_999_999_999,
+    1.5,
+    true,
+    [],
+    [nil],
+    [%{}],
+    ["x", 7],
+    %{},
+    %{"x" => %{}},
+    "9999-99-99T99:99:99Z",
+    "00000000-0000-0000-0000-000000000000",
+    String.duplicate("a", 70_000)
+  ]
+
+  defp all_routes do
+    for %{verb: verb, path: "/api/" <> _ = path} <- Phoenix.Router.routes(NosilenceWeb.Router),
+        path != "/api/livekit/webhook",
+        do: {verb, path}
+  end
+
+  defp broken?(status) when is_integer(status), do: status >= 500
+  defp broken?({:raised, status, _}), do: status >= 500
+
+  defp send_nonsense(user, verb, path, params) do
+    {:error, answer} =
+      Nosilence.Repo.transaction(fn ->
+        conn = authed(user)
+
+        answer =
+          try do
+            case verb do
+              :get -> get(conn, path <> "?" <> query(params))
+              :post -> post(conn, path, params)
+              :put -> put(conn, path, params)
+              :patch -> patch(conn, path, params)
+              :delete -> delete(conn, path, params)
+            end
+            |> Map.fetch!(:status)
+          rescue
+            e -> {:raised, Plug.Exception.status(e), {e.__struct__, where(__STACKTRACE__)}}
+          catch
+            kind, _ -> {:raised, 500, {kind, where(__STACKTRACE__)}}
+          end
+
+        Nosilence.Repo.rollback(answer)
+      end)
+
+    answer
+  end
+
+  # A query has only text and lists or maps of it.
+  defp query(params) do
+    params
+    |> Enum.flat_map(fn
+      {k, v} when is_map(v) -> [{"#{k}[x]", "1"}]
+      {k, v} when is_list(v) -> [{"#{k}[]", "x"}]
+      {k, v} -> [{k, to_string(v)}]
+    end)
+    |> URI.encode_query()
+  end
+
+  defp where(stack) do
+    Enum.find_value(stack, fn {m, f, a, at} ->
+      if String.starts_with?(inspect(m), "Nosilence") and
+           not String.ends_with?(inspect(m), "Test"),
+         do: "#{inspect(m)}.#{f}/#{if is_list(a), do: length(a), else: a}:#{at[:line]}"
+    end)
+  end
+
+  # In parts: a test may keep its database connection for two minutes.
+  @parts 6
+  for part <- 0..(@parts - 1) do
+    @tag :nonsense
+    @tag timeout: 120_000
+    test "nonsense is refused, never a crash (#{part + 1} of #{@parts})", ctx do
+      %{owner: owner, world: w} = ctx
+      limits = Application.fetch_env!(:nosilence, Nosilence.RateLimit)
+      on_exit(fn -> Application.put_env(:nosilence, Nosilence.RateLimit, limits) end)
+
+      Application.put_env(
+        :nosilence,
+        Nosilence.RateLimit,
+        for({rule, _} <- limits, do: {rule, [limit: 1_000_000, window: 1_000]})
+      )
+
+      :rand.seed(:exsss, {1, 2, unquote(part)})
+      mine = all_routes() |> Enum.drop(unquote(part)) |> Enum.take_every(@parts)
+
+      broken =
+        for {verb, route} <- mine,
+            {path, params} <- nonsense_for(verb, route, w),
+            answer = send_nonsense(owner, verb, path, params),
+            broken?(answer),
+            do: {verb, route, answer}
+
+      assert Enum.uniq(broken) == []
+    end
+  end
+
+  defp nonsense_for(verb, route, w) do
+    path = fill(route, w)
+
+    good =
+      if(verb == :get, do: %{}, else: Map.merge(body(w), body_for(path, w)))
+      |> Jason.encode!()
+      |> Jason.decode!()
+
+    in_path =
+      if route =~ ":",
+        do:
+          for(
+            bad <- ["x", "%00", String.duplicate("9", 300), "null"],
+            do: {String.replace(route, ~r/:[a-z_]+/, bad), %{}}
+          ),
+        else: []
+
+    Enum.map(@nonsense, fn bad -> {path, Map.new(@names, &{&1, bad})} end) ++
+      for(key <- Map.keys(good), do: {path, Map.put(good, key, Enum.random(@nonsense))}) ++
+      for(_ <- 1..3, do: {path, Map.put(good, Enum.random(@names), Enum.random(@nonsense))}) ++
+      in_path
   end
 end

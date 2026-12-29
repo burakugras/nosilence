@@ -28,9 +28,10 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
 
     with {:ok, %{kind: "voice"} = channel, _} <-
            Communities.authorize_channel(user, channel_id, :join_voice),
-         {:ok, key_package} <- decode(key_package, @max_key_package) do
+         {:ok, key_package} <- decode(key_package, @max_key_package),
+         {action, group_id} when is_binary(group_id) <-
+           Group.join(channel.id, user.id, self(), key_package) do
       Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(channel.community_id))
-      {action, group_id} = Group.join(channel.id, user.id, self(), key_package)
       # Time in voice, for the owner's statistics (ADR 0132).
       session = Nosilence.CommunityStats.voice_started(channel, user.id)
 
@@ -49,8 +50,9 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     with {:ok, id} <- Ecto.UUID.cast(conversation_id),
          true <- Nosilence.Social.member?(user, id),
          {:ok, key_package} <- decode(key_package, @max_key_package),
-         :ok <- Nosilence.Calls.connect(id, user.id, self()) do
-      {action, group_id} = Group.join(id, user.id, self(), key_package)
+         :ok <- Nosilence.Calls.connect(id, user.id, self()),
+         {action, group_id} when is_binary(group_id) <-
+           Group.join(id, user.id, self(), key_package) do
       socket = socket |> assign(:voice_channel_id, id) |> assign(:call_id, id)
       {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
     else
@@ -82,6 +84,12 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     else
       _ -> {:reply, {:error, %{reason: "stale"}}, socket}
     end
+  end
+
+  # Asked to add someone whose key package is broken or not theirs (ADR 0185).
+  def handle_in("refuse", %{"epoch" => epoch}, socket) when is_integer(epoch) do
+    Group.refuse(socket.assigns.voice_channel_id, socket.assigns.user.id, self(), epoch)
+    {:reply, :ok, socket}
   end
 
   # The device's state in a call (ADR 0110), for the others' cards.

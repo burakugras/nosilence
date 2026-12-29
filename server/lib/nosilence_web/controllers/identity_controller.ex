@@ -45,7 +45,7 @@ defmodule NosilenceWeb.IdentityController do
 
   @doc "Public identity keys of people: `?ids=a,b`."
   def keys(conn, params) do
-    ids = (params["ids"] || "") |> String.split(",", trim: true)
+    ids = if is_binary(params["ids"]), do: String.split(params["ids"], ",", trim: true), else: []
     keys = Map.new(Identity.keys_of(ids), fn {id, key} -> {id, Base.encode64(key)} end)
     json(conn, %{identity_keys: keys})
   end

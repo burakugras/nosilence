@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { LoadFailed } from '../ui/LoadFailed'
 import { Trans, useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createGroup } from '../api/conversations'
 import { ApiError } from '../api/http'
 import { listFriends, type Person } from '../api/social'
@@ -31,11 +32,14 @@ export function MessagesPage() {
   const grid = useRef<HTMLDivElement>(null)
   const tooFewId = useId()
 
-  useEffect(() => {
+  // Not having heard is not "no friends" (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
+  const load = useCallback(() => {
     listFriends()
       .then((l) => setFriends(l.friends))
-      .catch(() => setFriends([]))
+      .catch(() => setUnheard(true))
   }, [setFriends])
+  useEffect(load, [load])
 
   async function create(event: FormEvent) {
     event.preventDefault()
@@ -52,6 +56,7 @@ export function MessagesPage() {
     }
   }
 
+  if (friends === undefined && unheard) return <LoadFailed again={load} />
   if (friends === undefined) return <Skeleton kind="people" rows={4} />
   if (friends.length < 2)
     return (

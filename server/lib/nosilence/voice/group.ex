@@ -13,11 +13,17 @@ defmodule Nosilence.Voice.Group do
       gets its Welcome.
     * Someone who disconnects is removed by a remaining member, so the key
       changes whoever leaves and however (ADR 0007).
+    * Someone whose key package the members refuse starts over alone; the
+      others' call goes on (ADR 0185).
 
   One process per voice channel with anyone connected; it stops when the
   channel is empty. Sessions (gateway channel processes) are monitored.
   """
   use GenServer, restart: :temporary
+
+  # Refused this often in this time, a person has to wait to try again.
+  @max_refused 3
+  @refused_ms 60_000
 
   defstruct [
     :channel_id,
@@ -28,8 +34,10 @@ defmodule Nosilence.Voice.Group do
     # user_id => %{pid, key_package}
     sessions: %{},
     queue: [],
-    # nil | %{change, committer, timer, ref, tried}
-    in_flight: nil
+    # nil | %{change, committer, timer, ref, tried, refused}
+    in_flight: nil,
+    # user_id => when their key packages were refused (ms, monotonic)
+    refused: %{}
   ]
 
   ## Client API (called from the gateway)
@@ -37,7 +45,8 @@ defmodule Nosilence.Voice.Group do
   @doc """
   Registers a device that wants to join the channel's group. Returns
   `{:create, group_id}` when it should start the group alone, or
-  `{:wait, group_id}` when a member will add it.
+  `{:wait, group_id}` when a member will add it, `{:error, :refused}` when the
+  members refused it too often just now.
   """
   def join(channel_id, user_id, pid, key_package) do
     GenServer.call(ensure_started(channel_id), {:join, user_id, pid, key_package})
@@ -58,6 +67,18 @@ defmodule Nosilence.Voice.Group do
     case whereis(channel_id) do
       nil -> {:error, :stale}
       group -> GenServer.call(group, {:commit, user_id, pid, epoch, commit, welcome})
+    end
+  end
+
+  @doc """
+  The committer cannot make the change it was asked for: the key package is
+  broken, or not that person's. Another member is asked; when none can, the one
+  who wants to join starts over, not everybody (ADR 0185).
+  """
+  def refuse(channel_id, user_id, pid, epoch) do
+    case whereis(channel_id) do
+      nil -> :ok
+      group -> GenServer.cast(group, {:refuse, user_id, pid, epoch})
     end
   end
 
@@ -98,18 +119,10 @@ defmodule Nosilence.Voice.Group do
   def init(channel_id), do: {:ok, %__MODULE__{channel_id: channel_id}}
 
   @impl true
-  def handle_call({:join, user_id, pid, key_package}, _from, state) do
-    state = supersede(state, user_id)
-    Process.monitor(pid)
-    state = put_in(state.sessions[user_id], %{pid: pid, key_package: key_package})
-
-    if state.group_id && Enum.any?(state.members, &live_member?(state, &1, user_id)) do
-      state = enqueue(state, {:add, user_id})
-      {:reply, {:wait, state.group_id}, dispatch(state)}
-    else
-      state = restart_group(state, user_id)
-      {:reply, {:create, state.group_id}, dispatch(state)}
-    end
+  def handle_call({:join, user_id, pid, key_package}, from, state) do
+    if refused_too_often?(state, user_id),
+      do: {:reply, {:error, :refused}, state},
+      else: do_join({user_id, pid, key_package}, from, state)
   end
 
   def handle_call({:has_session?, user_id}, _from, state),
@@ -128,6 +141,32 @@ defmodule Nosilence.Voice.Group do
   end
 
   @impl true
+  def handle_cast({:refuse, user_id, pid, epoch}, state) do
+    with %{change: {:add, _}, committer: ^user_id, timer: timer} = flight <- state.in_flight,
+         %{pid: ^pid} <- state.sessions[user_id],
+         ^epoch <- state.epoch do
+      Process.cancel_timer(timer)
+      ask_another(state, %{flight | refused: true})
+    else
+      _ -> {:noreply, state}
+    end
+  end
+
+  defp do_join({user_id, pid, key_package}, _from, state) do
+    state = supersede(state, user_id)
+    Process.monitor(pid)
+    state = put_in(state.sessions[user_id], %{pid: pid, key_package: key_package})
+
+    if state.group_id && Enum.any?(state.members, &live_member?(state, &1, user_id)) do
+      state = enqueue(state, {:add, user_id})
+      {:reply, {:wait, state.group_id}, dispatch(state)}
+    else
+      state = restart_group(state, user_id)
+      {:reply, {:create, state.group_id}, dispatch(state)}
+    end
+  end
+
+  @impl true
   def handle_info({:DOWN, _ref, :process, pid, _reason}, state) do
     case Enum.find(state.sessions, fn {_, s} -> s.pid == pid end) do
       {user_id, _} -> state |> leave(user_id) |> continue()
@@ -135,20 +174,49 @@ defmodule Nosilence.Voice.Group do
     end
   end
 
-  def handle_info({:commit_timeout, ref}, %{in_flight: %{ref: ref} = flight} = state) do
-    # The committer did not answer: ask the next member, or start over.
-    tried = [flight.committer | flight.tried]
-    state = %{state | in_flight: nil, queue: [flight.change | state.queue]}
-
-    case committer(state, flight.change, tried) do
-      nil -> state |> reset() |> continue()
-      _ -> {:noreply, dispatch(state, tried)}
-    end
-  end
+  def handle_info({:commit_timeout, ref}, %{in_flight: %{ref: ref} = flight} = state),
+    do: ask_another(state, flight)
 
   def handle_info({:commit_timeout, _stale}, state), do: {:noreply, state}
 
   ## Changes
+
+  # The committer did not answer, or refused: ask the next member. With nobody
+  # left to ask, the one refused starts over; if nobody answered, everyone does.
+  defp ask_another(state, %{change: change, refused: refused} = flight) do
+    tried = [flight.committer | flight.tried]
+    asked_again = %{state | in_flight: nil, queue: [change | state.queue]}
+
+    cond do
+      committer(asked_again, change, tried) ->
+        {:noreply, dispatch(asked_again, tried, refused)}
+
+      refused ->
+        {:add, user_id} = change
+        {:noreply, state |> Map.put(:in_flight, nil) |> turn_away(user_id) |> dispatch()}
+
+      true ->
+        asked_again |> reset() |> continue()
+    end
+  end
+
+  defp turn_away(state, user_id) do
+    notify(state, user_id, "reset", %{})
+    now = System.monotonic_time(:millisecond)
+    times = [now | recent(state, user_id, now)]
+
+    %{
+      state
+      | sessions: Map.delete(state.sessions, user_id),
+        refused: Map.put(state.refused, user_id, times)
+    }
+  end
+
+  defp refused_too_often?(state, user_id),
+    do: length(recent(state, user_id, System.monotonic_time(:millisecond))) >= @max_refused
+
+  defp recent(state, user_id, now),
+    do: state.refused |> Map.get(user_id, []) |> Enum.filter(&(&1 > now - @refused_ms))
 
   defp supersede(state, user_id) do
     # The same account joins again (new tab or reconnect): its old leaf goes.
@@ -229,11 +297,11 @@ defmodule Nosilence.Voice.Group do
     if change in state.queue, do: state, else: %{state | queue: state.queue ++ [change]}
   end
 
-  defp dispatch(state, tried \\ [])
-  defp dispatch(%{in_flight: %{}} = state, _tried), do: state
-  defp dispatch(%{queue: []} = state, _tried), do: state
+  defp dispatch(state, tried \\ [], refused \\ false)
+  defp dispatch(%{in_flight: %{}} = state, _tried, _refused), do: state
+  defp dispatch(%{queue: []} = state, _tried, _refused), do: state
 
-  defp dispatch(%{queue: [change | rest]} = state, tried) do
+  defp dispatch(%{queue: [change | rest]} = state, tried, refused) do
     state = %{state | queue: rest}
 
     cond do
@@ -245,7 +313,15 @@ defmodule Nosilence.Voice.Group do
         ref = make_ref()
         timer = Process.send_after(self(), {:commit_timeout, ref}, commit_timeout())
 
-        flight = %{change: change, committer: committer, timer: timer, ref: ref, tried: tried}
+        flight = %{
+          change: change,
+          committer: committer,
+          timer: timer,
+          ref: ref,
+          tried: tried,
+          refused: refused
+        }
+
         %{state | in_flight: flight}
 
       true ->

@@ -158,7 +158,8 @@ export class VoiceSession {
       made = p.op === 'add' ? mls.add(fromB64(p.key_package), userId) : mls.remove(userId)
     } catch {
       // For example a key package that is not this user's: refuse to add it.
-      // The server asks someone else after a timeout.
+      // The server asks someone else, or turns them away (ADR 0185).
+      await this.topic?.push('refuse', { epoch: p.epoch })
       return
     }
     const accepted = await this.topic!.push('commit', {

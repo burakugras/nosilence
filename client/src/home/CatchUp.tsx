@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { LoadFailed } from '../ui/LoadFailed'
 import { isTouch } from '../ui/phone'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../i18n'
@@ -97,24 +98,28 @@ export function CatchUp({
   const [all, setAll] = useState(false)
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
+  // Nothing heard yet; what was here before stays (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
+  const failed = unheard && !places
   const conversations = useConversations()
   const activity = useFriendsActivity()
   const presence = useFriendsPresence()
 
   const reload = () => {
     listPlaces()
-      .then(setPlaces)
-      .catch(() => setError(t('home.couldNotLoadWhatIs')))
+      .then((p) => {
+        setPlaces(p)
+        setUnheard(false)
+      })
+      .catch(() => setUnheard(true))
     listUpcomingEvents()
       .then(setEvents)
-      .catch(() => setEvents([]))
-  }
-  useEffect(() => {
-    reload()
+      .catch(() => {})
     listFriends()
       .then((f) => setFriends(f.friends))
-      .catch(() => setFriends([]))
-  }, [])
+      .catch(() => {})
+  }
+  useEffect(() => reload(), [])
   // Something new arrived: count it again (a little later, once).
   const soon = useRef<number>(undefined)
   useUserEvents((event) => {
@@ -246,17 +251,23 @@ export function CatchUp({
                 ? t('home.hereIsWhereToStart')
                 : places
                   ? summary(groups, awayFor())
-                  : t('home.lookingAtWhatIsNew')}
+                  : failed
+                    ? t('ui.couldNotLoad')
+                    : t('home.lookingAtWhatIsNew')}
             </p>
           </div>
         </div>
         {notices}
-        {!fresh && !(error && !places) && (
+        {!fresh && !failed && (
           <Rooms rooms={places && rooms} busy={busy} onJoin={(room) => void joinRoom(room)} />
         )}
         <FormMessage reserve={false} text={error} />
         {!places ? (
-          !error && <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
+          failed ? (
+            <LoadFailed again={reload} />
+          ) : (
+            <Skeleton kind="cards" label={t('home.loadingWhatIsNew')} />
+          )
         ) : shown.length === 0 ? (
           <Ideas />
         ) : (

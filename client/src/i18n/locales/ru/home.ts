@@ -4,7 +4,6 @@ export default {
   sentASticker: 'Отправил(а) стикер',
   sentAFile: 'Отправил(а) файл',
   deletedUser: 'Удалённый пользователь',
-  couldNotLoadWhatIs: 'Не удалось загрузить новое.',
   couldNotMarkItRead: 'Не удалось отметить прочитанным.',
   markedAllRead: 'Всё отмечено прочитанным',
   couldNotJoinTheChannel: 'Не удалось подключиться к каналу.',

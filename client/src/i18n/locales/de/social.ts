@@ -29,7 +29,6 @@ export default {
   thisIsTheStartOf: 'Das ist der Anfang deiner Unterhaltung mit {{value}}.',
   onlyThePeopleHereCan:
     'Nur die Personen hier können das lesen: Nachrichten sind Ende-zu-Ende-verschlüsselt.',
-  couldNotLoadYourFriends: 'Deine Freunde konnten nicht geladen werden.',
   typeAUsername: 'Gib einen Benutzernamen ein.',
   youAndAreNowFriends: 'Du und @{{name}} seid jetzt Freunde.',
   requestSentTo: 'Anfrage an @{{name}} gesendet.',

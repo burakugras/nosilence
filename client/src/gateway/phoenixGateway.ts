@@ -181,7 +181,8 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
         pushReady()
         listener.joined()
       })
-      .receive('error', () => listener.removed())
+      // Anything else is the server's own trouble: Phoenix joins again by itself.
+      .receive('error', (answer) => saidNo(answer) && listener.removed())
   })
 
   return {
@@ -348,6 +349,9 @@ export function openUserTopic(
   }
 }
 
+/** The server let nobody in on purpose, and did not only fail (ADR 0185). */
+const saidNo = (answer?: { reason?: string }) => answer?.reason === 'not_found'
+
 /**
  * The MLS topic of one call: a voice channel's, or a conversation's (ADR
  * 0110). `params` is called on every (re)join, so each join carries a fresh
@@ -375,7 +379,7 @@ export const openVoiceTopic: OpenVoiceTopic = (topic, params, handlers) => {
     ch.onClose(() => handlers.closed())
     ch.join()
       .receive('ok', (reply) => handlers.joined(reply))
-      .receive('error', () => handlers.refused())
+      .receive('error', (answer) => saidNo(answer) && handlers.refused())
   })
 
   return {

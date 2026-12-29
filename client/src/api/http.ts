@@ -2,6 +2,7 @@
 import { currentLanguage, t } from '../i18n'
 import { apiOrigin, isDesktop, sessionToken } from '../platform'
 import { looksIn, rememberLooks } from '../ui/looks'
+import { askAgainAfter } from './again'
 
 /** Field name → messages, as returned by the server for invalid input. */
 export type FieldErrors = Record<string, string[] | string>
@@ -40,6 +41,19 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * No answer in this time is no connection (ADR 0185): the screen says so and
+ * offers another try, instead of waiting for ever.
+ */
+const TIMEOUT_MS = 30_000
+
+/**
+ * Whether the server refused: it is there, and said no (not found, not
+ * allowed). Anything else says nothing about what was asked for (ADR 0185).
+ */
+export const isRefusal = (e: unknown) =>
+  e instanceof ApiError && e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status)
+
 type Options = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
@@ -65,11 +79,6 @@ export async function fetchBlob(path: string, fetchFn: typeof fetch = fetch): Pr
   }
 }
 
-/**
- * JSON request to our own API. On the web the session lives in an HttpOnly
- * cookie that the browser sends by itself (same origin); this code never sees
- * it. The desktop app sends its stored token as a bearer header instead.
- */
 /** Posts JSON and returns the answer's bytes and type (a picture), or null. */
 export async function postForBlob(path: string, body: unknown): Promise<Blob | null> {
   const token = await sessionToken()
@@ -91,7 +100,41 @@ export async function postForBlob(path: string, body: unknown): Promise<Blob | n
   }
 }
 
+/** The JSON in `text`; nothing at all is an empty answer, undefined is no JSON. */
+function parsed(text: string): unknown {
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * JSON request to our own API. On the web the session lives in an HttpOnly
+ * cookie that the browser sends by itself (same origin); this code never sees
+ * it. The desktop app sends its stored token as a bearer header instead.
+ *
+ * Reading asks again, so a server that starts anew for a moment is not
+ * noticed. Changing something never does: it may have happened.
+ */
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const reading = !options.method || options.method === 'GET'
+  for (const wait of reading ? askAgainAfter() : []) {
+    const asked = Date.now()
+    try {
+      return await requestOnce<T>(path, options)
+    } catch (e) {
+      const down = e instanceof ApiError && (e.status === 0 || e.status >= 500)
+      // One that ran out of time has waited long enough.
+      if (!down || Date.now() - asked > TIMEOUT_MS / 2) throw e
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+  return requestOnce<T>(path, options)
+}
+
+async function requestOnce<T>(path: string, options: Options): Promise<T> {
   const { method = 'GET', body, fetchFn = fetch, keepalive } = options
   const token = await sessionToken()
   let response: Response
@@ -99,6 +142,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     response = await fetchFn(apiOrigin + path, {
       method,
       keepalive,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       credentials: isDesktop ? 'omit' : 'same-origin',
       headers: {
         accept: 'application/json',
@@ -115,7 +159,13 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 
   if (response.status === 204) return undefined as T
 
-  const data = (await response.json().catch(() => ({}))) as {
+  const answer = parsed(await response.text().catch(() => '?'))
+  // Fine, but not ours: a network's own page, or an answer cut off. As an
+  // empty answer it would look like "you have nothing" (ADR 0185).
+  if (response.ok && (typeof answer !== 'object' || answer === null))
+    throw new ApiError(t('api.couldNotConnect'), 0)
+
+  const data = (answer ?? {}) as {
     error?: string
     errors?: FieldErrors
     code?: string

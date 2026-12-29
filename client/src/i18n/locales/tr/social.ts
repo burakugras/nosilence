@@ -28,7 +28,6 @@ export default {
   deletedUser: 'Silinmiş kullanıcı',
   thisIsTheStartOf: '{{value}} ile sohbetinin başlangıcı.',
   onlyThePeopleHereCan: 'Bunu yalnız buradakiler okuyabilir: mesajlar uçtan uca şifreli.',
-  couldNotLoadYourFriends: 'Arkadaşların yüklenemedi.',
   typeAUsername: 'Bir kullanıcı adı yaz.',
   youAndAreNowFriends: 'Sen ve @{{name}} artık arkadaşsınız.',
   requestSentTo: '@{{name}} kişisine istek gönderildi.',

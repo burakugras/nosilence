@@ -115,7 +115,7 @@ defmodule Nosilence.Accounts.User do
   def username_changeset(user, attrs) do
     user
     |> cast(attrs, [:username])
-    |> update_change(:username, &(&1 |> String.trim() |> String.downcase()))
+    |> update_change(:username, &(&1 && &1 |> String.trim() |> String.downcase()))
     |> validate_required([:username])
     |> validate_length(:username, min: 3, max: 32)
     |> validate_format(:username, ~r/\A[a-z0-9_.]+\z/,
@@ -133,6 +133,7 @@ defmodule Nosilence.Accounts.User do
   def privacy_changeset(user, attrs) do
     user
     |> cast(attrs, [:friend_requests_from, :community_members_can_message])
+    |> validate_required([:friend_requests_from, :community_members_can_message])
     |> validate_inclusion(:friend_requests_from, ~w(everyone communities))
   end
 

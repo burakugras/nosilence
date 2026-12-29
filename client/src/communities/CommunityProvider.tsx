@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isRefusal } from '../api/http'
 import { reloadCommunitySounds } from '../soundboard/communitySounds'
 import { filteredWord, noteWordFilter } from '../automod/wordFilter'
 import { reportMessage } from '../api/reports'
@@ -50,7 +51,8 @@ const PRESENCE_WAIT_MS = 1500
  * Loads one community and keeps it live for its three columns. `null` while it
  * loads (`loading`) or when it does not exist or the user was removed
  * (`notFound`, given the community's name when the user was removed from it
- * while it was open, ADR 0105).
+ * while it was open, ADR 0105). `failed` when nothing was heard of it: one that
+ * is open stays as it is then (ADR 0185).
  */
 export function CommunityProvider({
   communityId,
@@ -58,6 +60,7 @@ export function CommunityProvider({
   currentUserId,
   loading,
   notFound,
+  failed,
   children,
 }: {
   communityId: string
@@ -66,6 +69,7 @@ export function CommunityProvider({
   currentUserId: string
   loading: ReactNode
   notFound: (left?: string) => ReactNode
+  failed: (again: () => void) => ReactNode
   children: ReactNode
 }) {
   // Back to a community seen before: it shows as it was at once, and loads
@@ -119,12 +123,14 @@ export function CommunityProvider({
   })
   const [shown, setShown] = useState(0)
   const [counts] = useState(channelCounts)
+  const [unheard, setUnheard] = useState(false)
   const reload = useCallback(() => {
     const number = nextNumber()
     const counting = counts.load()
     load(communityId)
       .then((loaded) => {
         if (loaded === STALE) return
+        setUnheard(false)
         setData(loaded)
         setShown(number)
         noteWordFilter(communityId, loaded.community.word_filter ?? null)
@@ -135,7 +141,7 @@ export function CommunityProvider({
         setUnread((was) => (open ? { ...now.unread, [open]: was[open] ?? 0 } : now.unread))
         setMentions(now.mentions)
       })
-      .catch(() => setData(null))
+      .catch((e: unknown) => (isRefusal(e) ? setData(null) : setUnheard(true)))
       .finally(counting.done)
     return number
   }, [communityId, load, nextNumber, counts])
@@ -146,7 +152,8 @@ export function CommunityProvider({
   useEffect(() => {
     listMembers(communityId)
       .then(setMembers)
-      .catch(() => setMembers([]))
+      // Those shown stay; the next load asks again.
+      .catch(() => {})
       .finally(() => setMembersLoaded(true))
   }, [communityId, membersKey])
 
@@ -166,7 +173,9 @@ export function CommunityProvider({
   // What happened before the connection opened, on arriving here or after it
   // was lost, came as no event: new messages, channels, the order (ADR 0156).
   useEffect(() => {
-    if (joins > 0) reload()
+    if (joins === 0) return
+    reload()
+    setMembersKey((k) => k + 1)
   }, [joins, reload])
 
   // Any channel's messages can be open (a voice channel's chat, ADR 0037);
@@ -364,7 +373,7 @@ export function CommunityProvider({
     ownershipKey,
   ])
 
-  if (data === undefined) return <>{loading}</>
+  if (data === undefined) return <>{unheard ? failed(reload) : loading}</>
   if (!view) return <>{notFound(left)}</>
   return (
     <CommunityContext.Provider value={view}>

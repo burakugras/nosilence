@@ -9,6 +9,9 @@ defmodule NosilenceWeb.FallbackController do
     |> json(NosilenceWeb.ChangesetJSON.errors(changeset))
   end
 
+  # An id that is none names nothing (`Ecto.UUID.cast/1`).
+  def call(conn, :error), do: call(conn, {:error, :not_found})
+
   def call(conn, {:error, :sending_too_fast, retry_after_ms}),
     do: NosilenceWeb.RateLimited.too_many(conn, retry_after_ms, :message)
 

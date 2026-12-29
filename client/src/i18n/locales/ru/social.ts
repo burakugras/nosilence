@@ -29,7 +29,6 @@ export default {
   thisIsTheStartOf: 'Это начало вашей беседы с {{value}}.',
   onlyThePeopleHereCan:
     'Это могут прочитать только участники: сообщения защищены сквозным шифрованием.',
-  couldNotLoadYourFriends: 'Не удалось загрузить друзей.',
   typeAUsername: 'Введите имя пользователя.',
   youAndAreNowFriends: 'Вы и @{{name}} теперь друзья.',
   requestSentTo: 'Запрос отправлен @{{name}}.',
