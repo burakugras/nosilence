@@ -4,7 +4,6 @@ export default {
   sentASticker: 'Sent a sticker',
   sentAFile: 'Sent a file',
   deletedUser: 'Deleted user',
-  couldNotLoadWhatIs: 'Could not load what is new.',
   couldNotMarkItRead: 'Could not mark it read.',
   markedAllRead: 'Marked all read',
   couldNotJoinTheChannel: 'Could not join the channel.',

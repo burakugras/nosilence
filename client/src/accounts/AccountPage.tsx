@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   deleteAccount,
   deletionPreview,
@@ -213,14 +213,28 @@ function HandOverPicker({
   onChange: (picks: string[]) => void
 }) {
   const { t } = useTranslation()
-  const [members, setMembers] = useState<Member[]>([])
+  const [members, setMembers] = useState<Member[]>()
+  const [unheard, setUnheard] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     listMembers(communityId)
       .then((list) => setMembers(list.filter((m) => m.user_id !== selfId)))
-      .catch(() => setMembers([]))
+      .catch(() => setUnheard(true))
   }, [communityId, selfId])
+  useEffect(load, [load])
 
+  // Never "no one to hand it to" for a list that did not come (ADR 0185).
+  if (!members)
+    return unheard ? (
+      <span className="muted" role="status">
+        {t('ui.couldNotLoad')}.{' '}
+        <button type="button" className="link-button" onClick={load}>
+          {t('ui.tryAgain')}
+        </button>
+      </span>
+    ) : (
+      <span className="muted">{t('ui.loading')}</span>
+    )
   if (members.length === 0)
     return <span className="muted">{t('accounts.noOtherMembersItWill')}</span>
 

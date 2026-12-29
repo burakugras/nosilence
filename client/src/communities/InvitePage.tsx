@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { LoadFailed } from '../ui/LoadFailed'
 import { useTranslation } from 'react-i18next'
 import { isDesktop } from '../platform'
 import { desktopInviteLink } from './inviteLink'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { acceptInvite, previewInvite, type InvitePreview } from '../api/communities'
 import { InviteCard } from './InviteCard'
-import { ApiError } from '../api/http'
+import { ApiError, isRefusal } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { EmptyState } from '../ui/EmptyState'
 import { Link } from '../components/Link'
@@ -22,12 +23,15 @@ export function InvitePage({ token }: { token: string | null }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
-  useEffect(() => {
+  // Invalid only when the server says so (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
+  const load = useCallback(() => {
     if (!token) return
     previewInvite(token)
       .then(setCommunity)
-      .catch(() => setCommunity(null))
+      .catch((e: unknown) => (isRefusal(e) ? setCommunity(null) : setUnheard(true)))
   }, [token])
+  useEffect(load, [load])
 
   async function accept() {
     if (!token) return
@@ -43,6 +47,7 @@ export function InvitePage({ token }: { token: string | null }) {
     }
   }
 
+  if (community === undefined && unheard) return <LoadFailed again={load} />
   if (community === undefined)
     return (
       <section className="invite-page">

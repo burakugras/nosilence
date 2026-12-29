@@ -148,4 +148,61 @@ defmodule Nosilence.Voice.GroupTest do
     assert_receive {:DOWN, ^ref, :process, ^pid, :normal}, 1_000
     assert Group.state(ch) == nil
   end
+
+  test "someone the members refuse starts over alone; the call goes on (ADR 0185)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    before = Group.state(ch)
+
+    x = device(:x)
+    {:wait, _} = Group.join(ch, "x", x, "broken")
+    assert_receive {:a, "commit_request", %{user_id: "x", epoch: 1}}
+    # Not from who was asked, or for another epoch: ignored.
+    Group.refuse(ch, "b", b, 1)
+    Group.refuse(ch, "a", a, 0)
+    Group.refuse(ch, "a", a, 1)
+    assert_receive {:b, "commit_request", %{user_id: "x", epoch: 1}}
+    Group.refuse(ch, "b", b, 1)
+    assert_receive {:x, "reset", _}
+
+    now = Group.state(ch)
+    assert {now.group_id, now.epoch, now.members} == {before.group_id, 1, before.members}
+    refute_received {:a, "reset", _}
+    refute_received {:b, "reset", _}
+
+    # An honest device gets in after it.
+    c = device(:c)
+    {:wait, _} = Group.join(ch, "c", c, "kp-c")
+    assert_receive {:a, "commit_request", %{user_id: "c", epoch: 1}}
+  end
+
+  test "refused again and again, a person waits (ADR 0185)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+
+    for _ <- 1..3 do
+      {:wait, _} = Group.join(ch, "x", device(:x), "broken")
+      assert_receive {:a, "commit_request", %{user_id: "x"}}
+      Group.refuse(ch, "a", a, 0)
+      assert_receive {:x, "reset", _}
+    end
+
+    assert {:error, :refused} = Group.join(ch, "x", device(:x), "broken")
+    refute_received {:a, "commit_request", _}
+    assert {:wait, _} = Group.join(ch, "y", device(:y), "kp-y")
+  end
+
+  test "one member's silence and another's refusal is a refusal (ADR 0185)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    _b = add(ch, :b, {:a, a})
+    {:wait, _} = Group.join(ch, "x", device(:x), "broken")
+    assert_receive {:a, "commit_request", %{user_id: "x"}}
+    Group.refuse(ch, "a", a, 1)
+    assert_receive {:b, "commit_request", %{user_id: "x"}}
+    assert_receive {:x, "reset", _}, 1_000
+    refute_received {:a, "reset", _}
+    refute_received {:b, "reset", _}
+  end
 end

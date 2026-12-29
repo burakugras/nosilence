@@ -30,6 +30,7 @@ class FakeServer {
   pending: { op: 'add' | 'remove'; user: string } | undefined
   queue: { op: 'add' | 'remove'; user: string }[] = []
   groupId = btoa('group-1')
+  refused: [string, object][] = []
 
   openTopic = (_channel: string, params: () => object, handlers: VoiceTopicHandlers) => {
     let user = ''
@@ -49,7 +50,11 @@ class FakeServer {
       }
     })
     return {
-      push: async (_event: string, p: object) => this.commit(user, p as Record<string, unknown>),
+      push: async (event: string, p: object) => {
+        if (event === 'commit') return this.commit(user, p as Record<string, unknown>)
+        this.refused.push([event, p])
+        return true
+      },
       close: () => this.leave(user),
     }
   }
@@ -184,6 +189,8 @@ describe('VoiceSession with real MLS', () => {
     await settle()
     expect(server.epoch).toBe(0)
     expect(a.keys).toHaveLength(1)
+    // The server hears of it at once, and turns only that one away (ADR 0185).
+    expect(server.refused).toEqual([['refuse', { epoch: 0 }]])
   })
 
   it('out of step with the server, a device starts over with fresh keys', async () => {

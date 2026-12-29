@@ -28,7 +28,6 @@ export default {
   deletedUser: 'Deleted user',
   thisIsTheStartOf: 'This is the start of your conversation with {{value}}.',
   onlyThePeopleHereCan: 'Only the people here can read it: messages are end-to-end encrypted.',
-  couldNotLoadYourFriends: 'Could not load your friends.',
   typeAUsername: 'Type a username.',
   youAndAreNowFriends: 'You and @{{name}} are now friends.',
   requestSentTo: 'Request sent to @{{name}}.',

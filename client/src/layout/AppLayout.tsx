@@ -7,6 +7,7 @@ import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
 import { Toaster } from '../ui/Toaster'
 import { DialogGuard, PartGuard } from '../ui/Guard'
+import { LoadFailed } from '../ui/LoadFailed'
 import { GameConsent } from '../games/GameViews'
 import { RingCards } from '../voice/RingCards'
 import { Skeleton } from '../ui/Skeleton'
@@ -342,6 +343,15 @@ export function AppLayout({
           <Skeleton kind="messages" />,
           'placeholder',
         )}
+        failed={(again) =>
+          layout(
+            home,
+            <Page title={t('ui.community')} icon="people" menuButton={menuButton}>
+              <LoadFailed again={again} />
+            </Page>,
+            false,
+          )
+        }
         notFound={(left) =>
           layout(
             home,

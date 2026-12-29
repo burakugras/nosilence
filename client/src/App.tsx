@@ -20,7 +20,7 @@ import { followPins } from './sidebarPins/pinsStore'
 import { startIdleWatch } from './presence/idle'
 import { startGames } from './games/games'
 import { clearMyProfile, setMyProfile } from './presence/myProfile'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignupPage'
 import { ConfirmPage } from './accounts/ConfirmPage'
 import { setPendingDesktopSignup, usePendingDesktopSignup } from './accounts/desktopSignup'
@@ -53,6 +53,7 @@ import { setCallsUser } from './voice/conversationCalls'
 import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { DialogGuard, PartGuard } from './ui/Guard'
+import { LoadFailed } from './ui/LoadFailed'
 import { ActiveCall } from './voice/ActiveCall'
 import { ReadyKeeper } from './voice/ReadyKeeper'
 import { endCall } from './voice/call'
@@ -73,11 +74,17 @@ export default function App({ loadUser = currentUser }: Props) {
   const pendingTwoFactor = usePendingTwoFactor()
   const dialog = useOpenDialog()
 
-  useEffect(() => {
+  // Not having heard who is signed in is not "nobody" (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
+  const load = useCallback(() => {
     loadUser()
-      .then(setUser)
-      .catch(() => setUser(null))
+      .then((u) => {
+        setUser(u)
+        setUnheard(false)
+      })
+      .catch(() => setUnheard(true))
   }, [loadUser])
+  useEffect(load, [load])
 
   // Desktop: look for updates, signed in or not (ADR 0014).
   useEffect(checkOnStart, [])
@@ -208,7 +215,7 @@ export default function App({ loadUser = currentUser }: Props) {
   if (user === undefined)
     return (
       <AuthLayout>
-        <p role="status">{t('ui.loading')}</p>
+        {unheard ? <LoadFailed again={load} /> : <p role="status">{t('ui.loading')}</p>}
       </AuthLayout>
     )
 

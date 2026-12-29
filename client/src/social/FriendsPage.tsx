@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { LoadFailed } from '../ui/LoadFailed'
 import {
   useCallback,
   useEffect,
@@ -91,6 +92,8 @@ export function FriendsPage({
 }) {
   const { t } = useTranslation()
   const [list, setList] = useKeptState<FriendsList>('friends')
+  // Nothing heard yet; a list seen before stays (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
   // One line for the last result, kept until the next one replaces it.
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
   const setError = (text: string) => setNotice({ text, kind: 'error' })
@@ -110,9 +113,12 @@ export function FriendsPage({
 
   const load = useCallback(() => {
     listFriends()
-      .then(setList)
-      .catch(() => setNotice({ text: t('social.couldNotLoadYourFriends'), kind: 'error' }))
-  }, [t, setList])
+      .then((l) => {
+        setList(l)
+        setUnheard(false)
+      })
+      .catch(() => setUnheard(true))
+  }, [setList])
   useEffect(load, [load])
   useUserEvents((event) => {
     if (event === 'friends_changed' || event === 'joined') load()
@@ -255,7 +261,9 @@ export function FriendsPage({
         {open && <AddFriend id="friend-add" own={own} onAdd={add} />}
         <FormMessage text={notice?.text} kind={notice?.kind} reserve={open} />
 
-        {!ready ? (
+        {!list && unheard ? (
+          <LoadFailed again={load} />
+        ) : !ready ? (
           <Skeleton kind="people" rows={4} className="friends-loading" />
         ) : (
           <>

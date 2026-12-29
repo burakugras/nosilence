@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { askAgainForTests } from './api/again'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render } from '@testing-library/react'
 import { createElement } from 'react'
@@ -32,3 +33,6 @@ afterEach(() => {
   // Settings open where a test left them only within that test (ADR 0103).
   forgetSettingsSections()
 })
+
+// No server here: a question without an answer is not asked again.
+askAgainForTests([])

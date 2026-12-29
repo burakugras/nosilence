@@ -39,4 +39,6 @@ export default {
   tryAgain: 'Try again',
   reloadTheApp: 'Reload the app',
   callFailed: 'The call ended because of a problem. Join again, or reload the app if it stays.',
+  couldNotLoad: 'This could not be loaded',
+  couldNotLoadHint: 'It is tried again by itself. Check your connection if it stays.',
 }
