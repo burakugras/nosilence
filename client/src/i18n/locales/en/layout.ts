@@ -85,6 +85,8 @@ export default {
   sharingTheSound: 'The sound is shared too',
   withoutSound: 'Without sound: tick “Share audio” in the picker next time',
   stopSharing: 'Stop sharing',
+  viewersMayDraw: 'Viewers may draw on it',
+  seeYourStream: 'See your stream',
   measuringTheConnection: 'Measuring the connection…',
   goodConnection: 'Good connection',
   fairConnection: 'Fair connection',

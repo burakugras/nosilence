@@ -77,6 +77,8 @@ export type VoiceSettings = {
   streamVolume: number
   /** The watched stream's sound is off, its volume kept for later. */
   streamMuted: boolean
+  /** Who watches the user's stream may draw on it (ADR 0182). */
+  streamDrawing: boolean
   /** Desktop: the stage goes to its own window when the app is minimised (ADR 0181). */
   stageByItself: boolean
   /** Minutes without a sign of the user before the microphone goes off (ADR 0134); 0: never. */
@@ -97,6 +99,7 @@ export const DEFAULT_SETTINGS: VoiceSettings = {
   shareQuality: 'smooth720',
   streamVolume: 1,
   streamMuted: false,
+  streamDrawing: true,
   stageByItself: false,
   awayAfter: 10,
 }
@@ -180,6 +183,7 @@ function read(): VoiceSettings {
           ? Math.min(1, Math.max(0, raw.streamVolume))
           : 1,
       streamMuted: raw.streamMuted === true,
+      streamDrawing: raw.streamDrawing !== false,
       stageByItself: raw.stageByItself === true,
       awayAfter: AWAY_CHOICES.includes(raw.awayAfter as AwayAfter)
         ? (raw.awayAfter as AwayAfter)

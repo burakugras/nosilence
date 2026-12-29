@@ -17,9 +17,16 @@ import {
   useCallPeople,
   useScreenShare,
   viewersOf,
+  watchScreen,
 } from '../voice/screenShare'
 import type { OnlineMember } from '../gateway/types'
-import { formatKeys, SHARE_LABEL, useVoiceSettings, type ShareQuality } from '../voice/settings'
+import {
+  formatKeys,
+  SHARE_LABEL,
+  updateVoiceSettings,
+  useVoiceSettings,
+  type ShareQuality,
+} from '../voice/settings'
 import { shownName } from '../communities/channelName'
 import { Popover } from '../ui/Popover'
 
@@ -234,6 +241,11 @@ export function VoicePanel() {
             viewers={viewersOf(people, call.join.identity)}
             quality={settings.shareQuality}
             sound={share.sound}
+            drawing={settings.streamDrawing}
+            onSee={() => {
+              setLiveAnchor(null)
+              watchScreen(call.join.identity)
+            }}
             onStop={() => {
               setLiveAnchor(null)
               void toggleScreenShare()
@@ -248,17 +260,22 @@ export function VoicePanel() {
 /**
  * The user's stream while live (ADR 0026): its quality, changed at once
  * without stopping it; whether its sound goes too (ADR 0126); who watches;
- * and Stop sharing.
+ * whether they may draw on it, the stream as they see it (ADR 0182); and Stop
+ * sharing.
  */
 function LiveMenu({
   viewers,
   quality,
   sound,
+  drawing,
+  onSee,
   onStop,
 }: {
   viewers: OnlineMember[]
   quality: ShareQuality
   sound: boolean
+  drawing: boolean
+  onSee: () => void
   onStop: () => void
 }) {
   const { t } = useTranslation()
@@ -289,6 +306,17 @@ function LiveMenu({
           ? t('layout.noOneIsWatchingYet')
           : t('layout.watching', { names: viewers.map((v) => v.display_name).join(', ') })}
       </p>
+      <label className="checkbox live-menu-drawing">
+        <input
+          type="checkbox"
+          checked={drawing}
+          onChange={(e) => updateVoiceSettings({ streamDrawing: e.target.checked })}
+        />
+        {t('layout.viewersMayDraw')}
+      </label>
+      <button type="button" onClick={onSee}>
+        {t('layout.seeYourStream')}
+      </button>
       <button type="button" className="danger-item" onClick={onStop}>
         {t('layout.stopSharing')}
       </button>

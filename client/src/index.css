@@ -72,6 +72,13 @@
   --scrim: rgb(0 0 0 / 60%);
   --scrim-strong: rgb(0 0 0 / 80%);
   --glass: rgb(255 255 255 / 12%);
+  /* Drawing on a stream (ADR 0182): on any picture, so with a dark edge. */
+  --pen-red: #ff5a6e;
+  --pen-yellow: #ffcf3f;
+  --pen-green: #3fe08c;
+  --pen-blue: #4cb8ff;
+  --pen-white: #ffffff;
+  --pen-edge: rgb(0 0 0 / 55%);
 
   --radius-2xs: 2px;
   --radius-xs: 4px;
@@ -6611,6 +6618,88 @@ button.live-pill:hover {
   width: 100%;
   object-fit: contain;
   background: var(--media-bg);
+}
+
+/* Drawing on a stream (ADR 0182): the canvas lies on the picture (InkLayer
+   places it), the pens over its lower edge. */
+.ink-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ink-layer.able {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* The header keeps its buttons and lets the pen through beside them. */
+.stream-view.inking .stream-view-header {
+  pointer-events: none;
+}
+
+.stream-view.inking .stream-view-header > * {
+  pointer-events: auto;
+}
+
+.stream-view.inking .stream-view-header > strong {
+  pointer-events: none;
+}
+
+.ink-tools {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-1);
+  border-radius: var(--radius-m);
+  background: var(--scrim-strong);
+  transform: translateX(-50%);
+}
+
+.ink-tools > div {
+  display: flex;
+}
+
+.ink-tools [role='radio'] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  background: none;
+}
+
+.ink-tools [role='radio']:hover {
+  background: var(--glass);
+}
+
+.ink-tools [role='radio'][aria-checked='true'] {
+  background: color-mix(in srgb, var(--on-color) 28%, transparent);
+}
+
+.ink-tools [role='radio'] span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.ink-tools .icon-button {
+  color: var(--media-text);
+}
+
+.live-menu-drawing {
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-3);
+}
+
+.live-menu-drawing input {
+  margin-left: 0;
 }
 
 /* The stage away from the call's page (ADR 0163): a small window in a corner

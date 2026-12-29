@@ -41,6 +41,11 @@ export default {
     'Fenster verschieben: ziehen oder Pfeiltasten benutzen; mit Umschalt ändern sie die Größe',
   shownOutside: 'Wird in einem eigenen Fenster gezeigt.',
   bringBackShort: 'Zurückholen',
+  drawOnIt: 'Auf den Stream zeichnen',
+  drawingIsOff: 'Zeichnen auf deinem Stream ist aus',
+  sharerTurnedDrawingOff: '{{name}} möchte keine Zeichnungen auf dem Stream',
+  penWhite: 'Weiß',
+  someoneDrewOnIt: '{{name}} zeichnet auf deinen Stream. Über die LIVE-Schaltfläche siehst du es.',
   stageByItself: 'Beim Minimieren der App weiterschauen',
   stageByItselfHint:
     'Was du im Anruf ansiehst, wechselt in ein kleines Fenster über anderen Programmen und kommt mit der App zurück. YouTube nicht. Ein Spiel im exklusiven Vollbild verdeckt es.',

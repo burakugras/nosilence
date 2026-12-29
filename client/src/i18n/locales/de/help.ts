@@ -99,8 +99,8 @@ export default {
     },
     screenShare: {
       title: 'Bildschirm teilen',
-      text: 'Im Anruf teilt die Bildschirm-Schaltfläche im Sprachfeld einen Bildschirm oder ein Fenster, mit Ton.',
-      words: 'bildschirm teilen stream fenster präsentieren',
+      text: 'Im Anruf teilt die Bildschirm-Schaltfläche im Sprachfeld einen Bildschirm oder ein Fenster, mit Ton. Wer zuschaut, kann mit dem Stift oben darauf zeichnen; die Linien verschwinden nach ein paar Sekunden.',
+      words: 'bildschirm teilen stream fenster präsentieren zeichnen stift markieren',
     },
     watchTogether: {
       title: 'Gemeinsam schauen',

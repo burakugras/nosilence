@@ -86,6 +86,8 @@ export default {
   sharingTheSound: 'Der Ton wird mit übertragen',
   withoutSound: 'Ohne Ton: Setze nächstes Mal im Auswahlfenster den Haken bei „Audio teilen“',
   stopSharing: 'Teilen beenden',
+  viewersMayDraw: 'Zuschauer dürfen darauf zeichnen',
+  seeYourStream: 'Deinen Stream ansehen',
   measuringTheConnection: 'Verbindung wird gemessen…',
   goodConnection: 'Gute Verbindung',
   fairConnection: 'Mittlere Verbindung',

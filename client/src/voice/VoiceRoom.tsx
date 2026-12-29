@@ -40,6 +40,14 @@ import {
 import { WatchView } from '../watch/WatchView'
 import { BoardView } from '../board/BoardView'
 import { ClipKeeper } from './ClipKeeper'
+import {
+  attachInk,
+  INK_TOPIC,
+  receiveInk,
+  reportOwnShare,
+  someoneJoinedInk,
+  someoneLeftInk,
+} from './streamInk'
 import { attachClipNotice, CLIP_TOPIC, receiveClipNotice } from './clips'
 import { toast } from '../ui/toasts'
 import { t as translate } from '../i18n'
@@ -75,6 +83,7 @@ import {
   reportSharingSound,
   setQualityHandler,
   setScreenShareHandler,
+  getScreenShare,
   useScreenShare,
 } from './screenShare'
 import {
@@ -332,6 +341,43 @@ export function VoiceRoom({
       detach()
     }
   }, [room, join.identity, communityId])
+
+  // Drawing on a shared screen (ADR 0182): lines as encrypted data messages.
+  useEffect(() => {
+    const detach = attachInk({
+      selfId: join.identity,
+      nameOf: (id) => room.remoteParticipants.get(id)?.name || '',
+      send: (data, to) =>
+        room.localParticipant.publishData(data, {
+          reliable: true,
+          topic: INK_TOPIC,
+          ...(to ? { destinationIdentities: [to] } : {}),
+        }),
+      onDrawn: (name) => {
+        if (getScreenShare().watching !== join.identity)
+          toast(translate('voice.someoneDrewOnIt', { name }))
+      },
+    })
+    const onData = (
+      data: Uint8Array,
+      participant?: { identity: string },
+      _kind?: unknown,
+      topic?: string,
+    ) => {
+      if (topic === INK_TOPIC) receiveInk(data, participant?.identity)
+    }
+    const joined = (p: { identity: string }) => someoneJoinedInk(p.identity)
+    const left = (p: { identity: string }) => someoneLeftInk(p.identity)
+    room.on(RoomEvent.DataReceived, onData)
+    room.on(RoomEvent.ParticipantConnected, joined)
+    room.on(RoomEvent.ParticipantDisconnected, left)
+    return () => {
+      room.off(RoomEvent.DataReceived, onData)
+      room.off(RoomEvent.ParticipantConnected, joined)
+      room.off(RoomEvent.ParticipantDisconnected, left)
+      detach()
+    }
+  }, [room, join.identity])
 
   // Anonymous call quality, sent once when the call ends (ADR 0011).
   const [quality] = useState(() => new CallQuality())
@@ -599,6 +645,9 @@ function StreamAudio({ deafened }: { deafened: boolean }) {
  */
 function ScreenShare() {
   const room = useRoomContext()
+  const { sharing } = useScreenShare()
+  const { streamDrawing } = useVoiceSettings()
+  useEffect(() => reportOwnShare(sharing, streamDrawing), [sharing, streamDrawing])
   useEffect(() => {
     setScreenShareHandler(async (on) => {
       if (!on) {

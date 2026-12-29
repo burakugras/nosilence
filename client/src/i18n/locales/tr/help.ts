@@ -99,8 +99,8 @@ export default {
     },
     screenShare: {
       title: 'Ekran paylaşımı',
-      text: 'Görüşmede ses panelindeki ekran düğmesi bir ekranı ya da pencereyi sesiyle paylaşır.',
-      words: 'ekran paylaş yayın pencere sunum',
+      text: 'Görüşmede ses panelindeki ekran düğmesi bir ekranı ya da pencereyi sesiyle paylaşır. İzleyen biri üstteki kalemle yayının üstüne çizebilir; çizgiler birkaç saniyede silinir.',
+      words: 'ekran paylaş yayın pencere sunum çiz kalem işaretle',
     },
     watchTogether: {
       title: 'Birlikte izleme',

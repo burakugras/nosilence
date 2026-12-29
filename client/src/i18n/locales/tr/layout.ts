@@ -87,6 +87,8 @@ export default {
   withoutSound:
     'Sessiz: sesi de paylaşmak için bir dahaki sefere seçicide “Sesi paylaş” kutusunu işaretle',
   stopSharing: 'Paylaşımı durdur',
+  viewersMayDraw: 'İzleyenler üstüne çizebilsin',
+  seeYourStream: 'Yayınını gör',
   measuringTheConnection: 'Bağlantı ölçülüyor…',
   goodConnection: 'İyi bağlantı',
   fairConnection: 'Orta bağlantı',
