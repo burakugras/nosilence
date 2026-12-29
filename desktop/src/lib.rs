@@ -308,6 +308,7 @@ fn show_main(app: &AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        stage::tell_away(app);
     }
 }
 
@@ -389,11 +390,20 @@ pub fn run() {
         })
         // Closing the window hides it to the tray, so a call keeps going.
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && window.label() != stage::LABEL
-            {
-                api.prevent_close();
-                let _ = window.hide();
+            if window.label() == stage::LABEL {
+                return;
+            }
+            match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    stage::tell_away(window.app_handle());
+                }
+                // Minimised and restored are changes of size to the system.
+                WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
+                    stage::tell_away(window.app_handle())
+                }
+                _ => {}
             }
         })
         .run(tauri::generate_context!())

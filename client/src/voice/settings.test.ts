@@ -28,6 +28,7 @@ describe('voice settings', () => {
       shareQuality: 'smooth720',
       streamVolume: 1,
       streamMuted: false,
+      stageByItself: false,
       awayAfter: 10,
     })
   })

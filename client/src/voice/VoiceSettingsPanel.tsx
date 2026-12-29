@@ -216,6 +216,21 @@ export function VoiceSettingsPanel({
         <p className="muted">{t('voice.usedTheNextTimeYou')}</p>
       </ChoiceCards>
 
+      {/* A browser opens such a window only after a click (ADR 0181). */}
+      {isDesktop && (
+        <>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={settings.stageByItself}
+              onChange={(e) => updateVoiceSettings({ stageByItself: e.target.checked })}
+            />
+            {t('voice.stageByItself')}
+          </label>
+          <p className="muted">{t('voice.stageByItselfHint')}</p>
+        </>
+      )}
+
       <ChoiceCards<TalkMode>
         legend={t('voice.howYouTalk')}
         name="talk-mode"

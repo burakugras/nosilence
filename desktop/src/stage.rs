@@ -4,9 +4,10 @@
 // window with `window.open` and fills it itself, so the call, its keys and the
 // player stay in the one page. The window stays over other programs.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::webview::{NewWindowFeatures, NewWindowResponse};
 use tauri::{
-    AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, Wry,
 };
 
@@ -25,12 +26,16 @@ pub fn open(app: &AppHandle, url: Url, features: NewWindowFeatures) -> NewWindow
         return NewWindowResponse::Deny;
     }
     let placed = features.position().is_some();
+    // Opened by itself while the user is elsewhere (ADR 0181): the keyboard
+    // stays where it is, in a game for example.
+    let away = is_away(app);
     let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
         .window_features(features)
         .title("Nosilence")
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
+        .focused(!away)
         .maximizable(false)
         .minimizable(false)
         .min_inner_size(LEAST.0, LEAST.1)
@@ -46,6 +51,25 @@ pub fn open(app: &AppHandle, url: Url, features: NewWindowFeatures) -> NewWindow
             NewWindowResponse::Create { window }
         }
         Err(_) => NewWindowResponse::Deny,
+    }
+}
+
+/// Whether the page was last told that the app is out of sight.
+static AWAY: AtomicBool = AtomicBool::new(false);
+
+/// The app's window is minimised or in the tray.
+fn is_away(app: &AppHandle) -> bool {
+    app.get_webview_window("main").is_some_and(|main| {
+        main.is_minimized().unwrap_or(false) || !main.is_visible().unwrap_or(true)
+    })
+}
+
+/// Tells the page when the app goes out of sight and when it is back
+/// (ADR 0181). Called after anything that may have changed it.
+pub fn tell_away(app: &AppHandle) {
+    let away = is_away(app);
+    if AWAY.swap(away, Ordering::SeqCst) != away {
+        let _ = app.emit_to("main", "window-away", away);
     }
 }
 
