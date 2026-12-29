@@ -41,6 +41,9 @@ export default {
     'Fenster verschieben: ziehen oder Pfeiltasten benutzen; mit Umschalt ändern sie die Größe',
   shownOutside: 'Wird in einem eigenen Fenster gezeigt.',
   bringBackShort: 'Zurückholen',
+  stageByItself: 'Beim Minimieren der App weiterschauen',
+  stageByItselfHint:
+    'Was du im Anruf ansiehst, wechselt in ein kleines Fenster über anderen Programmen und kommt mit der App zurück. YouTube nicht. Ein Spiel im exklusiven Vollbild verdeckt es.',
   fullScreen: 'Vollbild',
   leaveFullScreen: 'Vollbild verlassen',
   closeTheLargeVideo: 'Großes Video schließen',

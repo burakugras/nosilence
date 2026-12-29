@@ -25,7 +25,7 @@ import {
   useStageFloat,
   type Corner,
 } from './stageFloat'
-import { bringStageIn, canMoveOut, holdStage, moveStageOut } from './stageOut'
+import { bringStageIn, canMoveOut, holdStage, keepStageIn, moveStageOut } from './stageOut'
 
 /** Moved less than this, a press is a click. */
 const DRAG_PX = 5
@@ -66,9 +66,9 @@ export function StageFrame(props: Props) {
   const place = useStagePlace()
   const { stays } = props
   useStageShare(slot)
-  useEffect(holdStage, [])
+  useEffect(() => holdStage(stays), [stays])
   useEffect(() => {
-    if (stays && place === 'outside') bringStageIn(true)
+    if (stays && place === 'outside') keepStageIn()
   }, [stays, place])
   if (!slot) return null
   const View = { large: Large, small: Small, outside: Outside }[place]

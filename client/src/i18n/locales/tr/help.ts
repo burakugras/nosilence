@@ -94,7 +94,7 @@ export default {
     },
     smallStage: {
       title: 'Okurken izle',
-      text: 'Başka bir sayfaya geçince görüşmede izlediğin yayın, kamera ya da video küçük bir pencerede sürer. İstediğin köşeye sürükle. Başlığındaki oklu düğme onu uygulamanın dışına, diğer programların ya da oyunun üstüne çıkarır.',
+      text: 'Başka bir sayfaya geçince görüşmede izlediğin yayın, kamera ya da video küçük bir pencerede sürer. İstediğin köşeye sürükle. Başlığındaki oklu düğme onu uygulamanın dışına, diğer programların ya da oyunun üstüne çıkarır. Masaüstü uygulaması küçültülünce bunu kendiliğinden de yapabilir: “Ses ve görüntü” altındaki ayar.',
       words: 'yüzen pencere küçük yayın köşe mini diğer programların üstünde oyun dışarı hep üstte',
     },
     screenShare: {

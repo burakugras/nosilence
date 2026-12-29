@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useLayoutEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { addStreamSlot } from './screenShare'
 import { useStageFloat } from './stageFloat'
+import { followTheApp } from './stageOut'
 
 // One element for as long as the app runs. The layout is built anew between
 // Home and a community; the window is carried over with its player playing.
@@ -35,5 +36,6 @@ export function SmallStage() {
     theWindow().dataset.corner = corner
     theWindow().style.width = `${width}px`
   }, [corner, width])
+  useEffect(followTheApp, [])
   return <div className="stage-place" ref={ref} />
 }

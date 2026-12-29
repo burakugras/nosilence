@@ -93,7 +93,7 @@ export default {
     },
     smallStage: {
       title: 'Watch while you read',
-      text: 'On another page, the stream, camera or video you watch in a call goes on in a small window. Drag it to any corner. The arrow button in its header moves it out of the app, over other programs or a game.',
+      text: 'On another page, the stream, camera or video you watch in a call goes on in a small window. Drag it to any corner. The arrow button in its header moves it out of the app, over other programs or a game. The desktop app can do that by itself when you minimise it: a choice under Voice and video.',
       words:
         'floating window small picture stream corner mini over other programs game outside always on top',
     },

@@ -7,10 +7,12 @@
 import {
   canOpenStageWindow,
   closeStageWindow,
+  onWindowAway,
   openStageWindow,
   type StageWindowPlace,
 } from '../platform'
 import { addStreamSlot } from './screenShare'
+import { getVoiceSettings } from './settings'
 
 const KEY = 'nosilence.stage-out'
 const USUAL: StageWindowPlace = { width: 400, height: 225 }
@@ -21,6 +23,10 @@ export const canMoveOut = canOpenStageWindow
 
 let out: { win: Window; leave: () => void } | undefined
 let opening = false
+/** The app is minimised or in the tray (desktop only). */
+let away = false
+/** The window opened because the app went away, not by the button (ADR 0181). */
+let byItself = false
 
 function lastPlace(): StageWindowPlace {
   try {
@@ -76,10 +82,11 @@ function dress(doc: Document) {
   return () => observer.disconnect()
 }
 
-/** Opens the window and moves the stage into it. Call it from a click. */
+/** Opens the window and moves the stage into it. In a browser, call it from a click. */
 export async function moveStageOut() {
   if (out || opening) return
   opening = true
+  byItself = false
   const win = await openStageWindow(lastPlace()).catch(() => null)
   opening = false
   if (!win) return
@@ -112,7 +119,36 @@ export function bringStageIn(show = false) {
   closeStageWindow(win, show)
 }
 
+/**
+ * Desktop app (ADR 0181, a setting): while the app is out of sight, what is on
+ * its stage goes on in the window; the app coming back takes it in again. A
+ * window the user opened by its button stays as it is.
+ */
+export function followTheApp() {
+  return onWindowAway(async (now) => {
+    away = now
+    if (!now) {
+      if (byItself) bringStageIn()
+      return
+    }
+    if (out || opening || !shown || staying || !getVoiceSettings().stageByItself) return
+    const opened = moveStageOut()
+    byItself = true
+    await opened
+    // The app was back before the window was there.
+    if (!away && byItself) bringStageIn()
+  })
+}
+
+/** What is on the stage cannot be outside: it goes on in the app. */
+export function keepStageIn() {
+  // The app stays where it is if the user did not ask for the window.
+  bringStageIn(!byItself)
+}
+
 let shown = 0
+/** Of these, the ones that never leave the app (YouTube). */
+let staying = 0
 let timer: number | undefined
 
 function closeWhenEmpty() {
@@ -121,10 +157,12 @@ function closeWhenEmpty() {
 }
 
 /** Something is on the stage, until the returned function is called. */
-export function holdStage() {
+export function holdStage(stays = false) {
   shown++
+  if (stays) staying++
   return () => {
     shown--
+    if (stays) staying--
     closeWhenEmpty()
   }
 }

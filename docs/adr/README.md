@@ -203,3 +203,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0178](0178-im-here.md) | "I'm here": a member says they would talk before entering a room, kept in the presence for an hour at most; others are invited to a room, never moved |
 | [0179](0179-laptop-trial.md) | What a trial on a laptop found: closer spacing on a small screen, the stage's controls under the pointer, full screen closed without closing what is on, room for the chat, and links that still work |
 | [0180](0180-german-russian.md) | The app in German and Russian read through: whole phrases, one name for each thing, Russian ordinals that follow the weekday, and words that fit on a laptop |
+| [0181](0181-stage-by-itself.md) | A setting of the desktop app: minimised, what you watch goes to its window over other programs without taking the keyboard, and comes back with the app |

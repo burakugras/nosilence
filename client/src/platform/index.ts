@@ -253,7 +253,7 @@ const pictureInPicture = () =>
  */
 export const canOpenStageWindow = () => isDesktop || !!pictureInPicture()
 
-/** Opens it; needs a click. The page may reach into it: both have one origin. */
+/** Opens it; in a browser it needs a click. The page may reach into it: both have one origin. */
 export async function openStageWindow(place: StageWindowPlace): Promise<Window | null> {
   if (!isDesktop) {
     const { width, height } = place
@@ -261,6 +261,26 @@ export async function openStageWindow(place: StageWindowPlace): Promise<Window |
   }
   const features = Object.entries(place).map(([k, v]) => `${k}=${Math.round(v)}`)
   return window.open('about:blank', 'stage', ['popup', ...features].join(','))
+}
+
+/**
+ * Desktop app: `true` when the app's window is minimised or goes to the tray,
+ * `false` when it is back (ADR 0181). Returns a stop function.
+ */
+export function onWindowAway(handler: (away: boolean) => void): () => void {
+  if (!isDesktop) return () => {}
+  let stopped = false
+  let unlisten: (() => void) | undefined
+  void import('@tauri-apps/api/event')
+    .then(({ listen }) => listen<boolean>('window-away', (e) => !stopped && handler(e.payload)))
+    .then((stop) => {
+      if (stopped) stop()
+      else unlisten = stop
+    })
+  return () => {
+    stopped = true
+    unlisten?.()
+  }
 }
 
 /** `show`: the app's own window comes forward, also from the tray. */

@@ -37,6 +37,9 @@ export default {
   moveOutside: 'Pencereyi taşı: sürükle ya da ok tuşlarını kullan; Shift ile boyutu değişir',
   shownOutside: 'Kendi penceresinde gösteriliyor.',
   bringBackShort: 'Geri al',
+  stageByItself: 'Uygulama küçültülünce izlemeye devam et',
+  stageByItselfHint:
+    'Görüşmede izlediğin şey diğer programların üstünde küçük bir pencereye geçer, uygulamayı açınca geri döner. YouTube geçmez. Gerçek tam ekran bir oyun pencereyi örter.',
   fullScreen: 'Tam ekran',
   leaveFullScreen: 'Tam ekrandan çık',
   closeTheLargeVideo: 'Büyük videoyu kapat',

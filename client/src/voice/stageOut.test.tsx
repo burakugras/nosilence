@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getControls, resetControlsForTests } from './callState'
 import { SmallStage } from './SmallStage'
 import { StageFrame } from './StageFrame'
+import { resetVoiceSettingsForTests, updateVoiceSettings } from './settings'
 import { bringStageIn, moveStageOut } from './stageOut'
 
+let tellAway: (away: boolean) => void
 const shell = vi.hoisted(() => ({
   isDesktop: true,
   canOpenStageWindow: () => true,
@@ -14,6 +16,11 @@ const shell = vi.hoisted(() => ({
   closeStageWindow: vi.fn(),
   dragStageWindow: vi.fn(),
   shiftStageWindow: vi.fn(),
+  // The app's window minimised (true) or back (false).
+  onWindowAway: (handler: (away: boolean) => void) => {
+    tellAway = handler
+    return () => {}
+  },
 }))
 vi.mock('../platform', async (original) => ({
   ...(await original<typeof import('../platform')>()),
@@ -46,6 +53,7 @@ const out = async () => {
 beforeEach(() => {
   localStorage.clear()
   resetControlsForTests()
+  resetVoiceSettingsForTests()
   frame = document.body.appendChild(document.createElement('iframe'))
   shell.openStageWindow.mockReset().mockResolvedValue(frame.contentWindow)
   shell.closeStageWindow.mockReset()
@@ -123,5 +131,67 @@ describe('the stage outside the app', () => {
     render(view())
     await act(moveStageOut)
     expect(screen.getByRole('region', { name: "Ada's screen" })).toBeInTheDocument()
+  })
+})
+
+describe('the stage going outside by itself (ADR 0181)', () => {
+  const away = (now: boolean) => act(async () => void tellAway(now))
+  afterEach(() => away(false))
+
+  it('stays in the app until the user chose it', async () => {
+    render(view())
+    await away(true)
+    expect(shell.openStageWindow).not.toHaveBeenCalled()
+  })
+
+  it('goes out with the app minimised and comes back with it', async () => {
+    updateVoiceSettings({ stageByItself: true })
+    render(view())
+    await away(true)
+    expect(there().getByRole('region', { name: "Ada's screen" })).toBeInTheDocument()
+    await away(false)
+    // The app is there already: nothing brings it forward.
+    expect(shell.closeStageWindow).toHaveBeenCalledWith(frame.contentWindow, false)
+    expect(screen.getByRole('region', { name: "Ada's screen" })).toBeInTheDocument()
+  })
+
+  it('a window opened by its button stays when the app is back', async () => {
+    updateVoiceSettings({ stageByItself: true })
+    render(view())
+    await out()
+    await away(true)
+    await away(false)
+    expect(shell.openStageWindow).toHaveBeenCalledTimes(1)
+    expect(shell.closeStageWindow).not.toHaveBeenCalled()
+  })
+
+  it('opens nothing with an empty stage, or for what stays in the app', async () => {
+    updateVoiceSettings({ stageByItself: true })
+    const { rerender } = render(<SmallStage />)
+    await away(true)
+    await away(false)
+    rerender(view({ stays: true }))
+    await away(true)
+    expect(shell.openStageWindow).not.toHaveBeenCalled()
+  })
+
+  it('the app back before the window was there: the stage is in the app', async () => {
+    updateVoiceSettings({ stageByItself: true })
+    let opened: (w: Window | null) => void = () => {}
+    shell.openStageWindow.mockReturnValue(new Promise((r) => (opened = r)))
+    render(view())
+    await away(true)
+    await away(false)
+    await act(async () => opened(frame.contentWindow))
+    expect(shell.closeStageWindow).toHaveBeenCalledWith(frame.contentWindow, false)
+    expect(screen.getByRole('region', { name: "Ada's screen" })).toBeInTheDocument()
+  })
+
+  it('what cannot be outside goes in without bringing the app forward', async () => {
+    updateVoiceSettings({ stageByItself: true })
+    const { rerender } = render(view())
+    await away(true)
+    rerender(view({ stays: true }))
+    expect(shell.closeStageWindow).toHaveBeenCalledWith(frame.contentWindow, false)
   })
 })
