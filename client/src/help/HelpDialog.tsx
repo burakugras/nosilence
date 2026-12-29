@@ -16,28 +16,11 @@ import {
   type Action,
   type Feature,
 } from './features'
-import { setHelpOpen, toggleHelp, useHelpOpen } from './helpStore'
+import { setHelpOpen, useHelpOpen } from './helpStore'
 
 /** The help (ADR 0137): what the app does, found by a word, and a way there. */
 export function HelpDialog() {
   return useHelpOpen() ? <HelpPanel /> : null
-}
-
-/** The help's button, by the app's name (F1 too). */
-export function HelpButton() {
-  const { t } = useTranslation()
-  return (
-    <button
-      type="button"
-      className="icon-button help-button"
-      aria-label={t('help.openHelp')}
-      title={t('help.openHelp')}
-      aria-keyshortcuts="F1"
-      onClick={toggleHelp}
-    >
-      <Icon name="help" />
-    </button>
-  )
 }
 
 function HelpPanel() {

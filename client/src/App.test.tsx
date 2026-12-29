@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchTheRest } from './ui/later'
 import App from './App'
 import { setPendingDesktopSignup } from './accounts/desktopSignup'
 import { resetAccountKeysForTests } from './keys/accountKeys'
@@ -28,6 +29,9 @@ vi.mock('./api/accounts', async (original) => ({
 }))
 
 const user = { id: 'u1', email: 'burak@example.com', display_name: 'Burak', username: 'burak' }
+
+// The later parts (ADR 0187) are here before any test: reading them takes a while.
+beforeAll(fetchTheRest, 60_000)
 
 describe('App', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
@@ -78,7 +82,7 @@ describe('App', () => {
     expect(screen.getByText('@burak')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Settings' })
+    const settings = await screen.findByRole('dialog', { name: 'Settings' })
     fireEvent.click(within(settings).getByRole('button', { name: 'Account' }))
     expect(within(settings).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     fireEvent.click(within(settings).getByRole('button', { name: 'Close' }))
@@ -89,7 +93,7 @@ describe('App', () => {
     startOver.mockClear()
     render(<App loadUser={() => Promise.resolve(user)} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Settings' }))
-    const settings = screen.getByRole('dialog', { name: 'Settings' })
+    const settings = await screen.findByRole('dialog', { name: 'Settings' })
     fireEvent.click(within(settings).getByRole('button', { name: 'Account' }))
     fireEvent.click(within(settings).getByRole('button', { name: 'Sign out' }))
     await vi.waitFor(() => expect(startOver).toHaveBeenCalledWith('/login'))

@@ -209,3 +209,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0184](0184-wide-screens.md) | Wide windows: blocks side by side on Home, Friends and in the lobby, message lines of about a hundred letters, and a long community name clear of the right edge |
 | [0185](0185-sturdy-again.md) | One bad device no longer ends a call for everyone; not having heard is never shown as "none", "not found" or "signed out"; reading asks again; every route is tried with nonsense |
 | [0186](0186-outages-and-broken-keys.md) | The voice server away: the call says it is reconnecting and tries for five minutes; the file store away: pictures come by themselves and deleted files do not stay; a broken change of keys is taken back and whoever sent it starts over |
+| [0187](0187-lighter-start.md) | The start fetches only what it shows: other pages, settings and panels come in a quiet moment, and the words, the page and who is signed in are asked for at once |

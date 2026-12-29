@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Channel } from '../../api/communities'
 import { Icon } from '../../ui/Icon'
 import { useCommunity } from '../communityContext'
-import { EventsDialog } from './EventsDialog'
+import { EventsDialog } from '../../parts'
 import { useCommunityEvents } from './eventsStore'
 
 /**

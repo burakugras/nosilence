@@ -11,8 +11,6 @@ import { LoadFailed } from '../ui/LoadFailed'
 import { GameConsent } from '../games/GameViews'
 import { RingCards } from '../voice/RingCards'
 import { Skeleton } from '../ui/Skeleton'
-import { ShortcutsDialog } from '../shortcuts/ShortcutsDialog'
-import { HelpDialog } from '../help/HelpDialog'
 import { useAppShortcuts } from '../shortcuts/useAppShortcuts'
 import { skipToContent } from '../shortcuts/regions'
 import { recordVisit } from '../switcher/recent'
@@ -22,9 +20,7 @@ import { isDesktop } from '../platform'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { openFavoriteGifs } from '../gifs/favorites'
 import { SavedButton } from '../saved/SavedButton'
-import { SavedPanel } from '../saved/SavedPanel'
 import { InboxButton } from '../inbox/InboxButton'
-import { InboxPanel } from '../inbox/InboxPanel'
 import { PairingDialog } from '../keys/IdentityViews'
 import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
 import { narrow } from './narrow'
@@ -35,31 +31,40 @@ import { closeRightPanels } from './rightPanel'
 import { goUp, rememberCommunity, viewOf } from './phoneView'
 import { PhoneDock } from './PhoneDock'
 import { YouPage } from './YouPage'
-import { MediaPanel } from '../media/MediaPanel'
+import {
+  CommunityMain,
+  CommunitySettingsDialog,
+  CommunitySidebar,
+  ConversationPage,
+  CreateOrJoin,
+  FriendsPage,
+  HelpDialog,
+  InboxPanel,
+  InviteDialog,
+  MediaPanel,
+  MembersColumn,
+  SavedPanel,
+  SearchPanel,
+  ShortcutsDialog,
+} from '../parts'
+import { setCreateJoinOpen, useCreateJoinOpen } from '../communities/createJoinStore'
+import { setShortcutsOpen, useShortcutsOpen } from '../shortcuts/helpStore'
+import { setHelpOpen, useHelpOpen } from '../help/helpStore'
 import { setMediaOpen, useMediaPlace } from '../media/mediaStore'
 import { setSavedOpen, useSavedOpen } from '../saved/savedStore'
 import type { User } from '../api/accounts'
-import { CommunityMain } from '../communities/CommunityMain'
 import { CommunityProvider } from '../communities/CommunityProvider'
-import { InviteDialog } from '../communities/InviteDialog'
-import { CommunitySettingsDialog } from '../communities/CommunitySettingsDialog'
-import { CommunitySidebar } from '../communities/CommunitySidebar'
 import { InvitePage } from '../communities/InvitePage'
-import { MembersColumn } from '../communities/MembersColumn'
-import { CreateOrJoin } from '../communities/CreateOrJoin'
 import { OwnershipOffers } from '../communities/OwnershipOffers'
 import { TwoFactorRecoveryNotice } from '../accounts/TwoFactorRecoveryNotice'
 import { ConnectionNotice } from './ConnectionNotice'
 import { Link } from '../components/Link'
 import { EmptyState } from '../ui/EmptyState'
 import { closeDialog, useOpenDialog } from '../settings/settingsDialog'
-import { ConversationPage } from '../social/ConversationPage'
-import { FriendsPage } from '../social/FriendsPage'
 import { MessagesPage } from '../social/MessagesPage'
 import { Icon, type IconName } from '../ui/Icon'
 import { SmallStage } from '../voice/SmallStage'
 import { SearchBox } from '../search/SearchBox'
-import { SearchPanel } from '../search/SearchPanel'
 import { useSearch } from '../search/searchStore'
 import { communitySource, conversationsSource } from '../search/sources'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
@@ -283,9 +288,7 @@ export function AppLayout({
       <PairingDialog />
       <VerifyDialog />
       <QuickSwitcher currentUserId={user.id} />
-      <CreateOrJoin />
-      <ShortcutsDialog />
-      <HelpDialog />
+      <OpenedFromAnywhere />
       <Toaster />
       <RingCards />
       <GameConsent />
@@ -313,9 +316,9 @@ export function AppLayout({
           (members &&
             (!membersHidden || membersOpen) &&
             (members === 'placeholder' ? (
-              <aside className="members" aria-label={t('layout.members')} aria-busy="true" />
+              <MembersPlace />
             ) : (
-              <MembersColumn />
+              <MembersColumn instead={<MembersPlace />} />
             )))}
       </PartGuard>
       {phone && (
@@ -336,10 +339,7 @@ export function AppLayout({
         loading={layout(
           // The channel list's place is kept while loading, so the voice and
           // user panels stay at the bottom (they jumped to the top, Burak).
-          <>
-            <div className="side-header" />
-            <div className="side-list" aria-busy="true" />
-          </>,
+          <SidebarPlace />,
           <Skeleton kind="messages" />,
           'placeholder',
         )}
@@ -370,8 +370,9 @@ export function AppLayout({
         }
       >
         {layout(
-          <CommunitySidebar />,
+          <CommunitySidebar instead={<SidebarPlace />} />,
           <CommunityMain
+            instead={<Skeleton kind="messages" />}
             menuButton={menuButton}
             onToggleMembers={toggleMembers}
             focusId={focusId}
@@ -398,6 +399,7 @@ export function AppLayout({
       home,
       <ConversationPage
         key={conversation[1]}
+        instead={<Skeleton kind="messages" />}
         id={conversation[1]}
         currentUserId={user.id}
         menuButton={menuButton}
@@ -449,6 +451,7 @@ export function AppLayout({
         headerEnd={homeTools}
       >
         <FriendsPage
+          instead={<Skeleton kind="people" />}
           username={user.username}
           currentUserId={user.id}
           who={params.get('with') ?? undefined}
@@ -476,6 +479,47 @@ export function AppLayout({
       </Page>
     )
   return layout(home, page, false)
+}
+
+/** The channel column's shape while it is on its way: nothing below it moves. */
+function SidebarPlace() {
+  return (
+    <>
+      <div className="side-header" />
+      <div className="side-list" aria-busy="true" />
+    </>
+  )
+}
+
+function MembersPlace() {
+  const { t } = useTranslation()
+  return <aside className="members" aria-label={t('layout.members')} aria-busy="true" />
+}
+
+/** What a shortcut or a button anywhere opens; its code comes with the first opening. */
+function OpenedFromAnywhere() {
+  const createJoin = useCreateJoinOpen()
+  const shortcuts = useShortcutsOpen()
+  const help = useHelpOpen()
+  return (
+    <>
+      {createJoin && (
+        <DialogGuard close={() => setCreateJoinOpen(false)}>
+          <CreateOrJoin />
+        </DialogGuard>
+      )}
+      {shortcuts && (
+        <DialogGuard close={() => setShortcutsOpen(false)}>
+          <ShortcutsDialog />
+        </DialogGuard>
+      )}
+      {help && (
+        <DialogGuard close={() => setHelpOpen(false)}>
+          <HelpDialog />
+        </DialogGuard>
+      )}
+    </>
+  )
 }
 
 /** A page in the middle column: a header and scrolling content. */
