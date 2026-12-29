@@ -24,4 +24,10 @@ ignore = [
   # app (`cargo tree --target x86_64-pc-windows-msvc -i zbus@6.5.0` is empty).
   # Remove this before any Linux build. Approved by Burak (2026-12-27).
   "RUSTSEC-2026-0724",
+  # zbus 5.19.0 / 6.5.0 and zvariant 5.15.1, the same Linux parts: a message can cut a
+  # program off from D-Bus or use up its memory. Not in the Windows app either (the same
+  # `cargo tree` check). Fixed in zbus 5.19.2 / 6.10.0 and zvariant 5.15.2, a day old and
+  # with new crates. Update before any Linux build. Approved by Burak (2026-12-30).
+  "RUSTSEC-2026-0740",
+  "RUSTSEC-2026-0741",
 ]
