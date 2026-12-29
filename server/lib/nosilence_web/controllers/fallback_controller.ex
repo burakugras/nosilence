@@ -76,6 +76,36 @@ defmodule NosilenceWeb.FallbackController do
         )
       )
 
+  def call(conn, {:error, :too_many_communities}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("You can own up to %{count} communities. Hand over or delete one first.",
+          count: Nosilence.Communities.most(:owned)
+        )
+      )
+
+  def call(conn, {:error, :too_many_channels}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("A community can have up to %{count} channels.",
+          count: Nosilence.Communities.most(:channels)
+        )
+      )
+
+  def call(conn, {:error, :too_many_invites}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("A community can have up to %{count} active invites. Revoke some first.",
+          count: Nosilence.Communities.most(:invites)
+        )
+      )
+
   def call(conn, {:error, :too_many_scheduled}),
     do:
       error(

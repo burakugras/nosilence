@@ -45,13 +45,14 @@ import { AppLayout } from './layout/AppLayout'
 import { startMessageNotifications } from './notifications/notifications'
 import { isDesktop } from './platform'
 import { navigate, useLocation } from './router'
-import { openUserSettings, useOpenDialog } from './settings/settingsDialog'
+import { closeDialog, openUserSettings, useOpenDialog } from './settings/settingsDialog'
 import { UserSettingsDialog } from './settings/UserSettingsDialog'
 import { ChooseUsernamePage } from './social/ChooseUsernamePage'
 import { followConversations } from './social/conversationsStore'
 import { setCallsUser } from './voice/conversationCalls'
 import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
+import { DialogGuard, PartGuard } from './ui/Guard'
 import { ActiveCall } from './voice/ActiveCall'
 import { ReadyKeeper } from './voice/ReadyKeeper'
 import { endCall } from './voice/call'
@@ -277,21 +278,26 @@ export default function App({ loadUser = currentUser }: Props) {
   return (
     <div className="app-root">
       {isDesktop && <UpdateBanner />}
-      <AppLayout user={user} path={path} params={params} />
+      {/* A page that fails leaves the call below as it is (ADR 0183). */}
+      <PartGuard resetKey={path} whole>
+        <AppLayout user={user} path={path} params={params} />
+      </PartGuard>
       {/* The call belongs to the app, not a page, so moving around keeps it. */}
       <ActiveCall />
       <ReadyKeeper key={user.id} userId={user.id} />
       {dialog?.kind === 'user' && (
-        <UserSettingsDialog
-          section={dialog.section}
-          user={user}
-          onUserChange={setUser}
-          onSignOut={() => void onSignOut()}
-          onDeleted={() => {
-            setUser(null)
-            navigate('/login', { replace: true })
-          }}
-        />
+        <DialogGuard close={closeDialog}>
+          <UserSettingsDialog
+            section={dialog.section}
+            user={user}
+            onUserChange={setUser}
+            onSignOut={() => void onSignOut()}
+            onDeleted={() => {
+              setUser(null)
+              navigate('/login', { replace: true })
+            }}
+          />
+        </DialogGuard>
       )}
     </div>
   )

@@ -139,7 +139,17 @@ config :nosilence, Nosilence.RateLimit,
   # saying "I'm here" in a community (ADR 0178), per user
   ready: [limit: 10, window: 60_000],
   # calling those who are here to one's room (ADR 0178), per user
-  voice_invite: [limit: 3, window: 60_000]
+  voice_invite: [limit: 3, window: 60_000],
+  # things made per user (ADR 0183): more than anyone needs, less than a script
+  community_create: [limit: 10, window: 60 * 60_000],
+  conversation_create: [limit: 30, window: 60 * 60_000],
+  invite_create: [limit: 30, window: 10 * 60_000]
+
+# How many of each there may be at a time (ADR 0183).
+config :nosilence, Nosilence.Communities,
+  max_owned: 50,
+  max_channels: 200,
+  max_invites: 100
 
 # How long "I'm here" lasts before it ends by itself (ADR 0178).
 config :nosilence, NosilenceWeb.Gateway.Ready, minutes: 60

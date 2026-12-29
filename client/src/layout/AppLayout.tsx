@@ -6,6 +6,7 @@ import { startLastSeen } from '../home/lastSeen'
 import { VerifyDialog } from '../keys/VerifyViews'
 import { QuickSwitcher } from '../switcher/QuickSwitcher'
 import { Toaster } from '../ui/Toaster'
+import { DialogGuard, PartGuard } from '../ui/Guard'
 import { GameConsent } from '../games/GameViews'
 import { RingCards } from '../voice/RingCards'
 import { Skeleton } from '../ui/Skeleton'
@@ -50,7 +51,7 @@ import { TwoFactorRecoveryNotice } from '../accounts/TwoFactorRecoveryNotice'
 import { ConnectionNotice } from './ConnectionNotice'
 import { Link } from '../components/Link'
 import { EmptyState } from '../ui/EmptyState'
-import { useOpenDialog } from '../settings/settingsDialog'
+import { closeDialog, useOpenDialog } from '../settings/settingsDialog'
 import { ConversationPage } from '../social/ConversationPage'
 import { FriendsPage } from '../social/FriendsPage'
 import { MessagesPage } from '../social/MessagesPage'
@@ -289,7 +290,7 @@ export function AppLayout({
       <GameConsent />
       <aside className="sidebar" aria-label={t('layout.channels')}>
         <CommunityNav path={path} currentUserId={user.id} />
-        {side}
+        <PartGuard resetKey={path}>{side}</PartGuard>
         {!phone && (
           <>
             <VoicePanel />
@@ -304,16 +305,18 @@ export function AppLayout({
         <SmallStage />
         {!isDesktop && <NotificationPrompt />}
         <TwoFactorRecoveryNotice />
-        {main}
+        <PartGuard resetKey={path}>{main}</PartGuard>
       </main>
-      {results ||
-        (members &&
-          (!membersHidden || membersOpen) &&
-          (members === 'placeholder' ? (
-            <aside className="members" aria-label={t('layout.members')} aria-busy="true" />
-          ) : (
-            <MembersColumn />
-          )))}
+      <PartGuard resetKey={path}>
+        {results ||
+          (members &&
+            (!membersHidden || membersOpen) &&
+            (members === 'placeholder' ? (
+              <aside className="members" aria-label={t('layout.members')} aria-busy="true" />
+            ) : (
+              <MembersColumn />
+            )))}
+      </PartGuard>
       {phone && (
         <PhoneDock path={path} view={view} chat={!view && !!(community?.[2] || conversation)} />
       )}
@@ -367,9 +370,15 @@ export function AppLayout({
           true,
         )}
         {dialog?.kind === 'community' && dialog.communityId === community[1] && (
-          <CommunitySettingsDialog section={dialog.section} />
+          <DialogGuard close={closeDialog}>
+            <CommunitySettingsDialog section={dialog.section} />
+          </DialogGuard>
         )}
-        {dialog?.kind === 'invite' && dialog.communityId === community[1] && <InviteDialog />}
+        {dialog?.kind === 'invite' && dialog.communityId === community[1] && (
+          <DialogGuard close={closeDialog}>
+            <InviteDialog />
+          </DialogGuard>
+        )}
       </CommunityProvider>
     )
   }

@@ -34,4 +34,10 @@ export default {
   removeIt: 'Çıkar',
   blockIt: 'Engelle',
   unbanIt: 'Yasağı kaldır',
+  partFailed: 'Bu bölüm gösterilemedi',
+  partFailedHint: 'Uygulamanın kalanı çalışıyor.',
+  tryAgain: 'Tekrar dene',
+  reloadTheApp: 'Uygulamayı yeniden yükle',
+  callFailed:
+    'Görüşme bir sorun yüzünden kapandı. Yeniden katıl; sorun sürerse uygulamayı yeniden yükle.',
 }

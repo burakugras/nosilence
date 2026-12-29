@@ -13,7 +13,7 @@ defmodule Nosilence.Communities.SuccessionWorker do
 
   @impl true
   def handle_info(:tick, state) do
-    Nosilence.Communities.Succession.tick()
+    Nosilence.Steady.run("Succession", &Nosilence.Communities.Succession.tick/0)
     schedule()
     {:noreply, state}
   end

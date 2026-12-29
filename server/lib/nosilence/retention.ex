@@ -9,23 +9,39 @@ defmodule Nosilence.Retention do
   use GenServer
   require Logger
 
-  @doc "Runs every clean-up step now. Returns how many rows each deleted."
-  def run do
-    counts = %{
-      tokens: Nosilence.Accounts.delete_expired_tokens(),
-      invites: Nosilence.Communities.delete_stale_invites(config(:stale_invite_days)),
-      traffic_logs: Nosilence.TrafficLog.delete_expired(),
-      metrics: Nosilence.Metrics.delete_expired(),
-      attachments: Nosilence.Attachments.delete_unowned(),
-      community_emoji: Nosilence.CommunityEmoji.delete_unfinished(),
-      community_sounds: Nosilence.CommunitySounds.delete_unfinished(),
-      moderation_log: Nosilence.Moderation.delete_old_log(),
-      reports: Nosilence.Reports.delete_old(),
-      community_stats: Nosilence.CommunityStats.delete_old()
-    }
+  # A step that failed is tried again this soon, not a day later.
+  @again_ms 10 * 60_000
 
+  @doc """
+  Runs every clean-up step now. Returns how many rows each deleted, `:failed`
+  for a step that could not run (ADR 0183): the others still do.
+  """
+  def run do
+    counts = Map.new(steps(), fn {name, step} -> {name, count(name, step)} end)
     Logger.info("retention clean-up: #{inspect(counts)}")
     counts
+  end
+
+  defp count(name, step) do
+    case Nosilence.Steady.run("Retention of #{name}", step) do
+      {:ok, count} -> count
+      {:error, _} -> :failed
+    end
+  end
+
+  defp steps do
+    %{
+      tokens: fn -> Nosilence.Accounts.delete_expired_tokens() end,
+      invites: fn -> Nosilence.Communities.delete_stale_invites(config(:stale_invite_days)) end,
+      traffic_logs: fn -> Nosilence.TrafficLog.delete_expired() end,
+      metrics: fn -> Nosilence.Metrics.delete_expired() end,
+      attachments: fn -> Nosilence.Attachments.delete_unowned() end,
+      community_emoji: fn -> Nosilence.CommunityEmoji.delete_unfinished() end,
+      community_sounds: fn -> Nosilence.CommunitySounds.delete_unfinished() end,
+      moderation_log: fn -> Nosilence.Moderation.delete_old_log() end,
+      reports: fn -> Nosilence.Reports.delete_old() end,
+      community_stats: fn -> Nosilence.CommunityStats.delete_old() end
+    }
   end
 
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
@@ -38,8 +54,8 @@ defmodule Nosilence.Retention do
 
   @impl true
   def handle_info(:run, state) do
-    run()
-    Process.send_after(self(), :run, config(:interval_ms))
+    failed? = run() |> Map.values() |> Enum.member?(:failed)
+    Process.send_after(self(), :run, if(failed?, do: @again_ms, else: config(:interval_ms)))
     {:noreply, state}
   end
 

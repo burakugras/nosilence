@@ -9512,6 +9512,23 @@ span.gif-still {
   text-align: center;
 }
 
+/* In the place of a part that could not be shown (ADR 0183). */
+.broken-part {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-6) var(--space-4);
+  overflow: auto;
+}
+
+.broken-part .row-buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+
 /* Four shapes in the pattern's colours, as on a community's mark. */
 .empty-mark {
   display: grid;

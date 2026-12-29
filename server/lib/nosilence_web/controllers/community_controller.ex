@@ -95,8 +95,9 @@ defmodule NosilenceWeb.CommunityController do
         |> put_status(:created)
         |> json(%{community: %{id: community.id, name: community.name}})
 
-      {:error, changeset} ->
-        conn |> put_status(:unprocessable_entity) |> json(ChangesetJSON.errors(changeset))
+      # Also a changeset: the fallback words them all.
+      error ->
+        error
     end
   end
 

@@ -143,12 +143,12 @@ defmodule Nosilence.Communities.Succession do
     expired =
       Repo.all(from t in OwnershipTransfer, where: t.status == "offered" and t.deadline < ^now)
 
-    Enum.each(expired, &advance/1)
+    Nosilence.Steady.each(expired, "An ownership offer", &advance/1)
 
     due =
       Repo.all(from t in OwnershipTransfer, where: t.status == "deleting" and t.delete_at < ^now)
 
-    Enum.each(due, &delete_community/1)
+    Nosilence.Steady.each(due, "A community's end", &delete_community/1)
     length(expired) + length(due)
   end
 

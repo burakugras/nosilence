@@ -312,4 +312,21 @@ defmodule Nosilence.ScheduledMessagesTest do
              |> post("/api/scheduled", %{body | send_at: later(-60)})
              |> json_response(422)
   end
+
+  test "one that breaks is set aside, and those after it still go (ADR 0183)", ctx do
+    ch = ctx.text_channel.id
+    {:ok, broken} = schedule(ctx.member, in_channel(ch, "broken"))
+    {:ok, _} = schedule(ctx.owner, in_channel(ch, "fine"))
+    due(ctx.member, 60)
+    due(ctx.owner)
+    # Not what sending expects: it raises.
+    Repo.update_all(from(s in Entry, where: s.id == ^broken.id),
+      set: [params: %{"mentions" => 7}]
+    )
+
+    ExUnit.CaptureLog.capture_log(fn -> assert ScheduledMessages.tick() == 2 end)
+    assert length(channel_texts(ch)) == 1
+    assert %Entry{held: "failed", problem: "failed"} = Repo.get(Entry, broken.id)
+    assert ScheduledMessages.tick() == 0
+  end
 end
