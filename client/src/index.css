@@ -12759,6 +12759,109 @@ span.gif-still {
   }
 }
 
+/* The app's frame while it is starting (ADR 0188). Its shapes come in after a
+   quarter second, as every other (ADR 0100): a quick start shows only the
+   frame, which then stays where it is. */
+.start-frame {
+  position: relative;
+  /* A shade stronger than usual: here they are all there is to see. */
+  --bg-hover: var(--bg-active);
+}
+
+.start-frame > .sidebar {
+  --bg-raised: var(--bg-page);
+}
+
+.start-shapes {
+  animation: skeleton-appear 0.15s ease-out 0.25s both;
+}
+
+.start-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 38px;
+  padding: 0 var(--space-2);
+}
+
+.start-row .skeleton-dot {
+  width: 24px;
+  height: 24px;
+}
+
+.start-row.square .skeleton-dot {
+  border-radius: var(--radius-s);
+}
+
+.start-row .skeleton-bar {
+  height: 12px;
+}
+
+.community-nav .start-shapes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.start-frame .user-panel .start-row {
+  flex: 1;
+}
+
+.start-frame .user-panel .skeleton-dot {
+  width: 32px;
+  height: 32px;
+}
+
+.start-title {
+  width: 130px;
+}
+
+.start-title .skeleton-bar {
+  height: 14px;
+}
+
+.start-page {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.start-page > .skeleton.cards {
+  padding: 0 var(--space-6);
+}
+
+/* Where Home's greeting stands, then its cards, in Home's own grid. */
+.start-greeting {
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 156px;
+  margin-bottom: var(--space-6);
+  padding: 0 var(--space-6);
+}
+
+.start-greeting .skeleton-bar {
+  width: 170px;
+}
+
+.start-greeting .skeleton-bar:first-child {
+  width: 250px;
+  height: 24px;
+}
+
+.start-page > .skeleton.cards > .skeleton-items {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+}
+
+.start-page > .skeleton.cards .skeleton-item {
+  min-height: 136px;
+}
+
+/* As tall as the tabs that come there. */
+.start-dock {
+  height: calc(57px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--border);
+}
+
 /* The server out of reach (ADR 0101): a calm pill at the top of the main
    panel, over the page, so nothing moves; a slow warning dot says it is still trying. */
 /* Inside the main panel, just under its header, over the page. */
@@ -13375,9 +13478,11 @@ button.room-now-item:focus-visible {
       visibility 0.12s;
   }
 
-  /* A panel opening at the side slides in from its edge. */
+  /* A panel opening at the side slides in from its edge; the members only when
+     asked for: at the start and in a new community they are part of the page
+     (ADR 0188). */
   .app-layout > .search-panel,
-  .app-layout > .members,
+  .app-layout.members-called > .members,
   .thread-panel {
     animation: panel-in 0.2s ease-out;
   }

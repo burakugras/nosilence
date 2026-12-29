@@ -25,6 +25,7 @@ import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignu
 import { ConfirmPage } from './accounts/ConfirmPage'
 import { setPendingDesktopSignup, usePendingDesktopSignup } from './accounts/desktopSignup'
 import { LoginPage } from './accounts/LoginPage'
+import { rememberSignedIn, wasSignedIn } from './accounts/signedInHere'
 import { startOver } from './accounts/startOver'
 import { TwoFactorPage } from './accounts/TwoFactorPage'
 import { usePendingTwoFactor } from './accounts/twoFactorStep'
@@ -53,6 +54,7 @@ import { setCallsUser } from './voice/conversationCalls'
 import { checkOnStart } from './updates/updates'
 import { UpdateBanner, UpdateCorner } from './updates/UpdateViews'
 import { DialogGuard, PartGuard } from './ui/Guard'
+import { StartFrame } from './layout/StartFrame'
 import { LoadFailed } from './ui/LoadFailed'
 import { ActiveCall } from './voice/ActiveCall'
 import { ReadyKeeper } from './voice/ReadyKeeper'
@@ -76,6 +78,8 @@ export default function App({ loadUser = currentUser }: Props) {
 
   // Not having heard who is signed in is not "nobody" (ADR 0185).
   const [unheard, setUnheard] = useState(false)
+  // What to draw until then: the app's frame, or the sign-in page (ADR 0188).
+  const [expected] = useState(wasSignedIn)
   const load = useCallback(() => {
     loadUser()
       .then((u) => {
@@ -153,6 +157,9 @@ export default function App({ loadUser = currentUser }: Props) {
 
   // Old addresses of the settings and account pages open the settings window.
   const signedIn = !!user?.username
+  useEffect(() => {
+    if (user !== undefined) rememberSignedIn(signedIn)
+  }, [user, signedIn])
 
   // An invite opened while signed out is kept for this tab and opens once the
   // account is ready: after signing in, signing up or Google (ADR 0077).
@@ -181,6 +188,7 @@ export default function App({ loadUser = currentUser }: Props) {
     forgetKept()
     forgetDrafts()
     forgetBios()
+    rememberSignedIn(false)
     setUser(null)
     // A fresh start: the next account begins at its own home (ADR 0096).
     startOver('/login')
@@ -211,6 +219,16 @@ export default function App({ loadUser = currentUser }: Props) {
         <CancelTwoFactorRecoveryPage token={params.get('token')} />
       </AuthLayout>
     )
+
+  const starting = (waitingFor: string, failed?: ReactNode) => (
+    <div className="app-root">
+      {isDesktop && <UpdateBanner />}
+      <StartFrame path={path} params={params} waitingFor={waitingFor} failed={failed} />
+    </div>
+  )
+
+  if (user === undefined && expected)
+    return starting(t('layout.connecting'), unheard && <LoadFailed again={load} />)
 
   if (user === undefined)
     return (
@@ -262,12 +280,12 @@ export default function App({ loadUser = currentUser }: Props) {
   }
 
   // This device gets the account's keys first: vault or escrow (ADR 0029, 0032).
-  if (keys.status !== 'ready' || accountKeys()?.userId !== user.id)
-    return (
-      <AuthLayout>
-        <KeyGate user={user} onSignOut={() => void onSignOut()} />
-      </AuthLayout>
-    )
+  if (keys.status !== 'ready' || accountKeys()?.userId !== user.id) {
+    const gate = <KeyGate user={user} onSignOut={() => void onSignOut()} />
+    // A new account is still signing up: its username comes next.
+    if (!user.username) return <AuthLayout>{gate}</AuthLayout>
+    return starting(t('keys.openingYourMessages'), keys.status === 'failed' && gate)
+  }
 
   // Everyone picks a unique username once, before anything else (ADR 0015).
   if (!user.username)

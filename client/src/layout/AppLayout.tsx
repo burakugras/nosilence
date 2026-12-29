@@ -23,6 +23,7 @@ import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
 import { PairingDialog } from '../keys/IdentityViews'
 import { setInboxOpen, useInboxOpen } from '../inbox/inboxStore'
+import { keepMembersHidden, readMembersHidden } from './membersHidden'
 import { narrow } from './narrow'
 import { ToolSheet } from '../ui/ToolSheet'
 import { usePhone } from '../ui/phone'
@@ -90,16 +91,6 @@ const HOME_PATHS = new Set([
 ])
 const COMMUNITY_PATH = /^\/c\/([0-9a-f-]{36})(?:\/([0-9a-f-]{36}))?$/
 const CONVERSATION_PATH = /^\/messages\/([0-9a-f-]{36})$/
-const MEMBERS_HIDDEN = 'nosilence.members-hidden'
-
-function readMembersHidden() {
-  try {
-    return localStorage.getItem(MEMBERS_HIDDEN) === '1'
-  } catch {
-    return false
-  }
-}
-
 /**
  * Signed in (ADR 0016): the rail, a channel column (Home or a community), the
  * page, and a community's members. Narrow windows hide the members, then the
@@ -176,14 +167,13 @@ export function AppLayout({
   // A thread's reply (ADR 0040): the thread to open it in.
   const focusThread = params.get('t')
 
+  // Brought by the user, not by the page: then it slides in.
+  const [membersCalled, setMembersCalled] = useState(false)
   function toggleMembers() {
+    setMembersCalled(true)
     if (narrow()) return toggleDrawer('members')
     setMembersHidden((hidden) => {
-      try {
-        localStorage.setItem(MEMBERS_HIDDEN, hidden ? '0' : '1')
-      } catch {
-        // Not kept: fine for this session.
-      }
+      keepMembersHidden(!hidden)
       return !hidden
     })
   }
@@ -269,6 +259,7 @@ export function AppLayout({
         results ? 'with-search' : (!members || membersHidden) && 'no-members',
         sideOpen && 'show-side',
         membersOpen && 'show-members',
+        membersCalled && 'members-called',
         view === 'list' && 'phone-list',
       ]
         .filter(Boolean)
