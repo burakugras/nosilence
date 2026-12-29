@@ -352,7 +352,7 @@ defmodule Nosilence.ScheduledEvents do
           (not is_nil(e.started_at) or e.starts_at <= ^now)
     )
     |> Repo.all()
-    |> Enum.each(fn event ->
+    |> Nosilence.Steady.each("An event's start", fn event ->
       if status(event, now) == "live",
         do: announce(event, now),
         else: mark_announced(event, now)
@@ -363,7 +363,7 @@ defmodule Nosilence.ScheduledEvents do
     )
     |> Repo.all()
     |> Enum.filter(&(status(&1, now) == "ended"))
-    |> Enum.each(fn event ->
+    |> Nosilence.Steady.each("An event's end", fn event ->
       move_on(event, end_of(event), now)
       changed(event.community_id)
     end)
@@ -603,7 +603,7 @@ defmodule Nosilence.ScheduledEvents do
 
     @impl true
     def handle_info(:tick, state) do
-      Nosilence.ScheduledEvents.tick()
+      Nosilence.Steady.run("ScheduledEvents", &Nosilence.ScheduledEvents.tick/0)
       schedule()
       {:noreply, state}
     end

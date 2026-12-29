@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lazy, Suspense, useContext, useEffect, useRef } from 'react'
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { sharing } from '../gateway/sharedConnections'
 import type { CommunityConnection } from '../gateway/types'
 import { GatewayContext } from '../gateway/useCommunityLive'
@@ -13,9 +22,36 @@ import { useControls } from './callState'
 import { watchAway } from './away'
 import { streamSounds, type StreamPresence } from './streamSounds'
 import { noteCalled, takeCallOver } from './ready'
+import { Guard } from '../ui/Guard'
+import { toast } from '../ui/toasts'
+import { t } from '../i18n'
+import { loadVoiceRoom } from './loadVoiceRoom'
 
-// LiveKit is large; load it only when the user joins a channel.
-const VoiceRoom = lazy(() => import('./VoiceRoom').then((m) => ({ default: m.VoiceRoom })))
+// LiveKit is large; load it only when the user joins a channel. React keeps a
+// failed load for good, so the next call gets a new one.
+const newRoom = () => lazy(() => loadVoiceRoom(() => import('./VoiceRoom')))
+let room = newRoom()
+
+function VoiceRoom(props: ComponentProps<typeof room>) {
+  const [Room] = useState(() => room)
+  return <Room {...props} />
+}
+
+/** A call that breaks ends, and says so; the app stays (ADR 0183). */
+function CallGuard({ children }: { children: ReactNode }) {
+  return (
+    <Guard
+      instead={() => null}
+      onFailed={() => {
+        room = newRoom()
+        endCall()
+        toast(t('ui.callFailed'), 'error')
+      }}
+    >
+      {children}
+    </Guard>
+  )
+}
 
 /**
  * The ongoing call. It belongs to the app, not to a page, so moving around
@@ -26,8 +62,16 @@ export function ActiveCall() {
   const call = useCall()
   if (!call) return null
   if (call.kind === 'conversation')
-    return <ConversationCallHolder key={`call/${call.conversationId}`} call={call} />
-  return <CallHolder key={`${call.communityId}/${call.channel.id}`} call={call} />
+    return (
+      <CallGuard key={`call/${call.conversationId}`}>
+        <ConversationCallHolder call={call} />
+      </CallGuard>
+    )
+  return (
+    <CallGuard key={`${call.communityId}/${call.channel.id}`}>
+      <CallHolder call={call} />
+    </CallGuard>
+  )
 }
 
 function CallHolder({ call }: { call: ChannelCall }) {

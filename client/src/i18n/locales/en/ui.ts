@@ -34,4 +34,9 @@ export default {
   removeIt: 'Remove',
   blockIt: 'Block',
   unbanIt: 'Unban',
+  partFailed: 'This part could not be shown',
+  partFailedHint: 'The rest of the app still works.',
+  tryAgain: 'Try again',
+  reloadTheApp: 'Reload the app',
+  callFailed: 'The call ended because of a problem. Join again, or reload the app if it stays.',
 }

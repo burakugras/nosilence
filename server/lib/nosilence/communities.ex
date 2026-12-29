@@ -42,7 +42,7 @@ defmodule Nosilence.Communities do
   def create_community(%User{} = user, attrs) do
     template = attrs["template"] || "blank"
 
-    if template in Templates.names() do
+    with :ok <- may_make(user, template) do
       {welcome, rules} = Templates.welcome(template, user.locale)
 
       user
@@ -60,11 +60,36 @@ defmodule Nosilence.Communities do
           {:error, changeset}
       end
     else
-      {:error,
-       %Community{}
-       |> Community.changeset(attrs)
-       |> Ecto.Changeset.add_error(:template, "is invalid")}
+      :no_template ->
+        {:error,
+         %Community{}
+         |> Community.changeset(attrs)
+         |> Ecto.Changeset.add_error(:template, "is invalid")}
+
+      error ->
+        error
     end
+  end
+
+  defp may_make(user, template) do
+    owned = from m in Membership, where: m.user_id == ^user.id and m.role == "owner"
+
+    cond do
+      template not in Templates.names() -> :no_template
+      Repo.aggregate(owned, :count) >= most(:owned) -> {:error, :too_many_communities}
+      true -> hit(:community_create, user)
+    end
+  end
+
+  @doc "How many a person may own, or a community may have: `:owned`, `:channels`, `:invites`."
+  def most(what) do
+    key = %{owned: :max_owned, channels: :max_channels, invites: :max_invites}[what]
+    Application.fetch_env!(:nosilence, __MODULE__) |> Keyword.fetch!(key)
+  end
+
+  defp hit(rule, user) do
+    with {:error, :rate_limited, ms} <- Nosilence.RateLimit.hit(rule, user.id),
+         do: {:error, :rate_limited, rule, ms}
   end
 
   defp creation(user, attrs, layout) do
@@ -394,7 +419,8 @@ defmodule Nosilence.Communities do
 
   def create_channel(%User{} = user, community_id, attrs) do
     with {:ok, membership} <- authorize(user, community_id, :create_channel),
-         {:ok, category_id} <- channel_category(membership.community_id, attrs) do
+         {:ok, category_id} <- channel_category(membership.community_id, attrs),
+         :ok <- room_for_channel(membership.community_id) do
       last =
         Repo.one(
           from ch in Channel,
@@ -427,6 +453,11 @@ defmodule Nosilence.Communities do
 
   # The chosen category (any of the community's, or none with ""), else the
   # one where channels of this kind are (ADR 0036).
+  defp room_for_channel(community_id) do
+    count = Repo.aggregate(from(ch in Channel, where: ch.community_id == ^community_id), :count)
+    if count < most(:channels), do: :ok, else: {:error, :too_many_channels}
+  end
+
   defp channel_category(community_id, attrs) do
     case Map.fetch(attrs, "category_id") do
       {:ok, ""} -> {:ok, nil}
@@ -563,7 +594,9 @@ defmodule Nosilence.Communities do
     with {:ok, _} <- authorize(user, community_id, :manage_invites),
          {:ok, hours} <-
            int_option(opts, "expires_in_hours", @default_invite_hours, 1..@max_invite_hours),
-         {:ok, max_uses} <- int_option(opts, "max_uses", nil, 1..1000) do
+         {:ok, max_uses} <- int_option(opts, "max_uses", nil, 1..1000),
+         :ok <- room_for_invite(community_id),
+         :ok <- hit(:invite_create, user) do
       raw = :crypto.strong_rand_bytes(32)
 
       invite =
@@ -577,6 +610,11 @@ defmodule Nosilence.Communities do
 
       {:ok, Base.url_encode64(raw, padding: false), invite}
     end
+  end
+
+  defp room_for_invite(community_id) do
+    active = from i in active_invites(), where: i.community_id == ^community_id
+    if Repo.aggregate(active, :count) < most(:invites), do: :ok, else: {:error, :too_many_invites}
   end
 
   @doc "Active invites of a community (not expired, revoked or used up), for its owner."

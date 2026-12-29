@@ -102,13 +102,14 @@ defmodule Nosilence.Reminders do
         set: [fired_at: now]
       )
 
-    for r <- fired do
+    # Marked as told already: one that fails must not keep the rest from it.
+    Nosilence.Steady.each(fired, "A reminder", fn r ->
       Events.to_user(r.user_id, "reminder_due", where(r))
 
       Events.to_user(r.user_id, "inbox_new", %{
         message_id: r.message_id || r.conversation_message_id
       })
-    end
+    end)
 
     count
   end
@@ -207,7 +208,7 @@ defmodule Nosilence.Reminders do
 
     @impl true
     def handle_info(:tick, state) do
-      Nosilence.Reminders.tick()
+      Nosilence.Steady.run("Reminders", &Nosilence.Reminders.tick/0)
       schedule()
       {:noreply, state}
     end

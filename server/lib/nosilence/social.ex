@@ -289,6 +289,7 @@ defmodule Nosilence.Social do
 
         nil ->
           with :ok <- may_message(user, other),
+               :ok <- may_create(user),
                do:
                  {:ok,
                   create_conversation(%{kind: "direct", direct_key: key}, [user.id, other.id])}
@@ -305,7 +306,8 @@ defmodule Nosilence.Social do
          ids <- Enum.uniq(ids) -- [user.id],
          true <- length(ids) in 2..(@max_group - 1) || {:error, {:invalid, "members"}},
          true <- Enum.all?(ids, &friends?(user.id, &1)) || {:error, {:invalid, "members"}},
-         {:ok, name} <- group_name(name) do
+         {:ok, name} <- group_name(name),
+         :ok <- may_create(user) do
       conversation =
         create_conversation(%{kind: "group", name: name, owner_id: user.id}, [user.id | ids])
 
@@ -823,6 +825,12 @@ defmodule Nosilence.Social do
       :ok -> :ok
       {:error, :rate_limited, _ms} -> {:error, :too_many_requests}
     end
+  end
+
+  defp may_create(user) do
+    with {:error, :rate_limited, ms} <-
+           Nosilence.RateLimit.hit(:conversation_create, user.id),
+         do: {:error, :rate_limited, :conversation_create, ms}
   end
 
   defp may_message(%User{} = user, %User{} = other) do

@@ -23,7 +23,7 @@ import {
   type Participant,
   type VideoTrack,
 } from 'livekit-client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { VoiceJoin } from '../api/voice'
 import { MlsKeyProvider } from '../e2ee/keyProvider'
 import { attachSoundboard, receiveSound, SOUND_TOPIC } from '../soundboard/soundboard'
@@ -50,6 +50,7 @@ import {
 } from './streamInk'
 import { attachClipNotice, CLIP_TOPIC, receiveClipNotice } from './clips'
 import { toast } from '../ui/toasts'
+import { Guard } from '../ui/Guard'
 import { t as translate } from '../i18n'
 import {
   attachBoard,
@@ -84,6 +85,7 @@ import {
   setQualityHandler,
   setScreenShareHandler,
   getScreenShare,
+  stopWatching,
   useScreenShare,
 } from './screenShare'
 import {
@@ -437,14 +439,39 @@ export function VoiceRoom({
           <StreamAudio deafened={deafened} />
           <ClipKeeper deafened={deafened} />
           <ScreenShare />
-          <StreamView />
-          <WatchView />
-          <BoardView />
+          <StageGuard>
+            <StreamView />
+          </StageGuard>
+          <StageGuard>
+            <WatchView />
+          </StageGuard>
+          <StageGuard>
+            <BoardView />
+          </StageGuard>
           <Camera />
-          <CameraStage selfId={join.identity} />
+          <StageGuard>
+            <CameraStage selfId={join.identity} />
+          </StageGuard>
         </>
       )}
     </LiveKitRoom>
+  )
+}
+
+/** What is on the stage may fail; the talking goes on (ADR 0183). */
+function StageGuard({ children }: { children: ReactNode }) {
+  const { watching } = useScreenShare()
+  return (
+    <Guard
+      resetKey={watching}
+      instead={() => null}
+      onFailed={() => {
+        stopWatching()
+        toast(translate('ui.partFailed'), 'error')
+      }}
+    >
+      {children}
+    </Guard>
   )
 }
 

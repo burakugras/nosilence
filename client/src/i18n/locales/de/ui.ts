@@ -34,4 +34,10 @@ export default {
   removeIt: 'Entfernen',
   blockIt: 'Blockieren',
   unbanIt: 'Bann aufheben',
+  partFailed: 'Dieser Bereich konnte nicht angezeigt werden',
+  partFailedHint: 'Der Rest der App funktioniert weiter.',
+  tryAgain: 'Erneut versuchen',
+  reloadTheApp: 'App neu laden',
+  callFailed:
+    'Der Anruf wurde wegen eines Problems beendet. Tritt erneut bei oder lade die App neu, wenn es bleibt.',
 }

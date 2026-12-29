@@ -15,7 +15,7 @@ export function Viewers({ viewers }: { viewers: OnlineMember[] }) {
       <Icon name="eye" />
       <span aria-hidden="true">{viewers.length}</span>
       <span className="visually-hidden">
-        {viewers.length ? `${viewers.length} watching: ${names}` : t('voice.noOneIsWatchingYet')}
+        {viewers.length ? t('voice.watching', { names }) : t('voice.noOneIsWatchingYet')}
       </span>
     </span>
   )

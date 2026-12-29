@@ -147,8 +147,30 @@ defmodule Nosilence.ScheduledMessages do
           limit: 200
       )
 
-    Enum.each(ids, &deliver/1)
+    Enum.each(ids, &try_deliver/1)
     length(ids)
+  end
+
+  # One that breaks is set aside for its author to look at: tried again at every
+  # tick, it would only break again. Without the database it waits as it is.
+  defp try_deliver(id) do
+    case Nosilence.Steady.run("A scheduled message", fn -> deliver(id) end) do
+      {:ok, _} ->
+        :ok
+
+      {:error, kind} when kind in [DBConnection.ConnectionError, :exit] ->
+        :ok
+
+      {:error, _kind} ->
+        Nosilence.Steady.run("Setting a scheduled message aside", fn ->
+          with %Entry{} = entry <- Repo.get(Entry, id),
+               do:
+                 for(
+                   {to, event, news} <- hold(entry, "failed", "failed"),
+                   do: Events.to_user(to, event, news)
+                 )
+        end)
+    end
   end
 
   # One at a time: the row is locked while it goes, so the worker and "send
@@ -320,7 +342,7 @@ defmodule Nosilence.ScheduledMessages do
 
     @impl true
     def handle_info(:tick, state) do
-      Nosilence.ScheduledMessages.tick()
+      Nosilence.Steady.run("ScheduledMessages", &Nosilence.ScheduledMessages.tick/0)
       schedule()
       {:noreply, state}
     end

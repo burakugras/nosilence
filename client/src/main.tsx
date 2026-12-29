@@ -16,6 +16,7 @@ import './index.css'
 import './phone.css'
 import App from './App.tsx'
 import { ConfirmHost } from './ui/Modal'
+import { PartGuard } from './ui/Guard'
 import { startColumns } from './layout/columns'
 import { startPhone } from './ui/phone'
 import { startTheme } from './theme'
@@ -30,7 +31,10 @@ startPhone()
 void startLanguage().finally(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      {/* The last resort: what no closer guard kept to itself (ADR 0183). */}
+      <PartGuard whole>
+        <App />
+      </PartGuard>
       <ConfirmHost />
     </StrictMode>,
   ),
