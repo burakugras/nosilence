@@ -109,8 +109,8 @@ defmodule Nosilence.Webhooks do
 
   @doc "Deletes a webhook. Its posts stay, under the name they were posted with."
   def delete(%User{} = user, id) do
-    with {:ok, hook, channel} <- managed(user, id) do
-      Repo.delete!(hook)
+    with {:ok, hook, channel} <- managed(user, id),
+         :ok <- Repo.remove(hook) do
       logged(user, channel, "deleted", hook.name)
       :ok
     end

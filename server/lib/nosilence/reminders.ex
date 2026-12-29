@@ -50,7 +50,7 @@ defmodule Nosilence.Reminders do
          {:ok, at} <- when_ok(at),
          true <- readable?(user, kind, id) || {:error, :not_found},
          :ok <- room(user, field, id) do
-      Repo.transaction(fn ->
+      Repo.in_turn(User, user.id, fn ->
         Repo.delete_all(where(mine(user, field, id), [r], true))
         Repo.insert!(%Entry{user_id: user.id, remind_at: at} |> Map.put(field, id))
       end)

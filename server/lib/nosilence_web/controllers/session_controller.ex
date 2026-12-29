@@ -115,7 +115,7 @@ defmodule NosilenceWeb.SessionController do
     with {:ok, row, user} <- AccountSecurity.ticket_user(ticket(conn, params)),
          {:ok, user, signed_out} <- AccountSecurity.complete_recovery(user),
          :ok <- AccountSecurity.spend_ticket(row) do
-      Enum.each(signed_out, &NosilenceWeb.Gateway.Socket.disconnect_session(user.id, &1))
+      Enum.each(signed_out, &NosilenceWeb.Gateway.Socket.disconnect_session(&1))
 
       conn
       |> UserAuth.delete_two_factor_cookie()
@@ -148,8 +148,8 @@ defmodule NosilenceWeb.SessionController do
   def delete(conn, _params) do
     if token = conn.assigns.session_token, do: Accounts.delete_session(token)
     # Close this device's live connection too; other devices keep theirs.
-    if user = conn.assigns.current_user,
-      do: NosilenceWeb.Gateway.Socket.disconnect_session(user.id, conn.assigns.session_id)
+    if conn.assigns.session_id,
+      do: NosilenceWeb.Gateway.Socket.disconnect_session(conn.assigns.session_id)
 
     conn |> UserAuth.delete_session_cookie() |> send_resp(:no_content, "")
   end

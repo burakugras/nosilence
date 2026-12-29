@@ -128,8 +128,8 @@ defmodule Nosilence.ScheduledMessages do
 
   @doc "Takes a scheduled message back."
   def cancel(%User{} = user, id) do
-    with {:ok, entry} <- mine(user, id) do
-      Repo.delete!(entry)
+    with {:ok, entry} <- mine(user, id),
+         :ok <- Repo.remove(entry) do
       changed(user)
     end
   end

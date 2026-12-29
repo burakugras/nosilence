@@ -63,8 +63,8 @@ defmodule Nosilence.Communities.Categories do
 
   @doc "Deletes a category; its channels stay, above all categories."
   def delete(%User{} = user, category_id) do
-    with {:ok, category} <- owned(user, category_id) do
-      Repo.delete!(category)
+    with {:ok, category} <- owned(user, category_id),
+         :ok <- Repo.remove(category) do
       Events.broadcast(category.community_id, "channels_changed", %{})
       :ok
     end

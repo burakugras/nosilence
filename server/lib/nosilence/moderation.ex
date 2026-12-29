@@ -40,31 +40,11 @@ defmodule Nosilence.Moderation do
   "24h", "7d" or none). Returns the voice rooms to remove them from.
   """
   def ban(%User{} = actor, community_id, user_id, params \\ %{}) do
-    with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :ban_member),
+    with {:ok, _} <- Communities.act_on(actor, community_id, user_id, :ban_member),
          {:ok, reason} <- reason(params),
-         {:ok, window} <- delete_window(params["delete_messages"]) do
+         {:ok, window} <- delete_window(params["delete_messages"]),
+         {:ok, target, deleted} <- ban_now(actor, community_id, user_id, reason, window) do
       cid = target.community_id
-
-      {:ok, deleted} =
-        Repo.transaction(fn ->
-          Repo.insert!(%Ban{
-            community_id: cid,
-            user_id: target.user_id,
-            banned_by_id: actor.id,
-            reason: reason
-          })
-
-          Repo.delete!(target)
-          Nosilence.CommunityStats.member_left(cid)
-          deleted = delete_recent(cid, target.user_id, window)
-
-          record(cid, actor, target.user_id, "ban", reason, %{
-            "deleted_messages" => length(deleted.deleted) + length(deleted.emptied)
-          })
-
-          deleted
-        end)
-
       Events.broadcast(cid, "member_removed", %{user_id: target.user_id})
 
       if deleted.deleted != [],
@@ -77,13 +57,39 @@ defmodule Nosilence.Moderation do
     end
   end
 
+  defp ban_now(actor, community_id, user_id, reason, window) do
+    Communities.in_turn(community_id, fn ->
+      # Asked again: they may have left, or have become the owner, just now.
+      with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :ban_member),
+           :ok <- Repo.remove(target) do
+        cid = target.community_id
+
+        Repo.insert!(%Ban{
+          community_id: cid,
+          user_id: target.user_id,
+          banned_by_id: actor.id,
+          reason: reason
+        })
+
+        Nosilence.CommunityStats.member_left(cid)
+        deleted = delete_recent(cid, target.user_id, window)
+
+        record(cid, actor, target.user_id, "ban", reason, %{
+          "deleted_messages" => length(deleted.deleted) + length(deleted.emptied)
+        })
+
+        {:ok, target, deleted}
+      end
+    end)
+  end
+
   @doc "Lets a banned person join again (with a new invite)."
   def unban(%User{} = actor, community_id, user_id) do
     with {:ok, membership} <- Communities.authorize(actor, community_id, :ban_member),
          {:ok, user_id} <- cast(user_id),
          %Ban{} = ban <-
-           Repo.get_by(Ban, community_id: membership.community_id, user_id: user_id) do
-      Repo.delete!(ban)
+           Repo.get_by(Ban, community_id: membership.community_id, user_id: user_id),
+         :ok <- Repo.remove(ban) do
       record(membership.community_id, actor, user_id, "unban", nil, %{})
       :ok
     else
@@ -123,12 +129,11 @@ defmodule Nosilence.Moderation do
   (`0`). Returns the membership and the voice rooms to remove them from.
   """
   def timeout(%User{} = actor, community_id, user_id, seconds, params \\ %{}) do
-    with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :timeout_member),
+    with {:ok, _} <- Communities.act_on(actor, community_id, user_id, :timeout_member),
          {:ok, seconds} <- timeout_length(seconds),
-         {:ok, reason} <- reason(params) do
-      until = if seconds > 0, do: DateTime.add(DateTime.utc_now(:second), seconds)
-      target = target |> Ecto.Changeset.change(timed_out_until: until) |> Repo.update!()
-
+         {:ok, reason} <- reason(params),
+         until = if(seconds > 0, do: DateTime.add(DateTime.utc_now(:second), seconds)),
+         {:ok, target} <- time_out_now(actor, community_id, user_id, until) do
       if until,
         do:
           record(target.community_id, actor, target.user_id, "timeout", reason, %{
@@ -144,6 +149,13 @@ defmodule Nosilence.Moderation do
 
       {:ok, %{membership: target, voice_rooms: Communities.voice_room_ids(target.community_id)}}
     end
+  end
+
+  defp time_out_now(actor, community_id, user_id, until) do
+    Communities.in_turn(community_id, fn ->
+      with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :timeout_member),
+           do: {:ok, target |> Ecto.Changeset.change(timed_out_until: until) |> Repo.update!()}
+    end)
   end
 
   @doc "True while the membership's timeout lasts."

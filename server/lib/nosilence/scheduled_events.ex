@@ -311,8 +311,8 @@ defmodule Nosilence.ScheduledEvents do
   end
 
   def delete(%User{} = user, id) do
-    with {:ok, event} <- fetch(user, id, :manage_events) do
-      Repo.delete!(event)
+    with {:ok, event} <- fetch(user, id, :manage_events),
+         :ok <- Repo.remove(event) do
       changed(event.community_id)
       :ok
     end

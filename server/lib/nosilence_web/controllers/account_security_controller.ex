@@ -88,8 +88,8 @@ defmodule NosilenceWeb.AccountSecurityController do
 
     with :ok <- RateLimited.check(conn, sign_in_email: String.downcase(user.email)) do
       case AccountSecurity.change_password(user, current, attrs, conn.assigns.session_id) do
-        {:ok, user, ids} ->
-          for id <- ids, do: Socket.disconnect_session(user.id, id)
+        {:ok, _user, ids} ->
+          for id <- ids, do: Socket.disconnect_session(id)
           json(conn, %{signed_out: length(ids)})
 
         {:error, :current_password} ->
@@ -159,7 +159,7 @@ defmodule NosilenceWeb.AccountSecurityController do
         |> json(%{error: gettext("Use Sign out for this device.")})
 
       AccountSecurity.revoke_session(user, id) == :ok ->
-        Socket.disconnect_session(user.id, id)
+        Socket.disconnect_session(id)
         send_resp(conn, :no_content, "")
 
       true ->
@@ -170,7 +170,7 @@ defmodule NosilenceWeb.AccountSecurityController do
   def revoke_others(conn, _params) do
     user = conn.assigns.current_user
     ids = AccountSecurity.revoke_other_sessions(user, conn.assigns.session_id)
-    for id <- ids, do: Socket.disconnect_session(user.id, id)
+    for id <- ids, do: Socket.disconnect_session(id)
     json(conn, %{signed_out: length(ids)})
   end
 end

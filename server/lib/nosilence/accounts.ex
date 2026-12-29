@@ -95,13 +95,40 @@ defmodule Nosilence.Accounts do
   @doc """
   Creates a session and returns the raw token for the client. `device` is the
   label the sessions list shows (ADR 0058), such as "Firefox on Windows".
+  Raises `PasswordChanged` if the password was changed since `user` was read.
   """
   def create_session(%User{} = user, device \\ nil) do
     {token, row} = UserToken.build(user, "session")
     now = DateTime.utc_now(:second)
-    Repo.insert!(%{row | device: device, last_seen_at: now})
+    insert_sign_in(user, %{row | device: device, last_seen_at: now})
     token
   end
+
+  defmodule PasswordChanged do
+    @moduledoc """
+    The password changed while someone was signing in with the old one: the
+    change signed everyone out, so this sign-in does not go on (ADR 0189).
+    """
+    defexception message: "the password changed during the sign-in", plug_status: 401
+  end
+
+  @doc """
+  Saves a token that signs `user` in (a session, a ticket, a code), if the
+  password is still the one they signed in with. The row is held until then, so
+  a change of password either comes first, or finds the token and deletes it.
+  """
+  def insert_sign_in(%User{id: id, hashed_password: password}, %UserToken{} = row) do
+    {:ok, saved} =
+      Repo.transaction(fn ->
+        now = from u in User, where: u.id == ^id, select: {u.hashed_password}, lock: "FOR SHARE"
+        if Repo.one(now) == {password}, do: Repo.insert!(row)
+      end)
+
+    saved || raise PasswordChanged
+  end
+
+  @doc "What a new password ends, besides sessions: sign-ins half done and reset links."
+  def sign_in_contexts, do: ["two_factor", "desktop_handoff", "reset_password"]
 
   def get_user_by_session(token) do
     case get_session(token) do
@@ -109,6 +136,12 @@ defmodule Nosilence.Accounts do
       nil -> nil
     end
   end
+
+  @doc "Whether a session, by its id, is still signed in (nil: a connection of no session)."
+  def session_open?(nil), do: true
+
+  def session_open?(id),
+    do: Repo.exists?(from t in UserToken, where: t.id == ^id and t.context == "session")
 
   # How often a session's "last used" time is written: not on every request.
   @seen_every_seconds 5 * 60
@@ -151,7 +184,7 @@ defmodule Nosilence.Accounts do
   """
   def create_desktop_handoff(%User{} = user, code_challenge) when is_binary(code_challenge) do
     {code, row} = UserToken.build(user, "desktop_handoff", code_challenge)
-    Repo.insert!(row)
+    insert_sign_in(user, row)
     code
   end
 
@@ -314,14 +347,20 @@ defmodule Nosilence.Accounts do
     with {:ok, query} <- UserToken.verify_query(token, "reset_password"),
          %User{} = user <- Repo.one(query) do
       changeset = user |> User.password_changeset(attrs) |> confirm_if_needed(user)
+      ended = UserToken.by_user_query(user, ["session" | sign_in_contexts()])
 
+      # The link first, and once: of two requests with it, one finds it gone.
       Multi.new()
+      |> Multi.delete_all(:link, UserToken.by_token_query(token, "reset_password"))
+      |> Multi.run(:once, fn _repo, %{link: {count, _}} ->
+        if count == 1, do: {:ok, :spent}, else: {:error, :invalid_token}
+      end)
       |> Multi.update(:user, changeset)
-      |> Multi.delete_all(:tokens, UserToken.by_user_query(user, ["session", "reset_password"]))
+      |> Multi.delete_all(:tokens, ended)
       |> Repo.transaction()
       |> case do
         {:ok, %{user: user}} -> {:ok, user}
-        {:error, :user, changeset, _} -> {:error, changeset}
+        {:error, _step, reason, _} -> {:error, reason}
       end
     else
       _ -> {:error, :invalid_token}

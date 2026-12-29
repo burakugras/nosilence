@@ -317,32 +317,41 @@ defmodule Nosilence.GroupKeys do
          {:ok, _} <-
            Nosilence.Escrow.open(escrow, escrow_context(place, version))
            |> ok_or({:invalid, "escrow"}),
-         {current, _} = current(place),
+         :ok <-
+           Repo.in_turn(owner_table(place), id, fn ->
+             store_version(user, place, version, envelopes, escrow)
+           end) do
+      announce(place, "key_changed", %{version: version})
+      :ok
+    end
+  rescue
+    # A member's account was deleted just now: again, without them.
+    Ecto.ConstraintError -> {:error, :stale_key}
+  end
+
+  def create_version(_user, _place, _version, _envelopes, _escrow),
+    do: {:error, {:invalid, "keys"}}
+
+  # In turn with `rotation_needed/1` (ADR 0189): someone who leaves meanwhile is
+  # either gone from the members read here, or asks for another version after.
+  defp store_version(user, {_, id} = place, version, envelopes, escrow) do
+    with {current, _} = current(place),
          true <- version == (current || 0) + 1 || {:error, :stale_key},
          members = member_keys(place),
          true <-
            (MapSet.new(Map.keys(envelopes)) == MapSet.new(Map.keys(members)) and
               Map.has_key?(members, user.id)) || {:error, :stale_key},
          {:ok, rows} <- envelope_rows(user, envelopes, members) do
-      Repo.transaction(fn ->
-        key = Repo.insert!(%{key_struct(place, version, user.id) | escrow: escrow})
-        Repo.insert_all(Envelope, Enum.map(rows, &Map.put(&1, :key_id, key.id)))
+      key = Repo.insert!(%{key_struct(place, version, user.id) | escrow: escrow})
+      Repo.insert_all(Envelope, Enum.map(rows, &Map.put(&1, :key_id, key.id)))
 
-        Repo.update_all(from(o in owner_table(place), where: o.id == ^id),
-          set: [key_rotation_needed: false]
-        )
-      end)
+      Repo.update_all(from(o in owner_table(place), where: o.id == ^id),
+        set: [key_rotation_needed: false]
+      )
 
-      announce(place, "key_changed", %{version: version})
       :ok
     end
-  rescue
-    # Another member's app stored this version first.
-    Ecto.ConstraintError -> {:error, :stale_key}
   end
-
-  def create_version(_user, _place, _version, _envelopes, _escrow),
-    do: {:error, {:invalid, "keys"}}
 
   @doc """
   Gives members versions they lack (`envelopes`: list of {user_id, version,
@@ -423,14 +432,18 @@ defmodule Nosilence.GroupKeys do
   so they cannot read what follows. Nothing to do before the first version.
   """
   def rotation_needed({_, id} = place) do
-    if Repo.exists?(keys_of(place)) do
-      Repo.update_all(from(o in owner_table(place), where: o.id == ^id),
-        set: [key_rotation_needed: true]
-      )
+    needed =
+      Repo.in_turn(owner_table(place), id, fn ->
+        if Repo.exists?(keys_of(place)) do
+          Repo.update_all(from(o in owner_table(place), where: o.id == ^id),
+            set: [key_rotation_needed: true]
+          )
 
-      announce(place, "key_rotation_needed", %{})
-    end
+          true
+        end
+      end)
 
+    if needed, do: announce(place, "key_rotation_needed", %{})
     :ok
   end
 

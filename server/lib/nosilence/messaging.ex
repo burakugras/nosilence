@@ -198,37 +198,34 @@ defmodule Nosilence.Messaging do
          :ok <- message_allowed(user) do
       ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
 
-      message =
-        Repo.insert!(
-          %Message{
-            channel_id: channel.id,
-            author_id: user.id,
-            content: sealed.content,
-            encryption: @encryption,
-            key_version: sealed.key_version,
-            search_tokens: sealed.search_tokens,
-            mentions: ids,
-            mention_scope: scope,
-            reply_to_id: original && original.id,
-            attachments: files,
-            poll: poll,
-            thread_id: root && root.id
-          },
-          log: false
-        )
-        |> Map.put(:author, user)
-        |> with_reply_preview(original)
+      row =
+        %Message{
+          channel_id: channel.id,
+          author_id: user.id,
+          content: sealed.content,
+          encryption: @encryption,
+          key_version: sealed.key_version,
+          search_tokens: sealed.search_tokens,
+          mentions: ids,
+          mention_scope: scope,
+          reply_to_id: original && original.id,
+          attachments: files,
+          poll: poll,
+          thread_id: root && root.id
+        }
 
-      :ok = Nosilence.Attachments.bind(files, :message, message.id)
+      with {:ok, message} <- Nosilence.Attachments.insert_with(row, files, :message) do
+        message = message |> Map.put(:author, user) |> with_reply_preview(original)
 
-      # Writing somewhere means you have caught up with it.
-      if root,
-        do: Threads.replied(root, message, ids),
-        else: advance_read(user.id, channel.id, message)
+        # Writing somewhere means you have caught up with it.
+        if root,
+          do: Threads.replied(root, message, ids),
+          else: advance_read(user.id, channel.id, message)
 
-      Events.broadcast(channel.community_id, "message_created", to_payload(message))
-      Nosilence.Metrics.count("messages")
-      {:ok, message}
+        Events.broadcast(channel.community_id, "message_created", to_payload(message))
+        Nosilence.Metrics.count("messages")
+        {:ok, message}
+      end
     end
   end
 

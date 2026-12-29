@@ -359,14 +359,34 @@ defmodule Nosilence.Communities do
   remove them from voice.
   """
   def remove_member(%User{} = actor, community_id, member_user_id) do
-    with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member) do
-      Repo.delete!(target)
-      Nosilence.CommunityStats.member_left(target.community_id)
-      Nosilence.Moderation.record(target.community_id, actor, target.user_id, "remove", nil, %{})
+    removed =
+      in_turn(community_id, fn ->
+        with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member),
+             :ok <- Repo.remove(target) do
+          cid = target.community_id
+          Nosilence.CommunityStats.member_left(cid)
+          Nosilence.Moderation.record(cid, actor, target.user_id, "remove", nil, %{})
+          {:ok, target}
+        end
+      end)
+
+    with {:ok, target} <- removed do
       Events.broadcast(target.community_id, "member_removed", %{user_id: target.user_id})
       # What follows goes with a new key they never get (ADR 0030).
       Nosilence.GroupKeys.rotation_needed({:community, target.community_id})
       {:ok, %{voice_rooms: voice_rooms(target.community_id)}}
+    end
+  end
+
+  @doc """
+  Runs `fun` while nobody else changes who is in the community, or as what
+  (ADR 0189). Joining, leaving, removing, banning, roles and handing over all
+  go through it, so there is always one owner and a ban always holds.
+  """
+  def in_turn(community_id, fun) do
+    case Ecto.UUID.cast(community_id) do
+      {:ok, id} -> Repo.in_turn(Community, id, fun)
+      :error -> {:error, :not_found}
     end
   end
 
@@ -390,9 +410,13 @@ defmodule Nosilence.Communities do
   @doc "Makes a member a moderator or a moderator a member. Owner only."
   def set_role(%User{} = owner, community_id, user_id, role)
       when role in ["moderator", "member"] do
-    with {:ok, target} <- act_on(owner, community_id, user_id, :manage_roles) do
-      target |> Ecto.Changeset.change(role: role) |> Repo.update!()
+    changed =
+      in_turn(community_id, fn ->
+        with {:ok, target} <- act_on(owner, community_id, user_id, :manage_roles),
+             do: {:ok, target |> Ecto.Changeset.change(role: role) |> Repo.update!()}
+      end)
 
+    with {:ok, target} <- changed do
       Events.broadcast(target.community_id, "member_updated", %{
         user_id: target.user_id,
         role: role
@@ -406,9 +430,16 @@ defmodule Nosilence.Communities do
 
   @doc "Leaves a community. The owner cannot leave; they delete the community instead."
   def leave_community(%User{} = user, community_id) do
-    with {:ok, membership} <- authorize(user, community_id, :leave) do
-      Repo.delete!(membership)
-      Nosilence.CommunityStats.member_left(membership.community_id)
+    left =
+      in_turn(community_id, fn ->
+        with {:ok, membership} <- authorize(user, community_id, :leave),
+             :ok <- Repo.remove(membership) do
+          Nosilence.CommunityStats.member_left(membership.community_id)
+          {:ok, membership}
+        end
+      end)
+
+    with {:ok, membership} <- left do
       Events.broadcast(membership.community_id, "member_removed", %{user_id: user.id})
       Nosilence.GroupKeys.rotation_needed({:community, membership.community_id})
       :ok
@@ -518,9 +549,9 @@ defmodule Nosilence.Communities do
 
   @doc "Deletes a channel and everything in it. Owner only. Returns the channel."
   def delete_channel(%User{} = user, channel_id) do
-    with {:ok, channel, _} <- authorize_channel(user, channel_id, :manage_channels) do
-      holders = SidebarPins.holders(channel.id)
-      Repo.delete!(channel)
+    with {:ok, channel, _} <- authorize_channel(user, channel_id, :manage_channels),
+         holders = SidebarPins.holders(channel.id),
+         :ok <- Repo.remove(channel) do
       Events.broadcast(channel.community_id, "channels_changed", %{})
       SidebarPins.tell(holders)
       {:ok, channel}
@@ -651,54 +682,74 @@ defmodule Nosilence.Communities do
   @doc """
   Joins the community behind an invite. Already being a member is fine and does
   not use up the invite. The use counter is increased in the same statement that
-  checks the limits, so two people cannot both take the last use.
+  checks the limits, so two people cannot both take the last use. A second
+  click finds the user already in, even when the first one took the last use.
   """
   def accept_invite(%User{} = user, token) do
-    with %Invite{} = invite <- find_active_invite(token) || {:error, :invalid_invite} do
-      cond do
-        Repo.get_by(Membership, community_id: invite.community_id, user_id: user.id) ->
-          {:ok, Repo.get!(Community, invite.community_id)}
+    with %Invite{} = invite <- find_active_invite(token) || already_in(user, token) do
+      cid = invite.community_id
 
-        Nosilence.Moderation.banned?(invite.community_id, user.id) ->
-          {:error, :banned}
+      joined =
+        in_turn(cid, fn ->
+          cond do
+            Repo.get_by(Membership, community_id: cid, user_id: user.id) -> :already
+            Nosilence.Moderation.banned?(cid, user.id) -> {:error, :banned}
+            true -> use_invite(user, invite)
+          end
+        end)
 
-        true ->
-          join_with_invite(user, invite)
+      case joined do
+        :already -> joined_community(cid)
+        :ok -> announce_join(user, invite)
+        {:error, _} = error -> error
       end
     end
   end
 
-  defp join_with_invite(user, invite) do
-    Multi.new()
-    |> Multi.update_all(:use, from(i in active_invites(), where: i.id == ^invite.id),
-      inc: [uses: 1]
-    )
-    |> Multi.run(:check, fn _repo, %{use: {count, _}} ->
-      if count == 1, do: {:ok, :used}, else: {:error, :invalid_invite}
-    end)
-    |> Multi.insert(
-      :membership,
-      %Membership{community_id: invite.community_id, user_id: user.id, role: "member"},
-      on_conflict: :nothing,
-      conflict_target: [:community_id, :user_id]
-    )
-    |> Repo.transaction()
-    |> case do
-      {:ok, _} ->
-        Nosilence.CommunityStats.member_joined(invite.community_id, invite.id)
-
-        Events.broadcast(invite.community_id, "member_joined", %{
-          user_id: user.id,
-          display_name: user.display_name
-        })
-
-        Events.memberships_changed(user.id)
-
-        {:ok, Repo.get!(Community, invite.community_id)}
-
-      {:error, :check, reason, _} ->
-        {:error, reason}
+  # The link is used up or over, but the user is in: with its last use, say.
+  defp already_in(user, token) do
+    with %Invite{community_id: cid} <- find_invite(Invite, token),
+         %Membership{} <- Repo.get_by(Membership, community_id: cid, user_id: user.id) do
+      joined_community(cid)
+    else
+      _ -> {:error, :invalid_invite}
     end
+  end
+
+  # Deleted while the user was joining: the link leads nowhere now.
+  defp joined_community(id) do
+    case Repo.get(Community, id) do
+      nil -> {:error, :invalid_invite}
+      community -> {:ok, community}
+    end
+  end
+
+  defp use_invite(user, invite) do
+    {count, _} =
+      Repo.update_all(from(i in active_invites(), where: i.id == ^invite.id), inc: [uses: 1])
+
+    if count == 1 do
+      Repo.insert!(%Membership{
+        community_id: invite.community_id,
+        user_id: user.id,
+        role: "member"
+      })
+
+      Nosilence.CommunityStats.member_joined(invite.community_id, invite.id)
+      :ok
+    else
+      {:error, :invalid_invite}
+    end
+  end
+
+  defp announce_join(user, invite) do
+    Events.broadcast(invite.community_id, "member_joined", %{
+      user_id: user.id,
+      display_name: user.display_name
+    })
+
+    Events.memberships_changed(user.id)
+    joined_community(invite.community_id)
   end
 
   ## Account deletion and export (used by Nosilence.Privacy)
@@ -780,17 +831,19 @@ defmodule Nosilence.Communities do
     count
   end
 
-  defp find_active_invite(token) when is_binary(token) do
+  defp find_active_invite(token), do: find_invite(active_invites(), token)
+
+  defp find_invite(invites, token) when is_binary(token) do
     case Base.url_decode64(token, padding: false) do
       {:ok, raw} when byte_size(raw) == 32 ->
-        Repo.one(from i in active_invites(), where: i.token_hash == ^hash(raw))
+        Repo.one(from i in invites, where: i.token_hash == ^hash(raw))
 
       _ ->
         nil
     end
   end
 
-  defp find_active_invite(_), do: nil
+  defp find_invite(_invites, _token), do: nil
 
   defp active_invites do
     now = DateTime.utc_now(:second)

@@ -29,12 +29,7 @@ defmodule Nosilence.Communities.Succession do
 
   @doc "Starts a voluntary transfer. `candidate_ids`: 1 to 3 members, in order."
   def offer(%User{} = owner, community_id, candidate_ids) do
-    with {:ok, membership} <- Communities.authorize(owner, community_id, :transfer_ownership),
-         :ok <- cooled_down(membership.community_id),
-         {:ok, candidates} <- candidates(membership.community_id, candidate_ids, owner.id) do
-      cancel_open(membership.community_id)
-      start(membership.community_id, candidates, "voluntary")
-    end
+    start(owner, community_id, candidate_ids, "voluntary")
   end
 
   @doc """
@@ -43,20 +38,21 @@ defmodule Nosilence.Communities.Succession do
   not apply: refusing would leave only deleting the community.
   """
   def offer_on_account_deletion(%User{} = owner, community_id, candidate_ids) do
-    with {:ok, membership} <- Communities.authorize(owner, community_id, :transfer_ownership),
-         {:ok, candidates} <- candidates(membership.community_id, candidate_ids, owner.id) do
-      cancel_open(membership.community_id)
-      start(membership.community_id, candidates, "account_deleted")
-    end
+    start(owner, community_id, candidate_ids, "account_deleted")
   end
 
   @doc "The owner withdraws a voluntary transfer."
   def cancel(%User{} = owner, community_id) do
-    with {:ok, membership} <- Communities.authorize(owner, community_id, :transfer_ownership) do
-      cancel_open(membership.community_id)
-      changed(membership.community_id)
-      :ok
-    end
+    withdrawn =
+      Communities.in_turn(community_id, fn ->
+        with {:ok, membership} <-
+               Communities.authorize(owner, community_id, :transfer_ownership) do
+          cancel_open(membership.community_id)
+          {:ok, membership.community_id}
+        end
+      end)
+
+    with {:ok, id} <- withdrawn, do: changed(id)
   end
 
   @doc """
@@ -90,26 +86,9 @@ defmodule Nosilence.Communities.Succession do
 
   @doc "The current candidate accepts: they become owner."
   def accept(%User{} = user, transfer_id) do
-    with %OwnershipTransfer{} = t <- offered_to(user, transfer_id),
-         %Membership{} = candidate <-
-           Repo.get_by(Membership, community_id: t.community_id, user_id: user.id) do
-      {:ok, previous} =
-        Repo.transaction(fn ->
-          # A voluntary transfer leaves the previous owner as a moderator.
-          {_, previous} =
-            Repo.update_all(
-              from(m in Membership,
-                where: m.community_id == ^t.community_id and m.role == "owner",
-                select: m.user_id
-              ),
-              set: [role: "moderator"]
-            )
-
-          candidate |> Ecto.Changeset.change(role: "owner") |> Repo.update!()
-          t |> Ecto.Changeset.change(status: "accepted") |> Repo.update!()
-          previous
-        end)
-
+    with %OwnershipTransfer{community_id: id} = t <- offered_to(user, transfer_id),
+         {:ok, previous} <-
+           Communities.in_turn(id, fn -> hand_over(user, transfer_id) end) do
       # Both pages change at once: the old owner loses the owner's controls.
       for id <- previous,
           do:
@@ -120,6 +99,27 @@ defmodule Nosilence.Communities.Succession do
       :ok
     else
       _ -> {:error, :not_found}
+    end
+  end
+
+  # Read again in turn: the owner may have withdrawn it just now.
+  defp hand_over(user, transfer_id) do
+    with %OwnershipTransfer{} = t <- offered_to(user, transfer_id),
+         %Membership{} = candidate <-
+           Repo.get_by(Membership, community_id: t.community_id, user_id: user.id) do
+      # A voluntary transfer leaves the previous owner as a moderator.
+      {_, previous} =
+        Repo.update_all(
+          from(m in Membership,
+            where: m.community_id == ^t.community_id and m.role == "owner",
+            select: m.user_id
+          ),
+          set: [role: "moderator"]
+        )
+
+      candidate |> Ecto.Changeset.change(role: "owner") |> Repo.update!()
+      t |> Ecto.Changeset.change(status: "accepted") |> Repo.update!()
+      {:ok, previous}
     end
   end
 
@@ -154,18 +154,30 @@ defmodule Nosilence.Communities.Succession do
 
   ## Internals
 
-  defp start(community_id, candidates, kind) do
-    t =
-      Repo.insert!(%OwnershipTransfer{
-        community_id: community_id,
-        candidates: candidates,
-        current: 0,
-        kind: kind,
-        deadline: deadline()
-      })
+  defp start(owner, community_id, candidate_ids, kind) do
+    started =
+      Communities.in_turn(community_id, fn ->
+        with {:ok, %{community_id: id}} <-
+               Communities.authorize(owner, community_id, :transfer_ownership),
+             :ok <- if(kind == "voluntary", do: cooled_down(id), else: :ok),
+             {:ok, candidates} <- candidates(id, candidate_ids, owner.id) do
+          cancel_open(id)
 
-    ask(t)
-    {:ok, t}
+          {:ok,
+           Repo.insert!(%OwnershipTransfer{
+             community_id: id,
+             candidates: candidates,
+             current: 0,
+             kind: kind,
+             deadline: deadline()
+           })}
+        end
+      end)
+
+    with {:ok, t} <- started do
+      ask(t)
+      {:ok, t}
+    end
   end
 
   # Ask the current candidate, skipping anyone who has left in the meantime.
@@ -180,23 +192,42 @@ defmodule Nosilence.Communities.Succession do
     end
   end
 
-  defp advance(%OwnershipTransfer{} = t) do
+  defp advance(%OwnershipTransfer{id: id, current: current} = t) do
+    moved =
+      Communities.in_turn(t.community_id, fn ->
+        # Only the offer as it was: accepted, withdrawn or moved on meanwhile
+        # (two declines at once), there is nothing to do.
+        case Repo.get(OwnershipTransfer, id) do
+          %{status: "offered", current: ^current} = t -> move_on(t)
+          _ -> :unchanged
+        end
+      end)
+
+    case moved do
+      {:ask, t} -> ask(t)
+      :over -> changed(t.community_id)
+      :unchanged -> :ok
+    end
+  end
+
+  defp move_on(t) do
     next = t.current + 1
 
     cond do
       next < length(t.candidates) ->
-        t |> Ecto.Changeset.change(current: next, deadline: deadline()) |> Repo.update!() |> ask()
+        change = Ecto.Changeset.change(t, current: next, deadline: deadline())
+        {:ask, Repo.update!(change)}
 
       t.kind == "voluntary" ->
         # Nobody accepted: the owner simply stays owner.
         t |> Ecto.Changeset.change(status: "declined") |> Repo.update!()
-        changed(t.community_id)
+        :over
 
       true ->
         # The owner is gone and nobody accepted: warn everyone, then delete.
         delete_at = DateTime.add(DateTime.utc_now(:second), config(:final_notice_days), :day)
         t |> Ecto.Changeset.change(status: "deleting", delete_at: delete_at) |> Repo.update!()
-        changed(t.community_id)
+        :over
     end
   end
 

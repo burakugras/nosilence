@@ -45,7 +45,13 @@ defmodule Nosilence.Attachments do
   Prepares an upload of `bytes` bytes (the encrypted size): `{:ok, id,
   upload_url}`, or the limit it breaks.
   """
-  def create_upload(%User{} = user, bytes) when is_integer(bytes) do
+  def create_upload(%User{} = user, bytes) when is_integer(bytes),
+    # In turn (ADR 0189): uploads begun at once do not share the same room.
+    do: Repo.in_turn(User, user.id, fn -> begin_upload(user, bytes) end)
+
+  def create_upload(_user, _bytes), do: {:error, {:invalid, "bytes"}}
+
+  defp begin_upload(user, bytes) do
     l = limits()
 
     cond do
@@ -65,8 +71,6 @@ defmodule Nosilence.Attachments do
         end
     end
   end
-
-  def create_upload(_user, _bytes), do: {:error, {:invalid, "bytes"}}
 
   @doc "Bytes the user stores (`:all`) or uploaded in the last day (`:day`)."
   def used(%User{id: user_id}, :all) do
@@ -125,17 +129,41 @@ defmodule Nosilence.Attachments do
 
   def prepare(_user, _, _kind), do: {:error, {:invalid, "attachments"}}
 
-  @doc "Binds checked files to the message just sent (`:message` or `:conversation_message`)."
-  def bind([], _field, _id), do: :ok
+  @doc """
+  Saves the message `row` (`:message` or `:conversation_message`) and binds its
+  checked files to it: `{:ok, message}`. A file goes with one message only: if
+  another one sent at the same moment took it, nothing is saved.
+  """
+  def insert_with(row, [], _field), do: {:ok, Repo.insert!(row, log: false)}
 
-  def bind(metas, field, message_id) do
-    ids = Enum.map(metas, & &1["id"])
+  def insert_with(row, metas, field) do
+    ids = metas |> Enum.map(& &1["id"]) |> Enum.uniq()
 
-    Repo.update_all(from(a in Attachment, where: a.id in ^ids),
-      set: [{field_column(field), message_id}]
-    )
+    {:ok, result} =
+      Repo.transaction(fn ->
+        free =
+          Repo.all(
+            from a in Attachment,
+              where: a.id in ^ids and is_nil(a.message_id) and is_nil(a.conversation_message_id),
+              order_by: a.id,
+              select: a.id,
+              lock: "FOR UPDATE"
+          )
 
-    :ok
+        if length(free) == length(ids) do
+          message = Repo.insert!(row, log: false)
+
+          Repo.update_all(from(a in Attachment, where: a.id in ^ids),
+            set: [{field_column(field), message.id}]
+          )
+
+          {:ok, message}
+        else
+          {:error, {:invalid, "attachments"}}
+        end
+      end)
+
+    result
   end
 
   @doc "Deletes a message's files now (the message is being deleted)."

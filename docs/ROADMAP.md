@@ -162,3 +162,5 @@ Postponed on purpose. Reviewed at the start of every phase.
 | On a phone: the system's Back closes an open sheet, panel or dialog before it leaves the page; the rest of the try on a real iPhone (`tools/phone`): signing in worked and the keyboard was fixed for it, but the fix itself, holding a message, sending a photo and a call were not tried there yet | ADR 0164 | When Burak returns to mobile (paused 2026-12-28) |
 | Drawings over the game itself for the one who shares: a see-through window of the desktop app over the shared screen or window; today they show in the sharer's own view of the stream | ADR 0182 | If asked for |
 | Freezing a shared picture to draw on it longer, and sending it to the chat | ADR 0182 | If asked for |
+| `field-offset` 0.3.8 in the desktop lockfile (0.3.6 is yanked; Linux only) | ADR 0189 | After 2027-01-10 (two weeks old) |
+| `zbus` 5.19.2 / 6.10.0 and `zvariant` 5.15.2 in the desktop lockfile, then take their advisories off `.cargo/audit.toml` (Linux only) | ADR 0189 | After 2027-01-13 (two weeks old), and before any Linux build |

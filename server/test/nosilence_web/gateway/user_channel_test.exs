@@ -24,17 +24,43 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
   end
 
   test "signing a session out closes only that session's connection", %{owner: owner} do
-    {:ok, socket} =
-      connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(owner, "session-a")})
-
+    {:ok, socket} = connect_with(owner, session_id(owner))
     {:ok, _, _socket} = subscribe_and_join(socket, "user:" <> owner.id, %{})
 
-    Socket.disconnect_session(owner.id, "session-b")
+    Socket.disconnect_session(session_id(owner))
     refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 100
 
-    Socket.disconnect_session(owner.id, "session-a")
+    Socket.disconnect_session(socket.assigns.session_id)
     assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
   end
+
+  # Joining the own topic is up to the app: a stolen session need not (ADR 0189).
+  test "a session's end closes a connection that only follows a community", ctx do
+    id = session_id(ctx.member)
+    {:ok, socket} = connect_with(ctx.member, id)
+    {:ok, _, _} = subscribe_and_join(socket, "community:" <> ctx.community.id, %{})
+
+    Socket.disconnect_session(id)
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
+  test "a ticket or a connection of a session that ended opens nothing", ctx do
+    id = session_id(ctx.member)
+    {:ok, socket} = connect_with(ctx.member, id)
+    :ok = Nosilence.AccountSecurity.revoke_session(ctx.member, id)
+
+    assert :error = connect_with(ctx.member, id)
+    assert {:error, _} = subscribe_and_join(socket, "community:" <> ctx.community.id, %{})
+    assert {:error, _} = subscribe_and_join(socket, "user:" <> ctx.member.id, %{})
+  end
+
+  defp session_id(user) do
+    {session, _} = user |> Nosilence.Accounts.create_session() |> Nosilence.Accounts.get_session()
+    session.id
+  end
+
+  defp connect_with(user, session_id),
+    do: connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(user, session_id)})
 
   test "only the user can join their own topic", %{owner: owner, member: member} do
     {:ok, socket} = connect(Socket, %{}, connect_info: %{auth_token: Socket.sign_ticket(member)})
