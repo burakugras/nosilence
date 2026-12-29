@@ -206,3 +206,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0181](0181-stage-by-itself.md) | A setting of the desktop app: minimised, what you watch goes to its window over other programs without taking the keyboard, and comes back with the app |
 | [0182](0182-draw-on-stream.md) | Viewers draw on a shared screen with a pencil: lines and a "look here" ring that fade after five seconds, allowed or not by the one who shares, who can now see their own stream |
 | [0183](0183-sturdy.md) | A failure stays where it happens: error boundaries round each part of the page and the call, workers that outlive a database that is away, limits on what one person may make, and the missing indexes |
+| [0184](0184-wide-screens.md) | Wide windows: blocks side by side on Home, Friends and in the lobby, message lines of about a hundred letters, and a long community name clear of the right edge |

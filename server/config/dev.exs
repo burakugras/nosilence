@@ -108,6 +108,10 @@ config :nosilence, Nosilence.RateLimit, email_ip: [limit: 200, window: 60 * 60_0
 # minute, in an order that changes from run to run. Ten a minute elsewhere.
 config :nosilence, Nosilence.RateLimit, upload: [limit: 60, window: 60_000]
 
+# The whole suite signs in from one address, more than twenty times in a
+# minute. The limit for each account stays as it is.
+config :nosilence, Nosilence.RateLimit, sign_in_ip: [limit: 200, window: 60_000]
+
 # They also make communities, conversations and invites by the hundred.
 config :nosilence, Nosilence.RateLimit,
   community_create: [limit: 10_000, window: 60_000],
