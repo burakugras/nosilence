@@ -55,12 +55,17 @@ export function startFiles(web: boolean) {
           attrs: { crossorigin: true, ...attrs },
           injectTo: 'head' as const,
         })
-        return [
+        // Nothing is drawn before main.tsx has set the theme: a light window
+        // began dark (ADR 0188). It is small, and first in line.
+        const first = '<script type="module"'
+        if (!html.includes(first)) throw new Error('no script in the page')
+        const tags = [
           ...[start.fileName, ...start.imports]
             .filter((file) => !html.includes(`/${file}"`))
             .map((file) => link({ rel: 'modulepreload', href: `/${file}` })),
           ...(web ? [link({ rel: 'preload', as: 'fetch', href: '/api/me' })] : []),
         ]
+        return { html: html.replace(first, `${first} blocking="render"`), tags }
       },
     },
   }

@@ -36,6 +36,8 @@ export default {
       .getByRole("button", { name: "Community settings" })
       .click();
     const picker = A.getByRole("group", { name: "Colour" });
+    // The settings' code comes with their first opening (ADR 0187).
+    await picker.waitFor();
     t.expect(
       (await picker.getByRole("radio").count()) === 8 &&
         (await picker.getByRole("radio", { checked: true }).count()) === 1,

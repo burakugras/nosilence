@@ -21,7 +21,10 @@ import './phone.css'
 import { startingLanguage, wordsOf } from './i18n/words'
 import { fetchPageOf } from './pages'
 import { loadCode } from './loadCode'
+import { startTheme } from './themeNow'
 
+// Dark or light before the first paint (ADR 0016, 0188).
+startTheme()
 wordsOf(startingLanguage()).catch(() => undefined)
 fetchPageOf(window.location.pathname)
 void loadCode(() => import('./start'))

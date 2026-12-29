@@ -6,13 +6,10 @@ import { ConfirmHost } from './ui/Modal'
 import { PartGuard } from './ui/Guard'
 import { startColumns } from './layout/columns'
 import { startPhone } from './ui/phone'
-import { startTheme } from './theme'
 import { startLanguage } from './i18n'
 import { readyPageOf } from './parts'
 import { fetchTheRest } from './ui/later'
 
-// Dark or light before the first paint (ADR 0016).
-startTheme()
 startColumns()
 startPhone()
 readyPageOf(window.location.pathname)
