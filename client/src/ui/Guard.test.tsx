@@ -2,7 +2,6 @@
 // A failure stays in the part it happened in (ADR 0183).
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadVoiceRoom } from '../voice/loadVoiceRoom'
 import { DialogGuard, PartGuard } from './Guard'
 
 let broken = true
@@ -60,26 +59,5 @@ describe('a part that fails', () => {
       </DialogGuard>,
     )
     expect(close).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe("the call's code", () => {
-  it('is asked for again when it did not come, three times in all', async () => {
-    vi.useFakeTimers()
-    const VoiceRoom = (() => null) as never
-    const load = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue({ VoiceRoom })
-    const got = loadVoiceRoom(load)
-    await vi.advanceTimersByTimeAsync(500)
-    expect((await got).default).toBe(VoiceRoom)
-    expect(load).toHaveBeenCalledTimes(2)
-
-    const never = vi.fn().mockRejectedValue(new Error('offline'))
-    const failed = expect(loadVoiceRoom(never)).rejects.toThrow('offline')
-    await vi.advanceTimersByTimeAsync(3000)
-    await failed
-    expect(never).toHaveBeenCalledTimes(3)
   })
 })

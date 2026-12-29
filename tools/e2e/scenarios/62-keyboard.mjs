@@ -139,6 +139,7 @@ export default {
     await A.getByRole("button", { name: "Settings" }).click();
     const settings = A.getByRole("dialog", { name: "Settings" });
     const nav = settings.getByRole("navigation", { name: "Settings" });
+    await nav.waitFor();
     t.expect(
       (await nav.locator('[tabindex="0"]').count()) === 1,
       "the settings sections have one Tab stop",

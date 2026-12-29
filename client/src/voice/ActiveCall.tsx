@@ -25,11 +25,12 @@ import { noteCalled, takeCallOver } from './ready'
 import { Guard } from '../ui/Guard'
 import { toast } from '../ui/toasts'
 import { t } from '../i18n'
-import { loadVoiceRoom } from './loadVoiceRoom'
+import { loadCode } from '../loadCode'
 
 // LiveKit is large; load it only when the user joins a channel. React keeps a
 // failed load for good, so the next call gets a new one.
-const newRoom = () => lazy(() => loadVoiceRoom(() => import('./VoiceRoom')))
+const newRoom = () =>
+  lazy(() => loadCode(() => import('./VoiceRoom').then((m) => ({ default: m.VoiceRoom }))))
 let room = newRoom()
 
 function VoiceRoom(props: ComponentProps<typeof room>) {

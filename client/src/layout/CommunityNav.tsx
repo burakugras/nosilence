@@ -11,7 +11,7 @@ import { Link } from '../components/Link'
 import { totalUnread, useConversations } from '../social/conversationsStore'
 import { useFriendRequests } from '../social/friendsStore'
 import { PinnedPlaces } from '../sidebarPins/PinnedPlaces'
-import { HelpButton } from '../help/HelpDialog'
+import { HelpButton } from '../help/HelpButton'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
 

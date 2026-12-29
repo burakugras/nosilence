@@ -12,7 +12,10 @@ import { forgetSettingsSections } from './settings/settingsDialog'
 import { ConfirmHost } from './ui/Modal'
 import { dropQuestion } from './ui/confirm'
 // The app's words (ADR 0084): English in every test.
-import './i18n'
+import i18n from './i18n'
+import en from './i18n/locales/en'
+
+i18n.addResourceBundle('en', 'translation', en)
 
 // The app's confirm dialog (ADR 0097), as main.tsx mounts it (not in the
 // node environment, which has no page).

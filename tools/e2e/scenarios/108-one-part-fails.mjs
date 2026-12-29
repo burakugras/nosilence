@@ -50,7 +50,7 @@ export default {
     };
     await A.goto(APP + t.channelUrl());
     await settled(A);
-    await A.route(/VoiceRoom[^/]*\.js/, lost);
+    await A.route(/VoiceRoom-[^/]*\.js/, lost);
     const join = A.locator(".side-list").getByRole("button", {
       name: /^Join /,
     });
@@ -63,7 +63,7 @@ export default {
       await A.locator(".composer textarea").isVisible(),
       "the channel is still there",
     );
-    await A.unroute(/VoiceRoom[^/]*\.js/, lost);
+    await A.unroute(/VoiceRoom-[^/]*\.js/, lost);
     await join.first().click();
     await connected(A).waitFor({ timeout: 20_000 });
   },

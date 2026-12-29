@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchTheRest } from '../ui/later'
 import { ApiError } from '../api/http'
 import type { Message } from '../api/messages'
 import type { CommunityListener, ConnectCommunity } from '../gateway/types'
@@ -182,6 +183,9 @@ const communityMenu = async () => {
   return screen.getByRole('dialog', { name: 'Ekip menu' })
 }
 
+// The later parts (ADR 0187) are here before any test: reading them takes a while.
+beforeAll(fetchTheRest, 60_000)
+
 describe('a community', () => {
   beforeEach(() => {
     role = 'owner'
@@ -309,7 +313,7 @@ describe('a community', () => {
     expect(within(menu).getByRole('button', { name: /Delete community/ })).toBeInTheDocument()
 
     fireEvent.click(within(menu).getByRole('button', { name: /Community settings/ }))
-    const settings = screen.getByRole('dialog', { name: 'Ekip' })
+    const settings = await screen.findByRole('dialog', { name: 'Ekip' })
     for (const section of ['Overview', 'Channels', 'Members and roles', 'Invites', 'Ownership'])
       expect(within(settings).getByRole('button', { name: section })).toBeInTheDocument()
 
@@ -324,7 +328,7 @@ describe('a community', () => {
     fireEvent.click(
       within(await communityMenu()).getByRole('button', { name: /Community settings/ }),
     )
-    const settings = screen.getByRole('dialog', { name: 'Ekip' })
+    const settings = await screen.findByRole('dialog', { name: 'Ekip' })
     const field = within(settings).getByRole('textbox', { name: 'Community name' })
     const save = within(settings).getByRole('button', { name: 'Save' })
     // Unchanged: nothing to save.
