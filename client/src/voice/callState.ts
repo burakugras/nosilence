@@ -16,6 +16,8 @@ export type CallStatus = E2eeStatus | { state: 'ended'; reason: 'unsupported' }
 
 export type CallState = {
   status: CallStatus | null
+  /** The voice server is away and is being tried again (ADR 0186). */
+  lost?: boolean
   /** Round trip of our audio and the share of incoming packets lost, recently. */
   rttMs?: number
   lossRate?: number

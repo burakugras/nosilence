@@ -142,7 +142,7 @@ defmodule Nosilence.Attachments do
   def delete_for(field, message_id) do
     column = field_column(field)
     rows = Repo.all(from a in Attachment, where: field(a, ^column) == ^message_id)
-    Enum.each(rows, &Storage.delete(key(&1.id)))
+    rows |> Enum.map(&key(&1.id)) |> Storage.delete()
     Repo.delete_all(from a in Attachment, where: field(a, ^column) == ^message_id)
     :ok
   end
@@ -162,7 +162,7 @@ defmodule Nosilence.Attachments do
               a.inserted_at < ^before
       )
 
-    Enum.each(rows, &Storage.delete(key(&1.id)))
+    rows |> Enum.map(&key(&1.id)) |> Storage.delete()
     {count, _} = Repo.delete_all(from a in Attachment, where: a.id in ^Enum.map(rows, & &1.id))
     count
   end

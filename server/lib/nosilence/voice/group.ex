@@ -15,6 +15,9 @@ defmodule Nosilence.Voice.Group do
       changes whoever leaves and however (ADR 0007).
     * Someone whose key package the members refuse starts over alone; the
       others' call goes on (ADR 0185).
+    * Before the next change, each member says whether the commit was good
+      (ADR 0186). If more say no than yes, it is taken back and who made it
+      starts over; else those who say no do.
 
   One process per voice channel with anyone connected; it stops when the
   channel is empty. Sessions (gateway channel processes) are monitored.
@@ -36,8 +39,13 @@ defmodule Nosilence.Voice.Group do
     queue: [],
     # nil | %{change, committer, timer, ref, tried, refused}
     in_flight: nil,
-    # user_id => when their key packages were refused (ms, monotonic)
-    refused: %{}
+    # user_id => when they were sent away to start over (ms, monotonic)
+    refused: %{},
+    # nil | what was committed last, until the members have answered:
+    # %{epoch, change, committer, members, waiting, good, bad, timer, ref}
+    settling: nil,
+    # user_id => commits of theirs that failed: they are asked last
+    doubts: %{}
   ]
 
   ## Client API (called from the gateway)
@@ -79,6 +87,17 @@ defmodule Nosilence.Voice.Group do
     case whereis(channel_id) do
       nil -> :ok
       group -> GenServer.cast(group, {:refuse, user_id, pid, epoch})
+    end
+  end
+
+  @doc """
+  Whether the commit for `epoch` was good on this device: it could be applied
+  and did what was announced (for who was added: the Welcome let them in).
+  """
+  def applied(channel_id, user_id, pid, epoch, ok?) do
+    case whereis(channel_id) do
+      nil -> :ok
+      group -> GenServer.cast(group, {:applied, user_id, pid, epoch, ok?})
     end
   end
 
@@ -152,6 +171,18 @@ defmodule Nosilence.Voice.Group do
     end
   end
 
+  def handle_cast({:applied, user_id, pid, epoch, ok?}, state) do
+    with %{epoch: ^epoch, waiting: waiting} = s <- state.settling,
+         true <- MapSet.member?(waiting, user_id),
+         %{pid: ^pid} <- state.sessions[user_id] do
+      s = %{s | waiting: MapSet.delete(waiting, user_id)}
+      s = if ok?, do: %{s | good: [user_id | s.good]}, else: %{s | bad: [user_id | s.bad]}
+      settle(%{state | settling: s})
+    else
+      _ -> {:noreply, state}
+    end
+  end
+
   defp do_join({user_id, pid, key_package}, _from, state) do
     state = supersede(state, user_id)
     Process.monitor(pid)
@@ -179,6 +210,12 @@ defmodule Nosilence.Voice.Group do
 
   def handle_info({:commit_timeout, _stale}, state), do: {:noreply, state}
 
+  # Who has not answered by now does not count.
+  def handle_info({:settle_timeout, ref}, %{settling: %{ref: ref} = s} = state),
+    do: settle(%{state | settling: %{s | waiting: MapSet.new()}})
+
+  def handle_info({:settle_timeout, _stale}, state), do: {:noreply, state}
+
   ## Changes
 
   # The committer did not answer, or refused: ask the next member. With nobody
@@ -200,17 +237,69 @@ defmodule Nosilence.Voice.Group do
     end
   end
 
+  # They start over with fresh keys; a member's old leaf is taken out.
   defp turn_away(state, user_id) do
     notify(state, user_id, "reset", %{})
     now = System.monotonic_time(:millisecond)
     times = [now | recent(state, user_id, now)]
-
-    %{
-      state
-      | sessions: Map.delete(state.sessions, user_id),
-        refused: Map.put(state.refused, user_id, times)
-    }
+    leave(%{state | refused: Map.put(state.refused, user_id, times)}, user_id)
   end
+
+  ## Settling a commit (ADR 0186)
+
+  defp settle(%{settling: s} = state) do
+    if MapSet.size(s.waiting) > 0 do
+      {:noreply, state}
+    else
+      Process.cancel_timer(s.timer)
+      %{state | settling: nil} |> judge(s) |> continue()
+    end
+  end
+
+  # The newcomer judges only their own Welcome: one of a group that is not the
+  # members' is the committer's doing, or their own.
+  defp judge(state, %{change: change} = s) do
+    newcomer = with {:add, user_id} <- change, do: user_id, else: (_ -> nil)
+    good = List.delete(s.good, newcomer)
+    bad = List.delete(s.bad, newcomer)
+
+    cond do
+      length(bad) > length(good) ->
+        take_back(state, s, good, newcomer)
+
+      s.bad != [] ->
+        state = if newcomer in s.bad, do: doubt(state, s.committer), else: state
+        Enum.reduce(s.bad, state, &turn_away(&2, &1))
+
+      true ->
+        state
+    end
+  end
+
+  # The members are still where they were before it; who made it, and who went
+  # along with it, are not.
+  defp take_back(state, s, good, newcomer) do
+    state = doubt(%{state | epoch: s.epoch, members: s.members}, s.committer)
+
+    state =
+      Enum.reduce([s.committer | good], state, fn user_id, state ->
+        if Map.has_key?(state.sessions, user_id), do: turn_away(state, user_id), else: state
+      end)
+
+    # Whom they let in is in a group nobody else has.
+    state =
+      if newcomer && Map.has_key?(state.sessions, newcomer) do
+        notify(state, newcomer, "reset", %{})
+        leave(state, newcomer)
+      else
+        state
+      end
+
+    if match?({:remove, _}, s.change), do: enqueue(state, s.change), else: state
+  end
+
+  defp doubt(state, user_id),
+    do: %{state | doubts: Map.update(state.doubts, user_id, 1, &(&1 + 1))}
 
   defp refused_too_often?(state, user_id),
     do: length(recent(state, user_id, System.monotonic_time(:millisecond))) >= @max_refused
@@ -233,7 +322,13 @@ defmodule Nosilence.Voice.Group do
   defp leave(state, user_id) do
     {_, sessions} = Map.pop(state.sessions, user_id)
     queue = Enum.reject(state.queue, &(&1 == {:add, user_id}))
-    state = %{state | sessions: sessions, queue: queue}
+
+    state = %{
+      state
+      | sessions: sessions,
+        queue: queue,
+        settling: without(state.settling, user_id)
+    }
 
     state =
       case state.in_flight do
@@ -251,6 +346,10 @@ defmodule Nosilence.Voice.Group do
 
     if user_id in state.members, do: enqueue(state, {:remove, user_id}), else: state
   end
+
+  # Someone who is gone is not waited for; the timer ends it if they were last.
+  defp without(nil, _user_id), do: nil
+  defp without(s, user_id), do: %{s | waiting: MapSet.delete(s.waiting, user_id)}
 
   # Nobody left: stop. Only people waiting to join: one of them starts afresh.
   defp continue(%{sessions: sessions} = state) when map_size(sessions) == 0,
@@ -276,14 +375,25 @@ defmodule Nosilence.Voice.Group do
         epoch: 0,
         members: [creator],
         queue: Enum.map(waiting, &{:add, &1}),
-        in_flight: cancel(state.in_flight)
+        in_flight: cancel(state.in_flight),
+        settling: cancel(state.settling)
     }
   end
 
   defp reset(state) do
     # Last resort: everyone rejoins with fresh keys and a new group.
     Enum.each(state.sessions, fn {_, s} -> send(s.pid, {:voice_group, "reset", %{}}) end)
-    %{state | sessions: %{}, members: [], group_id: nil, epoch: nil, queue: [], in_flight: nil}
+
+    %{
+      state
+      | sessions: %{},
+        members: [],
+        group_id: nil,
+        epoch: nil,
+        queue: [],
+        in_flight: nil,
+        settling: cancel(state.settling)
+    }
   end
 
   defp cancel(nil), do: nil
@@ -299,6 +409,7 @@ defmodule Nosilence.Voice.Group do
 
   defp dispatch(state, tried \\ [], refused \\ false)
   defp dispatch(%{in_flight: %{}} = state, _tried, _refused), do: state
+  defp dispatch(%{settling: %{}} = state, _tried, _refused), do: state
   defp dispatch(%{queue: []} = state, _tried, _refused), do: state
 
   defp dispatch(%{queue: [change | rest]} = state, tried, refused) do
@@ -337,7 +448,9 @@ defmodule Nosilence.Voice.Group do
   defp committer(state, change, tried) do
     target = elem(change, 1)
 
-    Enum.find(state.members, fn m ->
+    state.members
+    |> Enum.sort_by(&Map.get(state.doubts, &1, 0))
+    |> Enum.find(fn m ->
       m != target and m not in tried and Map.has_key?(state.sessions, m)
     end)
   end
@@ -368,9 +481,22 @@ defmodule Nosilence.Voice.Group do
         {:remove, user_id} -> List.delete(state.members, user_id)
       end
 
+    {op, subject} = change
+
     # Everyone already in the group, except the committer, applies the commit.
-    for member <- state.members, member != committer, member != elem(change, 1) do
-      notify(state, member, "commit", %{epoch: state.epoch, commit: Base.encode64(commit)})
+    others =
+      for member <- state.members,
+          member not in [committer, subject],
+          Map.has_key?(state.sessions, member),
+          do: member
+
+    for member <- others do
+      notify(state, member, "commit", %{
+        epoch: state.epoch,
+        commit: Base.encode64(commit),
+        op: Atom.to_string(op),
+        user_id: subject
+      })
     end
 
     new_epoch = state.epoch + 1
@@ -379,12 +505,37 @@ defmodule Nosilence.Voice.Group do
       notify(state, user_id, "welcome", %{
         epoch: new_epoch,
         welcome: Base.encode64(welcome),
-        group_id: Base.encode64(state.group_id)
+        group_id: Base.encode64(state.group_id),
+        members: members
       })
     end
 
-    %{state | members: members, epoch: new_epoch, in_flight: nil}
+    asked = if op == :add, do: [subject | others], else: others
+    settling = settling(state, change, committer, asked)
+    %{state | members: members, epoch: new_epoch, in_flight: nil, settling: settling}
   end
+
+  defp settling(_state, _change, _committer, []), do: nil
+
+  defp settling(state, change, committer, asked) do
+    ref = make_ref()
+
+    %{
+      epoch: state.epoch,
+      change: change,
+      committer: committer,
+      members: state.members,
+      waiting: MapSet.new(asked),
+      good: [],
+      bad: [],
+      ref: ref,
+      timer: Process.send_after(self(), {:settle_timeout, ref}, settle_timeout())
+    }
+  end
+
+  # How long the members have to say whether a commit was good.
+  defp settle_timeout,
+    do: Application.get_env(:nosilence, __MODULE__, [])[:settle_timeout_ms] || 1_500
 
   # How long a committer may take before the next member is asked.
   defp commit_timeout,

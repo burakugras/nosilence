@@ -4,27 +4,42 @@ defmodule Nosilence.Voice.GroupTest do
 
   alias Nosilence.Voice.Group
 
-  # A fake device: forwards what the group sends it, tagged with its name.
-  defp device(name) do
+  # A fake device: forwards what the group sends it, tagged with its name, and
+  # says of each commit and Welcome whether it was good (`says`: true, false, or
+  # nil for nothing; `send(pid, {:says, …})` changes it).
+  defp device(name, says \\ true) do
     test = self()
+    ch = Process.get(:channel)
 
     spawn(fn ->
-      receive_loop = fn loop ->
+      receive_loop = fn loop, says ->
         receive do
           {:voice_group, event, payload} ->
+            epoch = if event == "welcome", do: payload.epoch - 1, else: payload[:epoch]
+
+            if says != nil and event in ["welcome", "commit"],
+              do: Group.applied(ch, Atom.to_string(name), self(), epoch, says)
+
             send(test, {name, event, payload})
-            loop.(loop)
+            loop.(loop, says)
+
+          {:says, says} ->
+            loop.(loop, says)
 
           :stop ->
             :ok
         end
       end
 
-      receive_loop.(receive_loop)
+      receive_loop.(receive_loop, says)
     end)
   end
 
-  defp channel, do: Ecto.UUID.generate()
+  defp channel do
+    ch = Ecto.UUID.generate()
+    Process.put(:channel, ch)
+    ch
+  end
 
   defp start_group(ch) do
     a = device(:a)
@@ -33,8 +48,8 @@ defmodule Nosilence.Voice.GroupTest do
   end
 
   # Adds `name` through committer `by` (pid of device `by_name`).
-  defp add(ch, name, {by_name, by}) do
-    pid = device(name)
+  defp add(ch, name, {by_name, by}, says \\ true) do
+    pid = device(name, says)
     id = Atom.to_string(name)
     assert {:wait, _} = Group.join(ch, id, pid, "kp-" <> id)
     assert_receive {^by_name, "commit_request", %{op: "add", user_id: ^id, epoch: epoch} = req}
@@ -204,5 +219,100 @@ defmodule Nosilence.Voice.GroupTest do
     assert_receive {:x, "reset", _}, 1_000
     refute_received {:a, "reset", _}
     refute_received {:b, "reset", _}
+  end
+
+  test "a commit most members cannot apply is taken back; who made it starts over (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    c = add(ch, :c, {:a, a})
+    before = Group.state(ch).group_id
+    for pid <- [b, c], do: send(pid, {:says, false})
+
+    {:wait, _} = Group.join(ch, "x", device(:x), "kp-x")
+    assert_receive {:a, "commit_request", %{user_id: "x", epoch: 2}}
+    assert :ok = Group.commit(ch, "a", a, 2, "garbage", "welcome")
+
+    assert_receive {:a, "reset", _}
+    # The newcomer was let into a group nobody else is in.
+    assert_receive {:x, "reset", _}
+    # Back where they were, b takes a out; nobody else starts over.
+    assert_receive {:b, "commit_request", %{op: "remove", user_id: "a", epoch: 2}}
+    assert Group.state(ch).group_id == before
+    refute_received {:b, "reset", _}
+    refute_received {:c, "reset", _}
+  end
+
+  test "with two in the call, a broken commit sends away who made it (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    send(b, {:says, false})
+    {:wait, _} = Group.join(ch, "x", device(:x), "kp-x")
+    assert_receive {:a, "commit_request", %{user_id: "x", epoch: 1}}
+    assert :ok = Group.commit(ch, "a", a, 1, "garbage", "welcome")
+    assert_receive {:a, "reset", _}
+    assert_receive {:b, "commit_request", %{op: "remove", user_id: "a", epoch: 1}}
+    refute_received {:b, "reset", _}
+  end
+
+  test "a removal that was taken back is made by someone else (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    c = add(ch, :c, {:a, a})
+    x = add(ch, :x, {:a, a})
+    for pid <- [b, c], do: send(pid, {:says, false})
+    send(x, :stop)
+    assert_receive {:a, "commit_request", %{op: "remove", user_id: "x", epoch: 3}}
+    assert :ok = Group.commit(ch, "a", a, 3, "garbage", nil)
+    assert_receive {:a, "reset", _}
+    for pid <- [b, c], do: send(pid, {:says, true})
+    assert_receive {:b, "commit_request", %{op: "remove", user_id: first, epoch: 3}}
+    assert :ok = Group.commit(ch, "b", b, 3, "remove", nil)
+    assert_receive {:b, "commit_request", %{op: "remove", user_id: second, epoch: 4}}
+    assert Enum.sort([first, second]) == ["a", "x"]
+  end
+
+  test "one who alone cannot apply it starts over alone (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    _b = add(ch, :b, {:a, a})
+    c = add(ch, :c, {:a, a})
+    _d = add(ch, :d, {:a, a})
+    send(c, {:says, false})
+    _e = add(ch, :e, {:a, a})
+    assert_receive {:c, "reset", _}
+    assert_receive {:a, "commit_request", %{op: "remove", user_id: "c", epoch: 4}}
+    :ok = Group.commit(ch, "a", a, 4, "remove-c", nil)
+    for name <- [:a, :b, :d, :e], do: refute_received({^name, "reset", _})
+    assert Group.state(ch).members == ["a", "b", "d", "e"]
+  end
+
+  test "who gives a newcomer a broken Welcome is not asked next time (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    {:wait, _} = Group.join(ch, "x", device(:x, false), "kp-x")
+    assert_receive {:a, "commit_request", %{op: "add", user_id: "x", epoch: 1}}
+    :ok = Group.commit(ch, "a", a, 1, "commit+x", "garbage")
+    assert_receive {:x, "reset", _}
+    assert_receive {:b, "commit_request", %{op: "remove", user_id: "x", epoch: 2}}
+    :ok = Group.commit(ch, "b", b, 2, "remove-x", nil)
+    {:wait, _} = Group.join(ch, "x", device(:x), "kp-x2")
+    assert_receive {:b, "commit_request", %{op: "add", user_id: "x", epoch: 3}}
+  end
+
+  test "who says nothing holds nobody up for long (ADR 0186)" do
+    ch = channel()
+    {a, _} = start_group(ch)
+    b = add(ch, :b, {:a, a})
+    send(b, {:says, nil})
+    _c = add(ch, :c, {:a, a})
+    {:wait, _} = Group.join(ch, "d", device(:d), "kp-d")
+    # Not while b may still say it was broken.
+    refute_receive {:a, "commit_request", %{user_id: "d"}}, 50
+    assert_receive {:a, "commit_request", %{op: "add", user_id: "d"}}, 1_000
+    for name <- [:a, :b, :c], do: refute_received({^name, "reset", _})
   end
 end

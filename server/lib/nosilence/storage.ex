@@ -6,8 +6,13 @@ defmodule Nosilence.Storage do
   it never sees a key. Clients upload and download straight to and from it
   through short-lived signed links, so files never pass through Phoenix.
 
+  What it did not delete, for it was away, is noted and deleted later
+  (`delete_leftovers/0`, ADR 0186): a deleted message's files must not stay.
+
   The adapter is `Nosilence.Storage.S3`, or `Nosilence.Storage.Memory` in tests.
   """
+  import Ecto.Query, only: [from: 2]
+  alias Nosilence.Repo
 
   @callback upload_url(key :: String.t(), bytes :: pos_integer()) :: String.t()
   @callback download_url(key :: String.t()) :: String.t()
@@ -25,7 +30,36 @@ defmodule Nosilence.Storage do
   @doc "The stored size of `key`, or an error if it is not there."
   def size(key), do: adapter().size(key)
 
-  def delete(key), do: adapter().delete(key)
+  @doc """
+  Deletes one object, or several. What cannot be deleted now is noted for later;
+  after the first failure the rest is only noted, so nobody waits for a store
+  that is away.
+  """
+  def delete(keys) do
+    left = keys |> List.wrap() |> left_after_deleting()
+    now = DateTime.utc_now()
+
+    left
+    |> Enum.map(&%{key: &1, inserted_at: now})
+    |> Enum.chunk_every(1000)
+    |> Enum.each(&Repo.insert_all("storage_leftovers", &1, on_conflict: :nothing))
+  end
+
+  @doc """
+  The clean-up (Nosilence.Retention): deletes what was noted. Returns how many
+  went; raises when some are still there, so that it is tried again soon.
+  """
+  def delete_leftovers do
+    # In no order: one that never goes does not hold the others up for good.
+    keys = Enum.shuffle(Repo.all(from l in "storage_leftovers", select: l.key))
+    left = left_after_deleting(keys)
+    {gone, _} = Repo.delete_all(from l in "storage_leftovers", where: l.key in ^(keys -- left))
+    if left != [], do: raise("the store is away: #{length(left)} files still to delete")
+    gone
+  end
+
+  defp left_after_deleting(keys),
+    do: Enum.drop_while(keys, &(adapter().delete(&1) == :ok))
 
   @doc "Creates the bucket if missing (start-up). Logs rather than fails."
   def ensure_bucket do

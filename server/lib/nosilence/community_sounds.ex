@@ -114,7 +114,8 @@ defmodule Nosilence.CommunitySounds do
   @doc "Deletes the files of a community about to be deleted (its rows go with it)."
   def delete_files(community_id) do
     Repo.all(from e in Sound, where: e.community_id == ^community_id, select: e.id)
-    |> Enum.each(&Storage.delete(key(&1)))
+    |> Enum.map(&key/1)
+    |> Storage.delete()
   end
 
   @doc "The daily clean-up (Nosilence.Retention): uploads never finished."
@@ -128,7 +129,7 @@ defmodule Nosilence.CommunitySounds do
           select: e.id
       )
 
-    Enum.each(ids, &Storage.delete(key(&1)))
+    ids |> Enum.map(&key/1) |> Storage.delete()
     {count, _} = Repo.delete_all(from e in Sound, where: e.id in ^ids)
     count
   end

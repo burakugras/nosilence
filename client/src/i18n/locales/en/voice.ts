@@ -174,4 +174,5 @@ export default {
   leaveCall: 'Leave the call',
   missedCall: 'Missed call',
   callingInGroup: 'Calling in {{group}}',
+  connectionLost: 'The connection to the voice server was lost',
 }

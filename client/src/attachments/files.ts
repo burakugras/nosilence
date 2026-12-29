@@ -159,6 +159,10 @@ export async function uploadPrepared(p: Prepared): Promise<AttachmentMeta> {
   }
 }
 
+/** The store said no (not there, a link that is too old): asking again changes nothing. */
+export const refusedForGood = (e: unknown) =>
+  e instanceof Error && typeof e.cause === 'number' && e.cause >= 400 && e.cause < 500
+
 // Opened files, kept for the session (a message list shows them again).
 const opened = new Map<string, Promise<string>>()
 
@@ -168,7 +172,7 @@ export function open(meta: AttachmentMeta): Promise<string> {
   if (!link) {
     link = (async () => {
       const res = await fetch(meta.url!)
-      if (!res.ok) throw new Error('download failed')
+      if (!res.ok) throw new Error('download failed', { cause: res.status })
       const key = await crypto.subtle.importKey('raw', fromBase64(meta.key), 'AES-GCM', false, [
         'decrypt',
       ])

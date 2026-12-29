@@ -92,6 +92,13 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     {:reply, :ok, socket}
   end
 
+  # Whether the last commit (or the Welcome) was good on this device (ADR 0186).
+  def handle_in("applied", %{"epoch" => epoch, "ok" => ok}, socket)
+      when is_integer(epoch) and is_boolean(ok) do
+    Group.applied(socket.assigns.voice_channel_id, socket.assigns.user.id, self(), epoch, ok)
+    {:reply, :ok, socket}
+  end
+
   # The device's state in a call (ADR 0110), for the others' cards.
   def handle_in("state", payload, %{assigns: %{call_id: id}} = socket) do
     meta = %{
