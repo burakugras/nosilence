@@ -46,8 +46,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   intercept [
     "memberships_changed",
     "friends_changed",
-    "notification_settings_changed",
-    "session_ended"
+    "notification_settings_changed"
   ]
 
   # The shortest time between two typing signals passed on for one conversation.
@@ -61,13 +60,14 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
   @impl true
   def join("user:" <> user_id, _params, socket) do
-    if user_id == socket.assigns.user.id do
+    if user_id == socket.assigns.user.id and
+         NosilenceWeb.Gateway.Socket.follow_session(socket) == :ok do
       send(self(), :after_join)
 
       {:ok,
        socket
        |> assign(communities: MapSet.new(), names: %{}, levels: %{}, friends: MapSet.new())
-       |> assign(:blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
+       |> assign(:blocked, MapSet.new())
        |> assign(profile: nil, idle: false, game: nil, tracked: MapSet.new(), activity: %{})
        |> follow()}
     else
@@ -84,15 +84,6 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     push(socket, "friends_changed", payload)
     socket = assign(socket, :blocked, MapSet.new(Social.blocked_ids(socket.assigns.user.id)))
     {:noreply, socket |> follow_friends() |> push_activity()}
-  end
-
-  # One session was signed out (ADR 0058): its connections close, so the
-  # device stops getting messages at once. Others ignore it.
-  def handle_out("session_ended", %{id: id}, socket) do
-    if id != nil and id == socket.assigns[:session_id],
-      do: send(socket.transport_pid, %Broadcast{event: "disconnect"})
-
-    {:noreply, socket}
   end
 
   def handle_out("notification_settings_changed", payload, socket) do
@@ -165,10 +156,19 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{reason: "unknown"}}, socket}
 
   @impl true
+  # The session was signed out (ADR 0058, 0189).
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "session:" <> _} = message, socket),
+    do: NosilenceWeb.Gateway.Socket.end_session(socket, message)
+
   def handle_info(:after_join, socket) do
     user = Repo.get!(User, socket.assigns.user.id)
     Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
-    socket = assign(socket, :profile, Profiles.presence_fields(user))
+    # Now that this topic is heard, so a block in between is not missed.
+    socket =
+      socket
+      |> assign(:profile, Profiles.presence_fields(user))
+      |> assign(:blocked, MapSet.new(Social.blocked_ids(user.id)))
+
     # The calls going on in the user's conversations (ADR 0110).
     push(socket, "calls", %{calls: Nosilence.Calls.for_user(user.id)})
     {:noreply, socket |> sync_presence() |> follow_friends() |> push_activity()}
@@ -311,7 +311,11 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     for id <- MapSet.difference(now, before),
         do: Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(id))
 
-    socket |> assign(communities: now, names: %{}) |> sync_presence()
+    socket = assign(socket, communities: now, names: %{})
+
+    # Asked again once the new ones are heard: a removal between the question
+    # and the subscription is not missed (ADR 0189).
+    if MapSet.subset?(now, before), do: sync_presence(socket), else: follow(socket)
   end
 
   # Follow exactly the user's friends' presence; on join (or when friends

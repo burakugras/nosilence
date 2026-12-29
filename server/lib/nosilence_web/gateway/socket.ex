@@ -29,7 +29,9 @@ defmodule NosilenceWeb.Gateway.Socket do
   def connect(_params, socket, %{auth_token: ticket} = info) when is_binary(ticket) do
     with {:ok, {user_id, session_id}} <-
            Phoenix.Token.verify(socket, @salt, ticket, max_age: @max_age),
-         %Accounts.User{} = user <- Accounts.get_user(user_id) do
+         %Accounts.User{} = user <- Accounts.get_user(user_id),
+         # Signed out since the ticket was made: it opens nothing (ADR 0189).
+         true <- Accounts.session_open?(session_id) do
       # Legally required traffic record of the connection (ADR 0009).
       # Behind a trusted proxy: the client's address and port (ADR 0149).
       with %{address: ip, port: port} <- info[:peer_data] do
@@ -59,10 +61,30 @@ defmodule NosilenceWeb.Gateway.Socket do
 
   @doc """
   Closes the connections opened from one session (signed out on its own, or
-  from another device's sessions list). Each connection's `user:` channel
-  checks the id and closes its connection (`UserChannel`).
+  from another device's sessions list). Every channel follows its session
+  (`follow_session/1`), whichever topics the app joined.
   """
-  def disconnect_session(user_id, session_id) do
-    NosilenceWeb.Endpoint.broadcast("user:" <> user_id, "session_ended", %{id: session_id})
+  def disconnect_session(session_id),
+    do: NosilenceWeb.Endpoint.broadcast(session_topic(session_id), "disconnect", %{})
+
+  @doc """
+  Called by every channel as it is joined: `:ok`, and from then on the channel
+  hears when its session ends, which it hands to `end_session/2`; or `:error`
+  if it ended already. Listening comes before asking, so an end in between is
+  not missed (ADR 0189). A connection without channels hears nothing anyway.
+  """
+  def follow_session(%{assigns: %{session_id: nil}}), do: :ok
+
+  def follow_session(%{assigns: %{session_id: id}}) do
+    NosilenceWeb.Endpoint.subscribe(session_topic(id))
+    if Accounts.session_open?(id), do: :ok, else: :error
   end
+
+  @doc "The session ended: the whole connection closes, with all its channels."
+  def end_session(socket, message) do
+    send(socket.transport_pid, message)
+    {:noreply, socket}
+  end
+
+  def session_topic(id), do: "session:" <> id
 end

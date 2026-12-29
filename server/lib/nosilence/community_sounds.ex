@@ -102,8 +102,8 @@ defmodule Nosilence.CommunitySounds do
   @doc "Deletes a sound and its file."
   def delete(%User{} = user, community_id, sound_id) do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_sounds),
-         {:ok, sound} <- get(membership.community_id, sound_id) do
-      Repo.delete!(sound)
+         {:ok, sound} <- get(membership.community_id, sound_id),
+         :ok <- Repo.remove(sound) do
       Storage.delete(key(sound.id))
 
       Events.broadcast(sound.community_id, "sounds_changed", %{})

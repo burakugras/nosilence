@@ -1,4 +1,6 @@
 defmodule NosilenceWeb.ErrorJSON do
+  use Gettext, backend: NosilenceWeb.Gettext
+
   @moduledoc """
   This module is invoked by your endpoint in case of errors on JSON requests.
 
@@ -11,6 +13,9 @@ defmodule NosilenceWeb.ErrorJSON do
   # def render("500.json", _assigns) do
   #   %{errors: %{detail: "Internal Server Error"}}
   # end
+
+  # The password changed while someone signed in with the old one (ADR 0189).
+  def render("401.json", _assigns), do: %{error: gettext("Wrong email or password.")}
 
   # By default, Phoenix returns the status message from
   # the template name. For example, "404.json" becomes

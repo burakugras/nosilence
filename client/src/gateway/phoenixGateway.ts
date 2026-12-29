@@ -28,14 +28,29 @@ async function refreshTicket() {
   }
 }
 
+/**
+ * Phoenix looks into the session storage as it starts (for its long polling,
+ * not used here); a browser that refuses it would leave no connection at all.
+ */
+function sessionStore(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  try {
+    return window.sessionStorage
+  } catch {
+    return { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  }
+}
+
 async function acquireSocket(): Promise<Socket> {
   users += 1
   if (socket) return socket
-  const s = new Socket(socketUrl, {
+  const options = {
     authToken: () => ticket,
-    reconnectAfterMs: (tries) => RECONNECT_MS[tries - 1] ?? 3000,
-    rejoinAfterMs: (tries) => RECONNECT_MS[tries - 1] ?? 3000,
-  })
+    // Phoenix takes it, its types do not name it.
+    sessionStorage: sessionStore(),
+    reconnectAfterMs: (tries: number) => RECONNECT_MS[tries - 1] ?? 3000,
+    rejoinAfterMs: (tries: number) => RECONNECT_MS[tries - 1] ?? 3000,
+  }
+  const s = new Socket(socketUrl, options)
   socket = s
   s.onError(() => void refreshTicket())
   // Shown as "Reconnecting…" (ADR 0101); not when this socket was let go.
@@ -100,6 +115,23 @@ export function toOnlineMember(id: string, metas: PresenceMeta[]): OnlineMember 
 const isJoined = (ch: ReturnType<Socket['channel']>) =>
   (ch as unknown as { state: string }).state === 'joined'
 
+/**
+ * "Is typing" goes out once every few seconds, so one said before the topic is
+ * there (a page just opened) is kept for a moment and said when it is.
+ */
+const TYPING_KEPT_MS = 3000
+function lateTyping() {
+  let kept: { id: string; at: number } | undefined
+  return {
+    keep: (id: string) => void (kept = { id, at: Date.now() }),
+    take() {
+      const id = kept && Date.now() - kept.at < TYPING_KEPT_MS ? kept.id : undefined
+      kept = undefined
+      return id
+    },
+  }
+}
+
 /** One shared WebSocket; one channel per open community page. */
 export const connectCommunity: ConnectCommunity = (communityId, listener) => {
   let closed = false
@@ -112,6 +144,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
       channel?.push('voice_state', voiceState)
   }
   let channel: ReturnType<Socket['channel']> | undefined
+  const early = lateTyping()
   // "I'm here" (ADR 0178), while the user means it.
   let ready: { until?: string; answer: ReadyAnswer } | undefined
   const pushReady = () => {
@@ -179,6 +212,8 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
         if (voiceChannelId) pushVoiceState()
         if (idle) ch.push('activity', { idle })
         pushReady()
+        const typingIn = early.take()
+        if (typingIn) ch.push('typing', { channel_id: typingIn })
         listener.joined()
       })
       // Anything else is the server's own trouble: Phoenix joins again by itself.
@@ -193,7 +228,8 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
       if (channelId) pushVoiceState()
     },
     typing(channelId) {
-      channel?.push('typing', { channel_id: channelId })
+      if (channel) channel.push('typing', { channel_id: channelId })
+      else early.keep(channelId)
     },
     setScreenSharing(on) {
       screenSharing = on
@@ -315,8 +351,10 @@ export function setPlaying(game: string | null) {
 
 /** The user is typing in a conversation (ADR 0022). */
 export function sendConversationTyping(conversationId: string) {
-  userChannel?.push('typing', { conversation_id: conversationId })
+  if (userChannel) userChannel.push('typing', { conversation_id: conversationId })
+  else earlyConversation.keep(conversationId)
 }
+const earlyConversation = lateTyping()
 
 export function openUserTopic(
   userId: string,
@@ -334,6 +372,8 @@ export function openUserTopic(
     ch.join().receive('ok', () => {
       if (idle) ch.push('activity', { idle })
       if (playing) ch.push('playing', { game: playing })
+      const typingIn = earlyConversation.take()
+      if (typingIn) ch.push('typing', { conversation_id: typingIn })
       onEvent('joined', null)
     })
   })

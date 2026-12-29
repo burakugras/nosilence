@@ -36,9 +36,10 @@ export const LOOK_MS = 30_000
 export const NAME_MAX = 100
 
 function load(): GamesState {
-  const share = localStorage.getItem(SHARE_KEY)
+  let share: string | null = null
   let games: GameEntry[] = []
   try {
+    share = localStorage.getItem(SHARE_KEY)
     const parsed: unknown = JSON.parse(localStorage.getItem(LIST_KEY) ?? '[]')
     if (Array.isArray(parsed))
       games = parsed.filter(
@@ -90,7 +91,7 @@ export function found(game: string | null) {
 
 /** The user's answer, here or in Settings. */
 export function setShare(share: Share) {
-  localStorage.setItem(SHARE_KEY, share)
+  keep(SHARE_KEY, share)
   const asked = state.asking
   set({ share, asking: null })
   if (share === 'no') show(null)
@@ -98,8 +99,16 @@ export function setShare(share: Share) {
 }
 
 function saveGames(games: GameEntry[]) {
-  localStorage.setItem(LIST_KEY, JSON.stringify(games))
+  keep(LIST_KEY, JSON.stringify(games))
   set({ games })
+}
+
+function keep(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Storage refused: it holds until the app restarts.
+  }
 }
 
 const sameExe = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()

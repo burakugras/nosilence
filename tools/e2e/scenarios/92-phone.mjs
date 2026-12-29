@@ -37,6 +37,8 @@ export default {
 
     // As narrow, with a mouse: the drawer, as before.
     const size = t.A.viewportSize();
+    // Not on what the scenario before left open: it may be gone by now.
+    await t.A.goto(APP + t.channelUrl());
     await t.A.setViewportSize({ width: 390, height: 844 });
     await t.A.getByRole("button", { name: "Channels", exact: true })
       .first()

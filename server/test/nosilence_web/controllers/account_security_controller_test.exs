@@ -223,11 +223,11 @@ defmodule NosilenceWeb.AccountSecurityControllerTest do
       assert [%{"device" => "Firefox on Windows", "current" => true}] =
                Enum.filter(sessions, & &1["current"])
 
-      NosilenceWeb.Endpoint.subscribe("user:" <> user.id)
+      NosilenceWeb.Endpoint.subscribe("session:" <> other_row.id)
 
       assert authed(token) |> delete(~p"/api/account/sessions/#{other_row.id}") |> response(204)
-      other_id = other_row.id
-      assert_receive %Phoenix.Socket.Broadcast{event: "session_ended", payload: %{id: ^other_id}}
+
+      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
       refute Accounts.get_user_by_session(other)
 
       assert authed(token)

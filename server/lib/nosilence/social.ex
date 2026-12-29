@@ -92,28 +92,18 @@ defmodule Nosilence.Social do
          false <- blocked_between?(user.id, other.id),
          :ok <- may_request(user, other),
          :ok <- request_allowed(user) do
-      case friendship(user.id, other.id) do
-        %Friendship{status: "accepted"} ->
-          {:error, :already_friends}
-
-        %Friendship{status: "pending", requested_by_id: id} = f when id == other.id ->
-          accept_row(f)
+      case in_turn(user.id, other.id, fn -> request_row(user.id, other.id) end) do
+        :accepted ->
           notify_friends([user.id, other.id])
           {:ok, :accepted}
 
-        %Friendship{} ->
+        :already_requested ->
           {:ok, :requested}
 
-        nil ->
-          {low, high} = order(user.id, other.id)
+        {:error, _} = error ->
+          error
 
-          Repo.insert!(%Friendship{
-            user_low_id: low,
-            user_high_id: high,
-            requested_by_id: user.id,
-            status: "pending"
-          })
-
+        :requested ->
           notify_friends([user.id, other.id])
           # Who asked, for the other person's notification.
           Events.to_user(other.id, "friend_requested", %{
@@ -128,12 +118,44 @@ defmodule Nosilence.Social do
     end
   end
 
+  # What two people are to each other changes one request at a time (ADR 0189).
+  defp in_turn(a_id, b_id, fun), do: Repo.in_turn(User, [a_id, b_id], fun)
+
+  defp request_row(me, other) do
+    case friendship(me, other) do
+      %Friendship{status: "accepted"} ->
+        {:error, :already_friends}
+
+      %Friendship{status: "pending", requested_by_id: ^other} = f ->
+        accept_row(f)
+        :accepted
+
+      %Friendship{} ->
+        :already_requested
+
+      nil ->
+        # Asked again: they may have blocked the user just now.
+        if blocked_between?(me, other) do
+          {:error, :cannot_request}
+        else
+          {low, high} = order(me, other)
+
+          Repo.insert!(%Friendship{
+            user_low_id: low,
+            user_high_id: high,
+            requested_by_id: me,
+            status: "pending"
+          })
+
+          :requested
+        end
+    end
+  end
+
   @doc "Accepts a request `other_id` sent to the user."
   def accept_friend(%User{} = user, other_id) do
     with {:ok, other_id} <- Ecto.UUID.cast(other_id),
-         %Friendship{status: "pending", requested_by_id: ^other_id} = f <-
-           friendship(user.id, other_id) do
-      accept_row(f)
+         :ok <- in_turn(user.id, other_id, fn -> accept_from(user.id, other_id) end) do
       notify_friends([user.id, other_id])
       :ok
     else
@@ -141,11 +163,22 @@ defmodule Nosilence.Social do
     end
   end
 
+  defp accept_from(me, other) do
+    case friendship(me, other) do
+      %Friendship{status: "pending", requested_by_id: ^other} = f ->
+        accept_row(f)
+        :ok
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
   @doc "Declines or cancels a request, or ends a friendship."
   def remove_friend(%User{} = user, other_id) do
     with {:ok, other_id} <- Ecto.UUID.cast(other_id),
-         %Friendship{} = f <- friendship(user.id, other_id) do
-      Repo.delete!(f)
+         %Friendship{} = f <- friendship(user.id, other_id),
+         :ok <- Repo.remove(f) do
       notify_friends([user.id, other_id])
       :ok
     else
@@ -218,12 +251,15 @@ defmodule Nosilence.Social do
     with {:ok, other_id} <- Ecto.UUID.cast(other_id),
          true <- other_id != user.id,
          %User{} <- Repo.get(User, other_id) do
-      Repo.insert!(%Block{blocker_id: user.id, blocked_id: other_id},
-        on_conflict: :nothing,
-        conflict_target: [:blocker_id, :blocked_id]
-      )
+      in_turn(user.id, other_id, fn ->
+        Repo.insert!(%Block{blocker_id: user.id, blocked_id: other_id},
+          on_conflict: :nothing,
+          conflict_target: [:blocker_id, :blocked_id]
+        )
 
-      if f = friendship(user.id, other_id), do: Repo.delete!(f)
+        if f = friendship(user.id, other_id), do: Repo.remove(f)
+      end)
+
       notify_friends([user.id, other_id])
       :ok
     else
@@ -290,14 +326,26 @@ defmodule Nosilence.Social do
         nil ->
           with :ok <- may_message(user, other),
                :ok <- may_create(user),
-               do:
-                 {:ok,
-                  create_conversation(%{kind: "direct", direct_key: key}, [user.id, other.id])}
+               do: {:ok, create_direct(key, [user.id, other.id])}
       end
     else
       {:error, _} = error -> error
       _ -> {:error, :cannot_message}
     end
+  end
+
+  # Both open it at once (or one of them twice): they get the same one.
+  defp create_direct(key, [a, b] = ids) do
+    made =
+      in_turn(a, b, fn ->
+        case Repo.get_by(Conversation, direct_key: key) do
+          nil -> {:new, insert_conversation(%{kind: "direct", direct_key: key}, ids)}
+          %Conversation{} = c -> {:there, c}
+        end
+      end)
+
+    with {:new, c} <- made, do: conversation_changed(c.id, ids)
+    elem(made, 1)
   end
 
   @doc "A group conversation with some of the user's friends (up to ten people in all)."
@@ -319,18 +367,8 @@ defmodule Nosilence.Social do
   def add_members(%User{} = user, conversation_id, member_ids) do
     with {:ok, %Conversation{kind: "group"} = c} <- member_of(user, conversation_id),
          {:ok, ids} <- cast_ids(member_ids),
-         current <- member_ids_of(c.id),
-         new <- Enum.uniq(ids) -- current,
-         true <- new != [] || {:error, {:invalid, "members"}},
-         true <- length(current) + length(new) <= @max_group || {:error, {:invalid, "members"}},
-         true <- Enum.all?(new, &friends?(user.id, &1)) || {:error, {:invalid, "members"}} do
-      now = DateTime.utc_now(:second)
-
-      Repo.insert_all(
-        ConversationMember,
-        Enum.map(new, &%{conversation_id: c.id, user_id: &1, inserted_at: now, updated_at: now})
-      )
-
+         {:ok, current, new} <-
+           Repo.in_turn(Conversation, c.id, fn -> add_rows(user, c.id, ids) end) do
       conversation_changed(c.id, current ++ new)
       # Members' apps give them the keys, history included (ADR 0031, Burak: A).
       for id <- new, do: Nosilence.GroupKeys.keys_needed({:conversation, c.id}, id)
@@ -341,6 +379,37 @@ defmodule Nosilence.Social do
     end
   end
 
+  # In turn (ADR 0189): two people adding at once stay within the limit.
+  defp add_rows(user, conversation_id, ids) do
+    current = member_ids_of(conversation_id)
+    new = Enum.uniq(ids) -- current
+
+    cond do
+      user.id not in current ->
+        {:error, :not_found}
+
+      new == [] or length(current) + length(new) > @max_group or
+          not Enum.all?(new, &friends?(user.id, &1)) ->
+        {:error, {:invalid, "members"}}
+
+      true ->
+        insert_members(conversation_id, new)
+        {:ok, current, new}
+    end
+  end
+
+  defp insert_members(conversation_id, ids) do
+    now = DateTime.utc_now(:second)
+
+    Repo.insert_all(
+      ConversationMember,
+      Enum.map(
+        ids,
+        &%{conversation_id: conversation_id, user_id: &1, inserted_at: now, updated_at: now}
+      )
+    )
+  end
+
   @doc """
   Leaves a group, or (its creator) removes someone. Direct conversations
   cannot be left: each side simply stops writing.
@@ -348,21 +417,13 @@ defmodule Nosilence.Social do
   def remove_member(%User{} = user, conversation_id, member_id) do
     with {:ok, %Conversation{kind: "group"} = c} <- member_of(user, conversation_id),
          {:ok, member_id} <- Ecto.UUID.cast(member_id),
-         true <- (member_id == user.id or c.owner_id == user.id) || {:error, :forbidden} do
-      before = member_ids_of(c.id)
-
-      Repo.delete_all(
-        from m in ConversationMember,
-          where: m.conversation_id == ^c.id and m.user_id == ^member_id
-      )
-
-      left = before -- [member_id]
+         true <- (member_id == user.id or c.owner_id == user.id) || {:error, :forbidden},
+         {:ok, before, left} <-
+           Repo.in_turn(Conversation, c.id, fn -> remove_row(c, member_id) end) do
       # Out of the group: out of its call too (ADR 0110).
       Nosilence.Calls.member_removed(c.id, member_id)
 
-      if left == [] do
-        Repo.delete!(c)
-      else
+      if left != [] do
         conversation_changed(c.id, before)
         # What follows goes with a new key they never get (ADR 0031).
         Nosilence.GroupKeys.rotation_needed({:conversation, c.id})
@@ -376,6 +437,24 @@ defmodule Nosilence.Social do
     end
   end
 
+  # The last one out takes the group with them, also when two leave at once.
+  defp remove_row(c, member_id) do
+    before = member_ids_of(c.id)
+
+    if member_id in before do
+      Repo.delete_all(
+        from m in ConversationMember,
+          where: m.conversation_id == ^c.id and m.user_id == ^member_id
+      )
+
+      left = before -- [member_id]
+      if left == [], do: Repo.remove(c)
+      {:ok, before, left}
+    else
+      {:error, :not_found}
+    end
+  end
+
   @doc "Account deletion: the user leaves every group they are in (ADR 0031)."
   def leave_all_groups(%User{id: user_id} = user) do
     ids =
@@ -386,7 +465,8 @@ defmodule Nosilence.Social do
           select: c.id
       )
 
-    for id <- ids, do: :ok = remove_member(user, id, user_id)
+    # Not found: taken out of it a moment ago.
+    for id <- Enum.sort(ids), do: remove_member(user, id, user_id)
     :ok
   end
 
@@ -486,31 +566,28 @@ defmodule Nosilence.Social do
       members = member_ids_of(c.id)
       ids = Messaging.notify_replied(ids, original, user, &(&1 in members))
 
-      message =
-        Repo.insert!(
-          %ConversationMessage{
-            conversation_id: c.id,
-            author_id: user.id,
-            content: sealed.content,
-            encryption: "conversation",
-            key_version: sealed.key_version,
-            search_tokens: sealed.search_tokens,
-            mentions: ids,
-            reply_to_id: original && original.id,
-            attachments: files,
-            poll: poll
-          },
-          log: false
-        )
-        |> Map.put(:author, user)
-        |> Messaging.with_reply_preview(original)
+      row =
+        %ConversationMessage{
+          conversation_id: c.id,
+          author_id: user.id,
+          content: sealed.content,
+          encryption: "conversation",
+          key_version: sealed.key_version,
+          search_tokens: sealed.search_tokens,
+          mentions: ids,
+          reply_to_id: original && original.id,
+          attachments: files,
+          poll: poll
+        }
 
-      :ok = Nosilence.Attachments.bind(files, :conversation_message, message.id)
-      tell_members(c.id, "dm_created", to_payload(message))
-      Nosilence.Inbox.group_message_sent(c, message)
-      Nosilence.Metrics.count("messages")
-      advance_read(user.id, c.id, message)
-      {:ok, message}
+      with {:ok, message} <- Nosilence.Attachments.insert_with(row, files, :conversation_message) do
+        message = message |> Map.put(:author, user) |> Messaging.with_reply_preview(original)
+        tell_members(c.id, "dm_created", to_payload(message))
+        Nosilence.Inbox.group_message_sent(c, message)
+        Nosilence.Metrics.count("messages")
+        advance_read(user.id, c.id, message)
+        {:ok, message}
+      end
     end
   end
 
@@ -1037,23 +1114,14 @@ defmodule Nosilence.Social do
   end
 
   defp create_conversation(attrs, member_ids) do
-    {:ok, c} =
-      Repo.transaction(fn ->
-        c = Repo.insert!(struct(Conversation, attrs))
-        now = DateTime.utc_now(:second)
-
-        Repo.insert_all(
-          ConversationMember,
-          Enum.map(
-            member_ids,
-            &%{conversation_id: c.id, user_id: &1, inserted_at: now, updated_at: now}
-          )
-        )
-
-        c
-      end)
-
+    {:ok, c} = Repo.transaction(fn -> insert_conversation(attrs, member_ids) end)
     conversation_changed(c.id, member_ids)
+    c
+  end
+
+  defp insert_conversation(attrs, member_ids) do
+    c = Repo.insert!(struct(Conversation, attrs))
+    insert_members(c.id, member_ids)
     c
   end
 

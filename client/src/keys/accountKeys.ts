@@ -13,7 +13,7 @@ import { escrowKey, myKeys, recoverKeys, saveMyKeys, type StoredKeys } from '../
 import { loadWasm } from '../e2ee/wasm'
 import { fromBase64, toBase64 } from './base64'
 import { forgetIdentity, identitySecret, settleIdentity } from './identity'
-import { indexedDbStore, type KeyStore, type SavedKeys } from './keyStore'
+import { deviceStore, type KeyStore, type SavedKeys } from './keyStore'
 
 export type KeysState = { status: 'checking' } | { status: 'ready' } | { status: 'failed' }
 
@@ -29,7 +29,7 @@ let state: KeysState = { status: 'checking' }
 let current: (SavedKeys & { userId: string }) | undefined
 /** The vault key and salt from the last password sign-in on this device. */
 let signedInWith: { userId: string; vaultKey: Uint8Array; salt: string } | undefined
-let store: KeyStore = indexedDbStore
+let store: KeyStore = deviceStore
 /**
  * Which check is the latest: a slower earlier one (another account, a sign
  * out meanwhile) must not change what the screens show.
@@ -60,10 +60,17 @@ export const accountKeys = () => current
 const encoder = new TextEncoder()
 const escrowContext = (userId: string) => encoder.encode(`nosilence account escrow v1|${userId}`)
 
+/**
+ * On this device too. A full disk does not lock the user out of what is open:
+ * the next start gets the keys from the server again (ADR 0189).
+ */
+const save = (userId: string, keys: SavedKeys) =>
+  store.put(userId, keys).catch(() => console.warn('the keys could not be kept on this device'))
+
 async function keep(user: User, keys: SavedKeys, mine: number, fromVault?: Uint8Array) {
   if (mine !== run) return
   current = { userId: user.id, ...keys }
-  await store.put(user.id, keys)
+  await save(user.id, keys)
   if (mine !== run) return
   set({ status: 'ready' })
   // The screens go on; the identity settles behind them (ADR 0050).
@@ -74,7 +81,7 @@ async function keep(user: User, keys: SavedKeys, mine: number, fromVault?: Uint8
         if (current?.userId !== user.id) return
         const { userId: _u, ...saved } = current
         current = { ...current, identity }
-        await store.put(user.id, { ...saved, identity })
+        await save(user.id, { ...saved, identity })
       },
       reseal: async () => {
         if (current?.userId !== user.id || signedInWith?.userId !== user.id) return

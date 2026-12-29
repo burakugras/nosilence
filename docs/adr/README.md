@@ -211,3 +211,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0186](0186-outages-and-broken-keys.md) | The voice server away: the call says it is reconnecting and tries for five minutes; the file store away: pictures come by themselves and deleted files do not stay; a broken change of keys is taken back and whoever sent it starts over |
 | [0187](0187-lighter-start.md) | The start fetches only what it shows: other pages, settings and panels come in a quiet moment, and the words, the page and who is signed in are asked for at once |
 | [0188](0188-start-frame.md) | While it starts, the app shows its own frame to someone signed in, not the sign-in page; the theme is set before anything is drawn |
+| [0189](0189-in-turn.md) | Requests that arrive together take turns; every live connection ends with its session, and a session with the password it was opened with; the app works in a browser that keeps nothing |

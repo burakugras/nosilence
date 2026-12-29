@@ -150,9 +150,12 @@ defmodule NosilenceWeb.MessageControllerTest do
   end
 
   test "signing out closes this session's live connections", %{owner: owner} do
-    NosilenceWeb.Endpoint.subscribe("user:" <> owner.id)
-    assert authed(owner) |> delete(~p"/api/session") |> response(204)
-    assert_receive %Phoenix.Socket.Broadcast{event: "session_ended", payload: %{id: id}}
-    assert is_binary(id)
+    token = Accounts.create_session(owner)
+    {session, _} = Accounts.get_session(token)
+    NosilenceWeb.Endpoint.subscribe("session:" <> session.id)
+
+    conn = put_req_cookie(authed(owner), NosilenceWeb.UserAuth.cookie_name(), token)
+    assert conn |> delete(~p"/api/session") |> response(204)
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
   end
 end

@@ -29,38 +29,27 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
   @impl true
   def join("community:" <> community_id, _params, socket) do
-    case Communities.authorize(socket.assigns.user, community_id, :view) do
-      {:ok, membership} ->
-        send(self(), :after_join)
-        {:ok, assign(socket, :community_id, membership.community_id)}
-
-      _ ->
-        {:error, %{reason: "not_found"}}
+    with {:ok, membership} <- Communities.authorize(socket.assigns.user, community_id, :view),
+         :ok <- NosilenceWeb.Gateway.Socket.follow_session(socket) do
+      send(self(), :after_join)
+      {:ok, assign(socket, :community_id, membership.community_id)}
+    else
+      _ -> {:error, %{reason: "not_found"}}
     end
   end
 
   @impl true
+  # The session was signed out (ADR 0058, 0189).
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "session:" <> _} = message, socket),
+    do: NosilenceWeb.Gateway.Socket.end_session(socket, message)
+
+  # The topic is heard only from here on: someone removed since `join` asked
+  # would have missed it, and stayed (ADR 0189).
   def handle_info(:after_join, socket) do
-    # The socket's copy of the user may be older than their last status change.
-    user = Repo.get!(User, socket.assigns.user.id)
-    Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
-    Phoenix.PubSub.subscribe(Nosilence.PubSub, ready_topic(socket))
-    push(socket, "presence_state", Presence.list(socket))
-
-    socket =
-      assign(socket,
-        profile: Profiles.presence_fields(user),
-        idle: false,
-        voice_channel_id: nil,
-        screen_sharing: false,
-        watching: nil,
-        muted: false,
-        deafened: false,
-        ready_until: nil,
-        tracked: false
-      )
-
-    {:noreply, sync_presence(socket)}
+    case Communities.authorize(socket.assigns.user, socket.assigns.community_id, :view) do
+      {:ok, _} -> after_join(socket)
+      _ -> removed(socket)
+    end
   end
 
   def handle_info({:profile_changed, fields}, socket),
@@ -232,8 +221,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   @impl true
   def handle_out("member_removed", %{user_id: user_id} = payload, socket) do
     if user_id == socket.assigns.user.id do
-      push(socket, "removed", %{})
-      {:stop, :normal, socket}
+      removed(socket)
     else
       push(socket, "member_removed", payload)
       {:noreply, socket}
@@ -248,9 +236,34 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
       else: {:noreply, socket}
   end
 
-  def handle_out("community_deleted", _payload, socket) do
+  def handle_out("community_deleted", _payload, socket), do: removed(socket)
+
+  defp removed(socket) do
     push(socket, "removed", %{})
     {:stop, :normal, socket}
+  end
+
+  defp after_join(socket) do
+    # The socket's copy of the user may be older than their last status change.
+    user = Repo.get!(User, socket.assigns.user.id)
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, Profiles.topic(user.id))
+    Phoenix.PubSub.subscribe(Nosilence.PubSub, ready_topic(socket))
+    push(socket, "presence_state", Presence.list(socket))
+
+    socket =
+      assign(socket,
+        profile: Profiles.presence_fields(user),
+        idle: false,
+        voice_channel_id: nil,
+        screen_sharing: false,
+        watching: nil,
+        muted: false,
+        deafened: false,
+        ready_until: nil,
+        tracked: false
+      )
+
+    {:noreply, sync_presence(socket)}
   end
 
   # Leaving (or changing) the voice channel also ends the screen share.

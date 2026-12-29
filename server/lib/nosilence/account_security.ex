@@ -354,7 +354,7 @@ defmodule Nosilence.AccountSecurity do
   """
   def create_ticket(%User{} = user, desktop?) do
     {ticket, row} = UserToken.build(user, "two_factor", if(desktop?, do: "desktop", else: "web"))
-    Repo.insert!(row)
+    Nosilence.Accounts.insert_sign_in(user, row)
     ticket
   end
 
@@ -414,11 +414,21 @@ defmodule Nosilence.AccountSecurity do
 
   def change_password(%User{} = user, current, attrs, keep_id) do
     if User.valid_password?(user, current) do
-      with {:ok, user} <- Repo.update(User.password_changeset(user, attrs)) do
-        {:ok, user, revoke_other_sessions(user, keep_id)}
-      end
+      Repo.in_turn(User, user.id, fn -> save_password(user, attrs, keep_id) end)
     else
       {:error, :current_password}
+    end
+  end
+
+  # Only from the password that was checked: changed meanwhile (by the owner,
+  # from another device), the old one is worth nothing any more (ADR 0189).
+  defp save_password(user, attrs, keep_id) do
+    now = Repo.one(from u in User, where: u.id == ^user.id, select: u.hashed_password)
+
+    with true <- now == user.hashed_password || {:error, :current_password},
+         {:ok, user} <- Repo.update(User.password_changeset(user, attrs)) do
+      Repo.delete_all(UserToken.by_user_query(user, Nosilence.Accounts.sign_in_contexts()))
+      {:ok, user, revoke_other_sessions(user, keep_id)}
     end
   end
 

@@ -116,8 +116,8 @@ defmodule Nosilence.CommunityEmoji do
   """
   def delete(%User{} = user, community_id, emoji_id, kind \\ "emoji") do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_emoji),
-         {:ok, emoji} <- get(membership.community_id, emoji_id, kind) do
-      Repo.delete!(emoji)
+         {:ok, emoji} <- get(membership.community_id, emoji_id, kind),
+         :ok <- Repo.remove(emoji) do
       Storage.delete(key(emoji.id))
 
       if kind == "emoji",

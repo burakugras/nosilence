@@ -42,7 +42,7 @@ async function run<T>(mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBR
 }
 
 /** The browser's (and the desktop WebView's) IndexedDB, per origin. */
-export const indexedDbStore: KeyStore = {
+const indexedDbStore: KeyStore = {
   get: (userId) => run('readonly', (s) => s.get(userId) as IDBRequest<SavedKeys | undefined>),
   put: async (userId, keys) => {
     await run('readwrite', (s) => s.put(keys, userId))
@@ -52,7 +52,39 @@ export const indexedDbStore: KeyStore = {
   },
 }
 
-/** Tests: keys kept in memory. */
+/** The browser keeps nothing for this site at all, now or later. */
+const refuses = (error: unknown) =>
+  error instanceof DOMException
+    ? error.name === 'SecurityError' || error.name === 'InvalidStateError'
+    : typeof indexedDB === 'undefined'
+
+/**
+ * `usual`, or memory from the moment the browser refuses it (site data blocked,
+ * some private windows): the app works, and asks the server for the keys again
+ * at the next start (ADR 0189). Other errors stay errors: a store that only
+ * failed once still holds this device's identity, which must not be replaced.
+ */
+export function unlessRefused(usual: KeyStore): KeyStore {
+  let store = usual
+  const attempt = async <T>(act: (s: KeyStore) => Promise<T>) => {
+    try {
+      return await act(store)
+    } catch (error) {
+      if (store !== usual || !refuses(error)) throw error
+      store = memoryStore()
+      return act(store)
+    }
+  }
+  return {
+    get: (userId) => attempt((s) => s.get(userId)),
+    put: (userId, keys) => attempt((s) => s.put(userId, keys)),
+    remove: (userId) => attempt((s) => s.remove(userId)),
+  }
+}
+
+export const deviceStore = unlessRefused(indexedDbStore)
+
+/** Keys in memory: tests, and a browser that keeps nothing. */
 export function memoryStore(): KeyStore {
   const saved = new Map<string, SavedKeys>()
   return {

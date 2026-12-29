@@ -29,9 +29,16 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     with {:ok, %{kind: "voice"} = channel, _} <-
            Communities.authorize_channel(user, channel_id, :join_voice),
          {:ok, key_package} <- decode(key_package, @max_key_package),
+         :ok <- NosilenceWeb.Gateway.Socket.follow_session(socket),
+         :ok <-
+           Phoenix.PubSub.subscribe(
+             Nosilence.PubSub,
+             Events.community_topic(channel.community_id)
+           ),
+         # Asked again now that a removal is heard (ADR 0189).
+         {:ok, _, _} <- Communities.authorize_channel(user, channel_id, :join_voice),
          {action, group_id} when is_binary(group_id) <-
            Group.join(channel.id, user.id, self(), key_package) do
-      Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(channel.community_id))
       # Time in voice, for the owner's statistics (ADR 0132).
       session = Nosilence.CommunityStats.voice_started(channel, user.id)
 
@@ -50,7 +57,10 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     with {:ok, id} <- Ecto.UUID.cast(conversation_id),
          true <- Nosilence.Social.member?(user, id),
          {:ok, key_package} <- decode(key_package, @max_key_package),
+         :ok <- NosilenceWeb.Gateway.Socket.follow_session(socket),
          :ok <- Nosilence.Calls.connect(id, user.id, self()),
+         # Asked again now that a removal is heard (ADR 0189).
+         true <- Nosilence.Social.member?(user, id),
          {action, group_id} when is_binary(group_id) <-
            Group.join(id, user.id, self(), key_package) do
       socket = socket |> assign(:voice_channel_id, id) |> assign(:call_id, id)
@@ -134,6 +144,10 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     push(socket, event, payload)
     {:noreply, socket}
   end
+
+  # The session was signed out (ADR 0058, 0189).
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "session:" <> _} = message, socket),
+    do: NosilenceWeb.Gateway.Socket.end_session(socket, message)
 
   # Community events: losing access ends the voice session at once.
   def handle_info(

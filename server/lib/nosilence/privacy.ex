@@ -59,7 +59,16 @@ defmodule Nosilence.Privacy do
               rooms
             end)
 
-          for id <- member_of, do: :ok = Communities.leave_community(user, id)
+          for id <- Enum.sort(member_of) do
+            case Communities.leave_community(user, id) do
+              :ok -> :ok
+              # Removed from it a moment ago.
+              {:error, :not_found} -> :ok
+              # Became its owner a moment ago: who takes over is to be chosen.
+              {:error, _} -> Repo.rollback(:hand_over)
+            end
+          end
+
           # Their groups go on with a new key they never get (ADR 0031).
           Nosilence.Social.leave_all_groups(user)
 
