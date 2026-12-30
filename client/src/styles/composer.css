@@ -1,0 +1,179 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.composer {
+  margin: 0 var(--space-4) var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: var(--space-2);
+  flex: none;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  border: 0;
+  background: none;
+  padding: var(--space-1-5) var(--space-2);
+  /* Grows with its lines, then scrolls; without field-sizing it scrolls. In a
+     short window it stops at three lines: the chat needs the room (ADR 0179).
+     Whole pixels: a line of 20.2 px left an idle scroll bar beside it. */
+  line-height: round(1.45em, 1px);
+  max-height: clamp(calc(3 * 1.45em + 2 * var(--space-1-5)), 60vh - 312px, 160px);
+  field-sizing: content;
+}
+
+/* One line, in every language and width (ADR 0157). */
+.composer textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer textarea:focus-visible {
+  outline: none;
+  /* The composer's own frame shows focus: no second ring inside it. */
+  box-shadow: none;
+}
+
+.composer:focus-within {
+  border-color: var(--accent);
+}
+
+/* Nothing to send yet: the button stays, quieter: the accent's soft tint,
+   in the text colour, so it stays readable (ADR 0093). */
+.composer button[type='submit'].nothing-yet:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* In a community's channels, its own colour: the frame around the composer
+   while typing, and the mark before the channel's name (ADR 0093). On the
+   light theme the pastel colours are taken darker and stronger, same hue,
+   to stay readable (4.5:1 or more on white); without relative colours, a mix
+   with the text colour does it. */
+.channel-split {
+  --community-ink: var(--community-a, var(--accent));
+}
+
+:root[data-theme='light'] .channel-split {
+  --community-ink: color-mix(in oklab, var(--community-a, var(--accent)) 45%, var(--text));
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme='light'] .channel-split {
+    --community-ink: oklch(from var(--community-a, var(--accent)) 0.55 calc(c * 1.6) h);
+  }
+}
+
+:root[data-laptop] .composer {
+  padding: var(--space-1);
+}
+
+/* What Enter does is not worth a line of a laptop's screen; the wait before
+   the next message is (ADR 0179). */
+:root[data-laptop] .composer-hint:not(:has(.slow-mode-hint)) {
+  display: none;
+}
+
+:root[data-laptop] .composer:not(:has(+ .composer-hint .slow-mode-hint)) {
+  margin-bottom: var(--space-3);
+}
+
+.channel-split .composer:focus-within {
+  border-color: var(--community-ink);
+}
+
+.channel-split .main-header h1 > .icon:first-child {
+  color: var(--community-ink);
+}
+
+.composer-hint {
+  margin: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.text-channel > .form-message {
+  margin: 0 var(--space-4) var(--space-2);
+}
+
+/* An edited message's field grows with its text (ADR 0099): no grip in its
+   corner. Without field-sizing it keeps its two rows and scrolls. */
+.edit-box textarea {
+  width: 100%;
+  min-height: 3.2em;
+  max-height: 240px;
+  resize: none;
+  field-sizing: content;
+}
+
+.group-details {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+.group-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+/* The group's people and tools in one quiet card (ADR 0109). */
+.group-panel {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 560px;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+}
+
+.group-members {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-members li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.group-member-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.group-members li > button {
+  margin-left: auto;
+}
+
+.group-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.group-tool > input,
+.group-tool > select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Calm until pointed at (ADR 0109), like the menus' risky actions. */
+.calm-danger:hover,
+.calm-danger:focus-visible {
+  color: var(--danger);
+}

@@ -1,0 +1,266 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Members and roles: a table (ADR 0055) ------------------------------ */
+/* One grid for the head and every row (subgrid), so the actions column is as
+   wide as the widest row's, in any language, and the columns still line up
+   (ADR 0091; it was a fixed 340px). */
+/* The members' heading, the search at its end (ADR 0096). */
+.members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.members-head h3 {
+  margin: 0;
+}
+
+.member-search {
+  width: 220px;
+  max-width: 50%;
+}
+
+.member-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px max-content;
+  column-gap: var(--space-3);
+}
+
+.member-grid > .member-table-head,
+.member-grid > .member-table,
+.member-table > li.member-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.member-table-head {
+  padding: 0 var(--space-3) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.member-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+
+.member-table > li.member-row {
+  justify-content: stretch;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.member-table > li.member-row:last-child {
+  border-bottom: 0;
+}
+
+.member-table > li.member-row:hover {
+  background: var(--bg-hover);
+}
+
+.member-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.member-who strong,
+.member-who .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-who strong {
+  font-weight: 600;
+}
+
+.member-who .muted,
+.member-who .timed-out-until {
+  font-size: var(--text-xs);
+}
+
+.member-who .timed-out-until {
+  margin-left: 0;
+  color: var(--warning);
+}
+
+.role-tag {
+  justify-self: start;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.role-tag.role-owner,
+.role-tag.role-moderator {
+  background: var(--accent-soft);
+  color: var(--ink-accent);
+}
+
+/* One line, close together: not the list's general "last span" rule. */
+.member-table > li.member-row > span.member-actions {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
+.member-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Too narrow for three columns (a small window): the name and role on one
+   line, the tools under them (ADR 0154). */
+@container settings (max-width: 600px) {
+  .member-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .member-table > li.member-row {
+    row-gap: var(--space-2);
+  }
+
+  .member-table > li.member-row > span.member-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+.member-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.member-action svg {
+  width: 17px;
+  height: 17px;
+}
+
+.member-action:hover {
+  background: var(--accent-soft);
+  color: var(--ink-accent);
+}
+
+.member-action.danger {
+  color: var(--danger);
+}
+
+.member-action.danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--ink-danger);
+}
+
+/* Timed out now: the clock lit, a click lifts it. */
+.member-action.on {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--ink-warning);
+}
+
+.member-pill {
+  padding: 5px var(--space-3);
+  white-space: nowrap;
+  font-size: var(--text-s);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.member-pill:hover {
+  background: var(--bg-hover);
+}
+
+/* The steps against a member, after a thin line. */
+.member-danger {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
+}
+
+/* ---- The moderation log (ADR 0055) -------------------------------------- */
+.moderation-list > li.log-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.log-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.log-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.log-icon.danger {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--ink-danger);
+}
+
+.log-icon.warn {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--ink-warning);
+}
+
+.log-icon.accent {
+  background: var(--accent-soft);
+  color: var(--ink-accent);
+}
+
+.moderation-list > li.log-row > .moderation-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  text-align: left;
+  min-width: 0;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+
+.log-reason {
+  padding: 1px 7px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  font-family: var(--font);
+  font-size: var(--text-xs);
+}

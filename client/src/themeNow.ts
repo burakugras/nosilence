@@ -3,7 +3,7 @@
  * Dark or light (ADR 0016): follows the system by default; and a colour
  * (ADR 0055): violet by default, or ocean, matcha, peach or graphite (ADR 0085), each with a light
  * and a dark version. Both choices are kept on this device and applied as
- * data-theme and data-tone on <html>, which the tokens in index.css read.
+ * data-theme and data-tone on <html>, which the tokens in styles/tokens.css read.
  * The size of the text and how close messages sit (ADR 0158) work the same
  * way, as data-text and data-messages.
  * No React here: main.tsx applies them before the first paint (ADR 0188).

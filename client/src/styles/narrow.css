@@ -1,0 +1,183 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Narrow windows ----------------------------------------------------- */
+.only-narrow {
+  display: none !important;
+}
+
+@media (max-width: 1000px) {
+  .app-layout,
+  .app-layout.no-members,
+  .app-layout.with-search {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .search-panel {
+    position: fixed;
+    right: 0;
+    top: var(--header-height);
+    bottom: 0;
+    width: min(var(--search-width), 100vw);
+    box-shadow: var(--shadow);
+    z-index: var(--z-drawer);
+  }
+
+  .members {
+    display: none;
+  }
+
+  .app-layout.show-members .members {
+    display: block;
+    position: fixed;
+    right: 0;
+    top: var(--header-height);
+    bottom: 0;
+    width: var(--members-width);
+    box-shadow: var(--shadow);
+    z-index: var(--z-drawer);
+  }
+}
+
+@media (max-width: 700px) {
+  .app-layout,
+  .app-layout.no-members,
+  .app-layout.with-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main {
+    margin-left: var(--gutter);
+  }
+
+  .search-box input {
+    width: 120px;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .app-layout.show-side .sidebar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(var(--side-chosen, calc(264px * var(--text-scale))), 86vw);
+    background: var(--bg-page);
+    z-index: var(--z-drawer);
+    box-shadow: var(--shadow);
+  }
+
+  .only-narrow {
+    display: inline-grid !important;
+  }
+
+  .main-scroll {
+    --page-block: var(--space-4);
+    --page-inline: var(--space-4);
+  }
+
+  .settings {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .settings nav {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    padding: var(--space-2);
+  }
+
+  /* The window's name stays for screen readers (its aria-label); beside the
+     sections it took their room and, long, stretched them (ADR 0157). */
+  .settings nav > .section-title {
+    display: none;
+  }
+
+  .settings nav button {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  /* The sections run across here: the bar goes under the current one. */
+  .settings nav button[aria-current='page'] {
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+
+  .settings > section {
+    padding: var(--space-4);
+  }
+}
+
+/* Channel lists in the sidebar are plain lists without row lines, with the
+   community list's small gap between rows so stacked ones do not touch
+   (ADR 0136, 0142). */
+.side-list .plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Rows set straight in the list (Home: Catch up, Friends, conversations)
+   take the same gap. */
+.side-list > .side-item + .side-item {
+  margin-top: var(--space-1);
+}
+
+.side-list .plain-list > li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.overview dd {
+  margin: 0;
+}
+
+.members .plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.members .plain-list > li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.user-panel .who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Actions at the end of a list row (friends, members) sit apart. */
+.plain-list > li > span:last-child {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.level-meter::-webkit-meter-bar {
+  background: var(--bg-hover);
+  border: 0;
+  border-radius: var(--radius-xs);
+}
+
+.level-meter::-webkit-meter-optimum-value {
+  background: var(--success);
+  border-radius: var(--radius-xs);
+}

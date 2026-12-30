@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Community templates (ADR 0124) -------------------------------------- */
+.template-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  /* Lined up with the "Create" row above (the list's own padding). */
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.template-card {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.template-card:hover {
+  background: var(--bg-hover);
+}
+
+.template-card[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.template-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  color: var(--on-color);
+}
+
+/* The light theme's pattern colours are pastel: a dark sign reads on them. */
+:root[data-theme='light'] .template-icon {
+  color: var(--text);
+}
+
+.template-card.blank .template-icon {
+  background: var(--pattern-1);
+}
+
+.template-card.gaming .template-icon {
+  background: var(--pattern-2);
+}
+
+.template-card.study .template-icon {
+  background: var(--pattern-3);
+}
+
+.template-card.friends .template-icon {
+  background: var(--pattern-4);
+}
+
+.template-text {
+  display: grid;
+  min-width: 0;
+}
+
+.template-text strong {
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.template-text span {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The welcome screen (ADR 0125) --------------------------------------- */
+.welcome-dialog {
+  width: min(480px, 92vw);
+}
+
+.welcome-step {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.welcome-step h3 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-s);
+}
+
+.welcome-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.welcome-step .muted {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.welcome-rules {
+  display: grid;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.welcome-rules li {
+  overflow-wrap: anywhere;
+}
+
+.welcome-channels {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.welcome-channels .checkbox {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.welcome-setting {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+  margin-top: var(--space-5);
+}
+
+.welcome-setting h3,
+.welcome-setting p {
+  margin: 0;
+}
+
+.welcome-setting textarea {
+  resize: vertical;
+}
+
+/* These labels look like every other field's label. */
+.welcome-setting > label,
+.welcome-rule-list legend,
+.poll-options legend,
+.group-when-choice legend,
+.automod-part form > label {
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.welcome-rule-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.welcome-rule-list legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.welcome-rule-list ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.welcome-rule-list li {
+  padding-left: var(--space-1);
+}
+
+.welcome-rule-list li > * {
+  vertical-align: middle;
+}
+
+.welcome-rule-list li input {
+  width: calc(100% - 44px);
+  margin-right: var(--space-2);
+}
+
+.welcome-rule-list > button {
+  justify-self: start;
+}
+
+.welcome-setting-save {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}

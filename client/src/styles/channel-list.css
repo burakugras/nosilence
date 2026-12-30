@@ -1,0 +1,410 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* A name somebody wrote (a category, a community) stays as written: capitals
+   follow the reader's language, and Turkish made "FRİDAY NİGHT" (ADR 0157). */
+.section-title.as-typed,
+.layout-category {
+  text-transform: none;
+}
+
+/* At least 24px to press (WCAG 2.5.8). */
+.section-title .link-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* A category's name collapses it (ADR 0036). */
+.category-toggle {
+  justify-content: flex-start;
+  gap: var(--space-0-5);
+  width: 100%;
+  padding-left: var(--space-0-5);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.category-toggle:hover {
+  color: var(--text);
+}
+
+/* Reached with the arrows now (ADR 0090): a ring inside the row like the
+   channels', not a pill cut by the list's edge. */
+.category-toggle:focus-visible {
+  border-radius: var(--radius-s);
+  outline-offset: -2px;
+}
+
+.category-toggle svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.category-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.side-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+}
+
+.side-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.side-item[aria-current='page'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.side-item.unread {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.side-item .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-item .capacity {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* The voice channel one is in (Burak's choice): green, not "selected" grey,
+   which stays for the open text channel. */
+.side-item.joined,
+.side-item.joined .capacity {
+  color: var(--success-text);
+}
+
+.side-item.joined .name {
+  font-weight: 600;
+}
+
+/* A voice channel's line: joining on the left, its chat (ADR 0037) on the
+   right; the bell shows on hover and focus, over the "2/8". */
+.voice-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+}
+
+.voice-line .side-item {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The hover covers the whole line, its chat button too, like a text
+   channel's row. */
+.voice-line {
+  border-radius: var(--radius-s);
+}
+
+.voice-line:hover {
+  background: var(--bg-hover);
+}
+
+.voice-line .side-item:hover {
+  background: none;
+}
+
+.voice-line .voice-chat {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-s);
+}
+
+.voice-line .voice-chat.unread {
+  color: var(--text);
+}
+
+.voice-line .voice-chat[aria-current='page'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.voice-line .voice-chat .unread-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: var(--text-3xs);
+  line-height: 16px;
+}
+
+.voice-line .channel-bell {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  opacity: 0;
+}
+
+.voice-line:hover .channel-bell,
+.voice-line .channel-bell:focus-visible {
+  opacity: 1;
+}
+
+.voice-line:hover .side-item .capacity,
+.voice-line:has(.channel-bell:focus-visible) .side-item .capacity {
+  visibility: hidden;
+}
+
+/* Its own level in sight, beside the capacity rather than over it (ADR 0115). */
+.voice-line.has-level .channel-bell {
+  opacity: 0.7;
+}
+
+.voice-line.has-level:hover .channel-bell,
+.voice-line.has-level .channel-bell:focus-visible {
+  opacity: 1;
+}
+
+.voice-line.has-level .side-item {
+  padding-right: 32px;
+}
+
+.voice-line.has-level:hover .side-item .capacity,
+.voice-line.has-level:has(.channel-bell:focus-visible) .side-item .capacity {
+  visibility: visible;
+}
+
+.voice-people {
+  list-style: none;
+  margin: 0 0 var(--space-1);
+  /* Right: buttons and LIVE end where the channel's "2/8" ends. */
+  padding: 0 var(--space-2) 0 30px;
+}
+
+.voice-people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 0;
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.voice-people li.speaking .avatar {
+  box-shadow: 0 0 0 2px var(--success);
+}
+
+.voice-people .icon-button {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
+
+/* A person in a voice channel; others are buttons (their volume card) that
+   look exactly like the line itself (ADR 0024). */
+.voice-person {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: auto;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+/* Its words for screen readers ("is speaking") sit in its own line: out of
+   the flow below it, they made the channel list taller than its rows and
+   kept its foot fading (ADR 0140). */
+.voice-person .visually-hidden {
+  top: 0;
+  left: 0;
+}
+
+button.voice-person {
+  cursor: pointer;
+}
+
+button.voice-person:hover,
+button.voice-person:focus-visible {
+  background: none;
+  color: var(--text);
+}
+
+.voice-person .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Microphone or sound off (ADR 0082): after the name in the channel list,
+   in the corner of a call card. */
+.voice-state {
+  display: inline-flex;
+  flex: none;
+  color: var(--danger);
+}
+
+.voice-state .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-state {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.voice-person .muted-for-me {
+  display: inline-flex;
+  flex: none;
+  color: var(--danger);
+}
+
+.voice-person .muted-for-me .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.voice-panel {
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.voice-panel .info {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-0-5) var(--space-2);
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.voice-panel .info:hover {
+  background: var(--bg-hover);
+}
+
+.voice-panel .state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--success-text);
+}
+
+.voice-panel .state.pending {
+  color: var(--warning);
+}
+
+.voice-panel .state.failed {
+  color: var(--danger);
+}
+
+.voice-panel .where {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-panel .problem {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--danger);
+}
+
+.user-panel {
+  background: var(--bg-main);
+  margin: var(--space-2) var(--space-3) var(--gutter);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  height: 56px;
+  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  position: relative;
+}
+
+/* The person's own colours, in a thin strip along the panel's foot (ADR 0093). */
+.user-panel::after {
+  content: '';
+  position: absolute;
+  left: var(--radius-l);
+  right: var(--radius-l);
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, var(--you-a) 0 50%, var(--you-b) 50% 100%);
+  pointer-events: none;
+}
+
+.user-panel .who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+  margin-left: var(--space-1);
+}
+
+.user-panel .who strong {
+  display: block;
+  font-size: var(--text-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-panel .who span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.user-panel .avatar .presence {
+  border-color: var(--bg-main);
+}

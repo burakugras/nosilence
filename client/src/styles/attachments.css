@@ -1,0 +1,388 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Attachments (ADR 0027) ---------------------------------------------- */
+.attach-button {
+  flex: none;
+  align-self: flex-end;
+}
+
+/* Files waiting for Send, above the composer like the reply bar. */
+.pending-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 var(--space-4) var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.pending-files li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  max-width: 260px;
+  padding: var(--space-0-5) var(--space-0-5) var(--space-0-5) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg-raised);
+  font-size: var(--text-s);
+}
+
+.pending-files .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-files .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.pending-files .file-kind {
+  display: grid;
+  flex: none;
+}
+
+/* A picture waiting to go shows small (ADR 0104); the size stays on one line. */
+.pending-files .pending-thumb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+
+.pending-files .size {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pending-files .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  /* Each file at its own height (a card is not stretched to a picture). */
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* A picture's box is its size before it loads: the list does not jump. */
+.attachment-picture {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+  cursor: zoom-in;
+}
+
+.attachment-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.attachment-video {
+  max-width: min(100%, 480px);
+  max-height: 320px;
+  border-radius: var(--radius-m);
+  background: var(--media-bg);
+}
+
+.attachment-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 360px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.attachment-file:hover {
+  background: var(--bg-hover);
+}
+
+.attachment-file .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* Each kind of file in its own colour (ADR 0113). */
+.file-kind[data-kind='pdf'] > .icon:first-child {
+  color: var(--danger);
+}
+
+.file-kind[data-kind='text'] > .icon:first-child {
+  color: var(--accent);
+}
+
+.file-kind[data-kind='audio'] > .icon:first-child {
+  color: var(--success-text);
+}
+
+.file-kind[data-kind='archive'] > .icon:first-child {
+  color: var(--warning);
+}
+
+.attachment-file .attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.attachment-file .muted {
+  flex: none;
+  font-size: var(--text-xs);
+}
+
+.attachment-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-viewer);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  /* Dark in both themes, as pictures are best seen (ADR 0113): the app
+     behind does not show through the name. */
+  background: rgb(10 9 18 / 92%);
+}
+
+/* Name, place among the pictures, Save and Close (ADR 0113). */
+.attachment-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-color);
+}
+
+/* Its name, place and sender; the buttons stand at the other end. */
+.attachment-viewer-what {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.attachment-viewer-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer-about {
+  overflow: hidden;
+  color: rgb(255 255 255 / 75%);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-viewer-stage video {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-m);
+}
+
+.attachment-viewer-count {
+  flex: none;
+  opacity: 0.8;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.attachment-viewer-save {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--glass);
+  color: var(--on-color);
+  text-decoration: none;
+}
+
+.attachment-viewer-close,
+.attachment-viewer-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--on-color);
+}
+
+.attachment-viewer-save:hover,
+.attachment-viewer-close:hover,
+.attachment-viewer-step:hover {
+  background: color-mix(in srgb, var(--glass) 70%, #fff);
+}
+
+/* The picture, with room around it and for the side buttons. */
+.attachment-viewer-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 72px var(--space-6);
+}
+
+.attachment-viewer-stage img {
+  /* Always fits, whatever the picture's size. */
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-s);
+}
+
+.attachment-viewer-note {
+  color: var(--on-color);
+}
+
+.attachment-viewer-step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.attachment-viewer-step.previous {
+  left: var(--space-4);
+}
+
+.attachment-viewer-step.next {
+  right: var(--space-4);
+}
+
+.attachment-viewer-step.previous .icon {
+  transform: rotate(90deg);
+}
+
+.attachment-viewer-step.next .icon {
+  transform: rotate(-90deg);
+}
+
+/* Two to five pictures share one grid of even tiles (ADR 0113). */
+.attachment-grid {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 400px);
+  overflow: hidden;
+  border-radius: var(--radius-m);
+}
+
+.attachment-grid .attachment-picture,
+.attachment-grid .attachment-gif {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.attachment-grid .attachment-picture {
+  border: 0;
+  border-radius: 0;
+}
+
+.attachment-grid .attachment-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-grid.n2 {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 200px;
+}
+
+.attachment-grid.n3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 132px 132px;
+}
+
+.attachment-grid.n3 > :first-child {
+  grid-row: span 2;
+}
+
+.attachment-grid.n4 {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 160px;
+}
+
+.attachment-grid.n5 {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: 170px 120px;
+}
+
+.attachment-grid.n5 > :nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.attachment-grid.n5 > :nth-child(n + 3) {
+  grid-column: span 2;
+}
+
+/* A message whose community key has not reached the user yet (ADR 0030). */
+.message-text.locked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Inside the account deletion form its grid gap spaces the paragraphs. */
+.stack-form.danger-zone > h3,
+.stack-form.danger-zone p {
+  margin: 0;
+}
+
+/* The account deletion form is one column: the text-and-button row (ADR 0055)
+   would squeeze its paragraphs, choices and button side by side. */
+.stack-form.danger-zone {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.stack-form.danger-zone > button {
+  grid-column: auto;
+  grid-row: auto;
+  justify-self: start;
+}
+
+/* Sliders in the app's accent, like its checkboxes and radio buttons. A text
+   field's padding would keep the thumb short of both ends (ADR 0179). */
+input[type='range'] {
+  padding-inline: 0;
+  accent-color: var(--accent);
+}
+
+/* A member's picture and name, in the community settings. */
+.member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}

@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * A narrow channel (a thread open beside it, a small window): the header's
+ * search folds to its icon (it opens on focus) and the composer puts the
+ * text on its own row, the tools and Send under it.
+ */
+@container (max-width: 560px) {
+  .main-header {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+
+  .main-header h1 {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .main-header h1 > svg {
+    margin-right: var(--space-2);
+    vertical-align: -3px;
+  }
+
+  /* A conversation's picture, in place of the icon. */
+  .main-header h1 > .avatar {
+    margin-right: var(--space-2);
+    vertical-align: middle;
+  }
+
+  .events-button .label {
+    display: none;
+  }
+
+  .events-button {
+    padding: var(--space-1-5);
+  }
+
+  .main-header .search-box input {
+    width: 32px;
+    padding-right: 0;
+    cursor: pointer;
+    transition: width 0.15s ease;
+  }
+
+  .main-header .search-box input::placeholder {
+    color: transparent;
+  }
+
+  .main-header .search-box input:focus,
+  .main-header .search-box input:not(:placeholder-shown) {
+    width: 160px;
+    cursor: text;
+  }
+}
+
+/* A little sooner than the header: "Отправить" and the tools left the text a
+   few words (ADR 0157). */
+@container (max-width: 640px) {
+  .composer {
+    flex-wrap: wrap;
+  }
+
+  .composer textarea {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .composer button[type='submit'],
+  .composer .send-split {
+    margin-left: auto;
+  }
+}
+
+/* Here a topic or an @name is down to one cut letter: only its room is kept
+   (ADR 0157). */
+@container (max-width: 440px) {
+  .main-header .topic {
+    visibility: hidden;
+  }
+}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { dismissToast, useToasts } from './toasts'
 import { Icon } from './Icon'
 
-/** The lowest a toast sits over the window's bottom edge (also in index.css). */
+/** The lowest a toast sits over the window's bottom edge (also in styles/loading.css). */
 const LOWEST = 136
 const GAP = 12
 

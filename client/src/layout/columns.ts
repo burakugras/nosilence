@@ -2,7 +2,8 @@
 /**
  * Columns the user can widen (ADR 0158): the channel list and an open thread.
  * Kept on this device and put on <html> as --side-chosen and --thread-chosen,
- * which index.css reads and holds within what the window has room for.
+ * which tokens.css and threads.css (styles/) read and hold within what the
+ * window has room for.
  */
 export type Column = 'side' | 'thread'
 

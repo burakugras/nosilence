@@ -1,0 +1,515 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Signed in: sidebar | main | members ------------------------------- */
+.app-layout {
+  display: grid;
+  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--members-width);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+/* The update banner (desktop) above the layout. */
+.app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-layout.no-members {
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+}
+
+/* Without its column the members list is never laid out: it would wrap to a
+   new grid row at the far left for a moment. Narrow windows show it as a
+   floating drawer instead (below). */
+.app-layout.no-members > .members {
+  display: none;
+}
+
+/* Search results (ADR 0025) in the members column's place, wider. */
+.app-layout.with-search {
+  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--search-width);
+}
+
+/* The top of the sidebar (ADR 0055): Home, the communities with their
+   marks, create or join. It replaced the rail of round icons. */
+.community-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-3);
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+}
+
+.brand-logo circle {
+  fill: var(--accent);
+}
+
+.brand-logo path {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+/* The places the user pinned (ADR 0161): five rows, the rest scroll. */
+.pinned-places {
+  flex: none;
+  min-width: 0;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+/* The names stand under Home's and over the communities'. */
+.pinned-list .side-item {
+  gap: var(--space-3);
+}
+
+.pinned-list .side-item > .icon:first-child {
+  width: 24px;
+  height: 18px;
+}
+
+.pinned-list .side-item > .avatar:first-child,
+.pinned-list .side-item > :first-child:has(.avatar) {
+  margin-inline: 1px;
+}
+
+.pinned-places .section-title {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+.pinned-list {
+  --pin-row: calc(var(--text-m) * 1.5 + 2 * var(--space-1-5));
+  position: relative;
+  max-height: calc(5.5 * var(--pin-row));
+  overflow-y: auto;
+}
+
+.pinned-list[data-more='below'] {
+  mask-image: linear-gradient(to top, transparent 0, #000 22px);
+}
+
+.pinned-list[data-more='above'] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+}
+
+.pinned-list[data-more='above below'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
+}
+
+.plain-list.pinned-list > li {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.pinned-entry.dragged {
+  opacity: 0.5;
+}
+
+.pinned-entry.over-top {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.pinned-entry.over-end {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* The channel's community, quietly at the end; the channel's name goes first. */
+.pinned-community {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinned-community ~ :is(.draft-mark, .unread-count) {
+  margin-left: 0;
+}
+
+.pinned-entry .unpin {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  opacity: 0;
+}
+
+.pinned-entry:hover .unpin,
+.pinned-entry .unpin:focus-visible {
+  opacity: 1;
+}
+
+/* It takes the place of what stands at the row's end. */
+.pinned-entry:is(:hover, :has(.unpin:focus-visible))
+  .side-item
+  > :is(.pinned-community, .unread-count, .level-mark, .draft-mark, .typing-dots, .call-mark) {
+  visibility: hidden;
+}
+
+/* A short window leaves the open place's list some room. */
+@media (max-height: 900px) {
+  .pinned-places ~ .community-nav-list {
+    /* Four rows. */
+    max-height: 164px;
+  }
+}
+
+@media (max-height: 760px) {
+  .pinned-list {
+    max-height: calc(3.5 * var(--pin-row));
+  }
+
+  .pinned-places ~ .community-nav-list {
+    /* Three rows. */
+    max-height: 122px;
+  }
+}
+
+.notification-menu .pin-place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+
+/* Many communities scroll inside their own part, Home and the rest stay. */
+.community-nav-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Six rows exactly (38 px and a 4 px gap): no row shows cut in half. */
+  max-height: 248px;
+  overflow-y: auto;
+  /* Scrolling stops on a row's edge (ADR 0074). */
+  scroll-snap-type: y proximity;
+}
+
+.community-nav-list > * {
+  scroll-snap-align: start;
+}
+
+/* More rows past an edge: that edge fades out. */
+.community-nav-list.more-above {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+}
+
+.community-nav-list.more-below {
+  mask-image: linear-gradient(to top, transparent 0, #000 22px);
+}
+
+.community-nav-list.more-above.more-below {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
+}
+
+.community-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 38px;
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+  text-decoration: none;
+  flex: none;
+}
+
+.community-nav-item .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.community-nav-item[aria-current='page'] {
+  background: var(--bg-main);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.community-nav-item.unread {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* "Create or join" is a button that opens a window, drawn like the rows. */
+button.community-nav-item {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.community-nav-item.muted {
+  opacity: 0.6;
+}
+
+.community-nav-item .unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  flex: none;
+}
+
+/* A community's mark: four shapes in two colours (CommunityMark). */
+.community-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 11px);
+  grid-auto-rows: 11px;
+  gap: var(--space-0-5);
+  flex: none;
+}
+
+.community-mark.small {
+  grid-template-columns: repeat(2, 6px);
+  grid-auto-rows: 6px;
+  gap: 1px;
+}
+
+.community-mark.large {
+  grid-template-columns: repeat(2, 20px);
+  grid-auto-rows: 20px;
+  gap: 3px;
+}
+
+.community-mark .q {
+  border-radius: 50%;
+}
+
+.community-mark .q.tl {
+  border-radius: var(--leaf);
+}
+
+.community-mark .q.br {
+  border-radius: var(--leaf-turned);
+}
+
+.community-mark.large .q.tl {
+  border-radius: var(--leaf);
+}
+
+.community-mark.large .q.br {
+  border-radius: var(--leaf-turned);
+}
+
+/* The picture the owner chose (ADR 0159): a square with round corners, so it
+   is not taken for a person. */
+.community-mark.picture {
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.community-mark.picture.small {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-xs);
+}
+
+.community-mark.picture.large {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-m);
+}
+
+.community-mark.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.community-picture-setting {
+  margin-bottom: var(--space-5);
+}
+
+.community-picture-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+/* Home and create: an icon in the mark's place. */
+.community-mark.home,
+.community-mark.add {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s);
+  grid-template-columns: none;
+  grid-auto-rows: auto;
+}
+
+.community-mark.home {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.community-mark.add {
+  border: 1.5px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.community-mark svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sidebar {
+  position: relative;
+  background: var(--bg-side);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The voice and user panels always sit at the bottom, whatever is above. */
+.sidebar > :not(.voice-panel, .user-panel) + .voice-panel,
+.sidebar > :not(.voice-panel, .user-panel) + .user-panel {
+  margin-top: auto;
+}
+
+.side-header {
+  height: var(--header-height);
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: var(--text);
+  border-radius: 0;
+  flex: none;
+}
+
+button.side-header:hover {
+  background: var(--bg-hover);
+}
+
+.side-header span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-2);
+}
+
+/* The voice channel the user is in, scrolled into sight on joining (ADR
+   0140), comes with the list's padding and the gap below its people, so no
+   edge fades over them. */
+.side-list .voice-entry.current {
+  scroll-margin-block: var(--space-3);
+}
+
+/* More rows past an edge: that edge fades, so a cut row reads as "more this
+   way" (ADR 0088, as the community list, ADR 0074). */
+.side-list[data-more='below'] {
+  mask-image: linear-gradient(to top, transparent 0, #000 28px);
+}
+
+.side-list[data-more='above'] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+}
+
+.side-list[data-more='above below'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 28px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
+}
+
+/* A scrolling dialog's page or list (settings, shortcuts): its foot fades
+   while more is below (ADR 0144). The top stays sharp: the close button
+   sits there. */
+.fade-foot[data-more~='below'] {
+  mask-image: linear-gradient(to top, transparent 0, #000 28px);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  margin: 0;
+}

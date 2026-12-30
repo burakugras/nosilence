@@ -1,0 +1,685 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Ways on when Catch up is empty (ADR 0068): three tiles in a row. */
+.catch-up-ideas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  /* The filters' width above it, both edges; never past a narrow window's
+     (ADR 0154). */
+  width: 100%;
+  min-width: 0;
+}
+
+.catch-up-ideas button {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  color: var(--text);
+  text-align: left;
+  font-weight: 400;
+}
+
+.catch-up-ideas button:hover {
+  background: var(--bg-hover);
+}
+
+.catch-up-ideas button > span:last-child {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.catch-up-idea-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-m);
+  /* Each way on wears one of the pattern's colours, its mark a deep shade of
+     the same colour, so the cards are not grey on grey. */
+  --idea: var(--pattern-2);
+  background: var(--idea);
+  color: color-mix(in oklab, var(--idea) 35%, black);
+}
+
+.catch-up-ideas li:nth-child(2) .catch-up-idea-icon {
+  --idea: var(--pattern-4);
+}
+
+.catch-up-ideas li:nth-child(3) .catch-up-idea-icon {
+  --idea: var(--pattern-1);
+}
+
+/* ---- Friends: people first (ADR 0168) ----------------------------------- */
+/* Friends on the left, the one chosen in full on the right (ADR 0172). */
+.friends-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.friends-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-5);
+}
+
+.friends-main > .message-slot {
+  margin-block: calc(var(--space-5) * -1);
+}
+
+/* The side reaches the page's edges, so the page's own margins go inside. */
+.main-scroll:has(.friends-page.with-side) {
+  display: grid;
+  padding: 0;
+}
+
+.main-scroll:has(.friends-page.with-side) > .page {
+  display: grid;
+  margin: 0;
+}
+
+.friends-page.with-side {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  max-width: none;
+  margin: 0;
+}
+
+.friends-page.with-side > .friends-main {
+  padding: var(--space-5) var(--space-6);
+}
+
+.friend-side {
+  border-left: 1px solid var(--border);
+  background: var(--bg-side);
+}
+
+.friend-side > div {
+  position: sticky;
+  top: 0;
+}
+
+.friend-side .friend-art {
+  height: 180px;
+}
+
+.friend-details {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.friend-details > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.friend-details h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.friend-details p {
+  margin: 0;
+}
+
+.friend-details h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.friend-message {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: var(--space-4);
+}
+
+.friend-message .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.friend-room {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.friend-room .friend-words {
+  min-width: 0;
+}
+
+.friend-room a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.friend-room a:hover {
+  text-decoration: underline;
+}
+
+.friend-now {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.friend-room + .friend-now,
+.friend-now + .friend-now {
+  margin-top: var(--space-2);
+}
+
+.friend-last {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+  color: var(--text);
+  font-size: var(--text-s);
+  text-decoration: none;
+}
+
+.friend-last:hover {
+  border-color: var(--text-faint);
+}
+
+.friend-last > span {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.friend-last time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.friend-bio {
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.friend-shared {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-shared a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.friend-shared a:hover {
+  text-decoration: underline;
+}
+
+.friend-rare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-6);
+  font-size: var(--text-s);
+}
+
+.friend-rare .link-button {
+  color: var(--text-muted);
+}
+
+.friend-rare .block {
+  color: var(--ink-danger);
+}
+
+.popover.friend-over {
+  width: 300px;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: 0;
+  overflow-y: auto;
+}
+
+.friends-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.friends-find {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.friends-find .icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.friends-find input {
+  width: 100%;
+  height: 40px;
+  padding-left: 38px;
+}
+
+.friends-add-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: 40px;
+}
+
+.friends-add-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Adding: their username, and beside it the user's own. */
+.friend-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+}
+
+.friend-add form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.friend-add form label {
+  grid-column: 1 / -1;
+  font-size: var(--text-s);
+}
+
+.friend-add form input {
+  height: 40px;
+}
+
+.friends-share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-4);
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--border);
+}
+
+.friends-share h3,
+.friends-share p {
+  margin: 0;
+}
+
+.friends-share h3 {
+  align-self: end;
+  font-family: var(--font);
+  font-size: var(--text-s);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.friends-share-name {
+  grid-row: 2;
+  align-self: start;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.friends-share-name.long {
+  font-size: var(--text-l);
+}
+
+.friends-share-name.longest {
+  font-size: var(--text-m);
+}
+
+.friends-share button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+@container main (max-width: 760px) {
+  .friend-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .friends-share {
+    padding: var(--space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+.friend-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+}
+
+/* Friends who are away: small, a click from the rest about them. */
+.friend-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend-chips li {
+  min-width: 0;
+}
+
+.friend-chips button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-1-5);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.friend-chips button > span:last-child {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-chips button:hover {
+  background: var(--bg-hover);
+}
+
+.friend-chips button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+.friend-words {
+  flex: 1 1 0;
+  display: grid;
+  min-width: min(100%, 140px);
+  line-height: 1.35;
+}
+
+.friend-words strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.friend-words > span {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.friend-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A friend who is around: their own pattern, large, then what they do. */
+.friend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  gap: var(--space-4);
+}
+
+/* Two lists, one grid: requests first, then friends. */
+.friend-grid > ul {
+  display: contents;
+  list-style: none;
+}
+
+.friend-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--bg-raised);
+}
+
+.friend-rows > .friend-card {
+  cursor: pointer;
+}
+
+.friend-rows > .friend-card:hover {
+  border-color: var(--text-faint);
+}
+
+.friend-rows > .friend-card.chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* A request: tinted, so it is not taken for a friend. */
+.friend-card.asking {
+  border-color: transparent;
+  background: var(--accent-soft);
+}
+
+.friend-card.asking .friend-doing {
+  color: var(--text);
+}
+
+.friend-card.asking.more {
+  grid-template-rows: 1fr;
+}
+
+.friend-card.more button {
+  height: 100%;
+  border-radius: inherit;
+  background: none;
+  color: var(--ink-accent);
+}
+
+.friend-name {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.friend-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 116px;
+  overflow: hidden;
+}
+
+.friend-art > svg {
+  width: 100%;
+  height: auto;
+}
+
+.friend-art > .avatar {
+  width: 84px;
+  height: 84px;
+}
+
+.friend-body {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.friend-body > * {
+  min-width: 0;
+}
+
+.friend-body > strong,
+.friend-name,
+.friend-body > .person-handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-body > strong,
+.friend-name {
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.friend-body > .person-handle {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.friend-doing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.friend-doing > span:not(.friend-dot, .visually-hidden),
+.friend-doing a > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-doing a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  color: var(--success-text);
+  text-decoration: none;
+}
+
+.friend-doing a:hover {
+  text-decoration: underline;
+}
+
+.friend-doing .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.friend-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.friend-dot.idle {
+  background: var(--warning);
+}
+
+.friend-dot.dnd {
+  background: var(--danger);
+}
+
+.friend-dot.offline {
+  background: var(--text-faint);
+}
+
+.friend-body .friend-tools {
+  align-self: end;
+  justify-content: space-between;
+}
+
+.friend-body .secondary {
+  background: var(--bg-active);
+}
+
+.friends-none {
+  margin: 0;
+}
+
+.friends-blocked summary {
+  width: fit-content;
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}

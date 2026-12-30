@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Away (ADR 0134): the note in the voice panel, and the moon next to someone. */
+/* The first row of the call panel, above "Voice connected". */
+.away-note {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.away-note > .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--warning, var(--accent));
+}
+
+.away-note > span {
+  flex: 1;
+}
+
+.away-note .icon-button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+
+.away-note .icon-button .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* Away is not a problem: amber, not the red of a muted microphone. */
+.voice-state.away,
+.voice-state.away .icon {
+  color: var(--warning);
+}

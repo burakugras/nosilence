@@ -1,0 +1,185 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Appearance: theme and colour cards (ADR 0055) -------------------- */
+.look-form {
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.look-form + .look-form {
+  margin-top: var(--space-5);
+}
+
+.look-form > legend {
+  margin: 0 0 var(--space-2);
+}
+
+/* A line under a control is smaller than the page's own words (ADR 0176). */
+.look-form > p,
+.community-color-setting > p,
+.community-picture-setting > p,
+.look-pattern-note,
+.username-form + p {
+  font-size: var(--text-s);
+}
+
+.theme-cards,
+.tone-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* One row while the names fit, then onto a second (ADR 0091): "Фиолетовый"
+   ran out of a fixed fifth of the row. */
+.tone-cards:not(.community-colors) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tone-cards:not(.community-colors) > .tone-card {
+  flex: 1 1 auto;
+  /* Never narrower than its name, at any text size (ADR 0158). */
+  min-width: max-content;
+  /* A colour alone on the second row does not stretch across it. */
+  max-width: calc((100% - 2 * var(--space-3)) / 3);
+}
+
+.theme-card,
+.tone-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-l);
+}
+
+/* The app's languages (ADR 0084): two to a row, the code in a badge. */
+.language-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.language-card {
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-l);
+  font-weight: 600;
+}
+
+.language-code {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.language-card.on .language-code {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.theme-card-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-1);
+  font-weight: 600;
+}
+
+.theme-card-label svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A small window: the page and a card on it. */
+.theme-preview {
+  position: relative;
+  height: 64px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--preview-light-page);
+}
+
+.theme-preview .card {
+  position: absolute;
+  left: 26%;
+  top: 14px;
+  right: 10px;
+  bottom: -6px;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--preview-light-card);
+  border: 1px solid var(--preview-light-border);
+}
+
+.theme-preview.dark {
+  background: var(--preview-dark-page);
+}
+
+.theme-preview.dark .card {
+  background: var(--preview-dark-card);
+  border-color: var(--preview-dark-border);
+}
+
+/* Following the system: half light, half dark. */
+.theme-preview.system {
+  background: linear-gradient(90deg, var(--preview-light-page) 50%, var(--preview-dark-page) 50%);
+}
+
+.theme-preview.system .card {
+  background: linear-gradient(90deg, var(--preview-light-card) 50%, var(--preview-dark-card) 50%);
+}
+
+.stack-form .tone-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  font-weight: 600;
+  padding: var(--space-3);
+}
+
+.tone-swatch {
+  display: grid;
+  grid-template-columns: repeat(2, 11px);
+  grid-auto-rows: 11px;
+  gap: var(--space-0-5);
+}
+
+.tone-swatch span {
+  border-radius: 50%;
+}
+
+.tone-swatch span:first-child {
+  border-radius: var(--leaf);
+}
+
+/* A community's colours (ADR 0072): four in a row, each with its mark. */
+/* Fewer where the names would not fit (ADR 0157). */
+.tone-cards.community-colors {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+.community-color-setting {
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+/* A legend that reads as the page's other headings ("Welcome screen"):
+   the overview's parts are all named alike. */
+.setting-heading {
+  padding: 0;
+  margin: var(--space-5) 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}

@@ -1,0 +1,399 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Design tokens (ADR 0016, ADR 0055): every colour, space and size comes from
+ * here, so the app looks the same everywhere and both themes stay in step.
+ * The dark theme (Indigo Night) is the default; [data-theme='light'] on
+ * <html> switches to Violet (client/src/theme.ts).
+ *
+ * The look (ADR 0055): a tinted page with the content on large rounded
+ * cards; one brand colour (violet); colour lives in the pattern and the
+ * shapes, the interface stays calm. Headings in Bricolage Grotesque, text in
+ * Inter, small labels in JetBrains Mono.
+ *
+ * Below the tokens (ADR 0064): colours, radii, text sizes and the spaces
+ * between things always come from a token. Plain pixels are left only where
+ * they are a part's own size, not the scale: the inside of a small control
+ * (a chip's "1px 8px"), a gap that lines up with an avatar or icon, the
+ * size of an emoji, icon or initials, and the width of a hairline.
+ */
+:root {
+  color-scheme: dark;
+  /* The page behind the cards, and the cards. */
+  --bg-page: #120f24;
+  --bg-side: var(--bg-page);
+  --bg-main: #1b1733;
+  --bg-raised: #221d3f;
+  --bg-hover: #262046;
+  --bg-active: #2d2850;
+  --border: #2d2850;
+  --border-strong: #3d3668;
+  --text: #eeebfa;
+  --text-muted: #aba4cc;
+  --text-faint: #938cb7;
+  --accent: #9b87ff;
+  --accent-text: #120f24;
+  --accent-soft: rgb(155 135 255 / 16%);
+  --success: #4fd08f;
+  /* Green for text (the voice channel one is in): readable on the sidebar. */
+  --success-text: #6fdca4;
+  --danger: #ff6b7a;
+  --warning: #f5c04f;
+  /* The same four for words and icons on a tint of themselves (a tag, a mark):
+     taken towards the text's colour until every tone reaches 4.5:1 (ADR 0165). */
+  --ink-accent: color-mix(in oklab, var(--accent) 92%, var(--text));
+  --ink-success: var(--success);
+  --ink-danger: color-mix(in oklab, var(--danger) 94%, var(--text));
+  --ink-warning: var(--warning);
+  --unread-tint: rgb(155 135 255 / 10%);
+  --shadow: 0 16px 40px rgb(5 3 15 / 55%);
+  /* Small lifts: a pressed segment, a message's toolbar. */
+  --shadow-s: 0 1px 3px rgb(0 0 0 / 20%);
+  --shadow-m: 0 6px 18px rgb(20 14 40 / 12%);
+  /* The pattern's colours (ADR 0055). */
+  --pattern-1: #6b58d6;
+  --pattern-2: #c0609a;
+  --pattern-3: #3e8fa8;
+  --pattern-4: #d9a441;
+  /* Appearance's theme cards show this colour's light and dark page. */
+  --preview-light-page: #f5f3fa;
+  --preview-light-card: #ffffff;
+  --preview-light-border: #e3def0;
+  --preview-dark-page: #120f24;
+  --preview-dark-card: #1b1733;
+  --preview-dark-border: #2d2850;
+
+  /* The same in every theme: text on a strong colour (danger, success, a
+     coloured badge), and video, whose frame is always black. */
+  --on-color: #ffffff;
+  --media-bg: #000000;
+  --media-bar: #111111;
+  --media-line: #222222;
+  --media-text: #dddddd;
+  --scrim: rgb(0 0 0 / 60%);
+  --scrim-strong: rgb(0 0 0 / 80%);
+  --glass: rgb(255 255 255 / 12%);
+  /* Drawing on a stream (ADR 0182): on any picture, so with a dark edge. */
+  --pen-red: #ff5a6e;
+  --pen-yellow: #ffcf3f;
+  --pen-green: #3fe08c;
+  --pen-blue: #4cb8ff;
+  --pen-white: #ffffff;
+  --pen-edge: rgb(0 0 0 / 55%);
+
+  --radius-2xs: 2px;
+  --radius-xs: 4px;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  /* The pattern's leaf: round but one corner (ADR 0055). Square things only. */
+  --leaf: 50% 50% 0 50%;
+  --leaf-turned: 0 50% 50% 50%;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-1-5: 6px;
+  --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* Golos Text: the Cyrillic letters Bricolage lacks (ADR 0167). */
+  --font-display: 'Bricolage Grotesque', 'Golos Text', Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  /* The user's text size (ADR 0158); nothing goes under 11px (ADR 0063). */
+  --text-scale: 1;
+  /* Counts in small circles, and small mono labels. */
+  --text-3xs: max(10px, calc(10px * var(--text-scale)));
+  --text-2xs: max(11px, calc(11px * var(--text-scale)));
+  --text-xs: max(11px, calc(12px * var(--text-scale)));
+  --text-s: calc(13px * var(--text-scale));
+  --text-m: calc(15px * var(--text-scale));
+  --text-l: calc(18px * var(--text-scale));
+  --text-xl: calc(22px * var(--text-scale));
+  /* Display headings, in Bricolage Grotesque. */
+  --text-2xl: calc(24px * var(--text-scale));
+  --text-3xl: calc(28px * var(--text-scale));
+  --text-4xl: calc(34px * var(--text-scale));
+
+  /* The gap around the cards. */
+  --gutter: 12px;
+  /* As wide as the user made it (ADR 0158), within what the window has; else
+     it grows with the text while the window has room for that. */
+  --side-usual: clamp(264px, 24vw, calc(264px * var(--text-scale)));
+  --side-width: min(var(--side-chosen, var(--side-usual)), 34vw);
+  --members-width: 248px;
+  --search-width: 360px;
+  --header-height: 56px;
+
+  /* What sits over what, app-wide. Values under 10 order things inside one
+     part (a toolbar over its message) and stay where they are. */
+  --z-drawer: 10;
+  --z-tooltip: 15;
+  --z-popover: 20;
+  --z-bubble: 25;
+  --z-modal: 30;
+  --z-viewer: 40;
+  --z-toast: 50;
+}
+
+/* Text size (ADR 0158): rem lengths follow through <html>. */
+:root[data-text='small'] {
+  --text-scale: 0.93;
+}
+
+:root[data-text='large'] {
+  --text-scale: 1.13;
+}
+
+:root[data-text='larger'] {
+  --text-scale: 1.27;
+}
+
+/* A laptop's screen (ADR 0179): everything a little smaller and closer, so
+   as much of the page fits as on a large one. */
+:root[data-laptop] {
+  --text-scale: 0.93;
+  --header-height: 48px;
+  --gutter: 8px;
+}
+
+:root[data-laptop][data-text='small'] {
+  --text-scale: 0.87;
+}
+
+:root[data-laptop][data-text='large'] {
+  --text-scale: 1.06;
+}
+
+:root[data-laptop][data-text='larger'] {
+  --text-scale: 1.2;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-page: #f5f3fa;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #efebf8;
+  --bg-active: #e5e0f2;
+  --border: #e3def0;
+  --border-strong: #cfc7e4;
+  --text: #231f33;
+  --text-muted: #625b78;
+  --text-faint: #6d6684;
+  --accent: #5b3fd0;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(91 63 208 / 10%);
+  --success: #2f9e5e;
+  --success-text: #1d7a45;
+  --danger: #ce3548;
+  --warning: #b7791f;
+  --ink-accent: color-mix(in oklab, var(--accent) 82%, var(--text));
+  --ink-success: color-mix(in oklab, var(--success) 48%, var(--text));
+  --ink-danger: color-mix(in oklab, var(--danger) 76%, var(--text));
+  --ink-warning: color-mix(in oklab, var(--warning) 54%, var(--text));
+  --unread-tint: rgb(91 63 208 / 7%);
+  --shadow: 0 16px 40px rgb(35 31 51 / 14%);
+  --pattern-1: #ffc5e1;
+  --pattern-2: #b9a8ff;
+  --pattern-3: #ffd36e;
+  --pattern-4: #9ee0d2;
+}
+
+/* The other colours (ADR 0055): each with its dark and light version.
+   Violet is the tokens' own (above). */
+:root[data-tone='ocean'] {
+  --preview-light-page: #f1f6f8;
+  --preview-light-card: #ffffff;
+  --preview-light-border: #dce7ec;
+  --preview-dark-page: #0d1a1c;
+  --preview-dark-card: #132427;
+  --preview-dark-border: #23393d;
+  --bg-page: #0d1a1c;
+  --bg-main: #132427;
+  --bg-raised: #182c30;
+  --bg-hover: #1c3236;
+  --bg-active: #23393d;
+  --border: #23393d;
+  --border-strong: #31504f;
+  --text: #e7f3f2;
+  --text-muted: #9fbab8;
+  --text-faint: #84a3a1;
+  --accent: #4fd1b5;
+  --accent-text: #0d1a1c;
+  --accent-soft: rgb(79 209 181 / 16%);
+  --unread-tint: rgb(79 209 181 / 10%);
+  --pattern-1: #2f8f86;
+  --pattern-2: #d98a5e;
+  --pattern-3: #c9b458;
+  --pattern-4: #5e86c4;
+}
+
+:root[data-theme='light'][data-tone='ocean'] {
+  --bg-page: #f1f6f8;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #e9f1f4;
+  --bg-active: #dceaef;
+  --border: #dce7ec;
+  --border-strong: #c3d5dc;
+  --text: #18303a;
+  --text-muted: #4f6670;
+  --text-faint: #586f78;
+  --accent: #0e7490;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(14 116 144 / 10%);
+  --unread-tint: rgb(14 116 144 / 7%);
+  --pattern-1: #7fd3e6;
+  --pattern-2: #ffb4a2;
+  --pattern-3: #ffe08a;
+  --pattern-4: #a7c7f2;
+}
+
+:root[data-tone='matcha'] {
+  --preview-light-page: #f3f5ee;
+  --preview-light-card: #ffffff;
+  --preview-light-border: #dfe5d5;
+  --preview-dark-page: #111a15;
+  --preview-dark-card: #1a261f;
+  --preview-dark-border: #27382d;
+  --bg-page: #111a15;
+  --bg-main: #1a261f;
+  --bg-raised: #1f2d25;
+  --bg-hover: #233329;
+  --bg-active: #2a3d31;
+  --border: #27382d;
+  --border-strong: #36503f;
+  --text: #eaf2ec;
+  --text-muted: #a3b8ab;
+  --text-faint: #8aa394;
+  --accent: #8fe3b0;
+  --accent-text: #111a15;
+  --accent-soft: rgb(143 227 176 / 15%);
+  --unread-tint: rgb(143 227 176 / 9%);
+  --pattern-1: #4e8a5e;
+  --pattern-2: #c9a64a;
+  --pattern-3: #b9677b;
+  --pattern-4: #4f8f87;
+}
+
+:root[data-theme='light'][data-tone='matcha'] {
+  --bg-page: #f3f5ee;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #ebf0e2;
+  --bg-active: #dfe8d2;
+  --border: #dfe5d5;
+  --border-strong: #c8d2b9;
+  --text: #1f2a1c;
+  --text-muted: #56624f;
+  --text-faint: #616d59;
+  --accent: #3e7b3a;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(62 123 58 / 10%);
+  --unread-tint: rgb(62 123 58 / 7%);
+  --pattern-1: #b5d99c;
+  --pattern-2: #f7d27a;
+  --pattern-3: #e9a7b8;
+  --pattern-4: #9cc9c0;
+}
+
+:root[data-tone='peach'] {
+  --preview-light-page: #fbf2ee;
+  --preview-light-card: #ffffff;
+  --preview-light-border: #f0dfd7;
+  --preview-dark-page: #1c1320;
+  --preview-dark-card: #261a2b;
+  --preview-dark-border: #3b2943;
+  --bg-page: #1c1320;
+  --bg-main: #261a2b;
+  --bg-raised: #2d2033;
+  --bg-hover: #33243a;
+  --bg-active: #3b2943;
+  --border: #3b2943;
+  --border-strong: #523a5c;
+  --text: #f6ecf4;
+  --text-muted: #bea9bb;
+  --text-faint: #a38fa0;
+  --accent: #ff8fb1;
+  --accent-text: #1c1320;
+  --accent-soft: rgb(255 143 177 / 15%);
+  --unread-tint: rgb(255 143 177 / 9%);
+  --pattern-1: #b8607e;
+  --pattern-2: #c98a4a;
+  --pattern-3: #5e9a93;
+  --pattern-4: #7f7bc4;
+}
+
+:root[data-theme='light'][data-tone='peach'] {
+  --bg-page: #fbf2ee;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #f8eae3;
+  --bg-active: #f2ddd3;
+  --border: #f0dfd7;
+  --border-strong: #e2c6b9;
+  --text: #33211c;
+  --text-muted: #6e564d;
+  --text-faint: #7a635a;
+  --accent: #b23656;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(178 54 86 / 10%);
+  --unread-tint: rgb(178 54 86 / 7%);
+  --pattern-1: #ffb38a;
+  --pattern-2: #f7a6c0;
+  --pattern-3: #ffe0a3;
+  --pattern-4: #b8d8f0;
+}
+
+/* Graphite (ADR 0085): neutral greys and a blue from a code editor's dark
+   theme, with the pattern in its syntax colours. */
+:root[data-tone='graphite'] {
+  --preview-light-page: #f8f8f8;
+  --preview-light-card: #ffffff;
+  --preview-light-border: #e5e5e5;
+  --preview-dark-page: #181818;
+  --preview-dark-card: #1f1f1f;
+  --preview-dark-border: #2b2b2b;
+  --bg-page: #181818;
+  --bg-main: #1f1f1f;
+  --bg-raised: #252526;
+  --bg-hover: #2a2d2e;
+  --bg-active: #37373d;
+  --border: #2b2b2b;
+  --border-strong: #3c3c3c;
+  --text: #cccccc;
+  --text-muted: #9d9d9d;
+  --text-faint: #979797;
+  --accent: #4daafc;
+  --accent-text: #181818;
+  --accent-soft: rgb(77 170 252 / 15%);
+  --unread-tint: rgb(77 170 252 / 9%);
+  --pattern-1: #569cd6;
+  --pattern-2: #c586c0;
+  --pattern-3: #4ec9b0;
+  --pattern-4: #dcdcaa;
+}
+
+:root[data-theme='light'][data-tone='graphite'] {
+  --bg-page: #f8f8f8;
+  --bg-main: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #f2f2f2;
+  --bg-active: #e4e6eb;
+  --border: #e5e5e5;
+  --border-strong: #cecece;
+  --text: #3b3b3b;
+  --text-muted: #616161;
+  --text-faint: #6b6b6b;
+  --accent: #005fb8;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(0 95 184 / 10%);
+  --unread-tint: rgb(0 95 184 / 7%);
+  --pattern-1: #9cc8f0;
+  --pattern-2: #e3b5e0;
+  --pattern-3: #9ee2d0;
+  --pattern-4: #f0e6a8;
+}

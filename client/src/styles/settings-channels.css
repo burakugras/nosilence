@@ -1,0 +1,326 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The owner's channel layout (ADR 0036): drag by the grip, or the buttons. */
+.channel-layout {
+  display: grid;
+  /* No wider than the page, so a row's category list gives way (ADR 0154). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.layout-group {
+  /* The rows start and end where the page's words do; the frame that shows a
+     drop stands outside them (ADR 0176). */
+  margin-inline: calc(-1 * var(--space-2) - 1px);
+  padding: 0 var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+}
+
+.layout-group.drop-here {
+  border-color: var(--accent);
+}
+
+.layout-category,
+.channel-row {
+  cursor: grab;
+}
+
+.layout-category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-s);
+  letter-spacing: 0.04em;
+}
+
+.layout-category.loose {
+  color: var(--text-muted);
+  cursor: auto;
+}
+
+.layout-category .actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  font-family: var(--font);
+  font-size: var(--text-m);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.layout-category .actions button {
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Rename and delete on a row (ADR 0095): small icon buttons; the delete
+   turns red only when pointed at or focused, so a long list stays calm. */
+.layout-category .actions .row-tool,
+.channel-row .actions .row-tool {
+  padding: 0;
+}
+
+/* While a name is edited, the row's other tools wait (ADR 0097). */
+.layout-category .actions[hidden],
+.channel-row .actions[hidden] {
+  display: none;
+}
+
+/* A name edited in place (ADR 0097): the field, a check and a cross. */
+.name-editor {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font);
+  font-size: var(--text-m);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.name-editor input {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  height: 32px;
+}
+
+/* An empty place for a tool a row does not have (ADR 0131's switch). */
+.row-tool-space {
+  flex: none;
+  width: 32px;
+}
+
+/* As wide as the new channel's fields below it. */
+.new-category {
+  max-width: 420px;
+}
+
+.new-category input {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A switch on a row (the announcement channel, ADR 0131): coloured when on. */
+.row-tool[aria-pressed='true'],
+.row-tool[aria-pressed='true']:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.row-tool.danger:hover,
+.row-tool.danger:focus-visible {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--ink-danger);
+}
+
+.channel-row .channel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.channel-row .channel-name:has(.name-editor) {
+  flex: 1;
+}
+
+.channel-row .channel-name svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+/* One width for every row's category, so the buttons after it line up. */
+.channel-row .actions select {
+  width: 180px;
+  padding: var(--space-1) calc(var(--space-2) + 20px) var(--space-1) var(--space-2);
+  text-overflow: ellipsis;
+}
+
+.grip {
+  color: var(--text-faint);
+  letter-spacing: -2px;
+  user-select: none;
+}
+
+/* Where a dragged item will land: a line above. */
+.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.layout-empty {
+  margin: var(--space-2) 0;
+  font-size: var(--text-s);
+}
+
+.layout-end {
+  padding: var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--text-s);
+}
+
+.invite-link {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+  margin-top: var(--space-4);
+}
+
+.invite-link p {
+  margin: 0;
+}
+
+.invite-link-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.invite-link-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.invite-link-row button {
+  flex: none;
+}
+
+/* The quick invite (ADR 0099): the link and Copy, its terms in a line, the
+   choices folded under "Change", the full list one link away. */
+.invite-dialog {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.invite-dialog p {
+  margin: 0;
+}
+
+.invite-terms {
+  min-height: 1.5em;
+  font-size: var(--text-s);
+}
+
+.invite-change {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.invite-change label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+}
+
+.invite-change button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  /* Raised off the panel's own hover tint, so it reads as a button. */
+  background: var(--bg-main);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.invite-foot {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+
+.invite-note {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-s);
+}
+
+/* A community, its three choices under its name (ADR 0095). */
+.plain-list > li.hand-over {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+/* Who gets a community when its owner leaves (ADR 0095): three labelled
+   choices, then what will happen, in words. */
+.plain-list > li.hand-over > .hand-over-choice {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+.hand-over-picks {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.hand-over-pick {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.hand-over-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hand-over-outcome {
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+/* ---- Desktop: updates --------------------------------------------------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: var(--text-s);
+}
+
+.update-banner button {
+  padding: var(--space-1) var(--space-3);
+  background: var(--accent-text);
+  color: var(--accent);
+}
+
+.update-banner .link-button {
+  background: none;
+  color: var(--accent-text);
+}
+
+.update-corner {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+}
