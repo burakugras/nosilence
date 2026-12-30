@@ -53,7 +53,9 @@ export function groupWhen(poll: Poll, now = serverNow()): string {
   if (poll.starts_at && Date.parse(poll.starts_at) > now) {
     const start = new Date(poll.starts_at)
     const today = new Date(now)
-    const tomorrow = new Date(now + 86_400_000)
+    // Not 24 hours on: the day the clocks change has 23 or 25.
+    const tomorrow = new Date(now)
+    tomorrow.setDate(tomorrow.getDate() + 1)
     const time = formatTime(start)
     if (sameDay(start, today)) return t('groups.startsToday', { time })
     if (sameDay(start, tomorrow)) return t('groups.startsTomorrow', { time })

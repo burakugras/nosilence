@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useToday } from '../data/today'
 import { LoadFailed } from '../ui/LoadFailed'
 import { isTouch } from '../ui/phone'
 import { useTranslation } from 'react-i18next'
@@ -123,7 +124,9 @@ export function CatchUp({
   // Something new arrived: count it again (a little later, once).
   const soon = useRef<number>(undefined)
   useUserEvents((event) => {
-    if (!['notify', 'dm_created', 'event_started', 'events_changed'].includes(event)) return
+    // Read on another device: its card goes (ADR 0195).
+    const counts = ['notify', 'dm_created', 'channel_read', 'event_started', 'events_changed']
+    if (!counts.includes(event)) return
     window.clearTimeout(soon.current)
     soon.current = window.setTimeout(reload, 800)
   })
@@ -388,6 +391,7 @@ function PlaceCard({
   /** Only where something is new. */
   onRead?: () => void
 }) {
+  useToday()
   const { t } = useTranslation()
   return (
     <li className="catch-up-card">

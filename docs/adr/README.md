@@ -217,3 +217,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0192](0192-ready-channels.md) | Channels likely to be opened next are loaded ahead, into memory only; a session ended elsewhere, a removal and a deleted account leave nothing kept in the app |
 | [0193](0193-after-the-fact.md) | Nothing goes on after its end: reminders ask again who may read, a tab notices another account, deleted messages leave memory everywhere, times follow the server's clock, and opened files have a limit |
 | [0194](0194-more-older-unplugged.md) | Lists ask a fixed number of queries however long they are; a microphone pulled out in a call is said, and opened again when it is back; an older server signs nobody out |
+| [0195](0195-midnight-two-devices-nothing-left.md) | A deletion leaves no conversation without people, and tells and deletes files only once saved; what was read or changed on one device shows on the others; an open app notices midnight |

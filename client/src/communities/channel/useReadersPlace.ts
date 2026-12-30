@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Message } from '../../api/messages'
+import { useUserEvents } from '../../gateway/userLive'
 import { LIVE_SLACK, MAX_LOADED, withoutOldest } from '../messageHistory'
 import { inSight, item } from './listView'
 import type { LoadedHistory } from './useHistory'
@@ -23,11 +24,14 @@ export function useReadersPlace({
   currentUserId,
   thread,
   replyTo,
+  placeId,
 }: {
   loaded: LoadedHistory
   currentUserId: string
   thread?: string
   replyTo: Message | null
+  /** The channel or conversation read here; none for a thread. */
+  placeId?: string
 }) {
   const { kept, history, setHistory } = loaded
   const messages = history?.messages
@@ -107,6 +111,20 @@ export function useReadersPlace({
   function onScroll() {
     if (performance.now() >= quietUntilRef.current) markSeen()
   }
+
+  // Read on another device (ADR 0195): not new here either. What is on screen
+  // stays as it is, it may be this app that said so.
+  useUserEvents((event, payload) => {
+    if (event !== 'channel_read' && event !== 'conversation_read') return
+    const read = payload as { channel_id?: string; conversation_id?: string; seq: number }
+    if (!placeId || (read.channel_id ?? read.conversation_id) !== placeId) return
+    const el = listRef.current
+    const done = new Set(messages?.filter((m) => m.seq <= read.seq).map((m) => m.id))
+    setUnseenIds((ids) => {
+      const left = ids.filter((id) => !done.has(id) || (el && !document.hidden && inSight(el, id)))
+      return left.length === ids.length ? ids : left
+    })
+  })
 
   // How many unseen messages are out of sight: the "new messages" button is
   // only for those (ADR 0101). The ones on screen at opening stay tinted for

@@ -38,6 +38,33 @@ describe('the rail list', () => {
     expect(recall('messages:y')).toEqual(['still'])
   })
 
+  it('asks again when a channel was read on another device, once for several', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    const two = (unread: number): CommunitySummary[] => [
+      { id: 'c1', name: 'A', role: 'member', unread },
+      { id: 'c2', name: 'B', role: 'member', unread: 4 },
+    ]
+    await act(async () => pending[0](two(2)))
+    const read = (community_id: string) =>
+      act(() => emitUserEventForTests('channel_read', { community_id, channel_id: 'x', seq: 1 }))
+    read('c1')
+    read('c1')
+    await waitFor(() => expect(pending).toHaveLength(2))
+    // The one on screen counts for itself: an answer from the server that has
+    // not heard of what was just read here does not undo it.
+    act(() => setCommunityUnread('c2', 0))
+    await act(async () => pending[1](two(0)))
+    expect(result.current?.map((c) => c.unread)).toEqual([0, 0])
+    // Nothing unread there, or on screen: no load.
+    read('c1')
+    read('c2')
+    await new Promise((r) => setTimeout(r, 400))
+    expect(pending).toHaveLength(2)
+    leftCommunity('c2')
+  })
+
   it('does not let a list fetched before a rename undo it', async () => {
     const { load, pending } = loads()
     stop = followCommunities(load)

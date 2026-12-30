@@ -33,17 +33,31 @@ defmodule Nosilence.Storage do
   @doc """
   Deletes one object, or several. What cannot be deleted now is noted for later;
   after the first failure the rest is only noted, so nobody waits for a store
-  that is away.
+  that is away. In a `Repo.settled/1` they go once it is saved (a file does
+  not come back when the rest is undone); noted in it, in case we stop between.
   """
   def delete(keys) do
-    left = keys |> List.wrap() |> left_after_deleting()
+    keys = List.wrap(keys)
+
+    if Repo.settling?() do
+      note(keys)
+      Repo.after_commit(fn -> forget(keys -- left_after_deleting(keys)) end)
+    else
+      keys |> left_after_deleting() |> note()
+    end
+  end
+
+  defp note(keys) do
     now = DateTime.utc_now()
 
-    left
+    keys
     |> Enum.map(&%{key: &1, inserted_at: now})
     |> Enum.chunk_every(1000)
     |> Enum.each(&Repo.insert_all("storage_leftovers", &1, on_conflict: :nothing))
   end
+
+  defp forget(keys),
+    do: elem(Repo.delete_all(from l in "storage_leftovers", where: l.key in ^keys), 0)
 
   @doc """
   The clean-up (Nosilence.Retention): deletes what was noted. Returns how many
@@ -53,7 +67,7 @@ defmodule Nosilence.Storage do
     # In no order: one that never goes does not hold the others up for good.
     keys = Enum.shuffle(Repo.all(from l in "storage_leftovers", select: l.key))
     left = left_after_deleting(keys)
-    {gone, _} = Repo.delete_all(from l in "storage_leftovers", where: l.key in ^(keys -- left))
+    gone = forget(keys -- left)
     if left != [], do: raise("the store is away: #{length(left)} files still to delete")
     gone
   end

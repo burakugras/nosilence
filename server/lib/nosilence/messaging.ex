@@ -220,7 +220,7 @@ defmodule Nosilence.Messaging do
         # Writing somewhere means you have caught up with it.
         if root,
           do: Threads.replied(root, message, ids),
-          else: advance_read(user.id, channel.id, message)
+          else: advance_read(user.id, channel, message)
 
         Events.broadcast(channel.community_id, "message_created", to_payload(message))
         Nosilence.Metrics.count("messages")
@@ -266,35 +266,45 @@ defmodule Nosilence.Messaging do
              from m in Message,
                where: m.id == ^id and m.channel_id == ^channel.id and is_nil(m.thread_id)
            ) do
-      advance_read(user.id, channel.id, message)
+      advance_read(user.id, channel, message)
       :ok
     else
       _ -> {:error, :not_found}
     end
   end
 
-  defp advance_read(user_id, channel_id, %Message{id: id, seq: seq}) do
+  defp advance_read(user_id, channel, %Message{id: id, seq: seq}) do
     now = DateTime.utc_now()
 
-    Repo.insert_all(
-      ReadState,
-      [
-        %{
-          user_id: user_id,
-          channel_id: channel_id,
-          last_read_message_id: id,
-          last_read_seq: seq,
-          updated_at: now
-        }
-      ],
-      conflict_target: [:user_id, :channel_id],
-      # Only forward: an older message never moves the position back.
-      on_conflict:
-        from(r in ReadState,
-          where: r.last_read_seq < ^seq,
-          update: [set: [last_read_message_id: ^id, last_read_seq: ^seq, updated_at: ^now]]
-        )
-    )
+    {moved, _} =
+      Repo.insert_all(
+        ReadState,
+        [
+          %{
+            user_id: user_id,
+            channel_id: channel.id,
+            last_read_message_id: id,
+            last_read_seq: seq,
+            updated_at: now
+          }
+        ],
+        conflict_target: [:user_id, :channel_id],
+        # Only forward: an older message never moves the position back.
+        on_conflict:
+          from(r in ReadState,
+            where: r.last_read_seq < ^seq,
+            update: [set: [last_read_message_id: ^id, last_read_seq: ^seq, updated_at: ^now]]
+          )
+      )
+
+    # The user's other apps count it as read too (ADR 0195).
+    if moved > 0,
+      do:
+        Events.to_user(user_id, "channel_read", %{
+          community_id: channel.community_id,
+          channel_id: channel.id,
+          seq: seq
+        })
   end
 
   defp read_state(user, channel_id) do
@@ -666,7 +676,10 @@ defmodule Nosilence.Messaging do
            Repo.one(
              from m in Message, where: m.id == ^id and m.thread_id == ^root.id, select: m.seq
            ) do
-      Threads.mark_read(user.id, root.id, seq)
+      if Threads.mark_read(user.id, root.id, seq),
+        do: Events.to_user(user.id, "thread_read", %{channel_id: channel.id})
+
+      :ok
     else
       _ -> {:error, :not_found}
     end

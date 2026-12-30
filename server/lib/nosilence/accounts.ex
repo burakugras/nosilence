@@ -243,6 +243,17 @@ defmodule Nosilence.Accounts do
     :ok
   end
 
+  @doc """
+  After a change of the account's own settings: the user's other apps load the
+  account again (ADR 0195). Says nothing of what changed. Passes the result on.
+  """
+  def tell_apps(result) do
+    with {:ok, %User{id: id}} <- result,
+         do: Nosilence.Events.to_user(id, "account_changed", %{})
+
+    result
+  end
+
   @doc "Facts about the account itself, for the data export."
   def export_account(%User{} = user) do
     sessions =

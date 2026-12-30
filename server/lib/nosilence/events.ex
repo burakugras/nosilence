@@ -11,24 +11,18 @@ defmodule Nosilence.Events do
 
   @doc "An event for one user's own topic (friends, conversations; ADR 0015)."
   def to_user(user_id, event, payload),
-    do: Phoenix.Channel.Server.broadcast(Nosilence.PubSub, user_topic(user_id), event, payload)
+    do: send_to(user_topic(user_id), event, payload)
 
   @doc "The user joined a community: their own topic starts following it."
-  def memberships_changed(user_id),
-    do:
-      Phoenix.Channel.Server.broadcast(
-        Nosilence.PubSub,
-        user_topic(user_id),
-        "memberships_changed",
-        %{}
-      )
+  def memberships_changed(user_id), do: to_user(user_id, "memberships_changed", %{})
 
-  def broadcast(community_id, event, payload) do
-    Phoenix.Channel.Server.broadcast(
-      Nosilence.PubSub,
-      community_topic(community_id),
-      event,
-      payload
-    )
+  def broadcast(community_id, event, payload),
+    do: send_to(community_topic(community_id), event, payload)
+
+  # Nobody hears of what may still be undone (ADR 0195).
+  defp send_to(topic, event, payload) do
+    Nosilence.Repo.after_commit(fn ->
+      Phoenix.Channel.Server.broadcast(Nosilence.PubSub, topic, event, payload)
+    end)
   end
 end

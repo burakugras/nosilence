@@ -46,7 +46,12 @@ export function refreshSoon() {
 /** While signed in: keep the list current. Returns a stop function. */
 export function followConversations(): () => void {
   void refreshConversations()
-  const stop = onUserEvent((event) => {
+  const stop = onUserEvent((event, payload) => {
+    // Read on another device (ADR 0195); read here, it counts none already.
+    if (event === 'conversation_read') {
+      const { conversation_id } = payload as { conversation_id: string }
+      if (list?.some((c) => c.id === conversation_id && c.unread > 0)) refreshSoon()
+    }
     if (event === 'dm_created' || event === 'conversation_changed' || event === 'joined')
       refreshSoon()
   })

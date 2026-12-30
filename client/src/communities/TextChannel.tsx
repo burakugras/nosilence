@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { serverDate } from '../data/clock'
+import { useToday } from '../data/today'
 import {
   Fragment,
   useEffect,
@@ -218,7 +218,13 @@ export function TextChannel({
     if (!now || now.deleted) setReplyTo(null)
   }, [history, replyTo, thread, setReplyTo])
 
-  const place = useReadersPlace({ loaded, currentUserId, thread, replyTo })
+  const place = useReadersPlace({
+    loaded,
+    currentUserId,
+    thread,
+    replyTo,
+    placeId: thread ? undefined : channel.id,
+  })
   const { listRef } = place
   // A thread opened next to its channel takes the cursor, to answer at once
   // (ADR 0076); not when it opened to show one of its messages.
@@ -357,7 +363,7 @@ export function TextChannel({
   )
   const unseenSet = new Set(place.unseenIds)
   // Changes with the day, so "Today" and "Yesterday" on the rows stay right.
-  const today = serverDate().toDateString()
+  const today = useToday()
 
   const rowActions = useRowActions({
     api,

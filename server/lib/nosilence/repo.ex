@@ -34,6 +34,41 @@ defmodule Nosilence.Repo do
     result
   end
 
+  @held {__MODULE__, :held}
+
+  @doc """
+  A transaction whose news waits for its end (ADR 0195): what runs through
+  `after_commit/1` meanwhile happens once everything is saved, in its order,
+  and not at all when it was undone. Returns what `transaction/1` returns.
+  """
+  def settled(fun) do
+    Process.put(@held, [])
+
+    {result, held} =
+      try do
+        result = transaction(fun)
+        {result, Process.get(@held)}
+      after
+        Process.delete(@held)
+      end
+
+    if match?({:ok, _}, result), do: held |> Enum.reverse() |> Enum.each(& &1.())
+    result
+  end
+
+  @doc "Runs `fun` now, or once the `settled/1` around it is saved. `:ok`."
+  def after_commit(fun) do
+    case Process.get(@held) do
+      nil -> fun.()
+      held -> Process.put(@held, [fun | held])
+    end
+
+    :ok
+  end
+
+  @doc "Whether a `settled/1` is going on."
+  def settling?, do: Process.get(@held) != nil
+
   @doc """
   Deletes a row: `:ok`, or `{:error, :not_found}` when another request deleted
   it a moment ago, as if this one had come after it.

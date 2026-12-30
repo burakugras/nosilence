@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react'
 import type { Message } from '../../api/messages'
+import { useUserEvents } from '../../gateway/userLive'
 import { unreadThreads } from '../threads'
 import type { LoadedHistory } from './useHistory'
 
@@ -52,6 +53,14 @@ export function useThreadList(
       window.clearTimeout(timer)
     }
   }, [hasThreads, threadsVersion])
+  // Read on another device (ADR 0195); read here, it counts none already.
+  const unreadHere = useRef(threadsUnread)
+  useEffect(() => {
+    unreadHere.current = threadsUnread
+  })
+  useUserEvents((event) => {
+    if (event === 'thread_read' && unreadHere.current > 0) setThreadsVersion((v) => v + 1)
+  })
   // A thread opened here is being read: its replies are not unread.
   useEffect(() => {
     if (!openThreadId) return

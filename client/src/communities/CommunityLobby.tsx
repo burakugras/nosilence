@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useToday } from '../data/today'
 import { useTranslation } from 'react-i18next'
 /**
  * A community's lobby (ADR 0055, 0177): what opens when no channel is picked.
@@ -294,6 +295,7 @@ function ChannelCard({
   /** Undefined until it is opened, null with no message yet. */
   preview?: Newest
 }) {
+  useToday()
   const { t } = useTranslation()
   return (
     <li className="catch-up-card">

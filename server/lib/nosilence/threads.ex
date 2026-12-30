@@ -101,14 +101,16 @@ defmodule Nosilence.Threads do
   @doc """
   Moves the user's read position in a thread forward to `seq` (never back).
   Only for those who follow it or were named in it: others have no position.
+  Whether it moved.
   """
   def mark_read(user_id, root_id, seq) do
-    from(f in Follow,
-      where: f.user_id == ^user_id and f.thread_id == ^root_id and f.last_read_seq < ^seq
-    )
-    |> Repo.update_all(set: [last_read_seq: seq, updated_at: DateTime.utc_now()])
+    {moved, _} =
+      from(f in Follow,
+        where: f.user_id == ^user_id and f.thread_id == ^root_id and f.last_read_seq < ^seq
+      )
+      |> Repo.update_all(set: [last_read_seq: seq, updated_at: DateTime.utc_now()])
 
-    :ok
+    moved > 0
   end
 
   @doc """

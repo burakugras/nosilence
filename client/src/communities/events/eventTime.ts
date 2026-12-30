@@ -67,7 +67,11 @@ export function whenText(startsAt: string, endsAt: string | null, now = serverDa
 // ---- Repeating events (ADR 0066) ----
 
 /** The device's time zone, which a new repeating event follows. */
-export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+export const deviceZone = () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  // A device that cannot tell says so with a name no server knows.
+  return !zone || zone === 'Etc/Unknown' ? 'UTC' : zone
+}
 
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'last'] as const
 

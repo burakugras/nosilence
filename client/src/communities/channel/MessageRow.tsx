@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useToday } from '../../data/today'
 import { useTranslation } from 'react-i18next'
 import { memo, type ReactNode } from 'react'
 import type { Message } from '../../api/messages'
@@ -35,6 +36,7 @@ export const MessageRow = memo(function MessageRow(props: RowProps) {
     hasThreads,
     actions,
   } = props
+  useToday()
   const { t } = useTranslation()
   const name = m.deleted
     ? t('communities.deletedMessage')

@@ -39,7 +39,15 @@ export function refreshCommunities(load = listCommunities, again = false): Promi
       const next = await load()
       if (seq !== latest) return await current
       if (changes !== before && !again) return await refreshCommunities(load, true)
-      set(next)
+      // The community on screen counts for itself, and tells only what changes.
+      const here = list?.find((c) => c.id === onScreen)
+      set(
+        here
+          ? next.map((c) =>
+              c.id === onScreen ? { ...c, unread: here.unread, mentions: here.mentions } : c,
+            )
+          : next,
+      )
     } catch {
       // Offline for a moment: keep what we have.
     }
@@ -84,11 +92,25 @@ export function setCommunityUnread(communityId: string, unread: number, mentions
     set(list.map((c) => (c.id === communityId ? { ...c, unread, mentions } : c)))
 }
 
+/** Read on another of the user's devices (ADR 0195), or here. */
+export type ChannelRead = { community_id: string; channel_id: string; seq: number }
+
+// Someone reading there says so every second or so: one load for several.
+let readTimer: ReturnType<typeof setTimeout> | undefined
+function readElsewhere({ community_id }: ChannelRead, load: typeof listCommunities) {
+  if (community_id === onScreen) return
+  const c = list?.find((c) => c.id === community_id)
+  if (!c?.unread && !c?.mentions) return
+  clearTimeout(readTimer)
+  readTimer = setTimeout(() => void refreshCommunities(load), 300)
+}
+
 /** While signed in: load, then count new messages. Returns a stop function. */
 export function followCommunities(load = listCommunities): () => void {
   void refreshCommunities(load)
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined') return void refreshCommunities(load)
+    if (event === 'channel_read') return readElsewhere(payload as ChannelRead, load)
     if (event === 'community_left')
       return dropCommunity((payload as { community_id: string }).community_id)
     if (event === 'community_renamed' || event === 'community_restyled' || event === 'notify')
@@ -128,6 +150,7 @@ export function followCommunities(load = listCommunities): () => void {
   })
   return () => {
     stop()
+    clearTimeout(readTimer)
     set(undefined)
   }
 }

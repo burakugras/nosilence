@@ -40,7 +40,7 @@ defmodule Nosilence.Privacy do
       rooms = Communities.voice_rooms_of(user)
 
       result =
-        Repo.transaction(fn ->
+        Repo.settled(fn ->
           # Offered to the chosen members; ownerless until one of them accepts.
           for %{id: id} <- handed do
             case Nosilence.Communities.Succession.offer_on_account_deletion(
@@ -77,7 +77,10 @@ defmodule Nosilence.Privacy do
             Nosilence.Social.delete_messages_by(user)
           end
 
+          direct = Nosilence.Social.direct_conversation_ids(user)
           :ok = Accounts.delete_user(user)
+          # The other person may have gone before (ADR 0195).
+          Nosilence.Social.delete_deserted(direct)
           closed
         end)
 
