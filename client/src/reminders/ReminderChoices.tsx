@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { localInput } from '../communities/groups'
 import { whenAhead } from '../communities/when'
 import { Icon } from '../ui/Icon'
-import { reminderChoices } from './times'
+import { choiceTime, reminderChoices } from './times'
 
 /** How far ahead a reminder may be, as the server allows (ADR 0120). */
 const AHEAD_DAYS = 365
@@ -63,7 +63,7 @@ export function ReminderChoices({
           <li key={c.key}>
             <button type="button" onClick={() => onSet(c.at)}>
               <span>{t(`reminders.choice_${c.key}`)}</span>
-              <span className="muted">{whenAhead(c.at.toISOString())}</span>
+              <span className="muted">{choiceTime(c, now)}</span>
             </button>
           </li>
         ))}

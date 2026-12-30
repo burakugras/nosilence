@@ -180,19 +180,19 @@
 }
 
 /* Compact messages: a small picture and less room between the lines. */
-:root[data-messages='compact'] .messages li {
+:root[data-messages='compact'] .messages > li {
   gap: var(--space-2);
   padding-block: 0;
   line-height: 1.35;
 }
 
-:root[data-messages='compact'] .messages li.grouped-start {
+:root[data-messages='compact'] .messages > li.grouped-start {
   margin-top: var(--space-1-5);
   padding-top: var(--space-0-5);
 }
 
 /* The "New" line keeps its room. */
-:root[data-messages='compact'] .messages li.first-unseen {
+:root[data-messages='compact'] .messages > li.first-unseen {
   margin-top: var(--space-5);
 }
 
@@ -215,7 +215,7 @@
   top: 3px;
 }
 
-:root[data-messages='compact'] .messages li.day-divider {
+:root[data-messages='compact'] .messages > li.day-divider {
   gap: var(--space-3);
   margin-top: var(--space-2);
 }

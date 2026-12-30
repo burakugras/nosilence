@@ -539,6 +539,8 @@ function Page({
           <Icon name={icon} />
           {title}
         </h1>
+        {/* The tools stay together at the right, as in a channel (ADR 0197). */}
+        <span className="topic" />
         {headerEnd && <ToolSheet label={t('phone.more')}>{headerEnd}</ToolSheet>}
       </header>
       <div className="main-scroll">

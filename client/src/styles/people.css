@@ -211,7 +211,7 @@ button.mention {
 }
 
 /* Under a quote the room is taken below: the quote lay over its top. */
-.messages li.has-reply .message-head .author-button {
+.messages > li.has-reply .message-head .author-button {
   margin: -1px 0 -2px;
   padding: 1px 0 2px;
 }

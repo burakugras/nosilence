@@ -7,7 +7,10 @@ import type { Forwarded, Message } from '../api/messages'
 import { plainText } from '../communities/format'
 import { FormMessage } from '../components/Field'
 import { fold } from '../search/terms'
+import { Avatar } from '../ui/Avatar'
+import { CommunityMark } from '../ui/CommunityMark'
 import { Dialog } from '../ui/Modal'
+import { Skeleton } from '../ui/Skeleton'
 import { MAX_TARGETS, type ForwardTarget } from './origin'
 
 type Load = (currentUserId: string) => Promise<ForwardTarget[]>
@@ -122,6 +125,11 @@ export function ForwardDialog({
           aria-label={t('forward.placesToForwardTo')}
           aria-busy={!targets}
         >
+          {!targets && (
+            <li>
+              <Skeleton kind="people" />
+            </li>
+          )}
           {targets === 'failed' && <li className="muted">{t('forward.couldNotLoadYourPlaces')}</li>}
           {Array.isArray(targets) && shown.length === 0 && (
             <li className="muted">{t('forward.nothingMatches')}</li>
@@ -139,6 +147,23 @@ export function ForwardDialog({
                       setPicked((p) => (on ? p.filter((k) => k !== t.key) : [...p, t.key]))
                     }
                   />
+                  {/* Two people can have one name (ADR 0197). */}
+                  {t.picture &&
+                    (t.kind === 'channel' ? (
+                      <CommunityMark
+                        id={t.picture.id}
+                        color={t.picture.color}
+                        picture={t.picture.version}
+                        size="small"
+                      />
+                    ) : (
+                      <Avatar
+                        id={t.picture.id}
+                        name={t.name}
+                        avatar={t.picture.version}
+                        size="small"
+                      />
+                    ))}
                   <span className="forward-target-name">{t.name}</span>
                   <span className="muted forward-target-group">{t.group}</span>
                 </label>

@@ -16,6 +16,8 @@ export type ForwardTarget = {
   name: string
   /** The community's name, "Direct messages" or "Groups". */
   group: string
+  /** What its picture is made from: a person, a group, a community (ADR 0197). */
+  picture?: { id: string; version?: number | null; color?: string | null }
 } & (
   | { kind: 'channel'; communityId: string; channelId: string }
   | { kind: 'conversation'; conversationId: string }

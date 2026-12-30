@@ -33,7 +33,7 @@
   border-top-left-radius: 6px;
 }
 
-.messages li.has-reply .gutter {
+.messages > li.has-reply .gutter {
   padding-top: var(--space-5);
 }
 
@@ -113,13 +113,13 @@
   }
 }
 
-.messages li[data-lit] {
+.messages > li[data-lit] {
   animation: reply-flash 2.6s ease-out;
 }
 
 /* Less motion: lit, then plain, without the fade (ADR 0116). */
 @media (prefers-reduced-motion: reduce) {
-  .messages li[data-lit] {
+  .messages > li[data-lit] {
     animation: none;
     background-color: color-mix(in srgb, var(--accent) 24%, transparent);
   }
@@ -435,7 +435,7 @@
   justify-content: center;
 }
 
-.messages li:hover .gutter .pinned-mark,
-.messages li:has(:focus-visible) .gutter .pinned-mark {
+.messages > li:hover .gutter .pinned-mark,
+.messages > li:has(:focus-visible) .gutter .pinned-mark {
   display: none;
 }

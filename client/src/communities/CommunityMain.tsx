@@ -148,7 +148,6 @@ export function CommunityMain({
   // The page's tools, in a channel and in the lobby alike.
   const tools = (
     <>
-      <SavedButton />
       <SearchBox
         scope={{ kind: 'community', id: view.community.id }}
         label={t('communities.search', { name: view.community.name })}
@@ -267,7 +266,10 @@ export function CommunityMain({
                 {t('communities.lobby')}
               </h1>
               <span className="topic" />
-              <ToolSheet label={t('phone.more')}>{tools}</ToolSheet>
+              <ToolSheet label={t('phone.more')}>
+                <SavedButton />
+                {tools}
+              </ToolSheet>
             </header>
           }
         />

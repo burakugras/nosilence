@@ -38,7 +38,6 @@ import { sendConversationTyping } from '../gateway/phoenixGateway'
 import type { LiveEvent } from '../gateway/types'
 import { useUserEvents } from '../gateway/userLive'
 import { SearchBox } from '../search/SearchBox'
-import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
 import type { MessageSource } from '../forward/origin'
 
@@ -194,7 +193,6 @@ export function ConversationPage({
         headerEnd={
           <>
             <ConversationBell id={id} name={title} />
-            <SavedButton />
             <SearchBox
               scope={{ kind: 'conversations' }}
               label={t('social.searchYourConversations')}

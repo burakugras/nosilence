@@ -3,6 +3,10 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePhone } from './phone'
 
+/** A tool folded into a narrow header's "More" (ADR 0197): that button stands for it. */
+const shownFor = (anchor: HTMLElement) =>
+  anchor.closest('[hidden]')?.closest('.more-tools')?.querySelector<HTMLElement>('button') ?? anchor
+
 /**
  * A small floating panel next to `anchor` (a menu, a member card). Closes on a
  * click outside or on Escape, and gives focus back to the anchor.
@@ -43,7 +47,7 @@ export function Popover({
     let lastAnchor: DOMRect | undefined
     let lastBox: DOMRect | undefined
     const seen = (el: HTMLElement, last: DOMRect | undefined) => {
-      const r = el.getBoundingClientRect()
+      const r = shownFor(el).getBoundingClientRect()
       return r.width === 0 && r.height === 0 && last ? last : r
     }
     const place = () => {
@@ -91,7 +95,7 @@ export function Popover({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       onClose()
-      anchor.focus()
+      shownFor(anchor).focus()
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)

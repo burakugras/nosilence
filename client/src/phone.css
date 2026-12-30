@@ -49,7 +49,7 @@
     color: inherit;
   }
 
-  .messages li:hover:not(:focus-visible, :has(:focus-visible)) .message-actions {
+  .messages > li:hover:not(:focus-visible, :has(:focus-visible)) .message-actions {
     display: none;
   }
 
@@ -63,7 +63,7 @@
     background: none;
   }
 
-  .messages li:hover {
+  .messages > li:hover {
     box-shadow: none;
   }
 
@@ -433,7 +433,7 @@
     visibility: hidden;
   }
 
-  .messages li {
+  .messages > li {
     padding-inline: var(--space-3);
   }
 

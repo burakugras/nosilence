@@ -46,6 +46,60 @@
   text-overflow: ellipsis;
 }
 
+/* The tools used less: in a row, or behind one button (ADR 0197). */
+.more-tools:not(.narrow),
+.more-tools:not(.narrow) > .more-list {
+  display: contents;
+}
+
+.more-tools.narrow {
+  position: relative;
+  flex: none;
+}
+
+/* Three thin dots alone look switched off. */
+.more-tools .sheet-button svg path {
+  stroke-width: 3;
+}
+
+.more-tools.narrow > .more-list:not([hidden]) {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  display: grid;
+  min-width: 200px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+  box-shadow: var(--shadow-m);
+}
+
+/* Icon buttons as rows, each with its name, as on a phone (phone.css). */
+.more-tools.narrow > .more-list > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.more-tools.narrow > .more-list > button::after {
+  content: attr(aria-label) / '';
+}
+
+.more-tools.narrow > .more-list .icon-badge {
+  display: none;
+}
+
 .main-scroll {
   flex: 1;
   overflow-y: auto;
@@ -98,7 +152,7 @@
 }
 
 /* The line at the start of each day, with the day in small capitals on it (ADR 0093). */
-.messages li.day-divider {
+.messages > li.day-divider {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -112,23 +166,23 @@
   color: var(--text-faint);
 }
 
-.messages li.day-divider:first-child {
+.messages > li.day-divider:first-child {
   margin-top: 0;
 }
 
-.messages li.day-divider::before,
-.messages li.day-divider::after {
+.messages > li.day-divider::before,
+.messages > li.day-divider::after {
   content: '';
   flex: 1;
   height: 1px;
   background: var(--border);
 }
 
-.messages li.day-divider:hover {
+.messages > li.day-divider:hover {
   box-shadow: none;
 }
 
-.messages li {
+.messages > li {
   position: relative;
   display: flex;
   gap: var(--space-3);
@@ -137,26 +191,26 @@
   transition: background-color 0.8s ease;
 }
 
-.messages li.grouped-start {
+.messages > li.grouped-start {
   margin-top: var(--space-3);
   padding-top: var(--space-1);
 }
 
 /* Pointing at a message highlights it at once (an inset shadow, so the slow
    fade of the unseen tint below does not apply to it). */
-.messages li:hover {
+.messages > li:hover {
   box-shadow: inset 0 0 0 100vmax var(--bg-hover);
 }
 
 /* The message the arrow keys are on (ADR 0086). */
-.messages li:focus-visible {
+.messages > li:focus-visible {
   box-shadow: inset 0 0 0 100vmax var(--bg-hover);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: var(--radius-s);
 }
 
-.messages li.unseen {
+.messages > li.unseen {
   background: var(--unread-tint);
 }
 
@@ -186,9 +240,9 @@
 
 /* On hover, or reached by keyboard (ADR 0073); a click leaves no second
    toolbar behind (ADR 0076). */
-.messages li:hover .gutter time,
-.messages li:focus-visible .gutter time,
-.messages li:has(:focus-visible) .gutter time {
+.messages > li:hover .gutter time,
+.messages > li:focus-visible .gutter time,
+.messages > li:has(:focus-visible) .gutter time {
   visibility: visible;
   opacity: 1;
 }
@@ -231,6 +285,23 @@
   margin: 0;
 }
 
+.message-text > :is(ul, ol) {
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+.message-text > ul {
+  list-style: disc;
+}
+
+.message-text > ol {
+  list-style: decimal;
+}
+
+.message-text li::marker {
+  color: var(--text-muted);
+}
+
 .message-text blockquote {
   padding-left: var(--space-3);
   border-left: 4px solid var(--border-strong, var(--text-faint));
@@ -260,6 +331,8 @@
 
 .message-text .code-block code {
   padding: 0;
+  /* The block has the frame, not each of its lines (ADR 0197). */
+  border: 0;
   background: none;
 }
 
@@ -346,21 +419,21 @@
   z-index: 2;
 }
 
-.messages li:hover .message-actions,
-.messages li:focus-visible .message-actions,
-.messages li:has(:focus-visible) .message-actions {
+.messages > li:hover .message-actions,
+.messages > li:focus-visible .message-actions,
+.messages > li:has(:focus-visible) .message-actions {
   display: flex;
 }
 
 /* The day's first message: its bar sits lower, clear of the day's line
    above instead of crowding it (ADR 0144). */
-.messages li.day-divider + li .message-actions {
+.messages > li.day-divider + li .message-actions {
   top: -8px;
 }
 
 /* While a message is edited its box is the tool: the bar sat over the box's
    corner (ADR 0092). */
-.messages li.editing .message-actions {
+.messages > li.editing .message-actions {
   display: none;
 }
 
@@ -409,16 +482,16 @@
 
 /* "New" on the day's line when the day starts with the first message not
    seen: one red line instead of two lines 20px apart (ADR 0145). */
-.messages li.day-divider.with-new::before,
-.messages li.day-divider.with-new::after {
+.messages > li.day-divider.with-new::before,
+.messages > li.day-divider.with-new::after {
   background: var(--danger);
 }
 
-.messages li.day-divider.with-new::after {
+.messages > li.day-divider.with-new::after {
   order: 1;
 }
 
-.messages li.day-divider .day-new {
+.messages > li.day-divider .day-new {
   order: 2;
   color: var(--danger);
   font-family: var(--font);
@@ -428,22 +501,22 @@
   text-transform: none;
 }
 
-.messages li.day-divider.with-new + li.first-unseen {
+.messages > li.day-divider.with-new + li.first-unseen {
   margin-top: 0;
 }
 
-.messages li.day-divider.with-new + li.first-unseen::before,
-.messages li.day-divider.with-new + li.first-unseen::after {
+.messages > li.day-divider.with-new + li.first-unseen::before,
+.messages > li.day-divider.with-new + li.first-unseen::after {
   content: none;
 }
 
 /* The first message the reader had not seen. */
-.messages li.first-unseen {
+.messages > li.first-unseen {
   margin-top: var(--space-5);
 }
 
 /* The "New" line, and its label on top of it (the line does not cross the text). */
-.messages li.first-unseen::before {
+.messages > li.first-unseen::before {
   content: '';
   position: absolute;
   left: var(--space-4);
@@ -453,7 +526,7 @@
   background: var(--danger);
 }
 
-.messages li.first-unseen::after {
+.messages > li.first-unseen::after {
   /* In the reader's language (ADR 0145). */
   content: attr(data-new);
   position: absolute;
