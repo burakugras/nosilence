@@ -120,8 +120,7 @@ export default {
         "only this device is left",
       );
 
-      // The second browser's next request is refused; a reload shows sign-in.
-      await second.reload();
+      // The second browser goes to the sign-in page by itself (ADR 0189).
       await second
         .getByRole("button", { name: "Sign in", exact: true })
         .waitFor({ timeout: 10_000 });
