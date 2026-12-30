@@ -32,6 +32,7 @@ it.each([
   ['the server knows no session', () => Promise.reject(new ApiError('x', 401)), true],
   ['someone else is signed in', () => Promise.resolve({ token: 't', user_id: 'u2' }), true],
   ['the ticket is for them', () => Promise.resolve({ token: 't', user_id: 'u1' }), false],
+  ['an older server does not say whose it is', () => Promise.resolve({ token: 't' }), false],
   ['the server is away', () => Promise.reject(new ApiError('x', 503)), false],
 ])('the session ends here when %s (ADR 0193)', async (_what, answer, ends) => {
   ticket.mockImplementation(answer)

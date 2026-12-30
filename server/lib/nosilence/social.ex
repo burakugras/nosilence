@@ -498,6 +498,7 @@ defmodule Nosilence.Social do
     ids = Enum.map(mine, fn {c, _} -> c.id end)
     members = members_by_conversation(ids)
     unread = unread_counts(ids, me)
+    writable = writable(%User{id: me}, Enum.map(mine, &elem(&1, 0)))
 
     last =
       Map.new(
@@ -520,7 +521,7 @@ defmodule Nosilence.Social do
         last_message_at: last[c.id],
         unread: Map.get(unread, c.id, 0),
         # The app closes the composer when the user cannot write here.
-        can_write: may_still_write(%User{id: me}, c) == :ok,
+        can_write: MapSet.member?(writable, c.id),
         sort: last[c.id] || c.inserted_at
       }
     end)
@@ -924,28 +925,89 @@ defmodule Nosilence.Social do
   # Writing to someone welcomes their reply (Burak, ADR 0015 amendment): once
   # the other person has written here, the user may answer whatever the other's
   # privacy setting says. A block always wins.
-  defp may_still_write(user, %Conversation{kind: "direct"} = c) do
-    case member_ids_of(c.id) -- [user.id] do
-      [other_id] ->
-        cond do
-          blocked_between?(user.id, other_id) -> {:error, :cannot_message}
-          wrote_in?(c.id, other_id) -> :ok
-          true -> may_message(user, Repo.get!(User, other_id))
-        end
-
-      [] ->
-        {:error, :cannot_message}
-    end
+  defp may_still_write(user, %Conversation{} = c) do
+    if MapSet.member?(writable(user, [c]), c.id), do: :ok, else: {:error, :cannot_message}
   end
 
-  defp may_still_write(_user, _group), do: :ok
+  # Of `conversations`, the ids of those the user may write in: any number is
+  # asked for at once, as the list of them is loaded after every message.
+  defp writable(%User{id: me}, conversations) do
+    {direct, groups} = Enum.split_with(conversations, &(&1.kind == "direct"))
+    others = others_in(Enum.map(direct, & &1.id), me)
+    blocked = MapSet.new(blocked_either_way(me))
 
-  defp wrote_in?(conversation_id, user_id),
-    do:
-      Repo.exists?(
-        from m in ConversationMessage,
-          where: m.conversation_id == ^conversation_id and m.author_id == ^user_id
+    open =
+      for {id, other} <- others, not MapSet.member?(blocked, other), into: %{}, do: {id, other}
+
+    wrote = wrote_in(open)
+    rest = Map.drop(open, MapSet.to_list(wrote))
+    welcome = welcomed_by(me, rest |> Map.values() |> Enum.uniq())
+    allowed = for {id, other} <- rest, MapSet.member?(welcome, other), do: id
+
+    groups |> MapSet.new(& &1.id) |> MapSet.union(wrote) |> MapSet.union(MapSet.new(allowed))
+  end
+
+  # Whom each direct conversation is with; one whose other person is gone is left out.
+  defp others_in([], _me), do: %{}
+
+  defp others_in(ids, me) do
+    Map.new(
+      Repo.all(
+        from m in ConversationMember,
+          where: m.conversation_id in ^ids and m.user_id != ^me,
+          select: {m.conversation_id, m.user_id}
       )
+    )
+  end
+
+  defp blocked_either_way(me) do
+    Repo.all(
+      from b in Block,
+        where: b.blocker_id == ^me or b.blocked_id == ^me,
+        select: {b.blocker_id, b.blocked_id}
+    )
+    |> Enum.map(fn {a, b} -> if a == me, do: b, else: a end)
+  end
+
+  # Where the other person has written: asked by person and place, with an index.
+  defp wrote_in(others) when others == %{}, do: MapSet.new()
+
+  defp wrote_in(others) do
+    from(cm in ConversationMember,
+      as: :member,
+      where: cm.conversation_id in ^Map.keys(others) and cm.user_id in ^Map.values(others),
+      where:
+        exists(
+          from m in ConversationMessage,
+            where:
+              m.conversation_id == parent_as(:member).conversation_id and
+                m.author_id == parent_as(:member).user_id
+        ),
+      select: cm.conversation_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
+  # Of `ids`, those who take messages from the user: friends, and members of a
+  # community of theirs who allow it (as `may_message/2`; blocks are seen to).
+  defp welcomed_by(_me, []), do: MapSet.new()
+
+  defp welcomed_by(me, ids) do
+    shared =
+      Repo.all(
+        from u in User,
+          join: theirs in Membership,
+          on: theirs.user_id == u.id,
+          join: mine in Membership,
+          on: mine.community_id == theirs.community_id and mine.user_id == ^me,
+          where: u.id in ^ids and u.community_members_can_message,
+          distinct: true,
+          select: u.id
+      )
+
+    MapSet.new(friend_ids(me) ++ shared)
+  end
 
   defp message_allowed(user) do
     case Nosilence.RateLimit.hit(:message, user.id) do

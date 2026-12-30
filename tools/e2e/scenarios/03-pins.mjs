@@ -74,7 +74,7 @@ export default {
       .getByRole("button", { name: /pin candidate 2\. Show the message$/ })
       .click();
     await B.getByRole("list", { name: "Messages" })
-      .locator("li.flash", { hasText: "pin candidate 2" })
+      .locator("li[data-lit]", { hasText: "pin candidate 2" })
       .waitFor({ timeout: 5000 });
   },
 };

@@ -216,3 +216,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0191](0191-members-with-changed-apps.md) | What is inside a sealed message is checked field by field when it is opened; new keys reach members only from the escrow; a live connection has a pace |
 | [0192](0192-ready-channels.md) | Channels likely to be opened next are loaded ahead, into memory only; a session ended elsewhere, a removal and a deleted account leave nothing kept in the app |
 | [0193](0193-after-the-fact.md) | Nothing goes on after its end: reminders ask again who may read, a tab notices another account, deleted messages leave memory everywhere, times follow the server's clock, and opened files have a limit |
+| [0194](0194-more-older-unplugged.md) | Lists ask a fixed number of queries however long they are; a microphone pulled out in a call is said, and opened again when it is back; an older server signs nobody out |

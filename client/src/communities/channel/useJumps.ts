@@ -56,11 +56,12 @@ export function useJumps({
     const el = listRef.current && item(listRef.current, id)
     if (!el) return false
     el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    el.classList.remove('flash')
+    // Not a class: React writes a row's classes anew when it is no longer unseen.
+    el.removeAttribute('data-lit')
     // Restart the animation even if it ran a moment ago.
     void el.offsetWidth
-    el.classList.add('flash')
-    window.setTimeout(() => el.classList.remove('flash'), FLASH_MS)
+    el.setAttribute('data-lit', '')
+    window.setTimeout(() => el.removeAttribute('data-lit'), FLASH_MS)
     return true
   }
 

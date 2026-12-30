@@ -13,6 +13,9 @@ config :nosilence, Nosilence.Repo,
   hostname: "127.0.0.1",
   database: "nosilence_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
+  # A busy computer is slow, not broken: a query waits its turn.
+  queue_target: 2_000,
+  queue_interval: 5_000,
   pool_size: System.schedulers_online() * 2
 
 # We don't run a server during test. If one is required,

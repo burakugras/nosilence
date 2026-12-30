@@ -71,6 +71,7 @@ export default {
   sharingYourScreen: ', du teilst deinen Bildschirm',
   cameraOn: ', Kamera an',
   theMicrophoneCouldNotBe: 'Das Mikrofon konnte nicht geöffnet werden. Prüfe die Berechtigung.',
+  microphoneLost: 'Dein Mikrofon ist weg: Niemand hört dich. Schließe eins an, um weiterzureden.',
   leaveCall: 'Anruf verlassen',
   turnOffCamera: 'Kamera ausschalten',
   turnOnCamera: 'Kamera einschalten',

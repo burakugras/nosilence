@@ -65,6 +65,7 @@ import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
 import { brokeOff, patient, watchVoice } from './lostVoice'
+import { guardMicrophone, sentTrack, type MicrophoneGuard } from './lostMicrophone'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
 import {
   endCamera,
@@ -493,7 +494,10 @@ function Microphone() {
   const settings = useVoiceSettings()
   const { muted } = useControls()
   const [track, setTrack] = useState<LocalAudioTrack>()
+  const [guard, setGuard] = useState<MicrophoneGuard>()
   const publishing = useRef(false)
+  // Counts the times a microphone came while none could be opened.
+  const [tries, setTries] = useState(0)
   // The noise level the microphone runs with, and its changes, one at a time.
   const noiseApplied = useRef<NoiseLevel>(undefined)
   const noiseChanges = useRef(Promise.resolve())
@@ -502,6 +506,7 @@ function Microphone() {
   useEffect(() => {
     if (connection !== ConnectionState.Connected || publishing.current) return
     publishing.current = true
+    let opened: LocalAudioTrack | undefined
     void (async () => {
       const { microphoneId, mode, noise } = getVoiceSettings()
       const level = usableNoise(noise)
@@ -509,6 +514,7 @@ function Microphone() {
         ...captureFor(level),
         deviceId: microphoneId || undefined,
       })
+      opened = mic
       // Push-to-talk or muted: nothing is sent before the user means to talk.
       // Under RNNoise, nothing until the filter runs either (opened below).
       if (mode === 'push' || muted || level === 'strong') await mic.mute()
@@ -517,10 +523,29 @@ function Microphone() {
       await applyNoiseFilter(mic, level)
       setTrack(mic)
       reportCall({ micTrack: sentTrack(mic), micFailed: false })
-    })().catch(() => reportCall({ micFailed: true }))
+    })().catch(async () => {
+      reportCall({ micFailed: true })
+      if (opened) {
+        opened.stop()
+        await room.localParticipant.unpublishTrack(opened).catch(() => {})
+      }
+      // Tried again when a microphone is plugged in.
+      room.once(RoomEvent.MediaDevicesChanged, () => {
+        publishing.current = false
+        setTries((n) => n + 1)
+      })
+    })
     // `muted` is read once for the first publish; changes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection, room])
+  }, [connection, room, tries])
+
+  // Before the effect that opens and closes it, which needs it.
+  useEffect(() => {
+    if (!track) return
+    const kept = guardMicrophone(room, track)
+    setGuard(kept)
+    return kept.stop
+  }, [room, track])
 
   // Devices chosen during the call (the call started with the saved ones).
   const devices = useRef(getVoiceSettings())
@@ -567,22 +592,15 @@ function Microphone() {
   // Muted: closed. Voice activity: open. Push-to-talk: open while the keys are held.
   const pushKeys = settings.mode === 'push' ? settings.pushKeys.join('+') : ''
   useEffect(() => {
-    if (!track) return
+    if (!guard) return
     reportCall({ talking: false })
-    if (muted) {
-      void track.mute()
-      return
-    }
-    if (!pushKeys) {
-      void track.unmute()
-      return
-    }
-    void track.mute()
+    guard.open(!muted && !pushKeys)
+    if (muted || !pushKeys) return
     return watchPushToTalk(pushKeys.split('+'), (down) => {
       reportCall({ talking: down })
-      void (down ? track.unmute() : track.mute())
+      guard.open(down)
     })
-  }, [track, pushKeys, muted])
+  }, [guard, pushKeys, muted])
 
   return null
 }
@@ -590,10 +608,6 @@ function Microphone() {
 /** Strong needs audio worklets; without them the browser's suppression is used. */
 const usableNoise = (noise: NoiseLevel): NoiseLevel =>
   noise === 'strong' && !canFilterNoise() ? 'standard' : noise
-
-/** What is being sent: the cleaned sound under RNNoise, else the microphone. */
-const sentTrack = (mic: LocalAudioTrack) =>
-  mic.getProcessor()?.processedTrack ?? mic.mediaStreamTrack
 
 /**
  * Puts RNNoise on the microphone for Strong. If it cannot start, the

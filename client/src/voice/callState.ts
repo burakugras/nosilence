@@ -26,6 +26,8 @@ export type CallState = {
   /** The microphone being sent, for the level meter in the settings. */
   micTrack?: MediaStreamTrack
   micFailed: boolean
+  /** The microphone went away during the call and there is no other (ADR 0194). */
+  micLost?: boolean
   /** Strong noise suppression could not start; the browser's is used instead. */
   noiseFailed?: boolean
   /** Push-to-talk keys held. */

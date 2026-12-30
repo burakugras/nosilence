@@ -31,7 +31,9 @@ export function watchAway(selfId: string, target: Window = window, now = () => D
   const events = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const
   events.forEach((e) => target.addEventListener(e, sign, { passive: true }))
   const stopCall = subscribeCall((state) => {
-    if (state.talking || state.speaking.includes(selfId)) sign()
+    // With the microphone off, "speaking" is left from before it went off: it
+    // took "away" back the moment it was set.
+    if (state.talking || (state.speaking.includes(selfId) && !getControls().muted)) sign()
   })
   const stopControls = onControlsChange((c) => {
     // The user turned the microphone on (or changed it): the note goes.

@@ -16,7 +16,7 @@
 import { useSyncExternalStore } from 'react'
 import { getControls, onControlsChange, type Controls } from '../voice/callState'
 import { onCallChange, type Call } from '../voice/call'
-import { onCallStatus, onMicReady } from '../voice/callState'
+import { onCallStatus, onMicReady, subscribeCall } from '../voice/callState'
 import type { E2eeStatus } from '../e2ee/session'
 import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
@@ -195,6 +195,17 @@ export function startSounds(userId: string): () => void {
       const sound = controlSound(controls, next)
       controls = next
       if (sound) play(sound)
+    }),
+  )
+
+  // A microphone pulled out in the middle of a game: heard, as the panel is not
+  // looked at. A call that ends says nothing of it.
+  let micLost = false
+  stops.push(
+    subscribeCall((next) => {
+      if (next.micLost && !micLost) play('mute')
+      if (next.micLost === false && micLost) play('unmute')
+      micLost = next.micLost === true
     }),
   )
 

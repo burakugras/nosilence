@@ -4,7 +4,7 @@
    channel was open, a reaction's count, a person joining a voice room. None
    run when the system asks for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .messages li.arrived:not(.flash) {
+  .messages li.arrived:not([data-lit]) {
     animation: message-arrive 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 

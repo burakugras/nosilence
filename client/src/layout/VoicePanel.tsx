@@ -167,6 +167,11 @@ export function VoicePanel() {
         </span>
         {ended && status && <p className="problem">{CALL_ENDED[status.reason]}</p>}
         {state.micFailed && <p className="problem">{t('layout.theMicrophoneCouldNotBe')}</p>}
+        {state.micLost && (
+          <p className="problem" role="alert">
+            {t('layout.microphoneLost')}
+          </p>
+        )}
         {share.problem && <p className="problem">{share.problem}</p>}
         {camera.problem && <p className="problem">{camera.problem}</p>}
       </div>

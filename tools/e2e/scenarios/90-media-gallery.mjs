@@ -101,7 +101,7 @@ export default {
     await B.screenshot({ path: `${t.results}/media-gallery-viewer.png` });
     await viewer.getByRole("button", { name: "Show in chat" }).click();
     await viewer.waitFor({ state: "detached" });
-    await B.locator("li.flash").first().waitFor({ timeout: 5_000 });
+    await B.locator("li[data-lit]").first().waitFor({ timeout: 5_000 });
     t.expect(await panel.isVisible(), "the gallery stays beside the chat");
 
     // The files, downloaded as they were sent.
@@ -155,7 +155,7 @@ export default {
     await panel.getByRole("button", { name: new RegExp(`^dm-${tag}`) }).click();
     await B.getByRole("button", { name: "Show in chat" }).click();
     await panel.waitFor({ state: "detached" });
-    await B.locator("li.flash").first().waitFor({ timeout: 5_000 });
+    await B.locator("li[data-lit]").first().waitFor({ timeout: 5_000 });
     await B.setViewportSize({ width: 1280, height: 900 });
     await B.getByRole("button", { name: "Media and files" }).click();
     await panel.getByRole("button", { name: "Close media and files" }).click();
