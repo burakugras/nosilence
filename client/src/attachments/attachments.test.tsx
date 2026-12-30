@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { TextChannel, type MessageApi } from '../communities/TextChannel'
+import { TextChannel } from '../communities/TextChannel'
+import type { MessageApi } from '../communities/channel/messageApi'
 import { Attachments } from './Attachments'
 import { fileKind, fileProblem, formatSize, type AttachmentMeta } from './files'
 

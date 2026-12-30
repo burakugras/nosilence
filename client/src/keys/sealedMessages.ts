@@ -46,7 +46,7 @@ import {
   type ReplyPreview,
   type SealedBody,
 } from '../api/messages'
-import type { MessageApi } from '../communities/TextChannel'
+import type { MessageApi } from '../communities/channel/messageApi'
 import { fold } from '../search/terms'
 import { fromBase64, toBase64 } from './base64'
 import { keyring, refreshKeyring, sendingKey, versionKey } from './groupKeys'

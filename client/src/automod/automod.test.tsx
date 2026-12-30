@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/http'
 import type { Message } from '../api/messages'
-import { TextChannel, type MessageApi } from '../communities/TextChannel'
+import { TextChannel } from '../communities/TextChannel'
+import type { MessageApi } from '../communities/channel/messageApi'
+import i18n, { setLanguage } from '../i18n'
 import { paceLabel } from './slowMode'
 import { compileFilter, parseWords } from './match'
 
@@ -185,5 +187,41 @@ describe('TextChannel with automatic moderation', () => {
     expect(screen.getByText('Slow mode: you can send again in 7 seconds')).toBeInTheDocument()
     expect(box).toHaveValue('again')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it("says in the app's language that a poll has to wait too", async () => {
+    await setLanguage('tr')
+    try {
+      const send = vi.fn(() => Promise.reject(new ApiError('', 429, {}, 7, 'slow_mode')))
+      render(
+        <TextChannel
+          channel={{ id: 't1', name: 'general' }}
+          api={api([], send)}
+          currentUserId="u1"
+          canDeleteAny={false}
+          live={live}
+          slowMode={30}
+        />,
+      )
+      const box = await screen.findByRole('textbox', { name: /#general/ })
+      fireEvent.change(box, { target: { value: 'hello' } })
+      await act(async () => {
+        fireEvent.keyDown(box, { key: 'Enter' })
+      })
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('communities.createAPoll') }))
+      const label = (value: number) => i18n.t('communities.option', { value })
+      fireEvent.change(screen.getByLabelText(i18n.t('communities.question')), {
+        target: { value: 'When?' },
+      })
+      fireEvent.change(screen.getByLabelText(label(1)), { target: { value: 'Now' } })
+      fireEvent.change(screen.getByLabelText(label(2)), { target: { value: 'Later' } })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('communities.sendPoll') }))
+      })
+      expect(send).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('dialog')).toHaveTextContent('Yavaş mod: 7 saniye')
+    } finally {
+      await setLanguage('en')
+    }
   })
 })

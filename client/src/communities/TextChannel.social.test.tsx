@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import type { LiveEvent } from '../gateway/types'
 import { setBlockedForTests } from '../social/friendsStore'
-import { TextChannel, type MessageApi } from './TextChannel'
+import { TextChannel } from './TextChannel'
+import type { MessageApi } from './channel/messageApi'
 
 const message = (over: Partial<Message> = {}): Message => ({
   id: 'm1',

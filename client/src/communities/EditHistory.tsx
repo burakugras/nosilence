@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Message } from '../api/messages'
 import { Popover } from '../ui/Popover'
 import { toTyped } from './customEmojiText'
-import type { OpenedVersion } from './TextChannel'
+import type { OpenedVersion } from './channel/messageApi'
 import { when } from './when'
 
 /** How many edits a message may have (ADR 0012): `edits_left` counts down from it. */
