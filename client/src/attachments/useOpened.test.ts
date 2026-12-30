@@ -7,7 +7,7 @@ import { useOpened } from './useOpened'
 const open = vi.fn<(meta: AttachmentMeta) => Promise<string>>()
 vi.mock('./files', async (original) => ({
   ...(await original<typeof import('./files')>()),
-  open: (meta: AttachmentMeta) => open(meta),
+  openWhileShown: (meta: AttachmentMeta) => ({ link: open(meta), release: () => {} }),
 }))
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => {

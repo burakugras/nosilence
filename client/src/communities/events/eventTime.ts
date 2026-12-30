@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../../data/clock'
 import { currentLanguage, t } from '../../i18n'
 import { DATE_LOCALES } from '../../i18n/languages'
 /**
@@ -32,7 +33,7 @@ export function endAfter(start: Date, time: string): Date | undefined {
 }
 
 /** The next whole hour from now: the form's first suggestion. */
-export function nextHour(now = new Date()) {
+export function nextHour(now = serverDate()) {
   const d = new Date(now)
   d.setHours(d.getHours() + 1, 0, 0, 0)
   return d
@@ -52,7 +53,7 @@ function dayWord(d: Date, now: Date) {
 }
 
 /** "Today 21:00–23:00", "Tomorrow 21:00", "Sat 21:00", "8 Jan 2027 21:00". */
-export function whenText(startsAt: string, endsAt: string | null, now = new Date()) {
+export function whenText(startsAt: string, endsAt: string | null, now = serverDate()) {
   const start = new Date(startsAt)
   const text = `${dayWord(start, now)} ${formatTime(start)}`
   if (!endsAt) return text

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../data/clock'
 import { useTranslation } from 'react-i18next'
 import { whenAhead } from '../communities/when'
 import { formatDay, formatTime } from '../ui/dates'
@@ -7,7 +8,7 @@ import { Icon } from '../ui/Icon'
 /** The time alone today; another day says which ("24 Dec 09:00"). */
 function shortWhen(at: string) {
   const time = formatTime(at)
-  return new Date(at).toDateString() === new Date().toDateString()
+  return new Date(at).toDateString() === serverDate().toDateString()
     ? time
     : `${formatDay(at)} ${time}`
 }

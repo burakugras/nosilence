@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { Message, Poll, Reactors } from '../api/messages'
@@ -8,10 +9,10 @@ import { Icon } from '../ui/Icon'
 
 /** The time now, again every 30 seconds while `ticking` (a poll's time left). */
 function useNow(ticking: boolean) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
     if (!ticking) return
-    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    const timer = setInterval(() => setNow(serverNow()), 30_000)
     return () => clearInterval(timer)
   }, [ticking])
   return now

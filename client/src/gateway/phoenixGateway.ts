@@ -15,14 +15,24 @@ let socket: Socket | undefined
 let ticket = ''
 let users = 0
 
-let sessionEnded: (() => void) | undefined
+let session: { userId: string; ended: () => void } | undefined
 
-/** Called when the server says this session is over: ended on another device, or run out. */
-export function onSessionEnd(handler: () => void): () => void {
-  sessionEnded = handler
+/**
+ * Called when the server says this session of `userId` is over: ended on
+ * another device, or run out; or another tab signed someone else in, whose
+ * cookie this one would then use (ADR 0193).
+ */
+export function onSessionEnd(userId: string, ended: () => void): () => void {
+  const mine = { userId, ended }
+  session = mine
   return () => {
-    if (sessionEnded === handler) sessionEnded = undefined
+    if (session === mine) session = undefined
   }
+}
+
+function endSession() {
+  socket?.disconnect()
+  session?.ended()
 }
 
 /**
@@ -31,13 +41,12 @@ export function onSessionEnd(handler: () => void): () => void {
  */
 async function refreshTicket() {
   try {
-    ticket = await fetchSocketTicket()
+    const given = await fetchSocketTicket()
+    if (session && given.user_id !== session.userId) return endSession()
+    ticket = given.token
   } catch (error) {
     // Signed out: stop trying instead of retrying forever.
-    if (error instanceof ApiError && error.status === 401) {
-      socket?.disconnect()
-      sessionEnded?.()
-    }
+    if (error instanceof ApiError && error.status === 401) endSession()
   }
 }
 
@@ -321,6 +330,8 @@ const USER_EVENTS = [
   'community_renamed',
   // Removed from one, or it was deleted, whichever page is open (ADR 0192).
   'community_left',
+  // Messages deleted in any of the user's communities (ADR 0193).
+  'messages_gone',
   'community_restyled',
   // Reports to moderators (ADR 0053): how many wait; a report was reviewed.
   'reports_changed',

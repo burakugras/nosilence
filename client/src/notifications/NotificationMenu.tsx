@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t } from '../i18n'
 import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
@@ -40,7 +41,7 @@ const DURATIONS: Duration[] = ['1h', '8h', '24h', 'forever']
 const untilOf = (d: Duration) =>
   d === 'forever'
     ? null
-    : new Date(Date.now() + { '1h': 1, '8h': 8, '24h': 24 }[d] * 3_600_000).toISOString()
+    : new Date(serverNow() + { '1h': 1, '8h': 8, '24h': 24 }[d] * 3_600_000).toISOString()
 
 /**
  * How a community, a channel or a conversation notifies (ADR 0018, 0019): the

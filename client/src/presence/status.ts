@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate, serverNow } from '../data/clock'
 import { t } from '../i18n'
 /**
  * What others see of someone (ADR 0017): online, idle (no input for a while),
@@ -50,7 +51,7 @@ export function statusOf(metas: PresenceMeta[]): Status {
 export function liveStatusText(
   text: string | null | undefined,
   expiresAt: string | null | undefined,
-  now = Date.now(),
+  now = serverNow(),
 ): string | null {
   if (!text) return null
   if (expiresAt && new Date(expiresAt).getTime() <= now) return null
@@ -61,7 +62,7 @@ export function liveStatusText(
 export type Ending = 'never' | '1h' | '4h' | 'today'
 
 /** The end time for `ending`, from `now`, as ISO text (null: never). */
-export function endOf(ending: Ending, now = new Date()): string | null {
+export function endOf(ending: Ending, now = serverDate()): string | null {
   if (ending === 'never') return null
   if (ending === 'today') {
     const end = new Date(now)

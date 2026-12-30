@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t } from '../i18n'
 import type { Message, ThreadSummary } from '../api/messages'
 import { plainText } from './format'
@@ -62,7 +63,7 @@ export function withoutThreadReply(root: Message): Message {
 export const repliesText = (n: number) => t('communities.replies', { count: n })
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
-export function agoText(iso: string, now = Date.now()) {
+export function agoText(iso: string, now = serverNow()) {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)
   if (minutes < 1) return t('communities.justNow')
   if (minutes < 60) return t('communities.minAgo', { minutes })

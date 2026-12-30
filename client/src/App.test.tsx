@@ -25,7 +25,7 @@ vi.mock('./api/communities', () => ({
 const session = vi.hoisted(() => ({ end: () => {} }))
 vi.mock('./gateway/phoenixGateway', async (original) => ({
   ...(await original<typeof import('./gateway/phoenixGateway')>()),
-  onSessionEnd: (handler: () => void) => {
+  onSessionEnd: (_userId: string, handler: () => void) => {
     session.end = handler
     return () => {}
   },

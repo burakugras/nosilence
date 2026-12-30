@@ -292,12 +292,31 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   def handle_info(%Broadcast{event: "community_deleted"}, socket),
     do: {:noreply, socket |> follow() |> push_activity()}
 
+  # Deleted messages, whichever community is open: the app forgets what it kept
+  # of them (ADR 0193).
+  def handle_info(%Broadcast{event: "message_deleted", payload: %{id: id}}, socket),
+    do: gone(socket, %{ids: [id]})
+
+  def handle_info(%Broadcast{event: "messages_deleted", payload: %{ids: ids}}, socket),
+    do: gone(socket, %{ids: ids})
+
+  def handle_info(
+        %Broadcast{event: "account_deleted", payload: %{user_id: id, messages_deleted: true}},
+        socket
+      ),
+      do: gone(socket, %{author_id: id})
+
   # Renamed or deleted channels: look the names up again.
   def handle_info(%Broadcast{event: event}, socket)
       when event in ["channels_changed", "channel_created"],
       do: {:noreply, assign(socket, :names, %{})}
 
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}
+
+  defp gone(socket, what) do
+    push(socket, "messages_gone", what)
+    {:noreply, socket}
+  end
 
   # Listen to exactly the communities the user belongs to now.
   defp follow(socket) do

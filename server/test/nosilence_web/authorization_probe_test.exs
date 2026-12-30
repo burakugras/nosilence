@@ -455,6 +455,98 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
     assert allowed(ctx.moderator, %{ctx.world | target: ctx.third.id}) -- @moderator == []
   end
 
+  # Someone who was in (ADR 0193): what they kept there must not go on telling
+  # them about it.
+  describe "someone no longer in the community and the group" do
+    setup ctx do
+      w = ctx.world
+      later = DateTime.utc_now() |> DateTime.add(600) |> DateTime.to_iso8601()
+      m = fn -> authed(ctx.member) end
+
+      for {kind, id} <- [{"channel", w.message}, {"conversation", w.conversation_message}] do
+        m.() |> put("/api/saved", %{kind: kind, id: id, saved: true}) |> done!()
+        m.() |> put("/api/reminders", %{kind: kind, id: id, at: later}) |> done!()
+      end
+
+      for {type, id} <- [
+            {"community", w.community},
+            {"channel", w.channel},
+            {"conversation", w.conversation}
+          ] do
+        if type != "community",
+          do: m.() |> put("/api/sidebar-pins/#{type}/#{id}", %{}) |> done!()
+
+        m.()
+        |> put("/api/notification-settings/#{type}/#{id}", %{level: "all"})
+        |> done!()
+      end
+
+      m.() |> put("/api/events/#{w.event}/interest", %{interested: true}) |> done!()
+
+      m.()
+      |> post(
+        "/api/scheduled",
+        sealed_body(w.channel, "x", %{channel_id: w.channel, send_at: later, mentions: []})
+      )
+      |> done!()
+
+      # Named there, for the inbox.
+      {:ok, named} = send_text(ctx.owner, w.channel, "you", %{"mentions" => [w.member]})
+
+      {:ok, _} = Nosilence.Communities.remove_member(ctx.owner, w.community, w.member)
+
+      authed(ctx.owner)
+      |> delete("/api/conversations/#{w.conversation}/members/#{w.member}")
+      |> done!()
+
+      %{named: named.id}
+    end
+
+    defp done!(conn) do
+      assert conn.status in 200..299, "#{conn.status}: #{conn.resp_body}"
+      conn
+    end
+
+    test "may ask for no more than a stranger", ctx do
+      :ok = Social.remove_friend(ctx.owner, ctx.member.id)
+      # Their own scheduled message was another one.
+      assert allowed(ctx.member, ctx.world) -- @anyone == []
+    end
+
+    test "finds nothing of it in their own lists", ctx do
+      w = ctx.world
+
+      ids =
+        [w.community, w.channel, w.voice, w.conversation, w.event, ctx.named, "Probed", "Quiz"]
+
+      lists =
+        for %{verb: :get, path: "/api/" <> _ = path} <- Phoenix.Router.routes(NosilenceWeb.Router),
+            not String.contains?(path, ":"),
+            # What they wrote and set there themselves stays theirs: ids they
+            # had, no names of theirs or words of others.
+            path not in ~w(/api/account/export /api/scheduled /api/notification-settings),
+            conn = authed(ctx.member) |> get(path),
+            id <- ids,
+            String.contains?(conn.resp_body || "", id),
+            do: "#{path}: #{if id in ["Probed", "Quiz"], do: id, else: name_of(ctx, id)}"
+
+      assert lists == []
+    end
+
+    defp name_of(ctx, id),
+      do: Enum.find_value(ctx.world, "named", fn {k, v} -> if v == id, do: k end)
+
+    test "hears nothing of it when a reminder comes due", ctx do
+      Nosilence.Repo.update_all(Nosilence.Reminders.Entry,
+        set: [remind_at: DateTime.add(DateTime.utc_now(), -60)]
+      )
+
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(ctx.member.id))
+      Nosilence.Reminders.tick()
+      refute_receive %Phoenix.Socket.Broadcast{}, 100
+    end
+  end
+
   # Routes that take what they act on in the body, not the path.
   test "a stranger cannot name someone else's things in a body", ctx do
     w = ctx.world

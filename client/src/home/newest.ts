@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../data/clock'
 import { mentionable } from '../communities/mentionNames'
 import { namesForMentions } from '../communities/mentions'
 import { t } from '../i18n'
@@ -19,7 +20,7 @@ export type Preview = {
 
 /** The time today, else the day. */
 export const sent = (at: string) =>
-  new Date(at).toDateString() === new Date().toDateString() ? formatTime(at) : formatDay(at)
+  new Date(at).toDateString() === serverDate().toDateString() ? formatTime(at) : formatDay(at)
 
 export const apiFor = (s: Source) =>
   s.kind === 'channel'

@@ -75,6 +75,8 @@ defmodule NosilenceWeb.DesktopTest do
       assert get_resp_header(preflight, "access-control-allow-origin") == [@desktop]
       assert get_resp_header(preflight, "access-control-allow-headers") |> hd() =~ "authorization"
       assert get_resp_header(preflight, "access-control-allow-credentials") == []
+      # The app reads the server's time (ADR 0193).
+      assert get_resp_header(preflight, "access-control-expose-headers") == ["date"]
 
       other = build_conn() |> put_req_header("origin", "http://evil.test") |> get(~p"/api/me")
       assert get_resp_header(other, "access-control-allow-origin") == []

@@ -11,6 +11,7 @@ import { followSaved } from './saved/savedStore'
 import { followReminders } from './reminders/remindersStore'
 import { followScheduled } from './scheduled/scheduledStore'
 import { followConversationTyping } from './typing/typingStore'
+import { followGoneMessages } from './data/goneMessages'
 import { onSessionEnd } from './gateway/phoenixGateway'
 import { onDeepLink } from './platform'
 import { inviteToken } from './communities/inviteLink'
@@ -142,6 +143,7 @@ export default function App({ loadUser = currentUser }: Props) {
   useEffect(() => setCallsUser(userId ?? undefined), [userId])
   useEffect(() => (userId ? followConversationKeys() : undefined), [userId])
   useEffect(() => (userId ? followCommunities() : undefined), [userId])
+  useEffect(() => (userId ? followGoneMessages() : undefined), [userId])
   useEffect(() => (userId ? startUserLive(userId) : undefined), [userId])
   // The account's keys on this device (ADR 0029): opened at sign-in, or asked for.
   const keys = useAccountKeys()
@@ -200,10 +202,11 @@ export default function App({ loadUser = currentUser }: Props) {
     await signOut()
     await leave()
   }
-  // Signed out from another device: the same here, without being asked.
+  // Signed out from another device, or someone else signed in from another tab:
+  // the same here, without being asked.
   useEffect(() => {
     if (!userId) return
-    return onSessionEnd(() => {
+    return onSessionEnd(userId, () => {
       if (isDesktop) void clearSessionToken()
       void leave()
     })

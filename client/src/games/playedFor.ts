@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t as translate } from '../i18n'
 
 /** Whole minutes since `since`, at least 0. */
-export const minutesSince = (since: string, now = Date.now()) =>
+export const minutesSince = (since: string, now = serverNow()) =>
   Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000))
 
 /** How long, in words: "5 min", "2 h 5 min". */

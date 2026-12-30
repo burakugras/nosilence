@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t } from '../i18n'
 /** Timeouts (ADR 0034): reading only until they end. */
 import { useEffect, useState } from 'react'
@@ -15,7 +16,7 @@ export const TIMEOUTS = (['60s', '5m', '10m', '1h', '1d', '1w'] as const).map((i
 }))
 
 /** True while a member's timeout lasts. */
-export const isTimedOut = (m: Pick<Member, 'timed_out_until'> | undefined, now = Date.now()) =>
+export const isTimedOut = (m: Pick<Member, 'timed_out_until'> | undefined, now = serverNow()) =>
   !!m?.timed_out_until && new Date(m.timed_out_until).getTime() > now
 
 // setTimeout cannot wait longer than about 24.8 days.
@@ -29,12 +30,12 @@ export function useTimeoutNote(me: Member | undefined): string | undefined {
   const until = me?.timed_out_until
   const end = until ? new Date(until).getTime() : 0
   // The time it was when the timeout last started or ended.
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
     if (!end) return
     const timer = window.setTimeout(
-      () => setNow(Date.now()),
-      Math.min(Math.max(0, end - Date.now()) + 50, MAX_WAIT),
+      () => setNow(serverNow()),
+      Math.min(Math.max(0, end - serverNow()) + 50, MAX_WAIT),
     )
     return () => window.clearTimeout(timer)
   }, [end])

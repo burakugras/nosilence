@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../data/clock'
 import {
   Fragment,
   useEffect,
@@ -356,7 +357,7 @@ export function TextChannel({
   )
   const unseenSet = new Set(place.unseenIds)
   // Changes with the day, so "Today" and "Yesterday" on the rows stay right.
-  const today = new Date().toDateString()
+  const today = serverDate().toDateString()
 
   const rowActions = useRowActions({
     api,

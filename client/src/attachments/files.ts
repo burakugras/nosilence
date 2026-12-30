@@ -173,14 +173,72 @@ export const refusedForGood = (e: unknown) =>
 const shownType = (type: string) =>
   isImage(type) || isVideo(type) || type.startsWith('audio/') ? type : 'application/octet-stream'
 
-// Opened files, kept for the session (a message list shows them again).
-const opened = new Map<string, Promise<string>>()
+/**
+ * Opened files, kept for a while (a message list shows them again). Those on
+ * screen, and those opened for good (emoji, stickers, sounds), stay; of the
+ * rest the least recently seen go once they are more than `KEPT_BYTES`
+ * together, so an app open all day does not fill the memory (ADR 0193).
+ */
+type OpenedFile = { link: Promise<string>; size: number; shown: number; stays: boolean }
+const opened = new Map<string, OpenedFile>()
+export const KEPT_BYTES = 150 * 1024 * 1024
 
-/** Downloads, decrypts and returns a local link (`blob:`) to the file. */
+/** Downloads, decrypts and returns a local link (`blob:`) to the file, for good. */
 export function open(meta: AttachmentMeta): Promise<string> {
-  let link = opened.get(meta.id)
-  if (!link) {
-    link = (async () => {
+  const file = opening(meta)
+  file.stays = true
+  return file.link
+}
+
+/** The same for as long as it is shown: `release` says it no longer is. */
+export function openWhileShown(meta: AttachmentMeta) {
+  const file = opening(meta)
+  file.shown++
+  let released = false
+  return {
+    link: file.link,
+    release() {
+      if (released) return
+      released = true
+      file.shown--
+      // The newest among those no longer shown.
+      if (file.shown === 0 && opened.get(meta.id) === file) {
+        opened.delete(meta.id)
+        opened.set(meta.id, file)
+        letGo()
+      }
+    },
+  }
+}
+
+const revoke = (file: OpenedFile) =>
+  void file.link.then((link) => URL.revokeObjectURL(link)).catch(() => undefined)
+
+function letGo() {
+  const idle = [...opened].filter(([, f]) => f.shown === 0 && !f.stays)
+  let bytes = idle.reduce((sum, [, f]) => sum + f.size, 0)
+  for (const [id, file] of idle) {
+    if (bytes <= KEPT_BYTES) return
+    bytes -= file.size
+    opened.delete(id)
+    revoke(file)
+  }
+}
+
+/** Files of deleted messages: gone at once, shown or not. */
+export function forgetFiles(ids: string[]) {
+  for (const id of ids) {
+    const file = opened.get(id)
+    if (!file) continue
+    opened.delete(id)
+    revoke(file)
+  }
+}
+
+function opening(meta: AttachmentMeta): OpenedFile {
+  let file = opened.get(meta.id)
+  if (!file) {
+    const link = (async () => {
       const res = await fetch(meta.url!)
       if (!res.ok) throw new Error('download failed', { cause: res.status })
       const key = await crypto.subtle.importKey('raw', fromBase64(meta.key), 'AES-GCM', false, [
@@ -193,11 +251,13 @@ export function open(meta: AttachmentMeta): Promise<string> {
       )
       return URL.createObjectURL(new Blob([plain], { type: shownType(meta.type) }))
     })()
+    const fresh: OpenedFile = { link, size: meta.size, shown: 0, stays: false }
+    file = fresh
     // A failed attempt is tried again next time.
-    link.catch(() => opened.delete(meta.id))
-    opened.set(meta.id, link)
+    link.catch(() => opened.get(meta.id) === fresh && opened.delete(meta.id))
+    opened.set(meta.id, fresh)
   }
-  return link
+  return file
 }
 
 /** How much the user stores, and the quota. */

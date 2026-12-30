@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t } from '../i18n'
 /**
  * Polls (ADR 0039): what the screens compute from a poll and its votes. The
@@ -49,7 +50,7 @@ export const noVotes = (poll: Poll): PollVotes => ({
 })
 
 /** True once the poll takes no more votes. */
-export const pollEnded = (poll: Poll, now = Date.now()) =>
+export const pollEnded = (poll: Poll, now = serverNow()) =>
   !!poll.ended_at || (!!poll.ends_at && Date.parse(poll.ends_at) <= now)
 
 /** The user's choices after clicking option `i`: one moves, several toggle. */
@@ -97,7 +98,7 @@ export const share = (count: number, voters: number) =>
  * nearest whole one (ADR 0104): a day-long poll just made says "1 day", not
  * "23 hours".
  */
-export function timeLeft(poll: Poll, now = Date.now()) {
+export function timeLeft(poll: Poll, now = serverNow()) {
   if (pollEnded(poll, now)) return t('communities.ended')
   if (!poll.ends_at) return t('communities.noEndSet')
   const minutes = Math.max(1, Math.ceil((Date.parse(poll.ends_at) - now) / 60_000))

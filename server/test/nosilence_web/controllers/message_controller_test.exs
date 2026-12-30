@@ -122,8 +122,11 @@ defmodule NosilenceWeb.MessageControllerTest do
            |> post(~p"/api/socket-token")
            |> json_response(401)
 
-    %{"token" => ticket} = authed(owner) |> post(~p"/api/socket-token") |> json_response(200)
+    %{"token" => ticket, "user_id" => whose} =
+      authed(owner) |> post(~p"/api/socket-token") |> json_response(200)
+
     owner_id = owner.id
+    assert whose == owner_id
 
     # The ticket names the session too, so signing it out closes the connection.
     assert {:ok, {^owner_id, session_id}} =
