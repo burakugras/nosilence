@@ -8,6 +8,7 @@ import { renameCallCommunity } from '../voice/call'
 import { useSyncExternalStore } from 'react'
 import { listCommunities, type CommunitySummary } from '../api/communities'
 import type { MessageNotice } from '../gateway/types'
+import { forgetKeptOf } from '../data/memoryCache'
 import { isNewer } from './counted'
 import { onUserEvent } from '../gateway/userLive'
 
@@ -16,6 +17,8 @@ let openChannel: string | undefined
 const listeners = new Set<() => void>()
 
 function set(next: CommunitySummary[] | undefined) {
+  // No longer in one: nothing of it stays in memory (ADR 0192).
+  if (next) for (const c of list ?? []) if (!next.some((n) => n.id === c.id)) forgetKeptOf(c.id)
   list = next
   listeners.forEach((l) => l())
 }
@@ -86,6 +89,8 @@ export function followCommunities(load = listCommunities): () => void {
   void refreshCommunities(load)
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined') return void refreshCommunities(load)
+    if (event === 'community_left')
+      return dropCommunity((payload as { community_id: string }).community_id)
     if (event === 'community_renamed' || event === 'community_restyled' || event === 'notify')
       changes++
     if (event === 'community_renamed' && list) {

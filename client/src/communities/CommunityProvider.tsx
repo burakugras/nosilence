@@ -4,7 +4,7 @@ import { reloadCommunitySounds } from '../soundboard/communitySounds'
 import { filteredWord, noteWordFilter } from '../automod/wordFilter'
 import { reportMessage } from '../api/reports'
 import { isBlocked } from '../social/friendsStore'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   getCommunity,
   listMembers,
@@ -15,7 +15,7 @@ import {
 } from '../api/communities'
 import { useCommunityLive } from '../gateway/useCommunityLive'
 import { rememberAvatars } from '../ui/avatars'
-import { forgetKeptKey, keep, recall } from '../data/memoryCache'
+import { forgetKeptOf, keep, recall } from '../data/memoryCache'
 import { CommunityContext, type CommunityView } from './communityContext'
 import {
   dropCommunity,
@@ -27,7 +27,8 @@ import {
 import { channelCounts } from './counted'
 import { latestOnly, STALE } from './latestOnly'
 import { inReadersLanguage } from './channelName'
-import { lobbyPreviewsKey } from './lobbyPreviews'
+import { forgetGoneChannels, noteInKept, readyInTurn, worthReadying } from './readyChannels'
+import { channelLevel } from '../notifications/levels'
 import { useLanguage } from '../i18n'
 import { keepCounts, showCounts } from '../sidebarPins/pinsStore'
 import { reloadCustomEmoji, useCustomEmoji } from './customEmoji'
@@ -133,6 +134,7 @@ export function CommunityProvider({
         setUnheard(false)
         setData(loaded)
         setShown(number)
+        forgetGoneChannels(communityId, loaded.channels)
         noteWordFilter(communityId, loaded.community.word_filter ?? null)
         // The open channel keeps its own count: it is being read, and the
         // server may not have heard that yet.
@@ -141,7 +143,11 @@ export function CommunityProvider({
         setUnread((was) => (open ? { ...now.unread, [open]: was[open] ?? 0 } : now.unread))
         setMentions(now.mentions)
       })
-      .catch((e: unknown) => (isRefusal(e) ? setData(null) : setUnheard(true)))
+      .catch((e: unknown) => {
+        if (!isRefusal(e)) return setUnheard(true)
+        setData(null)
+        forgetKeptOf(communityId)
+      })
       .finally(counting.done)
     return number
   }, [communityId, load, nextNumber, counts])
@@ -164,8 +170,7 @@ export function CommunityProvider({
   const onRemoved = useCallback(() => {
     setLeft(name)
     setData(null)
-    forgetKeptKey(`community:${communityId}`)
-    forgetKeptKey(lobbyPreviewsKey(communityId))
+    forgetKeptOf(communityId)
     dropCommunity(communityId)
   }, [name, communityId])
   const live = useCommunityLive(communityId, onRemoved)
@@ -190,6 +195,23 @@ export function CommunityProvider({
     return () => setOpenChannel(undefined)
   }, [openChannelId, counts])
 
+  // Channels likely to be opened next are made ready (ADR 0192), once the live
+  // connection tells what changes in them, and again after it was lost.
+  const readyIds = useRef<() => string[]>(() => [])
+  useEffect(() => {
+    readyIds.current = () =>
+      worthReadying(
+        channels.filter((c) => c.id !== openChannelId),
+        unread,
+        mentions,
+        (id) => channelLevel(communityId, id) === 'none',
+      )
+  })
+  const hasChannels = channels.length > 0
+  useEffect(() => {
+    if (joins > 0 && hasChannels) return readyInTurn(communityId, () => readyIds.current())
+  }, [communityId, joins, hasChannels])
+
   // The open channel's mentions are on screen: they never count while it is
   // open (even if a reload brings the server's count back), and stay cleared
   // after leaving it.
@@ -206,6 +228,7 @@ export function CommunityProvider({
   useEffect(
     () =>
       subscribe((event) => {
+        noteInKept(communityId, event, openChannelId)
         if (
           event.type === 'message_created' &&
           event.message.channel_id !== openChannelId &&

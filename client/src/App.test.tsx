@@ -6,6 +6,7 @@ import App from './App'
 import { setPendingDesktopSignup } from './accounts/desktopSignup'
 import { resetAccountKeysForTests } from './keys/accountKeys'
 import { memoryStore } from './keys/keyStore'
+import { keep, recall } from './data/memoryCache'
 
 vi.mock('./gateway/userLive', () => ({
   startUserLive: () => () => {},
@@ -21,6 +22,14 @@ vi.mock('./api/communities', () => ({
   listOffers: () => Promise.resolve([]),
 }))
 
+const session = vi.hoisted(() => ({ end: () => {} }))
+vi.mock('./gateway/phoenixGateway', async (original) => ({
+  ...(await original<typeof import('./gateway/phoenixGateway')>()),
+  onSessionEnd: (handler: () => void) => {
+    session.end = handler
+    return () => {}
+  },
+}))
 const startOver = vi.hoisted(() => vi.fn())
 vi.mock('./accounts/startOver', () => ({ startOver }))
 vi.mock('./api/accounts', async (original) => ({
@@ -97,6 +106,20 @@ describe('App', () => {
     fireEvent.click(within(settings).getByRole('button', { name: 'Account' }))
     fireEvent.click(within(settings).getByRole('button', { name: 'Sign out' }))
     await vi.waitFor(() => expect(startOver).toHaveBeenCalledWith('/login'))
+  })
+
+  it('a session ended elsewhere leaves nothing here either (ADR 0192)', async () => {
+    startOver.mockClear()
+    const store = memoryStore()
+    await store.put('u1', { secret: new Uint8Array(64), publicKey: new Uint8Array(64) })
+    resetAccountKeysForTests(store)
+    render(<App loadUser={() => Promise.resolve(user)} />)
+    await screen.findByRole('button', { name: 'Settings' })
+    keep('messages:x', ['secret'])
+    session.end()
+    await vi.waitFor(() => expect(startOver).toHaveBeenCalledWith('/login'))
+    expect(recall('messages:x')).toBeUndefined()
+    expect(await store.get('u1')).toBeFalsy()
   })
 
   it('opens the register page from its link', async () => {

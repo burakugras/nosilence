@@ -105,6 +105,11 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     _ = :sys.get_state(socket.channel_pid)
     {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "secret")
     refute_push "notify", %{ciphertext: "c2VjcmV0"}
+
+    # The app is told, to forget what it kept of it (ADR 0192); of that one only.
+    {gone, other} = {ctx.community.id, other.community.id}
+    assert_push "community_left", %{community_id: ^gone}
+    refute_push "community_left", %{community_id: ^other}
   end
 
   test "renamed channels are shown with their new name", ctx do

@@ -15,6 +15,16 @@ let socket: Socket | undefined
 let ticket = ''
 let users = 0
 
+let sessionEnded: (() => void) | undefined
+
+/** Called when the server says this session is over: ended on another device, or run out. */
+export function onSessionEnd(handler: () => void): () => void {
+  sessionEnded = handler
+  return () => {
+    if (sessionEnded === handler) sessionEnded = undefined
+  }
+}
+
 /**
  * Refreshes the 60-second ticket. A reconnect attempt that races this uses the
  * old ticket, fails, and the next attempt carries the fresh one.
@@ -24,7 +34,10 @@ async function refreshTicket() {
     ticket = await fetchSocketTicket()
   } catch (error) {
     // Signed out: stop trying instead of retrying forever.
-    if (error instanceof ApiError && error.status === 401) socket?.disconnect()
+    if (error instanceof ApiError && error.status === 401) {
+      socket?.disconnect()
+      sessionEnded?.()
+    }
   }
 }
 
@@ -306,6 +319,8 @@ const USER_EVENTS = [
   'verifications_changed',
   'dm_typing',
   'community_renamed',
+  // Removed from one, or it was deleted, whichever page is open (ADR 0192).
+  'community_left',
   'community_restyled',
   // Reports to moderators (ADR 0053): how many wait; a report was reviewed.
   'reports_changed',

@@ -2,10 +2,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Message } from '../../api/messages'
 import { recall } from '../../data/memoryCache'
+import type { KeptMessages } from '../keptMessages'
 import type { History } from '../messageHistory'
-
-/** What a place keeps in memory for the next visit (ADR 0080). */
-export type KeptMessages = { messages: Message[]; hasMore: boolean; readSeq: number }
 
 /**
  * The messages loaded here. A channel seen before shows its last messages at

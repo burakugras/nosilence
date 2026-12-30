@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { forgetKept, keep, KEPT, recall } from './memoryCache'
+import { forgetKept, forgetKeptOf, keep, KEPT, recall, stillKept } from './memoryCache'
 
 describe('the memory cache', () => {
   it('gives back what was kept, the latest value', () => {
@@ -23,5 +23,19 @@ describe('the memory cache', () => {
     keep('a', 1)
     forgetKept()
     expect(recall('a')).toBeUndefined()
+  })
+
+  it('forgets what was of a place, named in the key or said, and nothing else (ADR 0192)', () => {
+    keep('members:c1', 1)
+    keep('messages:x', 1, 'c1')
+    keep('members:c2', 1)
+    const [one, two] = [stillKept('c1'), stillKept('c2')]
+    forgetKeptOf('c1')
+    expect(recall('members:c1')).toBeUndefined()
+    expect(recall('messages:x')).toBeUndefined()
+    expect(recall('members:c2')).toBe(1)
+    expect([one(), two()]).toEqual([false, true])
+    forgetKept()
+    expect(two()).toBe(false)
   })
 })

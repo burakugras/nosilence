@@ -4,7 +4,7 @@
  * again after a reconnect and whenever they change (`events_changed`).
  */
 import { useCallback, useEffect, useState } from 'react'
-import { keep, recall } from '../../data/memoryCache'
+import { keep, recall, stillKept } from '../../data/memoryCache'
 import { listEvents, type CommunityEvent } from '../../api/events'
 import type { CommunityLive } from '../../gateway/useCommunityLive'
 
@@ -25,9 +25,10 @@ export function useCommunityEvents(
 
   const reload = useCallback(() => {
     let current = true
+    const still = stillKept(communityId)
     load(communityId)
       .then((list) => {
-        keep(`events:${communityId}`, list)
+        if (still()) keep(`events:${communityId}`, list)
         if (current) setLoaded({ id: communityId, list })
       })
       .catch(() => {})

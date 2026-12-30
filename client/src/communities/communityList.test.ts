@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CommunitySummary } from '../api/communities'
+import { keep, recall } from '../data/memoryCache'
 import { emitUserEventForTests } from '../gateway/userLive'
 import {
   dropCommunity,
@@ -24,6 +25,19 @@ let stop: (() => void) | undefined
 afterEach(() => stop?.())
 
 describe('the rail list', () => {
+  it('a community the user is no longer in goes, with all kept of it (ADR 0192)', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    await act(async () => pending[0]([...named('Ekip'), { id: 'c2', name: 'B', role: 'member' }]))
+    keep('messages:x', ['secret'], 'c1')
+    keep('messages:y', ['still'], 'c2')
+    act(() => emitUserEventForTests('community_left', { community_id: 'c1' }))
+    expect(result.current?.map((c) => c.id)).toEqual(['c2'])
+    expect(recall('messages:x')).toBeUndefined()
+    expect(recall('messages:y')).toEqual(['still'])
+  })
+
   it('does not let a list fetched before a rename undo it', async () => {
     const { load, pending } = loads()
     stop = followCommunities(load)
