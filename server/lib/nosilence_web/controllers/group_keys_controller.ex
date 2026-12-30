@@ -41,24 +41,22 @@ defmodule NosilenceWeb.GroupKeysController do
     end
   end
 
-  @doc "A new key version: `version` and `envelopes` (user id => sealed and signature)."
-  def create(conn, %{"version" => version, "envelopes" => envelopes} = params)
-      when is_map(envelopes) do
-    with {:ok, decoded} <- decode_map(envelopes),
-         {:ok, escrow} <- b64(params["escrow"]) |> invalid("escrow"),
+  @doc """
+  A new key version: `version` and `escrow`. Apps up to 0.1.54 also send
+  `envelopes` for the members, which are not used (ADR 0191).
+  """
+  def create(conn, params) do
+    with {:ok, escrow} <- b64(params["escrow"]) |> invalid("escrow"),
          :ok <-
            GroupKeys.create_version(
              conn.assigns.current_user,
              place(params),
-             version,
-             decoded,
+             params["version"],
              escrow
            ) do
       send_resp(conn, :created, "")
     end
   end
-
-  def create(_conn, _params), do: {:error, {:invalid, "envelopes"}}
 
   @doc "Versions for members who lack them: a list of user id, version, sealed, signature."
   def share(conn, %{"envelopes" => envelopes} = params) when is_list(envelopes) do
@@ -83,19 +81,6 @@ defmodule NosilenceWeb.GroupKeysController do
 
   defp invalid({:ok, value}, _field), do: {:ok, value}
   defp invalid(_, field), do: {:error, {:invalid, field}}
-
-  defp decode_map(envelopes) do
-    Enum.reduce_while(envelopes, {:ok, %{}}, fn
-      {user_id, %{"sealed" => sealed, "signature" => signature}}, {:ok, acc} ->
-        case {Ecto.UUID.cast(user_id), b64(sealed), b64(signature)} do
-          {{:ok, id}, {:ok, s}, {:ok, sig}} -> {:cont, {:ok, Map.put(acc, id, {s, sig})}}
-          _ -> {:halt, {:error, {:invalid, "envelopes"}}}
-        end
-
-      _, _ ->
-        {:halt, {:error, {:invalid, "envelopes"}}}
-    end)
-  end
 
   defp decode_list(envelopes) do
     Enum.reduce_while(envelopes, {:ok, []}, fn

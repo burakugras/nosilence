@@ -3,14 +3,14 @@ import { t } from '../i18n'
 /**
  * The message keys of a place, a community (ADR 0030) or a conversation
  * (ADR 0031), on this device. Each version is 32 random bytes made by a
- * member's app, sealed to every member's account key (ADR 0029) and to the
- * server's escrow (ADR 0032). From a version the app derives an AES-GCM key
- * for messages and an HMAC key for the blind search index.
+ * member's app and sealed to the server's escrow (ADR 0032); from there the
+ * server seals it to each member's account key (ADR 0029) when their app asks
+ * (ADR 0191). From a version the app derives an AES-GCM key for messages and an
+ * HMAC key for the blind search index.
  *
- * With the escrow the server gives members the versions they lack when
- * their app asks. The app also seals versions made before the escrow to it,
- * gives them to members who lack them, and makes the next version when it
- * sends the first message after someone left.
+ * The app also seals versions made before the escrow to it, gives them to
+ * members who lack them, and makes the next version when it sends the first
+ * message after someone left.
  */
 import {
   createKey,
@@ -39,8 +39,6 @@ export type Keyring = {
   version: number | null
   rotationNeeded: boolean
   keys: Map<number, VersionKey>
-  /** Members with account keys: user id => public key. */
-  members: Record<string, string>
 }
 
 const encoder = new TextEncoder()
@@ -134,7 +132,7 @@ async function open(state: KeyState, place: Place): Promise<Keyring> {
   for (const e of state.envelopes) {
     const context = envelopeContext(place, e.version, mine.userId)
     const sealed = fromBase64(e.sealed)
-    // Only envelopes a member signed: the server cannot slip in a key of its own.
+    // Signed by the escrow, or by the member who gave it: nobody changed it on the way.
     if (
       !e.sealer_public_key ||
       !wasm.verify(
@@ -155,7 +153,6 @@ async function open(state: KeyState, place: Place): Promise<Keyring> {
     version: state.version,
     rotationNeeded: state.rotation_needed,
     keys,
-    members: state.members,
   }
 }
 
@@ -225,7 +222,7 @@ export async function sendingKey(place: Place): Promise<{ version: number; key: 
   let ring = await keyring(place)
   // A new version when there is none, someone left, or nobody can give this
   // member the current one (made before the escrow, its holders' keys gone).
-  // Twice at most: a member who joined meanwhile makes the first attempt stale.
+  // Twice at most: someone may leave while the first is made.
   const needsNew = (r: Keyring) => r.version === null || r.rotationNeeded || !r.keys.has(r.version)
   for (let i = 0; i < 2 && needsNew(ring); i++) ring = await rotate(ring)
   const key = ring.version === null ? undefined : ring.keys.get(ring.version)
@@ -233,17 +230,14 @@ export async function sendingKey(place: Place): Promise<{ version: number; key: 
   return { version: ring.version!, key }
 }
 
-/** Makes the next version and seals it to every member with account keys. */
+/** Makes the next version; the server gives it to every member (ADR 0191). */
 async function rotate(ring: Keyring): Promise<Keyring> {
   const version = (ring.version ?? 0) + 1
   const raw = crypto.getRandomValues(new Uint8Array(32))
-  const envelopes: Record<string, { sealed: string; signature: string }> = {}
-  for (const [userId, publicKey] of Object.entries(ring.members))
-    envelopes[userId] = await seal(ring.place, version, raw, userId, publicKey)
   try {
-    await createKey(ring.place, version, envelopes, await sealToEscrow(ring.place, version, raw))
+    await createKey(ring.place, version, await sealToEscrow(ring.place, version, raw))
   } catch (e) {
-    // Another member's app made it first, or the members changed: take theirs.
+    // Another member's app made it first: take theirs.
     if (!(e instanceof ApiError && e.status === 409)) throw e
   }
   return refreshKeyring(ring.place)

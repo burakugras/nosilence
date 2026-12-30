@@ -8,7 +8,10 @@ defmodule NosilenceWeb.Gateway.Socket do
   """
   use Phoenix.Socket
 
+  require Logger
+
   alias Nosilence.Accounts
+  alias NosilenceWeb.Gateway.Pace
 
   channel "community:*", NosilenceWeb.Gateway.CommunityChannel
   channel "voice:*", NosilenceWeb.Gateway.VoiceChannel
@@ -49,6 +52,24 @@ defmodule NosilenceWeb.Gateway.Socket do
   end
 
   def connect(_params, _socket, _connect_info), do: :error
+
+  # Every message costs work here, and most go on to others: a connection that
+  # sends far more than an app ever does is closed (ADR 0191). The bucket is in
+  # the connection's own process.
+  defoverridable handle_in: 2
+
+  @impl Phoenix.Socket.Transport
+  def handle_in(message, state) do
+    case Pace.take(Process.get(:message_bucket), Pace.rule(:messages)) do
+      {:ok, bucket} ->
+        Process.put(:message_bucket, bucket)
+        super(message, state)
+
+      {:wait, _, _} ->
+        Logger.warning("a gateway connection sent too many messages: closed")
+        {:stop, {:shutdown, :too_many_messages}, state}
+    end
+  end
 
   @doc "Lets the server close all of a user's connections (sign-out, password reset)."
   @impl true

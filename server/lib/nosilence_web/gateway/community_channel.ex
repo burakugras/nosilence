@@ -20,7 +20,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
   alias Nosilence.Accounts.User
   alias Nosilence.{Communities, Events, Profiles, RateLimit, Repo}
-  alias NosilenceWeb.Gateway.{Presence, Ready}
+  alias NosilenceWeb.Gateway.{Pace, Presence, Ready}
 
   intercept ["member_removed", "community_deleted", "voice_left"]
 
@@ -53,7 +53,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   end
 
   def handle_info({:profile_changed, fields}, socket),
-    do: {:noreply, socket |> assign(:profile, fields) |> hide_ready() |> sync_presence()}
+    do: {:noreply, socket |> assign(:profile, fields) |> hide_ready() |> show_presence()}
 
   # "I'm here" ended (its time is up) or was ended on another of the user's
   # connections: `until` says which one, `:any` whichever this one holds.
@@ -66,6 +66,9 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
   # Another of the user's connections holds it now.
   def handle_info({:ready_taken, until}, socket),
     do: {:noreply, socket |> end_ready(until) |> sync_presence()}
+
+  def handle_info(:presence_turn, socket),
+    do: {:noreply, Pace.presence_turn(socket, &show_presence/1)}
 
   @impl true
   def handle_in("voice_join", %{"channel_id" => channel_id}, socket) do
@@ -263,7 +266,7 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         tracked: false
       )
 
-    {:noreply, sync_presence(socket)}
+    {:noreply, show_presence(socket)}
   end
 
   # Leaving (or changing) the voice channel also ends the screen share.
@@ -313,9 +316,13 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
 
   defp end_ready(socket, _goes_on), do: socket
 
+  # What the user's app changes, at a pace the others can follow (ADR 0191).
+  # Joining, and changes of the profile (being invisible!), are shown at once.
+  defp sync_presence(socket), do: Pace.presence(socket, &show_presence/1)
+
   # Puts this connection's entry in the presence in line with the assigns:
   # tracked, updated or left out (invisible and not in voice).
-  defp sync_presence(%{assigns: %{profile: profile} = assigns} = socket) do
+  defp show_presence(%{assigns: %{profile: profile} = assigns} = socket) do
     user_id = assigns.user.id
     invisible = profile.status == "invisible"
     visible = not invisible or assigns.voice_channel_id != nil
@@ -356,13 +363,17 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
           })
 
     cond do
+      # Nothing new to anyone.
+      visible and assigns.tracked and assigns[:shown] == meta ->
+        socket
+
       visible and assigns.tracked ->
         {:ok, _} = Presence.update(socket, user_id, meta)
-        socket
+        assign(socket, :shown, meta)
 
       visible ->
         {:ok, _} = Presence.track(socket, user_id, meta)
-        assign(socket, :tracked, true)
+        assign(socket, tracked: true, shown: meta)
 
       assigns.tracked ->
         :ok = Presence.untrack(socket, user_id)
@@ -373,6 +384,6 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
     end
   end
 
-  # Before :after_join ran (a very early voice_join): nothing to sync yet.
-  defp sync_presence(socket), do: socket
+  # Before :after_join ran (a very early voice_join): nothing to show yet.
+  defp show_presence(socket), do: socket
 end

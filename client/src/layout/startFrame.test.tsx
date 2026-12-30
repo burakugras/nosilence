@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { ApiError } from '../api/http'
@@ -38,7 +38,8 @@ describe('the frame while the app starts (ADR 0188)', () => {
     render(<App loadUser={() => Promise.resolve(null)} />)
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(frame()).toBeNull()
-    expect(localStorage.getItem(MARK)).toBeNull()
+    // Just after the page is drawn (an effect).
+    await waitFor(() => expect(localStorage.getItem(MARK)).toBeNull())
   })
 
   it('says so in its place when the server is not heard, and asks again', async () => {

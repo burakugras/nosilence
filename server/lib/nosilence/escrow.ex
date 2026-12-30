@@ -39,6 +39,9 @@ defmodule Nosilence.Escrow do
       plain when is_binary(plain) -> {:ok, plain}
       :error -> :error
     end
+  rescue
+    # Not a key at all (all zeros, say): the curve refuses it (ADR 0191).
+    ErlangError -> :error
   end
 
   def open(_sealed, _context), do: :error

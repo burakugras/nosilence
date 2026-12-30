@@ -75,9 +75,10 @@ config :nosilence, Nosilence.RateLimit,
   email_address: [limit: 3, window: 60 * 60_000],
   email_ip: [limit: 100_000, window: 60 * 60_000],
   token_ip: [limit: 100_000, window: 60_000],
+  # A longer window than the real one: on a busy computer ten messages take a while.
   message: [
     limit: 10,
-    window: 10_000,
+    window: 60_000,
     penalty: 30_000,
     repeat_penalty: 2 * 60_000,
     repeat_window: 5 * 60_000

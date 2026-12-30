@@ -50,6 +50,7 @@ import type { MessageApi } from '../communities/channel/messageApi'
 import { fold } from '../search/terms'
 import { fromBase64, toBase64 } from './base64'
 import { keyring, refreshKeyring, sendingKey, versionKey } from './groupKeys'
+import { readInside, type Inside } from './inside'
 
 export type { Place }
 
@@ -59,33 +60,10 @@ const decoder = new TextDecoder()
 /** A message as the server sends it: sealed, or plain in tests' fakes. */
 export type Sealed = { ciphertext?: string; key_version?: number; text?: string }
 
-/** What travels inside the ciphertext. */
-type Inside = {
-  v: 1
-  t: string
-  a?: Omit<AttachmentMeta, 'url'>[]
-  /** A poll's options (ADR 0039); the text is its question. */
-  p?: string[]
-  /** The card of the first link (ADR 0041): its picture is a file like `a`'s. */
-  l?: {
-    u: string
-    t: string
-    d?: string
-    s?: string
-    i?: Omit<AttachmentMeta, 'url'>
-  }
-  /** Forwarded (ADR 0043): where from, when, and its page there. */
-  f?: { n: string; at: string; h?: string; c?: string; k?: string }
-  /** A community sticker's id (ADR 0065). */
-  s?: string
-}
-
 /**
  * Bound into every message: its channel or conversation (`where`), so it
  * cannot be moved to another.
  */
-const STICKER_ID = /^[0-9a-f-]{36}$/
-
 const messageContext = (where: string) => encoder.encode(`nosilence message v1|${where}`)
 
 const NONCE = 12
@@ -180,32 +158,26 @@ const sealedForward = ({ from, at, href, community, conversation }: Forwarded) =
   ...(conversation ? { k: conversation } : {}),
 })
 
-// Pages inside the app only: a channel's or a conversation's.
-const APP_PAGE =
-  /^\/(c\/[0-9a-f-]{36}\/[0-9a-f-]{36}|messages\/[0-9a-f-]{36})\?m=[0-9a-f-]{36}(&t=[0-9a-f-]{36})?$/
-
-/** A sealed origin as the screens show it; a link only to a page of the app. */
-function openedForward(f: NonNullable<Inside['f']>): Forwarded | undefined {
-  if (typeof f.n !== 'string' || typeof f.at !== 'string') return undefined
-  const out: Forwarded = { from: f.n.slice(0, 200), at: f.at }
-  if (typeof f.h === 'string' && APP_PAGE.test(f.h)) {
-    out.href = f.h
-    if (typeof f.c === 'string') out.community = f.c
-    if (typeof f.k === 'string') out.conversation = f.k
-  }
-  return out
-}
+/** A sealed origin as the screens show it. */
+const openedForward = (f: NonNullable<Inside['f']>): Forwarded => ({
+  from: f.n,
+  at: f.at,
+  ...(f.h ? { href: f.h } : {}),
+  ...(f.c ? { community: f.c } : {}),
+  ...(f.k ? { conversation: f.k } : {}),
+})
 
 /** A sealed card as the screens show it, its picture with its link. */
-function openedLink(l: NonNullable<Inside['l']>, links: Map<string, string | undefined>) {
-  if (typeof l.u !== 'string' || !/^https:\/\//i.test(l.u) || typeof l.t !== 'string')
-    return undefined
-  const link: LinkPreview = { url: l.u, title: l.t }
-  if (typeof l.d === 'string') link.description = l.d
-  if (typeof l.s === 'string') link.site = l.s
-  if (l.i?.id) link.image = { ...l.i, url: links.get(l.i.id) }
-  return link
-}
+const openedLink = (
+  l: NonNullable<Inside['l']>,
+  links: Map<string, string | undefined>,
+): LinkPreview => ({
+  url: l.u,
+  title: l.t,
+  ...(l.d ? { description: l.d } : {}),
+  ...(l.s ? { site: l.s } : {}),
+  ...(l.i ? { image: { ...l.i, url: links.get(l.i.id) } } : {}),
+})
 
 /** Opens a sealed content; null when this device lacks its key, or it was changed. */
 async function openInside(place: Place, where: string, sealed: Sealed) {
@@ -219,8 +191,8 @@ async function openInside(place: Place, where: string, sealed: Sealed) {
       key.message,
       bytes.slice(NONCE),
     )
-    const inside = JSON.parse(decoder.decode(plain)) as Inside
-    return inside.v === 1 ? inside : null
+    // Whoever sealed it may have put anything in it (ADR 0191).
+    return readInside(JSON.parse(decoder.decode(plain)))
   } catch {
     return null
   }
@@ -243,7 +215,7 @@ export async function openNoticeText(place: Place, where: string, sealed: Sealed
   if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text
   const inside = await openInside(place, where, sealed)
   if (!inside) return null
-  return inside.t || (typeof inside.s === 'string' ? t('keys.sentASticker') : inside.t)
+  return inside.t || (inside.s ? t('keys.sentASticker') : inside.t)
 }
 
 type WireMessage = Omit<Message, 'text' | 'reply_to'> &
@@ -268,7 +240,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
       text: inside?.t ?? '',
       // A voice message's reply says so (ADR 0046).
       ...(inside?.a?.some(isVoice) ? { voice: true } : {}),
-      ...(typeof inside?.s === 'string' ? { sticker: true } : {}),
+      ...(inside?.s ? { sticker: true } : {}),
     }
   }
   return {
@@ -278,7 +250,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     ...(wire.poll ? { poll: { ...wire.poll, choices: inside?.p ?? [] } } : {}),
     ...(inside?.l ? { link: openedLink(inside.l, links) } : {}),
     ...(inside?.f ? { forwarded: openedForward(inside.f) } : {}),
-    ...(typeof inside?.s === 'string' && STICKER_ID.test(inside.s) ? { sticker: inside.s } : {}),
+    ...(inside?.s ? { sticker: inside.s } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
     ...(inside ? {} : { locked: true }),
   }

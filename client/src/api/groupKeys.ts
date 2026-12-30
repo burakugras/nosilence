@@ -35,15 +35,11 @@ export type KeyState = {
 export const keyState = (place: Place) => request<KeyState>(base(place))
 
 /**
- * A new version, sealed to every member (user id => sealed box and signature)
- * and to the server's escrow (ADR 0032).
+ * A new version, sealed to the server's escrow (ADR 0032), which gives it to
+ * every member (ADR 0191).
  */
-export const createKey = (
-  place: Place,
-  version: number,
-  envelopes: Record<string, { sealed: string; signature: string }>,
-  escrow: string,
-) => request<void>(base(place), { method: 'POST', body: { version, envelopes, escrow } })
+export const createKey = (place: Place, version: number, escrow: string) =>
+  request<void>(base(place), { method: 'POST', body: { version, escrow } })
 
 /** A version made before the escrow, sealed to it (once). */
 export const setEscrow = (place: Place, version: number, escrow: string) =>

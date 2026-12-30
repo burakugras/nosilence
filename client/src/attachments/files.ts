@@ -39,7 +39,9 @@ const MAX_SIDE = 2048
 /** Pictures saved again (location and camera data dropped); GIFs keep moving. */
 const REENCODED = ['image/jpeg', 'image/png', 'image/webp']
 
-export const isImage = (type: string) => type.startsWith('image/')
+/** Pictures the app draws; others (SVG, which is a page of its own, or HEIC) are files. */
+const PICTURES = ['jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'].map((kind) => `image/${kind}`)
+export const isImage = (type: string) => PICTURES.includes(type)
 /** What kind of file it is, for its mark (ADR 0113): from its type, else its name. */
 export type FileKind = 'pdf' | 'text' | 'audio' | 'archive' | 'other'
 
@@ -163,6 +165,14 @@ export async function uploadPrepared(p: Prepared): Promise<AttachmentMeta> {
 export const refusedForGood = (e: unknown) =>
   e instanceof Error && typeof e.cause === 'number' && e.cause >= 400 && e.cause < 500
 
+/**
+ * The type a local link gets: the sender's only for what the app shows itself.
+ * Any other (a web page, an SVG) would run as a page of the app if the link
+ * were opened on its own (ADR 0191).
+ */
+const shownType = (type: string) =>
+  isImage(type) || isVideo(type) || type.startsWith('audio/') ? type : 'application/octet-stream'
+
 // Opened files, kept for the session (a message list shows them again).
 const opened = new Map<string, Promise<string>>()
 
@@ -181,7 +191,7 @@ export function open(meta: AttachmentMeta): Promise<string> {
         key,
         await res.arrayBuffer(),
       )
-      return URL.createObjectURL(new Blob([plain], { type: meta.type }))
+      return URL.createObjectURL(new Blob([plain], { type: shownType(meta.type) }))
     })()
     // A failed attempt is tried again next time.
     link.catch(() => opened.delete(meta.id))

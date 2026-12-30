@@ -68,6 +68,14 @@ config :nosilence, Nosilence.Communities.Succession,
   final_notice_days: 7,
   cooldown_days: 7
 
+# How much one gateway connection may send (ADR 0191): `burst` at once, then
+# `per_second`. Over `messages` it is closed; changes of `presence` (idle, muted,
+# sharing...) past it wait, and only the latest is passed on. An app that comes
+# back joins a topic for each of its communities at once: room for that.
+config :nosilence, NosilenceWeb.Gateway.Pace,
+  messages: [burst: 600, per_second: 30],
+  presence: [burst: 10, per_second: 1]
+
 # Rate limits per key (ADR 0009): `limit` hits in any `window` ms. Going over a
 # limit with a `penalty` blocks for that long, longer if it repeats soon.
 config :nosilence, Nosilence.RateLimit,

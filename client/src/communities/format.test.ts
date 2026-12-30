@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { onlyEmoji, parseInline, parseMessage, plainText, wrapSelection } from './format'
+import { onlyEmoji, parseInline, parseMessage, plainText, wrapSelection, type Node } from './format'
 
 const t = (text: string) => ({ type: 'text', text })
 
@@ -124,5 +124,30 @@ describe('community emoji in messages (ADR 0038)', () => {
     expect(onlyEmoji('hi 😀')).toBe(false)
     expect(onlyEmoji('😀'.repeat(11))).toBe(false)
     expect(onlyEmoji('')).toBe(false)
+  })
+})
+
+describe('a text made to be hard to read (ADR 0191)', () => {
+  it('marks in marks are read ten deep', () => {
+    const depth = (nodes: Node[]): number =>
+      Math.max(0, ...nodes.map((n) => ('children' in n ? 1 + depth(n.children) : 0)))
+    const text = '*'.repeat(20_000)
+    expect(depth(parseInline(text))).toBe(10)
+    expect(depth(parseInline('**a __b ~~c ||d *e* d|| c~~ b__ a**'))).toBe(5)
+  })
+
+  it('an address loses what ends it, however long', () => {
+    const start = performance.now()
+    for (const end of [')'.repeat(20_000), '.'.repeat(20_000), ').'.repeat(10_000)])
+      expect(parseInline(`https://a.example/b${end}`)[0]).toEqual({
+        type: 'link',
+        url: 'https://a.example/b',
+      })
+    // It took seconds, more than the square of the length.
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(parseInline('https://a.example/b_(c)).')[0]).toEqual({
+      type: 'link',
+      url: 'https://a.example/b_(c)',
+    })
   })
 })

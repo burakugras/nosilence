@@ -213,3 +213,4 @@ What becomes easier, what becomes harder, what we must do next.
 | [0188](0188-start-frame.md) | While it starts, the app shows its own frame to someone signed in, not the sign-in page; the theme is set before anything is drawn |
 | [0189](0189-in-turn.md) | Requests that arrive together take turns; every live connection ends with its session, and a session with the password it was opened with; the app works in a browser that keeps nothing |
 | [0190](0190-files-by-part.md) | The two largest files in parts: the styles, a file for each part of the app and the same CSS to the byte, and a channel's history, reading place, rows and composer |
+| [0191](0191-members-with-changed-apps.md) | What is inside a sealed message is checked field by field when it is opened; new keys reach members only from the escrow; a live connection has a pace |
