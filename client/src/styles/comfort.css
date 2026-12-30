@@ -1,0 +1,226 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- A comfortable fit (ADR 0158) ---------------------------------------- */
+/* A column's edge, dragged. The line shows when it is pointed at or reached. */
+.column-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 6;
+  width: 11px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.column-handle.side {
+  right: -5px;
+}
+
+.column-handle.thread {
+  left: 0;
+}
+
+.column-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  border-radius: var(--radius-2xs);
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.column-handle.thread::after {
+  left: 0;
+}
+
+.column-handle:hover::after,
+.column-handle:focus-visible::after,
+.column-handle[data-dragging]::after {
+  opacity: 1;
+}
+
+.column-handle:focus-visible {
+  outline: none;
+}
+
+/* Fixed or whole-width columns there: nothing to drag. */
+@media (max-width: 1000px) {
+  .column-handle.side {
+    display: none;
+  }
+}
+
+@container main (max-width: 700px) {
+  .column-handle.thread {
+    display: none;
+  }
+}
+
+/* A message written and not sent. */
+.draft-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.draft-mark + .unread-count {
+  margin-left: 0;
+}
+
+.draft-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Appearance: the size of the text and the messages' layout. */
+.size-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.size-cards.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container settings (max-width: 480px) {
+  .size-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stack-form .size-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-l);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Their own sizes, whatever is chosen now. */
+.size-sample {
+  height: 28px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.size-sample.small {
+  font-size: 15px;
+}
+
+.size-sample.large {
+  font-size: 22px;
+}
+
+.size-sample.larger {
+  font-size: 26px;
+}
+
+/* Two people's messages in bars: a picture, a line, and one more under it. */
+.messages-sample {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 180px;
+  height: 64px;
+}
+
+.messages-sample span {
+  position: relative;
+  width: 70%;
+  height: 5px;
+  margin: 9px 0 0 26px;
+  border-radius: var(--radius-2xs);
+  background: var(--border-strong);
+}
+
+.messages-sample span.more {
+  width: 50%;
+  margin-top: 6px;
+}
+
+.messages-sample span:not(.more)::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -26px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.messages-sample span:nth-child(3)::before {
+  background: var(--pattern-3);
+}
+
+.messages-sample.compact span {
+  margin: 5px 0 0 18px;
+}
+
+.messages-sample.compact span.more {
+  margin-top: 3px;
+}
+
+.messages-sample.compact span:not(.more)::before {
+  left: -18px;
+  width: 11px;
+  height: 11px;
+}
+
+/* Compact messages: a small picture and less room between the lines. */
+:root[data-messages='compact'] .messages li {
+  gap: var(--space-2);
+  padding-block: 0;
+  line-height: 1.35;
+}
+
+:root[data-messages='compact'] .messages li.grouped-start {
+  margin-top: var(--space-1-5);
+  padding-top: var(--space-0-5);
+}
+
+/* The "New" line keeps its room. */
+:root[data-messages='compact'] .messages li.first-unseen {
+  margin-top: var(--space-5);
+}
+
+:root[data-messages='compact'] .messages .gutter {
+  width: 32px;
+  text-align: center;
+}
+
+:root[data-messages='compact'] .messages .gutter .avatar.large {
+  width: 24px;
+  height: 24px;
+}
+
+:root[data-messages='compact'] .reply-quote::before {
+  left: -24px;
+  width: 18px;
+}
+
+:root[data-messages='compact'] .messages .gutter time {
+  top: 3px;
+}
+
+:root[data-messages='compact'] .messages li.day-divider {
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* A link under the sign-in form goes to the next line whole. */
+.auth-card p > a {
+  display: inline-block;
+}

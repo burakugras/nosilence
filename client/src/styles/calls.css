@@ -1,0 +1,229 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Calls in conversations (ADR 0110). */
+
+/* A call ringing for the user: top right, above everything but toasts. */
+.ring-cards {
+  position: fixed;
+  /* Top right, just under the header (ADR 0112): where the eye goes first;
+     the header's buttons stay in view. Toasts are in the middle. */
+  top: calc(var(--header-height) + var(--space-4));
+  right: var(--space-4);
+  z-index: var(--z-modal);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ring-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(340px, calc(100vw - var(--space-6)));
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+}
+
+.ring-card {
+  animation: ring-card-in 220ms ease-out;
+}
+
+.ring-avatar {
+  position: relative;
+  /* Exactly the picture's box, so the ring around it is a circle. */
+  display: grid;
+  flex: none;
+  border-radius: 50%;
+}
+
+/* A ringing call breathes: a soft green ring grows from the caller's picture
+   and fades (ADR 0112). */
+.ring-avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
+  animation: ring-pulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ring-pulse {
+  to {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}
+
+@keyframes ring-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-card,
+  .ring-avatar::after {
+    animation: none;
+  }
+}
+
+/* A group's call: a small people mark on the caller's picture (ADR 0111). */
+.ring-group-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--bg-raised);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.ring-group-mark .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.ring-card-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.ring-card-text strong,
+.ring-card-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ring-card-text span {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.ring-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ring-accept,
+.ring-decline {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  /* No button padding: it pushed the phone off the middle (ADR 0112). */
+  padding: 0;
+  border-radius: 50%;
+  color: var(--on-color);
+}
+
+.ring-accept {
+  background: var(--success);
+}
+
+.ring-decline {
+  background: var(--danger);
+}
+
+.ring-accept:hover:not(:disabled),
+.ring-accept:focus-visible {
+  background: color-mix(in srgb, var(--success) 88%, #fff);
+}
+
+.ring-decline:hover:not(:disabled),
+.ring-decline:focus-visible {
+  background: color-mix(in srgb, var(--danger) 88%, #fff);
+}
+
+/* "I'm here" (ADR 0178): in words, with its buttons under them. */
+.ready-card {
+  flex-wrap: wrap;
+}
+
+.ready-card .ring-card-text strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ready-card-actions {
+  display: flex;
+  flex-basis: 100%;
+  gap: var(--space-2);
+}
+
+.ready-card-actions button {
+  flex: 1;
+}
+
+/* The call's own note in its header: ringing, or nobody answered. */
+.call-scene-note {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+/* A call's line among the messages. */
+.call-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.call-line .icon,
+.call-icon .icon {
+  color: var(--success);
+}
+
+.call-line.missed .icon,
+.call-icon.missed .icon {
+  color: var(--danger);
+}
+
+.call-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+}
+
+/* A handset turned down: hanging up, or a call nobody took. */
+.ring-decline .icon,
+.call-line.missed .icon,
+.call-icon.missed .icon {
+  transform: rotate(135deg);
+}
+
+/* Turned down by the user (ADR 0130): laid down, but in grey: not missed. */
+.call-line.declined .icon,
+.call-icon.declined .icon {
+  color: var(--text-muted);
+  transform: rotate(135deg);
+}
+
+/* A call going on in a conversation, in the list (ADR 0111): green, with its count. */
+.call-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--success-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.call-mark .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.call-mark + .unread-count {
+  margin-left: var(--space-1);
+}

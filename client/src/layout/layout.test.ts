@@ -31,7 +31,7 @@ describe('colour', () => {
   })
 
   it('every colour other than violet has its dark and light tokens (ADR 0085)', () => {
-    const css = readFileSync('src/index.css', 'utf8')
+    const css = readFileSync('src/styles/tokens.css', 'utf8')
     for (const tone of TONES.filter((t) => t !== 'violet')) {
       expect(css).toContain(`:root[data-tone='${tone}'] {`)
       expect(css).toContain(`:root[data-theme='light'][data-tone='${tone}'] {`)

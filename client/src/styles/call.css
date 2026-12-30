@@ -1,0 +1,424 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The right column's tabs while in a call here (ADR 0026). */
+.column-tabs {
+  display: grid;
+  /* Members as wide as its word, the call's room the rest (ADR 0078). */
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-0-5);
+  margin-bottom: var(--space-2);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.column-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-tabs button[aria-selected='true'] {
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+/* Two tabs of the same weight (the GIF picker's, ADR 0096): equal halves. */
+.column-tabs.even {
+  grid-template-columns: 1fr 1fr;
+}
+
+.column-tabs .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* A long room name ends in "…"; its count always shows. */
+.column-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-tab-count {
+  flex: none;
+}
+
+/* The people in the call as cards, two to a row. */
+.voice-cards {
+  display: grid;
+  /* One card a row, the column's width (Burak: at most eight people). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-main);
+}
+
+.voice-card.speaking {
+  border-color: var(--success);
+  box-shadow: 0 0 0 1px var(--success);
+}
+
+.voice-card-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.voice-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.voice-card .avatar.large {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+
+.voice-card-viewers {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.voice-card-viewers .icon,
+.viewers .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-viewers .count {
+  flex: none;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.voice-card-viewers .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The count in the stream's header. */
+.viewers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--media-text);
+  font-size: var(--text-s);
+}
+
+/* LIVE on the avatar's lower edge, as a badge. */
+.voice-card-avatar {
+  position: relative;
+  display: flex;
+  /* Room for the LIVE badge above the name, on every card alike. */
+  margin-bottom: var(--space-1);
+}
+
+.voice-card-live {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--bg-main);
+}
+
+.voice-card-muted {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  color: var(--danger);
+}
+
+.voice-card-muted .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.voice-card-watch {
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  font-size: var(--text-s);
+}
+
+/* Camera video on a call card (ADR 0044): the card's width, 16:9. */
+.voice-card.has-video {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+}
+
+.voice-card-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--media-bg);
+  cursor: zoom-in;
+}
+
+.voice-card-video.on-stage {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  cursor: zoom-out;
+}
+
+.voice-card-video .camera-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.voice-card-video .voice-card-live {
+  left: var(--space-2);
+  bottom: var(--space-2);
+  transform: none;
+  box-shadow: none;
+}
+
+/* The user's own camera, as in a mirror (others see it as it is). */
+.camera-video.mirrored {
+  transform: scaleX(-1);
+}
+
+.camera-stage .stream-view-header .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* The camera preview in the voice settings. */
+.camera-preview {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-m);
+  background: var(--media-bg);
+  object-fit: cover;
+}
+
+/* The quality menu when sharing starts. */
+.live-menu {
+  width: 260px;
+}
+
+.share-menu-title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* The voice panel's text: two lines, the chips inline (Burak: less clutter). */
+.voice-panel-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice-panel .info {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.voice-panel .where {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.voice-panel .where-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-panel .state-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptt-key {
+  flex: none;
+  margin-left: var(--space-0-5);
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+  font: 600 var(--text-2xs) / 14px var(--font);
+}
+
+.ptt-key.talking {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--ink-success);
+}
+
+.quality-choices button {
+  display: grid;
+  gap: var(--space-0-5);
+  text-align: left;
+}
+
+.quality-choices button span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.quality-choices button[aria-checked='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.quality-choices button[aria-checked='true'] strong::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+
+.live-menu-viewers {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: var(--space-1) 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.live-menu-viewers .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* The sound line and the viewers line read as one block (ADR 0126). */
+.live-menu-viewers + .live-menu-viewers {
+  margin-top: calc(-1 * var(--space-1));
+  border-top: 0;
+}
+
+.stream-resize {
+  flex: none;
+  height: 6px;
+  background: var(--media-bar);
+  border-top: 1px solid var(--media-line);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.stream-resize:hover,
+.stream-resize:active {
+  background: var(--accent);
+}
+
+/* Pop-overs appear with a short fade, not all at once. */
+.popover {
+  animation: popover-in 0.14s ease-out;
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}
+
+/* Renaming a community (owner): label, then the field and Save in one row. */
+.rename-community {
+  display: grid;
+  gap: var(--space-1-5);
+  max-width: 420px;
+  margin-bottom: var(--space-4);
+}
+
+.rename-community .rename-label {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.rename-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.rename-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rename-community p {
+  margin: 0;
+  font-size: var(--text-s);
+}

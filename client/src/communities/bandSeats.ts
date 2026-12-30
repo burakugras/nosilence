@@ -5,7 +5,7 @@
  * not behind the community's name.
  */
 
-/** A circle's size, and the band's height (index.css, .lobby-band). */
+/** A circle's size, and the band's height (styles/lobby.css, .lobby-band). */
 export const CIRCLE = 88
 /** The rows' tops; every other row starts half a circle further left. */
 export const ROWS = [

@@ -2,7 +2,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
-import { TextChannel, type MessageApi } from './TextChannel'
+import { TextChannel } from './TextChannel'
+import type { MessageApi } from './channel/messageApi'
 
 const at = (daysAgo: number, hours: number, minutes = 0) => {
   const d = new Date()

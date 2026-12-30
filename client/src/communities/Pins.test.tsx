@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import { PINNED_ROTATE_MS } from './PinsPanel'
-import { TextChannel, type MessageApi } from './TextChannel'
+import { TextChannel } from './TextChannel'
+import type { MessageApi } from './channel/messageApi'
 
 const message = (over: Partial<Message> = {}): Message => ({
   id: 'm1',

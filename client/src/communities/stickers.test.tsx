@@ -6,7 +6,8 @@ import { GifPicker } from '../gifs/GifPicker'
 import { openFavoriteGifs, memoryFavorites } from '../gifs/favorites'
 import { StickerContext, type StickerView } from './stickerContext'
 import { isAnimated, moves, nameProblem, stickerName, type Sticker } from './stickers'
-import { TextChannel, type MessageApi } from './TextChannel'
+import { TextChannel } from './TextChannel'
+import type { MessageApi } from './channel/messageApi'
 
 vi.mock('../attachments/files', async (original) => ({
   ...(await original<typeof import('../attachments/files')>()),

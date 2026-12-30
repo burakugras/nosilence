@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import { Attachments } from '../attachments/Attachments'
-import { TextChannel, type MessageApi } from '../communities/TextChannel'
+import { TextChannel } from '../communities/TextChannel'
+import type { MessageApi } from '../communities/channel/messageApi'
 import {
   addFavoriteGif,
   favoriteGifs,

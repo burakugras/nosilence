@@ -1,0 +1,310 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Mentions: the highlighted @name, and messages that mention the reader. */
+/* Readable on both themes: the accent pulled towards the text colour. */
+.mention {
+  padding: 0 var(--space-0-5);
+  border-radius: var(--radius-2xs);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  font-weight: 600;
+}
+
+.messages li.mentions-me {
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--warning);
+}
+
+/* The tint takes from the faint time's contrast: a step stronger (WCAG AA). */
+.messages li.mentions-me .message-head time,
+.messages li.mentions-me .edited {
+  color: var(--text-muted);
+}
+
+.messages li.mentions-me:hover {
+  box-shadow:
+    inset 2px 0 0 var(--warning),
+    inset 0 0 0 100vmax var(--bg-hover);
+}
+
+.composer {
+  position: relative;
+}
+
+.mention-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  z-index: var(--z-drawer);
+}
+
+.mention-suggestions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.mention-suggestions li[aria-selected='true'],
+.mention-suggestions li:hover {
+  background: var(--bg-active);
+}
+
+/* Reactions under a message. */
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+/* Someone else's reaction is a button too (ADR 0092): a tinted pill with a
+   visible edge, not the list's own colour, which hid it in both themes. */
+.reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: var(--text-s);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.reaction:hover {
+  border-color: var(--text-faint);
+}
+
+.reaction.mine {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-raised));
+}
+
+.reaction-popover {
+  width: 336px;
+}
+
+.quick-reactions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+}
+
+.quick-reactions button:not(.icon-button),
+.emoji-grid button,
+.emoji-groups button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.quick-reactions button:hover,
+.emoji-grid button:hover,
+.emoji-groups button:hover,
+.emoji-groups button[aria-selected='true'] {
+  background: var(--bg-active);
+}
+
+/* A fixed size, so the panel does not move while the list loads. */
+.emoji-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* 300px of grid and search, and the name under them (ADR 0119). */
+  height: 340px;
+  margin-top: var(--space-2);
+}
+
+/* The search and the skin tone hand (ADR 0038). */
+.emoji-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.emoji-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tone-button {
+  flex: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tone-choices {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.tone-choices button {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tone-choices button:hover,
+.tone-choices button[aria-checked='true'] {
+  background: var(--bg-active);
+}
+
+.emoji-grid button .custom-emoji,
+.emoji-groups button .custom-emoji,
+.quick-reactions button .custom-emoji {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* A community's own emoji: as tall as the text around it, larger alone. */
+.custom-emoji {
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
+
+.custom-emoji.loading {
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+}
+
+.only-emoji {
+  font-size: 2.25em;
+  line-height: 1.2;
+}
+
+.suggestion-glyph {
+  display: inline-flex;
+  align-self: center;
+  width: 1.5em;
+  justify-content: center;
+  font-size: 1.15em;
+}
+
+.emoji-button {
+  flex: none;
+  align-self: flex-end;
+}
+
+.emoji-list .custom-emoji {
+  flex: none;
+}
+
+/* Under its field, closer than the form's gap. */
+.emoji-hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--text-s);
+}
+
+.emoji-list .row-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.emoji-list .emoji-name,
+.emoji-rename {
+  flex: 1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.emoji-rename input {
+  flex: 1;
+  min-width: 0;
+}
+
+.emoji-groups {
+  display: flex;
+  justify-content: space-between;
+}
+
+.emoji-groups button {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+}
+
+.emoji-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 34px);
+  justify-content: space-between;
+  align-content: start;
+  overflow-y: auto;
+}
+
+/* Loading or nothing found: one calm line over the whole width, where the
+   grid would be (ADR 0119). */
+.emoji-none {
+  flex: 1;
+  margin: 0;
+  padding-top: var(--space-6);
+  text-align: center;
+  font-size: var(--text-s);
+}
+
+/* The emoji pointed at, large, and what one types for it (ADR 0119). */
+.emoji-preview {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.emoji-preview-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.emoji-preview-glyph .custom-emoji {
+  width: 24px;
+  height: 24px;
+  vertical-align: 0;
+}
+
+.emoji-preview-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

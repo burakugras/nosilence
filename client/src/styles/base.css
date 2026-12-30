@@ -1,0 +1,370 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Base ---------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16px * var(--text-scale));
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: var(--text-m) / 1.45 var(--font);
+  color: var(--text);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Thin scroll bars in the theme's colours, not the system's grey ones (ADR 0093). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-4);
+}
+
+h3 {
+  font-size: var(--text-m);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-3);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+
+/* A select draws its own chevron in the theme's colour (ADR 0055). */
+select {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 20px);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 55%,
+    calc(100% - 13px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* A field with a problem says so in its frame too, focused or not (ADR 0104). */
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input[aria-invalid='true']:focus-visible,
+select[aria-invalid='true']:focus-visible,
+textarea[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+/* A group of choices sits on a soft card, not a grey frame. */
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+fieldset > legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: max(var(--text-2xs), 0.85em);
+  white-space: nowrap;
+  background: var(--bg-raised);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* "Skip to content" (ADR 0086): out of sight until the keyboard reaches it. */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ---- Buttons and small pieces ---------------------------------------------- */
+.link-button {
+  background: none;
+  padding: 0;
+  font-weight: inherit;
+  color: var(--accent);
+  border-radius: var(--radius-2xs);
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.secondary {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--on-color);
+}
+
+.quiet-danger {
+  background: none;
+  color: var(--danger);
+}
+
+.quiet-danger:hover {
+  background: var(--bg-hover);
+}
+
+.icon-button {
+  width: 32px;
+  /* A full row squeezes it, but never below what a finger or a hand can hit. */
+  min-width: 24px;
+  height: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  background: none;
+  color: var(--text-muted);
+  font-weight: inherit;
+}
+
+.icon-button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* Its panel is open on the right. */
+.panel-toggle[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.icon-button.off {
+  color: var(--danger);
+}
+
+.icon-button svg,
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.button-link {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.badge {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1-5);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.unread-count {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 var(--space-1-5);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: var(--on-color);
+  background: var(--danger);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: var(--text-s);
+  font-weight: 700;
+  color: var(--on-color);
+  flex: none;
+  position: relative;
+  user-select: none;
+}
+
+.avatar-figure {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar.small {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}
+
+.avatar.large {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-m);
+}
+
+.avatar .presence {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid var(--bg-main);
+  background: var(--text-faint);
+}
+
+.avatar .presence.on {
+  background: var(--success);
+}
+
+/* Presence dot outside an avatar (older lists). */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.dot.online {
+  background: var(--success);
+}
+
+.field-error,
+.form-message {
+  margin: 0;
+  color: var(--danger);
+}
+
+.form-info {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* A form message's line, kept while empty so nothing below moves. */
+.message-slot {
+  min-height: 1.25em;
+  min-height: 1lh;
+}

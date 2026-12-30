@@ -1,0 +1,338 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Members column ----------------------------------------------------- */
+.members {
+  margin: var(--gutter) var(--gutter) var(--gutter) 0;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.member:hover {
+  background: var(--bg-hover);
+}
+
+.member.offline {
+  opacity: 0.5;
+}
+
+.member .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Popovers, menus, the call bubble ----------------------------------- */
+.popover {
+  position: fixed;
+  z-index: var(--z-popover);
+  min-width: 220px;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+}
+
+.menu button,
+.menu a {
+  display: flex;
+  width: 100%;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu button:hover,
+.menu a:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* A menu's removing actions read like the others and turn red only when
+   pointed at or focused (ADR 0099, as the rows of ADR 0095): a person's
+   card no longer shows a wall of red. */
+.menu .danger-item {
+  color: var(--text);
+}
+
+.menu .danger-item:hover,
+.menu .danger-item:focus-visible {
+  background: var(--danger);
+  color: var(--on-color);
+}
+
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-1) 0;
+}
+
+/* A person's card (ADR 0069): their band across the top, the picture over its
+   edge, names and status, then what can be done with them. */
+.popover.person-card {
+  width: 300px;
+  padding: 0 0 var(--space-2);
+  overflow: hidden;
+}
+
+.person-card-band {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+.person-card-head > .avatar {
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 var(--space-3);
+  box-shadow: 0 0 0 4px var(--bg-raised);
+}
+
+.person-card-head > .avatar .presence {
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-color: var(--bg-raised);
+  border-width: 4px;
+}
+
+.person-card-names {
+  display: grid;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-4) var(--space-2);
+  min-width: 0;
+}
+
+.person-card-names strong {
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+
+.person-card-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.person-card-line .badge {
+  margin-left: 0;
+}
+
+.person-card-head .card-status {
+  margin: 0 var(--space-3) var(--space-2);
+}
+
+.person-card .menu {
+  padding: 0 var(--space-2);
+}
+
+.person-card-tie {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+
+.person-card-tie svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* What they say about themselves (ADR 0160). */
+.person-card-about {
+  margin: 0 var(--space-4) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.person-card-about h3 {
+  margin: 0 0 var(--space-0-5);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.person-card-about p {
+  margin: 0;
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* An author's name or picture, and a known mention, open the card: they look
+   as before and show they can be clicked. */
+.author-button,
+button.mention {
+  appearance: none;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.author-button {
+  display: inline-flex;
+  padding: 0;
+  border-radius: var(--radius-xs);
+}
+
+/* At least 24px to press (WCAG 2.5.8), the line as high as before. */
+.message-head .author-button {
+  margin-top: -3px;
+  padding-top: 3px;
+}
+
+/* Under a quote the room is taken below: the quote lay over its top. */
+.messages li.has-reply .message-head .author-button {
+  margin: -1px 0 -2px;
+  padding: 1px 0 2px;
+}
+
+.author-button.picture {
+  border-radius: 50%;
+}
+
+.author-button:hover strong {
+  text-decoration: underline;
+}
+
+button.mention {
+  padding: 0 var(--space-0-5);
+  border-radius: var(--radius-2xs);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  font-weight: 600;
+}
+
+button.mention:hover {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.popover .form-message,
+.popover .form-info {
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--text-s);
+}
+
+.bubble {
+  position: fixed;
+  z-index: var(--z-bubble);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+  pointer-events: none;
+}
+
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--arrow, 28px);
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-raised);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+.bubble .quality {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.bubble .quality.good {
+  color: var(--success);
+}
+
+.bubble .quality.fair {
+  color: var(--warning);
+}
+
+.bubble .quality.poor {
+  color: var(--danger);
+}
+
+.bubble .bars {
+  display: inline-flex;
+  gap: var(--space-0-5);
+  align-items: flex-end;
+}
+
+.bubble .bars i {
+  width: 4px;
+  border-radius: var(--radius-2xs);
+  background: currentColor;
+}
+
+.bubble .bars i.off {
+  opacity: 0.25;
+}
+
+.bubble dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-0-5) var(--space-3);
+  margin: 0;
+}
+
+.bubble dt {
+  color: var(--text-muted);
+}
+
+.bubble dd {
+  margin: 0;
+  text-align: right;
+}
+
+.bubble .verify {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.verification-code {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  /* Six groups of five digits: wrap between groups, never inside one. */
+  white-space: normal;
+  word-spacing: 0.2em;
+}

@@ -1,0 +1,666 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Home: people first (ADR 0056, 0168, 0173) -------------------------- */
+/* As on Friends: cards on the left, a side of its own on the right. */
+.catch-up {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.catch-up-main,
+.catch-up-side > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* The side reaches the page's edges, so the page's own margins go inside. */
+@container main (min-width: 860px) {
+  .main-scroll:has(.catch-up) {
+    display: grid;
+    padding: 0;
+  }
+
+  .main-scroll:has(.catch-up) > .page {
+    display: grid;
+    margin: 0;
+  }
+
+  .catch-up {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 0;
+  }
+
+  .catch-up-main {
+    padding: var(--page-block) var(--page-inline);
+  }
+
+  .catch-up-side {
+    border-left: 1px solid var(--border);
+    background: var(--bg-side);
+  }
+
+  .catch-up-side > div {
+    position: sticky;
+    top: 0;
+    padding: var(--space-5);
+  }
+}
+
+/* A wide window: two blocks side by side, all else over both (ADR 0184). What
+   is loading has the place of what comes. One block alone keeps the width. */
+@container main (min-width: 1330px) {
+  /* From here each half has room for two cards. */
+  .catch-up-main:has(> .home-block ~ :is(.home-block, .skeleton)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .catch-up-main > * {
+    grid-column: 1 / -1;
+  }
+
+  .catch-up-main:has(> .home-block ~ :is(.home-block, .skeleton)) > :is(.home-block, .skeleton) {
+    grid-column: auto;
+  }
+
+  /* A notice between the two in the page's order would part them. */
+  .catch-up-main > .catch-up-band {
+    order: -2;
+  }
+
+  .catch-up-main > .form-message {
+    order: -1;
+  }
+}
+
+@container main (min-width: 1200px) {
+  .friends-main:has(> .home-block + .home-block) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    column-gap: var(--space-6);
+  }
+
+  .friends-main > * {
+    grid-column: 1 / -1;
+  }
+
+  /* The first two: a third goes under them. */
+  .friends-main > .home-block:has(+ .home-block):not(.home-block + .home-block),
+  .friends-main > .home-block + .home-block {
+    grid-column: auto;
+  }
+
+  .friends-main > .home-block + .home-block + .home-block {
+    grid-column: 1 / -1;
+  }
+
+  .lobby-body:has(> .lobby-rooms + div > .home-block) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: start;
+    column-gap: var(--space-6);
+  }
+
+  .lobby-body > :not(.lobby-rooms, .lobby-rooms + div) {
+    grid-column: 1 / -1;
+  }
+
+  /* One under the other, so that a name and its people have room. */
+  .lobby-body:has(> .lobby-rooms + div > .home-block) .lobby-rooms > ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The greeting's mosaic, out over the page's own margins to its edges. */
+.catch-up-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 156px;
+  margin: calc(var(--page-block) * -1) calc(var(--page-inline) * -1) 0;
+  padding: var(--space-4) var(--page-inline);
+  overflow: hidden;
+}
+
+.tile-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.catch-up-welcome {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--bg-main);
+}
+
+/* Two rows of tiles where there is less room. */
+@container main (max-width: 700px) {
+  .catch-up-band {
+    min-height: 104px;
+    padding-block: var(--space-3);
+  }
+}
+
+.catch-up-welcome h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.catch-up-welcome p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+/* One grid for rooms, places and what is loading: their edges line up. */
+.home-rooms,
+.catch-up-list,
+.catch-up .skeleton-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-room,
+.catch-up-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+}
+
+.home-room:hover,
+.catch-up-card:hover {
+  border-color: var(--text-faint);
+}
+
+.home-room {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+
+.home-room.waiting {
+  min-height: 216px;
+}
+
+/* The voice rooms' ground is the page's one place for colour: the theme's
+   pattern colours, softened, taking turns. */
+.home-room-faces {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-main));
+}
+
+.home-room:nth-child(3n + 2) .home-room-faces {
+  background: color-mix(in srgb, var(--pattern-3) 34%, var(--bg-main));
+}
+
+.home-room:nth-child(3n) .home-room-faces {
+  background: color-mix(in srgb, var(--pattern-1) 34%, var(--bg-main));
+}
+
+.home-room.quiet .home-room-faces {
+  gap: var(--space-2);
+  background: var(--bg-page);
+}
+
+.home-room-faces .avatar {
+  width: 52px;
+  height: 52px;
+  box-shadow: 0 0 0 3px var(--bg-raised);
+}
+
+.home-room-faces > span + span:not(.home-seat, .home-room-more) {
+  margin-left: -6px;
+}
+
+.home-seat {
+  width: 44px;
+  height: 44px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 42%, var(--bg-main));
+  border-radius: 50%;
+}
+
+.home-room-more {
+  margin-left: var(--space-2);
+  font-weight: 700;
+}
+
+.home-room-words {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.home-room-words a {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole card opens the room; Join lies over it. */
+.home-room-words a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.home-room-words a:focus-visible,
+.catch-up-title:focus-visible {
+  outline: none;
+}
+
+.home-room:has(a:focus-visible),
+.catch-up-card:has(.catch-up-title:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.home-room-words p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-s);
+}
+
+.home-room-place > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-room-sharing .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.home-room-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: var(--space-3) var(--space-4) var(--space-3);
+}
+
+.home-room-foot button {
+  position: relative;
+  flex: none;
+}
+
+.home-room-foot > span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.home-room-foot > span:only-child {
+  text-align: left;
+}
+
+/* A part of Home or Friends: a small label, then its list. */
+.home-block h3,
+.lobby .home-block h2 {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.home-block > p {
+  margin: 0;
+  font-size: var(--text-s);
+}
+
+.home-count {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.home-block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.home-block-head h3 {
+  margin: 0;
+}
+
+/* No taller than the label beside it: both columns start on one line. */
+.home-block-head button {
+  margin-block: -4px;
+}
+
+.catch-up-all,
+.home-all {
+  padding: 0;
+  background: none;
+  color: var(--ink-accent);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.catch-up-all:hover,
+.home-all:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.home-all {
+  display: inline-block;
+  margin-top: var(--space-2);
+}
+
+/* A place with something new: whose, the newest message, when. */
+.catch-up-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.catch-up-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.catch-up-figure {
+  flex: none;
+  display: inline-flex;
+}
+
+.catch-up-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--leaf);
+  background: var(--pattern-3);
+}
+
+.catch-up-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.catch-up-title > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catch-up-title strong {
+  font-family: var(--font-display);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.catch-up-title span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.catch-up-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.catch-up-words {
+  height: 2lh;
+  font-size: var(--text-s);
+  line-height: 1.45;
+}
+
+.catch-up-preview {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.catch-up-preview strong {
+  font-weight: 600;
+}
+
+/* Waiting for the newest message to open: a bar one line high (ADR 0078). */
+.catch-up-preview.pending {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+
+.catch-up-preview.pending .skeleton-bar {
+  width: 55%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .catch-up-preview.arrived {
+    animation: preview-in 220ms ease-out;
+  }
+}
+
+@keyframes preview-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.catch-up-count {
+  flex: none;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-active);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.catch-up-count.mention {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.catch-up-foot {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the card's own link; its picture ends where the count above does. */
+.catch-up-foot button {
+  position: relative;
+  margin-left: auto;
+  margin-right: calc(var(--space-2) * -1);
+}
+
+.catch-up .skeleton-item {
+  min-height: 136px;
+}
+
+/* The next events: the day as on a calendar's leaf. */
+.home-events,
+.catch-up-friends {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-events {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+}
+
+.home-events li,
+.catch-up-friends li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home-event-day {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  width: 36px;
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.2;
+}
+
+.home-event-day strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.home-event-words,
+.catch-up-doing {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.home-event-words > strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.home-event-words a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.home-event-words a:hover {
+  text-decoration: underline;
+}
+
+.home-event-words > span,
+.catch-up-doing > span {
+  color: var(--text-muted);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+/* The whole row shows the friend on Friends; Message lies over it. */
+.catch-up-doing a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.catch-up-doing a::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--space-1-5) * -1) calc(var(--space-2) * -1);
+  border-radius: var(--radius-m);
+}
+
+.catch-up-friends li:hover a::after {
+  background: var(--bg-hover);
+}
+
+.catch-up-friends li {
+  isolation: isolate;
+}
+
+.catch-up-friends li > .avatar,
+.catch-up-doing > span {
+  pointer-events: none;
+}
+
+.home-event-star {
+  flex: none;
+}
+
+.home-event-star[aria-pressed='true'] {
+  color: var(--ink-accent);
+}
+
+.home-event-star[aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+
+/* Home's header: upcoming events. */
+.events-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  background: var(--bg-main);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+
+.events-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.events-popover {
+  width: min(360px, 92vw);
+  max-height: 70vh;
+  overflow-y: auto;
+}

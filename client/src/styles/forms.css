@@ -1,0 +1,270 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- Forms ------------------------------------------------------------- */
+.stack-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: calc(420px * var(--text-scale));
+}
+
+/* A settings section that is one form: its words run the width of the page
+   like every other section's, its controls keep the form width. */
+section.stack-form {
+  max-width: none;
+}
+
+section.stack-form > :not(p) {
+  max-width: calc(420px * var(--text-scale));
+}
+
+.stack-form label,
+.stack-label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+.stack-form label > input,
+.stack-form label > select,
+.stack-label > input,
+.stack-label > select {
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+/* A label beside its field, not around it, is as near to it (ADR 0176). */
+.stack-form > label[for] + :is(input, select, textarea) {
+  margin-top: calc(var(--space-1) - var(--space-3));
+}
+
+.stack-form > button {
+  justify-self: start;
+}
+
+/* Its name over the field and the button beside it. */
+.inline-form.username-form {
+  margin: 0;
+}
+
+.username-form > label {
+  flex: 1 0 100%;
+  margin-bottom: calc(-1 * var(--space-1));
+}
+
+.display-name-form > h3 {
+  margin: 0;
+}
+
+/* A file field in the app's look (ADR 0087): the real input is hidden but
+   kept in the label; a button and the file's name stand in for it. */
+.file-pick {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  color: var(--text-muted);
+}
+
+/* The chosen file before it is added (ADR 0095): its picture on a tile, or
+   a button to hear it. */
+.file-pick-preview {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--bg-hover);
+}
+
+.file-pick-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.file-pick-play {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-top: var(--space-2);
+}
+
+.file-pick-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.file-pick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.file-pick-row > input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-pick-button {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.file-pick-row:hover .file-pick-button {
+  background: var(--bg-active);
+}
+
+.file-pick-row > input[type='file']:focus-visible + .file-pick-button {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.file-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+.file-pick-name.none {
+  color: var(--text-faint);
+}
+
+.checkbox,
+.stack-form .checkbox,
+.stack-form .radio-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+/* A row per choice, tall enough that each radio has 24 px of its own (WCAG 2.5.8). */
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-2) 0;
+}
+
+/* Longer languages (ADR 0091): the button goes under the field, its words on
+   one line, rather than breaking inside the pill. */
+.inline-form > button {
+  white-space: nowrap;
+}
+
+/* The field gives way so the button fits beside it in Turkish too (ADR
+   0141); only when even that is not enough does the button go below. */
+.inline-form > input {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.voice-settings fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  padding: var(--space-3);
+}
+
+.voice-settings.stack-form {
+  max-width: calc(420px * var(--text-scale));
+}
+
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.level-meter {
+  width: 14rem;
+  height: 0.9rem;
+  min-width: 0;
+  accent-color: var(--success);
+}
+
+.meter-row button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.key-capture {
+  margin: 0;
+}
+
+/* ---- Lists ------------------------------------------------------------- */
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plain-list > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---- Banners ----------------------------------------------------------- */
+.banner {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--bg-raised);
+}
+
+.banner p {
+  margin: 0 0 var(--space-2);
+}
+
+.danger-banner {
+  border-left-color: var(--danger);
+}
+
+/* Inside a card or a settings section: lined up with the text around it. */
+.banner.inline {
+  margin: 0 0 var(--space-3);
+}
+
+/* Notifications the browser blocks (ADR 0098): the warning colour, the
+   title above how to allow them. */
+.notifications-blocked {
+  display: grid;
+  gap: var(--space-1);
+  border-left-color: var(--warning);
+}
+
+.notifications-blocked p {
+  margin: 0;
+  color: var(--text-muted);
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { MessageApi } from '../communities/TextChannel'
+import type { MessageApi } from '../communities/channel/messageApi'
 import { request } from './http'
 import {
   cursorQuery,

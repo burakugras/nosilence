@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* ---- A saved message, marked where it is (ADR 0043, ADR 0055) ----------- */
+.saved-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2) 1px var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--ink-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.saved-mark svg {
+  width: 12px;
+  height: 12px;
+}
+
+.saved-mark svg path,
+.message-action[aria-pressed='true'] svg path {
+  fill: currentColor;
+}
+
+.saved-mark.compact {
+  padding: 3px;
+}
+
+/* The tool itself stays lit while the message is saved. */
+.message-action[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--ink-accent);
+}

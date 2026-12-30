@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api/messages'
 import type { LiveEvent } from '../gateway/types'
-import { TextChannel, type MessageApi, type ThreadsControl } from './TextChannel'
+import { TextChannel } from './TextChannel'
+import type { MessageApi } from './channel/messageApi'
+import type { ThreadsControl } from './channel/useThreadList'
 
 const message = (over: Partial<Message> = {}): Message => ({
   id: 'm1',
