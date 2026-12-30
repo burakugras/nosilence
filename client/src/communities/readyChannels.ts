@@ -11,6 +11,7 @@
 import type { Message } from '../api/messages'
 import type { LiveEvent } from '../gateway/types'
 import { changeKept, forgetKeptKey, keep, keptOf, recall, stillKept } from '../data/memoryCache'
+import { forgetMessages } from '../data/goneMessages'
 import { channelApi } from '../keys/sealedMessages'
 import { KEPT_MESSAGES, messagesKey, type KeptMessages } from './keptMessages'
 import { merge, withReactions } from './messageHistory'
@@ -142,18 +143,15 @@ export function noteInKept(communityId: string, event: LiveEvent, open: string |
     }
     case 'message_deleted':
       touched(event.channel_id)
-      return changeAll(communityId, (ms) => ms.filter((m) => m.id !== event.id))
-    case 'messages_deleted': {
+      return forgetMessages({ ids: [event.id] })
+    case 'messages_deleted':
       touched()
-      const gone = new Set(event.ids)
-      return changeAll(communityId, (ms) => ms.filter((m) => !gone.has(m.id)))
-    }
+      return forgetMessages({ ids: event.ids })
     case 'account_deleted':
       touched()
+      if (event.messages_deleted) return forgetMessages({ author_id: event.user_id })
       return changeAll(communityId, (ms) =>
-        event.messages_deleted
-          ? ms.filter((m) => m.author?.id !== event.user_id)
-          : ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
+        ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
       )
   }
 }

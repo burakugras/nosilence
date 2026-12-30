@@ -21,7 +21,7 @@ import { gifsMove, setPlayGifsOn } from './play'
 vi.mock('../attachments/files', async (original) => ({
   ...(await original<typeof import('../attachments/files')>()),
   // As if downloaded and decrypted.
-  open: vi.fn(() => Promise.resolve('blob:gif')),
+  openWhileShown: () => ({ link: Promise.resolve('blob:gif'), release: () => {} }),
   uploadPrepared: vi.fn((p: { name: string; type: string; blob: Blob }) =>
     Promise.resolve({
       id: 'sent1',

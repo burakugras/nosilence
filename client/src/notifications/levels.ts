@@ -4,6 +4,7 @@
  * the user to every device. Loaded when signing in and again whenever another
  * device changes them (`notification_settings_changed`).
  */
+import { serverDate, serverNow } from '../data/clock'
 import { useSyncExternalStore } from 'react'
 import {
   clearNotificationSetting,
@@ -36,7 +37,7 @@ export async function reloadLevels(load = listNotificationSettings) {
 }
 
 /** The setting of one thing while it applies, else undefined. */
-export function ownLevel(type: LevelTarget, id: string, now = Date.now()): Level | undefined {
+export function ownLevel(type: LevelTarget, id: string, now = serverNow()): Level | undefined {
   const s = settings.find((x) => x.type === type && x.id === id)
   if (!s || (s.until && new Date(s.until).getTime() <= now)) return undefined
   return s.level
@@ -65,7 +66,7 @@ export function levelNote({ level, until }: Pick<LevelSetting, 'level' | 'until'
   const name = t(`notifications.levelName_${level}`)
   if (!until) return name
   const end = new Date(until)
-  const today = end.toDateString() === new Date().toDateString()
+  const today = end.toDateString() === serverDate().toDateString()
   return t('notifications.levelUntil', {
     level: name,
     time: today ? formatTime(end) : formatDateTime(end),

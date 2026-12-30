@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { t } from '../i18n'
 import { shownName } from '../communities/channelName'
 /**
@@ -215,7 +216,7 @@ export function friendsDoing(
   friends: Person[],
   presence: ReadonlyMap<string, FriendPresence>,
   activity: ReadonlyMap<string, FriendVoice[]>,
-  now = Date.now(),
+  now = serverNow(),
 ): Doing[] {
   const rows: Doing[] = []
   for (const f of friends) {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../../data/clock'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Channel } from '../../api/communities'
@@ -94,7 +95,7 @@ export function EventForm({
       return wrong('place', t('communities.writeWhereItIs'))
     const start = live && event ? new Date(event.starts_at) : moment(date, startTime)
     if (!start) return wrong('start', t('communities.chooseTheDayAndThe'))
-    if (!live && start.getTime() < Date.now() - 60_000)
+    if (!live && start.getTime() < serverNow() - 60_000)
       return wrong('start', t('communities.theStartIsInThe'))
     const end = endTime ? endAfter(start, endTime) : undefined
     if (repeat && until && until < dateField(start))

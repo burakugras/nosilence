@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { Trans, useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import {
@@ -33,7 +34,7 @@ type Lost = { kind: 'ask' } | { kind: 'sent' } | { kind: 'waiting'; at: string; 
 const waiting = (at: string): Lost => ({
   kind: 'waiting',
   at,
-  ready: new Date(at).getTime() <= Date.now(),
+  ready: new Date(at).getTime() <= serverNow(),
 })
 
 /** The code from the authenticator app, or a recovery code (ADR 0058). */

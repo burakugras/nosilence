@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate, serverNow } from '../data/clock'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localInput } from '../communities/groups'
@@ -31,7 +32,7 @@ export function ReminderChoices({
 }) {
   const { t } = useTranslation()
   // When it opened: the ready times and the picker's bounds.
-  const [now] = useState(() => new Date())
+  const [now] = useState(() => serverDate())
   const [picking, setPicking] = useState(false)
   const [value, setValue] = useState(() => localInput(now.getTime() + 3_600_000))
   const [problem, setProblem] = useState<string>()
@@ -40,7 +41,7 @@ export function ReminderChoices({
     event.preventDefault()
     const chosen = new Date(value)
     if (Number.isNaN(chosen.getTime())) return setProblem(t('reminders.pickATime'))
-    if (chosen.getTime() <= Date.now()) return setProblem(t('reminders.timeHasPassed'))
+    if (chosen.getTime() <= serverNow()) return setProblem(t('reminders.timeHasPassed'))
     if (chosen.getTime() > now.getTime() + AHEAD_DAYS * 86_400_000)
       return setProblem(t('reminders.atMostAYear'))
     onSet(chosen)

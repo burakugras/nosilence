@@ -112,6 +112,30 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     refute_push "community_left", %{community_id: ^other}
   end
 
+  test "deleted messages of any community are told, for the app to forget (ADR 0193)", ctx do
+    join_own(ctx.member)
+    {:ok, m} = send_text(ctx.owner, ctx.text_channel.id, "oops")
+    :ok = Nosilence.Messaging.delete_message(ctx.owner, m.id)
+    id = m.id
+    assert_push "messages_gone", %{ids: [^id]}
+
+    Nosilence.Events.broadcast(ctx.community.id, "messages_deleted", %{ids: ["a", "b"]})
+    assert_push "messages_gone", %{ids: ["a", "b"]}
+
+    gone = %{user_id: ctx.owner.id, messages_deleted: true}
+    Nosilence.Events.broadcast(ctx.community.id, "account_deleted", gone)
+    owner = ctx.owner.id
+    assert_push "messages_gone", %{author_id: ^owner}
+
+    # Kept, as from "Deleted user": nothing to forget.
+    Nosilence.Events.broadcast(ctx.community.id, "account_deleted", %{
+      gone
+      | messages_deleted: false
+    })
+
+    refute_push "messages_gone", %{}
+  end
+
   test "renamed channels are shown with their new name", ctx do
     socket = join_own(ctx.member)
     {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "one")

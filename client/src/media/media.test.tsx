@@ -13,7 +13,7 @@ import { setMediaPlace, useMediaPlace, type MediaPlace } from './mediaStore'
 const opened = vi.hoisted(() => vi.fn(async (meta: { id: string }) => `blob:${meta.id}`))
 vi.mock('../attachments/files', async (original) => ({
   ...(await original<typeof import('../attachments/files')>()),
-  open: opened,
+  openWhileShown: (m: AttachmentMeta) => ({ link: opened(m), release: () => {} }),
 }))
 const went = vi.hoisted(() => vi.fn())
 vi.mock('../router', async (original) => ({

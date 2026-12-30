@@ -104,14 +104,30 @@ defmodule Nosilence.Reminders do
 
     # Marked as told already: one that fails must not keep the rest from it.
     Nosilence.Steady.each(fired, "A reminder", fn r ->
-      Events.to_user(r.user_id, "reminder_due", where(r))
+      if still_readable?(r) do
+        Events.to_user(r.user_id, "reminder_due", where(r))
 
-      Events.to_user(r.user_id, "inbox_new", %{
-        message_id: r.message_id || r.conversation_message_id
-      })
+        Events.to_user(r.user_id, "inbox_new", %{
+          message_id: r.message_id || r.conversation_message_id
+        })
+      end
     end)
 
     count
+  end
+
+  # Someone who left, or was removed, since: the news would name the place as it
+  # is called now (ADR 0193).
+  defp still_readable?(%Entry{user_id: user_id} = r) do
+    {kind, id} =
+      if r.message_id,
+        do: {"channel", r.message_id},
+        else: {"conversation", r.conversation_message_id}
+
+    case Repo.get(User, user_id) do
+      %User{} = user -> readable?(user, kind, id)
+      nil -> false
+    end
   end
 
   # What a device needs to say where the message is and open it.

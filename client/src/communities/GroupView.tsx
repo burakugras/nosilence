@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useState } from 'react'
 import type { Message, Poll } from '../api/messages'
@@ -33,9 +34,9 @@ export function GroupView({
   const { t } = useTranslation()
   const titleId = useId()
   // The line about when, counted each minute.
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    const timer = window.setInterval(() => setNow(serverNow()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
   const { poll } = message

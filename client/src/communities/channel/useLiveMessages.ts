@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect } from 'react'
+import type { Message } from '../../api/messages'
+import { forgetFiles } from '../../attachments/files'
 import type { CommunityLive } from '../../gateway/useCommunityLive'
 import { noteTyping, stopTyping } from '../../typing/typingStore'
 import { merge, withReactions } from '../messageHistory'
@@ -34,111 +36,119 @@ export function useLiveMessages({
 }) {
   const { update, historyNowRef, arrivedDuringLoadRef, setNewerArrived } = loaded
   const { liveIdsRef, incomingRef } = place
-  useEffect(
-    () =>
-      subscribe((event) => {
-        if (event.type === 'typing' && event.channel_id === channelId && !thread)
-          noteTyping(channelId, event.user_id, event.display_name)
-        if (event.type === 'message_created' && event.message.channel_id === channelId) {
-          const reply = event.message
-          // A thread's reply (ADR 0040): the channel shows only its count; a
-          // thread's panel only its own.
-          if (reply.thread_id && reply.thread_id !== thread) {
-            if (thread) return
-            if (reply.author) stopTyping(channelId, reply.author.id)
-            update((ms) =>
-              ms.map((m) =>
-                m.id === reply.thread_id
-                  ? withThreadReply(m, reply, currentUserId, openThreadRef.current)
-                  : m,
-              ),
-            )
-            return threadsChanged()
-          }
-          if (thread && reply.thread_id !== thread) return
-          if (thread)
-            update((ms) =>
-              ms.map((m) =>
-                m.id === thread ? withThreadReply(m, reply, currentUserId, thread) : m,
-              ),
-            )
-          if (!thread && event.message.author) stopTyping(channelId, event.message.author.id)
-          // An older part of the history is shown: a new message would leave a
-          // gap. "Jump to present" says something new arrived.
-          if (historyNowRef.current?.hasNewer) return setNewerArrived(true)
-          arrivedDuringLoadRef.current?.set(event.message.id, event.message)
-          liveIdsRef.current.add(event.message.id)
-          update((ms) => merge(ms, [event.message]))
-          if (event.message.author?.id !== currentUserId) incomingRef.current.push(event.message.id)
-        }
-        if (
-          event.type === 'message_updated' &&
-          event.message.channel_id === channelId &&
-          !thread &&
-          !event.message.thread_id
-        )
-          pinsChanged()
-        if (event.type === 'message_updated' && event.message.channel_id === channelId)
-          update((ms) =>
-            ms.map((m) => (m.id === event.message.id ? withReactions(event.message, m) : m)),
-          )
-        if (event.type === 'reaction_changed' && event.channel_id === channelId)
+  useEffect(() => {
+    // The files of deleted messages go with them (ADR 0193).
+    const dropFiles = (isGone: (m: Message) => boolean) =>
+      forgetFiles(
+        (historyNowRef.current?.messages ?? [])
+          .filter(isGone)
+          .flatMap((m) => m.attachments ?? [])
+          .map((f) => f.id),
+      )
+    return subscribe((event) => {
+      if (event.type === 'typing' && event.channel_id === channelId && !thread)
+        noteTyping(channelId, event.user_id, event.display_name)
+      if (event.type === 'message_created' && event.message.channel_id === channelId) {
+        const reply = event.message
+        // A thread's reply (ADR 0040): the channel shows only its count; a
+        // thread's panel only its own.
+        if (reply.thread_id && reply.thread_id !== thread) {
+          if (thread) return
+          if (reply.author) stopTyping(channelId, reply.author.id)
           update((ms) =>
             ms.map((m) =>
-              m.id === event.message_id
-                ? {
-                    ...m,
-                    reactions: applyReaction(m.reactions ?? [], {
-                      emoji: event.emoji,
-                      added: event.added,
-                      mine: event.user_id === currentUserId,
-                    }),
-                  }
+              m.id === reply.thread_id
+                ? withThreadReply(m, reply, currentUserId, openThreadRef.current)
                 : m,
             ),
           )
-        if (event.type === 'poll_changed' && event.channel_id === channelId)
-          update((ms) => ms.map((m) => applyPollEvent(m, event, currentUserId)))
-        if (event.type === 'message_deleted' && event.channel_id === channelId) {
-          // A thread's reply went: one fewer in its count (ADR 0040).
-          if (!thread && event.thread_id) {
-            update((ms) => ms.map((m) => (m.id === event.thread_id ? withoutThreadReply(m) : m)))
-            return threadsChanged()
-          }
-          if (thread && event.thread_id === thread)
-            update((ms) => ms.map((m) => (m.id === thread ? withoutThreadReply(m) : m)))
-          arrivedDuringLoadRef.current?.delete(event.id)
-          update((ms) => ms.filter((m) => m.id !== event.id))
-          pinsChanged()
+          return threadsChanged()
         }
-        if (event.type === 'messages_deleted') {
-          const gone = new Set(event.ids)
-          gone.forEach((id) => arrivedDuringLoadRef.current?.delete(id))
-          update((ms) => ms.filter((m) => !gone.has(m.id)))
-          pinsChanged()
-        }
-        // A deleted account: its messages go, or stay as from "Deleted user".
-        if (event.type === 'account_deleted')
+        if (thread && reply.thread_id !== thread) return
+        if (thread)
           update((ms) =>
-            event.messages_deleted
-              ? ms.filter((m) => m.author?.id !== event.user_id)
-              : ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
+            ms.map((m) => (m.id === thread ? withThreadReply(m, reply, currentUserId, thread) : m)),
           )
-      }),
-    [
-      subscribe,
-      channelId,
-      currentUserId,
-      thread,
-      update,
-      historyNowRef,
-      arrivedDuringLoadRef,
-      setNewerArrived,
-      liveIdsRef,
-      incomingRef,
-      openThreadRef,
-      threadsChanged,
-      pinsChanged,
-    ],
-  )
+        if (!thread && event.message.author) stopTyping(channelId, event.message.author.id)
+        // An older part of the history is shown: a new message would leave a
+        // gap. "Jump to present" says something new arrived.
+        if (historyNowRef.current?.hasNewer) return setNewerArrived(true)
+        arrivedDuringLoadRef.current?.set(event.message.id, event.message)
+        liveIdsRef.current.add(event.message.id)
+        update((ms) => merge(ms, [event.message]))
+        if (event.message.author?.id !== currentUserId) incomingRef.current.push(event.message.id)
+      }
+      if (
+        event.type === 'message_updated' &&
+        event.message.channel_id === channelId &&
+        !thread &&
+        !event.message.thread_id
+      )
+        pinsChanged()
+      if (event.type === 'message_updated' && event.message.channel_id === channelId)
+        update((ms) =>
+          ms.map((m) => (m.id === event.message.id ? withReactions(event.message, m) : m)),
+        )
+      if (event.type === 'reaction_changed' && event.channel_id === channelId)
+        update((ms) =>
+          ms.map((m) =>
+            m.id === event.message_id
+              ? {
+                  ...m,
+                  reactions: applyReaction(m.reactions ?? [], {
+                    emoji: event.emoji,
+                    added: event.added,
+                    mine: event.user_id === currentUserId,
+                  }),
+                }
+              : m,
+          ),
+        )
+      if (event.type === 'poll_changed' && event.channel_id === channelId)
+        update((ms) => ms.map((m) => applyPollEvent(m, event, currentUserId)))
+      if (event.type === 'message_deleted' && event.channel_id === channelId) {
+        // A thread's reply went: one fewer in its count (ADR 0040).
+        if (!thread && event.thread_id) {
+          update((ms) => ms.map((m) => (m.id === event.thread_id ? withoutThreadReply(m) : m)))
+          return threadsChanged()
+        }
+        if (thread && event.thread_id === thread)
+          update((ms) => ms.map((m) => (m.id === thread ? withoutThreadReply(m) : m)))
+        arrivedDuringLoadRef.current?.delete(event.id)
+        dropFiles((m) => m.id === event.id)
+        update((ms) => ms.filter((m) => m.id !== event.id))
+        pinsChanged()
+      }
+      if (event.type === 'messages_deleted') {
+        const gone = new Set(event.ids)
+        gone.forEach((id) => arrivedDuringLoadRef.current?.delete(id))
+        dropFiles((m) => gone.has(m.id))
+        update((ms) => ms.filter((m) => !gone.has(m.id)))
+        pinsChanged()
+      }
+      // A deleted account: its messages go, or stay as from "Deleted user".
+      if (event.type === 'account_deleted') {
+        if (event.messages_deleted) dropFiles((m) => m.author?.id === event.user_id)
+        update((ms) =>
+          event.messages_deleted
+            ? ms.filter((m) => m.author?.id !== event.user_id)
+            : ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
+        )
+      }
+    })
+  }, [
+    subscribe,
+    channelId,
+    currentUserId,
+    thread,
+    update,
+    historyNowRef,
+    arrivedDuringLoadRef,
+    setNewerArrived,
+    liveIdsRef,
+    incomingRef,
+    openThreadRef,
+    threadsChanged,
+    pinsChanged,
+  ])
 }

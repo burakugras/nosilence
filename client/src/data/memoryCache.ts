@@ -40,6 +40,8 @@ export function changeKept<T>(key: string, change: (value: T) => T) {
 export const keptOf = (id: string) =>
   [...kept].filter(([key, e]) => e.of === id || key.split(':').includes(id)).map(([key]) => key)
 
+export const keptKeys = () => [...kept.keys()]
+
 export function forgetKeptKey(key: string) {
   kept.delete(key)
 }

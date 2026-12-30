@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { noteServerTime } from '../data/clock'
 import { currentLanguage, t } from '../i18n'
 import { apiOrigin, isDesktop, sessionToken } from '../platform'
 import { looksIn, rememberLooks } from '../ui/looks'
@@ -137,6 +138,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 async function requestOnce<T>(path: string, options: Options): Promise<T> {
   const { method = 'GET', body, fetchFn = fetch, keepalive } = options
   const token = await sessionToken()
+  const asked = Date.now()
   let response: Response
   try {
     response = await fetchFn(apiOrigin + path, {
@@ -156,6 +158,8 @@ async function requestOnce<T>(path: string, options: Options): Promise<T> {
   } catch {
     throw new ApiError(t('api.couldNotConnect'), 0)
   }
+
+  noteServerTime(response.headers?.get('date') ?? null, asked)
 
   if (response.status === 204) return undefined as T
 

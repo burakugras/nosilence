@@ -11,7 +11,7 @@ import { channelPlace } from '../communities/channelName'
 import type { ForwardTarget } from './origin'
 import { listConversations } from '../api/conversations'
 import type { Forwarded, Message } from '../api/messages'
-import { open, uploadPrepared, type AttachmentMeta } from '../attachments/files'
+import { openWhileShown, uploadPrepared, type AttachmentMeta } from '../attachments/files'
 import { channelApi, conversationMessages } from '../keys/sealedMessages'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 
@@ -46,7 +46,8 @@ export async function loadTargets(currentUserId: string): Promise<ForwardTarget[
 
 /** A file of a message, opened and stored again as a new encrypted file. */
 async function copied(file: AttachmentMeta): Promise<AttachmentMeta> {
-  const blob = await (await fetch(await open(file))).blob()
+  const opened = openWhileShown(file)
+  const blob = await (await fetch(await opened.link)).blob().finally(opened.release)
   return uploadPrepared({
     blob,
     name: file.name,

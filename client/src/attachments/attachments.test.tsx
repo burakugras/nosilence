@@ -9,7 +9,10 @@ import { fileKind, fileProblem, formatSize, type AttachmentMeta } from './files'
 vi.mock('./files', async (original) => ({
   ...(await original<typeof import('./files')>()),
   // As if encrypted and stored.
-  open: vi.fn(async (m: AttachmentMeta) => `blob:${m.id}`),
+  openWhileShown: (m: AttachmentMeta) => ({
+    link: Promise.resolve(`blob:${m.id}`),
+    release: () => {},
+  }),
   upload: vi.fn(async (f: File): Promise<AttachmentMeta> => ({
     id: `id-${f.name}`,
     name: f.name,

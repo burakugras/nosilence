@@ -332,5 +332,5 @@ export const deleteMessage = (id: string) =>
   request<void>(`/api/messages/${id}`, { method: 'DELETE' })
 
 /** A 60-second ticket for opening the real-time connection. */
-export const fetchSocketTicket = async () =>
-  (await request<{ token: string }>('/api/socket-token', { method: 'POST' })).token
+export const fetchSocketTicket = () =>
+  request<{ token: string; user_id: string }>('/api/socket-token', { method: 'POST' })

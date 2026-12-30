@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverNow } from '../data/clock'
 import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import type { GroupDraft } from '../api/messages'
@@ -38,7 +39,7 @@ export function GroupDialog({
   const [now] = useState(Date.now)
   // An hour ahead, to the quarter hour, as a start to change.
   const [at, setAt] = useState(() =>
-    localInput(Math.ceil((Date.now() + 3_600_000) / 900_000) * 900_000),
+    localInput(Math.ceil((serverNow() + 3_600_000) / 900_000) * 900_000),
   )
   const [note, setNote] = useState('')
   const [message, setMessage] = useState<string>()

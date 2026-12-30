@@ -4,6 +4,7 @@
  * from a post and the people in it. The server keeps the size, the start
  * and who joined; the game and the note are sealed.
  */
+import { serverNow } from '../data/clock'
 import type { Poll, PollVotes } from '../api/messages'
 import { t } from '../i18n'
 import { formatDay, formatTime } from '../ui/dates'
@@ -31,7 +32,7 @@ export function groupState(
   poll: Poll,
   votes: PollVotes | null | undefined,
   author: string | undefined,
-  now = Date.now(),
+  now = serverNow(),
 ): GroupState {
   const size = poll.size ?? MIN_SIZE
   const people = [...(author ? [author] : []), ...(votes?.joined ?? [])]
@@ -47,7 +48,7 @@ export function groupState(
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 
 /** "Starts today at 21:00", "Started · closes in 1 h 20 min", "Closed". */
-export function groupWhen(poll: Poll, now = Date.now()): string {
+export function groupWhen(poll: Poll, now = serverNow()): string {
   if (pollEnded(poll, now)) return t('groups.closed')
   if (poll.starts_at && Date.parse(poll.starts_at) > now) {
     const start = new Date(poll.starts_at)
@@ -69,7 +70,7 @@ export function groupWhen(poll: Poll, now = Date.now()): string {
 }
 
 /** What a draft lacks before it can be sent, if anything. */
-export function groupProblem(game: string, startsAt: string | null, now = Date.now()) {
+export function groupProblem(game: string, startsAt: string | null, now = serverNow()) {
   if (!game.trim()) return t('groups.writeTheGame')
   if (startsAt !== null) {
     const at = Date.parse(startsAt)

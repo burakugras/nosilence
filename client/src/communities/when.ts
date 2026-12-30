@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../data/clock'
 import { t } from '../i18n'
 import { formatDate, formatDateTime, formatDay, formatTime } from '../ui/dates'
 
@@ -6,7 +7,7 @@ import { formatDate, formatDateTime, formatDay, formatTime } from '../ui/dates'
 export function when(iso: string) {
   const time = formatTime(iso)
   const days = Math.round(
-    (new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000,
+    (serverDate().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000,
   )
   if (days === 0) return t('communities.today2', { time })
   if (days === 1) return t('communities.yesterday', { time })
@@ -20,7 +21,7 @@ export function when(iso: string) {
 export function whenAhead(iso: string) {
   const time = formatTime(iso)
   const days = Math.round(
-    (new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000,
+    (new Date(iso).setHours(0, 0, 0, 0) - serverDate().setHours(0, 0, 0, 0)) / 86_400_000,
   )
   if (days === 0) return t('communities.todayAt', { time })
   if (days === 1) return t('communities.tomorrowAt', { time })
@@ -36,7 +37,7 @@ export const dayOf = (iso: string) => new Date(iso).toDateString()
  */
 export function dayLabel(iso: string) {
   const days = Math.round(
-    (new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000,
+    (serverDate().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000,
   )
   if (days === 0) return `${t('communities.today')} · ${formatDay(iso)}`
   if (days === 1) return `${t('communities.yesterdayDay')} · ${formatDay(iso)}`

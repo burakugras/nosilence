@@ -27,6 +27,8 @@ defmodule NosilenceWeb.DesktopCors do
       conn
       |> put_resp_header("access-control-allow-origin", origin)
       |> put_resp_header("vary", "origin")
+      # The app keeps the server's time, for a computer whose clock is off (ADR 0193).
+      |> put_resp_header("access-control-expose-headers", "date")
 
     if conn.method == "OPTIONS" do
       conn

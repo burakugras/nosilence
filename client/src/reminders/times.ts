@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { serverDate } from '../data/clock'
 /**
  * The ready times of "Remind me" (ADR 0120): in 20 minutes, in an hour, in
  * three hours, tomorrow at 9, next Monday at 9. Local time, to the minute.
@@ -11,7 +12,7 @@ export type ReminderChoice = {
 
 const MINUTE = 60_000
 
-export function reminderChoices(now = new Date()): ReminderChoice[] {
+export function reminderChoices(now = serverDate()): ReminderChoice[] {
   const ahead = (minutes: number) => {
     const d = new Date(now.getTime() + minutes * MINUTE)
     d.setSeconds(0, 0)
