@@ -333,4 +333,4 @@ export const deleteMessage = (id: string) =>
 
 /** A 60-second ticket for opening the real-time connection. */
 export const fetchSocketTicket = () =>
-  request<{ token: string; user_id: string }>('/api/socket-token', { method: 'POST' })
+  request<{ token: string; user_id?: string }>('/api/socket-token', { method: 'POST' })

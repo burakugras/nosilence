@@ -52,6 +52,15 @@ describe('away in a call (ADR 0134)', () => {
     expect(getControls().away).toBe(true)
   })
 
+  it('speaking left over from before the microphone went off is no sign', () => {
+    act(() => reportCall({ speaking: ['me'] }))
+    minutes(5.5)
+    expect(getControls().away).toBe(true)
+    act(() => reportCall({ talking: false }))
+    expect(getControls().away).toBe(true)
+    act(() => reportCall({ speaking: [] }))
+  })
+
   it('does nothing when off, or when the microphone is already off', () => {
     updateVoiceSettings({ awayAfter: 0 })
     minutes(60)

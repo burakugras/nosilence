@@ -11,10 +11,10 @@ defmodule Nosilence.Saved do
 
   alias Nosilence.Accounts.User
   alias Nosilence.Communities
-  alias Nosilence.Communities.Community
+  alias Nosilence.Communities.{Community, Membership, Policy}
   alias Nosilence.{Events, Messaging, Repo, Social}
   alias Nosilence.Messaging.Message
-  alias Nosilence.Social.ConversationMessage
+  alias Nosilence.Social.{ConversationMember, ConversationMessage}
 
   @max 500
   @page 30
@@ -153,7 +153,7 @@ defmodule Nosilence.Saved do
       page = Enum.take(rows, @page)
       next = if length(rows) > @page, do: List.last(page).id
 
-      {:ok, %{saved: Enum.flat_map(page, &shown(user, &1)), next: next}}
+      {:ok, %{saved: shown(user, page), next: next}}
     end
   end
 
@@ -168,46 +168,66 @@ defmodule Nosilence.Saved do
     end
   end
 
-  defp shown(user, %Entry{message_id: id} = e) when is_binary(id) do
-    case channel_message(user, id) do
-      {m, channel} ->
-        [m] = Messaging.with_reply_previews([m], Message)
-        community = Repo.get(Community, channel.community_id)
+  # The page's entries with their messages; each kind of thing is asked for once.
+  defp shown(user, page) do
+    channel = channel_messages(user, for(%{message_id: id} <- page, id, do: id))
+    talk = conversation_messages(user, for(%{conversation_message_id: id} <- page, id, do: id))
 
-        [
-          %{
-            id: e.id,
-            saved_at: e.inserted_at,
-            kind: "channel",
-            community_id: channel.community_id,
-            community_name: community && community.name,
-            channel_name: channel.name,
-            channel_kind: channel.kind,
-            message: Messaging.to_payload(m)
-          }
-        ]
+    Enum.flat_map(page, fn e ->
+      case channel[e.message_id] || talk[e.conversation_message_id] do
+        nil -> []
+        entry -> [Map.merge(entry, %{id: e.id, saved_at: e.inserted_at})]
+      end
+    end)
+  end
 
-      nil ->
-        []
+  defp channel_messages(_user, []), do: %{}
+
+  defp channel_messages(user, ids) do
+    rows =
+      Repo.all(
+        from m in Message,
+          join: ch in assoc(m, :channel),
+          join: c in Community,
+          on: c.id == ch.community_id,
+          join: mine in Membership,
+          on: mine.community_id == c.id and mine.user_id == ^user.id,
+          where: m.id in ^ids and is_nil(m.deleted_at),
+          preload: :author,
+          select: {m, ch, c.name, mine}
+      )
+      |> Enum.filter(fn {_, _, _, mine} -> Policy.can?(mine, :view) end)
+
+    messages = rows |> Enum.map(&elem(&1, 0)) |> Messaging.with_reply_previews(Message)
+
+    for {m, {_, channel, community_name, _}} <- Enum.zip(messages, rows), into: %{} do
+      {m.id,
+       %{
+         kind: "channel",
+         community_id: channel.community_id,
+         community_name: community_name,
+         channel_name: channel.name,
+         channel_kind: channel.kind,
+         message: Messaging.to_payload(m)
+       }}
     end
   end
 
-  defp shown(user, %Entry{conversation_message_id: id} = e) do
-    case conversation_message(user, id) do
-      %ConversationMessage{} = m ->
-        [m] = Messaging.with_reply_previews([m], ConversationMessage)
+  defp conversation_messages(_user, []), do: %{}
 
-        [
-          %{
-            id: e.id,
-            saved_at: e.inserted_at,
-            kind: "conversation",
-            message: Social.to_payload(m)
-          }
-        ]
+  defp conversation_messages(user, ids) do
+    messages =
+      Repo.all(
+        from m in ConversationMessage,
+          join: mine in ConversationMember,
+          on: mine.conversation_id == m.conversation_id and mine.user_id == ^user.id,
+          where: m.id in ^ids,
+          preload: :author
+      )
+      |> Messaging.with_reply_previews(ConversationMessage)
 
-      nil ->
-        []
-    end
+    for m <- messages,
+        into: %{},
+        do: {m.id, %{kind: "conversation", message: Social.to_payload(m)}}
   end
 end

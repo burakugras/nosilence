@@ -47,7 +47,7 @@ export default {
     const asked = [];
     B.on("request", (r) => r.url().includes("around=") && asked.push(r.url()));
     await B.getByRole("button", { name: new RegExp(`^Pinned message 1 of 1, .*ilk mesaj ${tag}`) }).click();
-    await messages.locator("li.flash", { hasText: `ilk mesaj ${tag}` }).waitFor({ timeout: 10_000 });
+    await messages.locator("li[data-lit]", { hasText: `ilk mesaj ${tag}` }).waitFor({ timeout: 10_000 });
     t.expect(asked.length === 1, `one request around the message (${asked.length})`);
     await B.getByRole("button", { name: "Load newer messages" }).waitFor();
 

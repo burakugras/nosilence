@@ -84,6 +84,15 @@ describe('interaction sounds (ADR 0020)', () => {
     }
   })
 
+  it('a microphone gone in a call and back is heard, hanging up without one is not', () => {
+    reportCall({ micLost: true })
+    reportCall({ speaking: [] })
+    reportCall({ micLost: false })
+    reportCall({ micLost: true })
+    resetCallState()
+    expect(played).toEqual(['mute', 'unmute', 'mute'])
+  })
+
   it('the join sound waits for the microphone at most 1.5 s (push-to-talk opens it later)', () => {
     vi.useFakeTimers()
     try {

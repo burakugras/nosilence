@@ -133,7 +133,7 @@ describe('opening a result in its channel', () => {
     await waitFor(() => expect(list).toHaveBeenCalledWith('t1', { around: 'old' }))
     const messages = await screen.findByRole('list', { name: 'Messages' })
     await waitFor(() =>
-      expect(within(messages).getByText('old').closest('li')).toHaveClass('flash'),
+      expect(within(messages).getByText('old').closest('li')).toHaveAttribute('data-lit'),
     )
     // Taken out of the address, so the same result opens again.
     await waitFor(() => expect(window.location.search).toBe(''))

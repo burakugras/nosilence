@@ -42,7 +42,8 @@ function endSession() {
 async function refreshTicket() {
   try {
     const given = await fetchSocketTicket()
-    if (session && given.user_id !== session.userId) return endSession()
+    // A server older than this app does not say whose it is (ADR 0194).
+    if (session && given.user_id && given.user_id !== session.userId) return endSession()
     ticket = given.token
   } catch (error) {
     // Signed out: stop trying instead of retrying forever.

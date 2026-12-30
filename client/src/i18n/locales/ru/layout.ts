@@ -69,6 +69,7 @@ export default {
   sharingYourScreen: ', вы показываете экран',
   cameraOn: ', камера включена',
   theMicrophoneCouldNotBe: 'Не удалось открыть микрофон. Проверьте разрешение.',
+  microphoneLost: 'Микрофон пропал: вас никто не слышит. Подключите микрофон, чтобы продолжить.',
   leaveCall: 'Покинуть звонок',
   turnOffCamera: 'Выключить камеру',
   turnOnCamera: 'Включить камеру',

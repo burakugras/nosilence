@@ -70,6 +70,7 @@ export default {
   sharingYourScreen: ', sharing your screen',
   cameraOn: ', camera on',
   theMicrophoneCouldNotBe: 'The microphone could not be opened. Check the permission.',
+  microphoneLost: 'Your microphone is gone: nobody hears you. Plug one in to go on.',
   leaveCall: 'Leave call',
   turnOffCamera: 'Turn off camera',
   turnOnCamera: 'Turn on camera',

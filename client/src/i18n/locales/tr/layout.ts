@@ -71,6 +71,7 @@ export default {
   sharingYourScreen: ', ekranını paylaşıyorsun',
   cameraOn: ', kamera açık',
   theMicrophoneCouldNotBe: 'Mikrofon açılamadı. İzni kontrol et.',
+  microphoneLost: 'Mikrofonun gitti: kimse seni duymuyor. Devam etmek için bir mikrofon tak.',
   leaveCall: 'Aramadan ayrıl',
   turnOffCamera: 'Kamerayı kapat',
   turnOnCamera: 'Kamerayı aç',

@@ -24,7 +24,8 @@ export default {
       const stays = await say(A, `stays ${Date.now()}`);
       const goes = await say(A, `goes ${Date.now()}`);
       const shown = (id) => B.locator(`[data-message-id="${id}"]`);
-      await shown(goes).waitFor();
+      // Both: one sent before B was connected comes with the page asked for again.
+      for (const id of [stays, goes]) await shown(id).waitFor();
       await home.click();
       await B.waitForURL(APP + "/");
       // Another community is open or none: neither tells of this one's messages.
