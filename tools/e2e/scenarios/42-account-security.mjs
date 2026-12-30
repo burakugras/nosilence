@@ -5,7 +5,7 @@
 // then a recovery code), sees that browser in its devices list and signs it
 // out from there; the second browser drops to the sign-in page. Turning it off
 // at the end leaves the account as it was, even when a step fails.
-import { APP, account, call } from "../lib/api.mjs";
+import { APP, account, api } from "../lib/api.mjs";
 import { signedInPage } from "../lib/browser.mjs";
 import { base32, totp } from "../lib/totp.mjs";
 
@@ -120,8 +120,7 @@ export default {
         "only this device is left",
       );
 
-      // The second browser's next request is refused; a reload shows sign-in.
-      await second.reload();
+      // The second browser goes to the sign-in page by itself (ADR 0189).
       await second
         .getByRole("button", { name: "Sign in", exact: true })
         .waitFor({ timeout: 10_000 });
@@ -138,13 +137,23 @@ export default {
       recovery = [];
       t.expect(true, "two-step verification turns off with a code");
     } finally {
-      // Never leave it on for the next run.
-      if (recovery.length && me.cookie)
-        await call("/api/account/two-factor/disable", {
-          method: "POST",
-          cookie: me.cookie,
-          body: { code: recovery.at(-1) },
-        }).catch(() => {});
+      // Never leave it on for the next run, which could not sign in: over the
+      // limit of codes a minute it waits, and anything else is said.
+      if (recovery.length && me.cookie) {
+        const off = () =>
+          api("/api/account/two-factor/disable", {
+            method: "POST",
+            cookie: me.cookie,
+            body: { code: recovery.at(-1) },
+          });
+        let answer = await off();
+        if (answer.status === 429) {
+          await first.waitForTimeout(61_000);
+          answer = await off();
+        }
+        if (answer.status !== 200)
+          t.log(`two-step verification stays on (${answer.status})`);
+      }
       await first.context().close();
     }
     if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
