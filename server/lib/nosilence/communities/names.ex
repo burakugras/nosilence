@@ -9,7 +9,7 @@ defmodule Nosilence.Communities.Names do
     # A blank name arrives as nil (Ecto empties whitespace): required catches it.
     |> update_change(field, &(&1 && String.trim(&1)))
     |> validate_required([field])
-    |> validate_length(field, max: max)
     |> validate_format(field, ~r/\A[^\p{Cc}\p{Cf}]*\z/u, message: "has invalid characters")
+    |> Nosilence.Words.validate(field, max: max)
   end
 end

@@ -31,7 +31,8 @@ defmodule NosilenceWeb.AccountController do
       end)
 
     case Accounts.register_user(attrs) do
-      {:ok, _user} ->
+      # The same answer when the address has an account (ADR 0196).
+      done when done == {:error, :registered} or elem(done, 0) == :ok ->
         conn |> put_status(:created) |> json(%{status: "confirmation email sent"})
 
       {:error, changeset} ->

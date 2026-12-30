@@ -52,8 +52,9 @@ defmodule Nosilence.AccountsTest do
 
     test "emails are unique regardless of case" do
       user_fixture(%{"email" => "same@example.com"})
-      assert {:error, cs} = Accounts.register_user(valid_attrs(%{"email" => "SAME@example.com"}))
-      assert %{email: ["has already been taken"]} = errors_on(cs)
+
+      assert {:error, :registered} =
+               Accounts.register_user(valid_attrs(%{"email" => "SAME@example.com"}))
     end
 
     test "rejects invisible formatting characters in display names" do

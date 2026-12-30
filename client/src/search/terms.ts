@@ -27,8 +27,19 @@ const FOLD: Record<string, string> = {
   û: 'u',
 }
 
+/**
+ * Lower case, without the marks on letters (ADR 0196): "Café" and "cafe" are
+ * one word, and so are the two ways to write "é" (one character, or a letter
+ * and its mark, as copied from a Mac). Put together again at the end, for
+ * Korean syllables come apart too.
+ */
 export const fold = (text: string) =>
-  text.replace(/[İIıÇçĞğÖöŞşÜüÂâÎîÛû]/g, (c) => FOLD[c]).toLowerCase()
+  text
+    .replace(/[İIıÇçĞğÖöŞşÜüÂâÎîÛû]/g, (c) => FOLD[c])
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
 
 const FILTER = /(^|\s)(from|in):\s*[@#]?[\p{L}\p{N}_.-]+/gu
 

@@ -18,10 +18,51 @@ defmodule Nosilence.Accounts do
   Creates an unconfirmed account and emails a confirmation link.
   The user cannot sign in until the email is confirmed.
   """
+  # Whether an address is registered is told to its owner only, by email
+  # (ADR 0196): `{:error, :registered}`, for which the caller answers as usual.
   def register_user(attrs) do
-    with {:ok, user} <- %User{} |> User.registration_changeset(attrs) |> Repo.insert() do
-      deliver_confirmation(user)
-      {:ok, user}
+    # Unique is asked of the insert alone: asked before, the password would not
+    # be hashed for a known address, and the answer come sooner.
+    changeset =
+      %User{}
+      |> User.registration_changeset(attrs, validate_unique: false)
+      |> Ecto.Changeset.unique_constraint(:email)
+
+    case Repo.insert(changeset) do
+      {:ok, user} ->
+        later(fn -> deliver_confirmation(user) end)
+        {:ok, user}
+
+      {:error, %{valid?: false, errors: [email: {_, [constraint: :unique, constraint_name: _]}]}} ->
+        email = Ecto.Changeset.get_field(changeset, :email)
+        later(fn -> tell_registered(email) end)
+        {:error, :registered}
+
+      {:error, changeset} ->
+        {:error, changeset}
+    end
+  end
+
+  # Emails go out after the answer: it would take longer for an address there is.
+  defp later(fun) do
+    if Application.get_env(:nosilence, :emails_after_answer, true),
+      do:
+        Task.Supervisor.start_child(Nosilence.TaskSupervisor, fn ->
+          Nosilence.Steady.run("An email", fun)
+        end),
+      else: fun.()
+
+    :ok
+  end
+
+  # The link sets a new password, which also confirms the address: an account
+  # someone else made with it is theirs then.
+  defp tell_registered(email) do
+    with %User{} = user <- get_user_by_email(email),
+         :ok <- email_allowed(user.email) do
+      {token, row} = UserToken.build(user, "reset_password", user.email)
+      Repo.insert!(row)
+      UserNotifier.deliver_already_registered(user, link("/reset-password", token))
     end
   end
 
@@ -33,12 +74,10 @@ defmodule Nosilence.Accounts do
   Always returns `:ok`, so the answer does not reveal which emails are registered.
   """
   def resend_confirmation(email) when is_binary(email) do
-    case get_user_by_email(email) do
-      %User{confirmed_at: nil} = user -> deliver_confirmation(user)
-      _ -> :ok
-    end
-
-    :ok
+    later(fn ->
+      with %User{confirmed_at: nil} = user <- get_user_by_email(email),
+           do: deliver_confirmation(user)
+    end)
   end
 
   @doc "Confirms the email behind a confirmation token. Tokens work once."
@@ -329,14 +368,14 @@ defmodule Nosilence.Accounts do
 
   @doc "Emails a reset link if the account exists. Always returns `:ok`."
   def request_password_reset(email) when is_binary(email) do
-    with %User{} = user <- get_user_by_email(email),
-         :ok <- email_allowed(user.email) do
-      {token, row} = UserToken.build(user, "reset_password", user.email)
-      Repo.insert!(row)
-      UserNotifier.deliver_password_reset(user, link("/reset-password", token))
-    end
-
-    :ok
+    later(fn ->
+      with %User{} = user <- get_user_by_email(email),
+           :ok <- email_allowed(user.email) do
+        {token, row} = UserToken.build(user, "reset_password", user.email)
+        Repo.insert!(row)
+        UserNotifier.deliver_password_reset(user, link("/reset-password", token))
+      end
+    end)
   end
 
   @doc "Whether a reset link still works, without using it (ADR 0107)."

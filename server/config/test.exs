@@ -116,3 +116,6 @@ config :nosilence, Nosilence.ScheduledMessages.Worker, enabled: false
 
 # Attachments go to memory in tests (no object store in CI).
 config :nosilence, Nosilence.Storage, adapter: Nosilence.Storage.Memory
+
+# Emails go out within the request, so that a test finds them.
+config :nosilence, :emails_after_answer, false

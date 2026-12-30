@@ -3,6 +3,9 @@ defmodule Nosilence.Accounts.User do
   use Ecto.Schema
   import Ecto.Changeset
 
+  # A crash writes the arguments of a call to the log: never who it was about
+  # (ADR 0196).
+  @derive {Inspect, only: [:id]}
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
@@ -222,10 +225,10 @@ defmodule Nosilence.Accounts.User do
     changeset
     |> update_change(:display_name, &(&1 && String.trim(&1)))
     |> validate_required([:display_name])
-    |> validate_length(:display_name, max: @max_name)
     |> validate_format(:display_name, ~r/\A[^\p{Cc}\p{Cf}]*\z/u,
       message: "has invalid characters"
     )
+    |> Nosilence.Words.validate(:display_name, max: @max_name)
   end
 
   # The salt the login key was derived with: 16 bytes, Base64 in requests.

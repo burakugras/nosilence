@@ -294,17 +294,12 @@ defmodule Nosilence.Webhooks do
     end
   end
 
-  defp name_ok(name) when is_binary(name) do
-    case String.trim(name) do
-      "" ->
-        {:error, {:invalid, "name"}}
-
-      name ->
-        if String.length(name) <= @max_name, do: {:ok, name}, else: {:error, {:invalid, "name"}}
+  defp name_ok(name) do
+    case Nosilence.Words.optional(name, @max_name) do
+      {:ok, name} when is_binary(name) -> {:ok, name}
+      _ -> {:error, {:invalid, "name"}}
     end
   end
-
-  defp name_ok(_name), do: {:error, {:invalid, "name"}}
 
   defp room(channel) do
     count = Repo.aggregate(from(h in Hook, where: h.channel_id == ^channel.id), :count)

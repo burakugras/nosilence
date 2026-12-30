@@ -275,22 +275,8 @@ defmodule Nosilence.Moderation do
   defp timeout_length(_), do: {:error, {:invalid, "seconds"}}
 
   defp reason(params) do
-    case params["reason"] do
-      nil ->
-        {:ok, nil}
-
-      text when is_binary(text) ->
-        text = String.trim(text)
-
-        cond do
-          text == "" -> {:ok, nil}
-          String.length(text) > @max_reason -> {:error, {:invalid, "reason"}}
-          true -> {:ok, text}
-        end
-
-      _ ->
-        {:error, {:invalid, "reason"}}
-    end
+    with :error <- Nosilence.Words.optional(params["reason"], @max_reason),
+         do: {:error, {:invalid, "reason"}}
   end
 
   defp cast(id) do

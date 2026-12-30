@@ -19,10 +19,6 @@ defmodule Nosilence.Messaging do
   alias Nosilence.Messaging.{Message, ReadState}
   alias Nosilence.{Polls, Reactions, Repo, Threads}
 
-  # Control characters (except tab and newline) and bidirectional overrides,
-  # which can make text display differently from what was sent.
-  @forbidden ~r/[\x{0000}-\x{0008}\x{000B}-\x{001F}\x{007F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u
-
   # Channel messages are sealed with a community key version (ADR 0030).
   @encryption "community"
 
@@ -186,7 +182,54 @@ defmodule Nosilence.Messaging do
   """
   def send_message(%User{} = user, channel_id, content, params \\ %{}) do
     with {:ok, channel, membership} <- message_channel(user, channel_id, :send_message),
-         :ok <- Communities.may_write(channel, membership),
+         do:
+           once(Message, user, {:channel_id, channel.id}, params, fn ->
+             send_new(user, channel, membership, content, params)
+           end)
+  end
+
+  @doc """
+  Sends a message once (ADR 0196). The author's app gives each a number
+  (`"client_id"`, a UUID): when the answer was lost on the way it asks again
+  with the same one, and gets the message that was made. `fun` makes it.
+  """
+  def once(schema, user, place, params, fun) do
+    case Ecto.UUID.cast(params["client_id"] || Ecto.UUID.generate()) do
+      {:ok, id} ->
+        with nil <- sent_before(schema, user, place, id) do
+          try do
+            fun.()
+          rescue
+            # Both arrived at the same moment.
+            e in Ecto.ConstraintError ->
+              if e.constraint =~ "client_id",
+                do: sent_before(schema, user, place, id) || {:error, {:invalid, "client_id"}},
+                else: reraise(e, __STACKTRACE__)
+          end
+        end
+
+      :error ->
+        {:error, {:invalid, "client_id"}}
+    end
+  end
+
+  defp sent_before(schema, user, {field, place_id}, client_id) do
+    found =
+      Repo.one(
+        from m in schema,
+          where:
+            m.author_id == ^user.id and m.client_id == ^client_id and
+              field(m, ^field) == ^place_id
+      )
+
+    if found do
+      [message] = with_reply_previews([Map.put(found, :author, user)], schema)
+      {:ok, message}
+    end
+  end
+
+  defp send_new(user, channel, membership, content, params) do
+    with :ok <- Communities.may_write(channel, membership),
          {:ok, root} <- thread_root(channel.id, params["thread"], user.id),
          :ok <- Nosilence.AutoModeration.check_pace(channel, membership, root),
          {:ok, files} <- Nosilence.Attachments.prepare(user, params["attachments"], :refs),
@@ -202,6 +245,7 @@ defmodule Nosilence.Messaging do
         %Message{
           channel_id: channel.id,
           author_id: user.id,
+          client_id: params["client_id"],
           content: sealed.content,
           encryption: @encryption,
           key_version: sealed.key_version,
@@ -1181,7 +1225,7 @@ defmodule Nosilence.Messaging do
     |> validate_required([:text])
     |> validate_length(:text, max: max)
     |> validate_change(:text, fn :text, value ->
-      if String.valid?(value) and not Regex.match?(@forbidden, value),
+      if Nosilence.Words.allowed?(value),
         do: [],
         else: [text: "contains characters that are not allowed"]
     end)

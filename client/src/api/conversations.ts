@@ -119,6 +119,7 @@ export const sendConversationSealed = async (id: string, body: SealedBody) =>
       await request<{ message: ConversationMessage }>(`/api/conversations/${id}/messages`, {
         method: 'POST',
         body: { ...body, mention: undefined },
+        once: !!body.client_id,
       })
     ).message,
   )

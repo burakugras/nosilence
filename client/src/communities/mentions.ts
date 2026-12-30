@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '../i18n'
 import type { Mentions } from '../api/messages'
+import { fold } from '../search/terms'
 
 /** Someone who can be mentioned with @username (ADR 0017). */
 export type Mentionable = { id: string; username?: string | null; display_name: string }
 
-// The @word being typed, right before the caret.
-const TYPING = /(^|\s)@([a-z0-9_.]*)$/i
+// The @word being typed, right before the caret: a username, or the start of
+// a name in any alphabet.
+const TYPING = /(^|\s)@([\p{L}\p{M}\p{N}_.]*)$/u
 
 /** The @word being typed before `caret`, as `{ start, query }`, or null. */
 export function typingMention(text: string, caret: number) {
   const match = TYPING.exec(text.slice(0, caret))
   if (!match) return null
-  return { start: caret - match[2].length - 1, query: match[2].toLowerCase() }
+  return { start: caret - match[2].length - 1, query: fold(match[2]) }
 }
 
 /** Who to suggest for `query`: names that start with it first. */
@@ -37,7 +39,7 @@ export function suggestions(
     .filter((p) => p.username)
     .map((p) => {
       const u = p.username!.toLowerCase()
-      const d = p.display_name.toLowerCase()
+      const d = fold(p.display_name)
       const rank = u.startsWith(query) ? 0 : d.startsWith(query) ? 1 : u.includes(query) ? 2 : -1
       return { p, rank }
     })

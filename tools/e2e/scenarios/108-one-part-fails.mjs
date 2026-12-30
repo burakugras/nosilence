@@ -21,7 +21,8 @@ export default {
       const json = await response.json();
       for (const k of Object.keys(json))
         if (Array.isArray(json[k])) json[k] = [{ user: null }];
-      await route.fulfill({ response, json });
+      // One still on its way when the route is taken off is answered by then.
+      await route.fulfill({ response, json }).catch(() => {});
     };
     await B.getByRole("link", { name: /^Home(,|$)/ })
       .first()

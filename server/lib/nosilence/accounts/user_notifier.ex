@@ -33,6 +33,31 @@ defmodule Nosilence.Accounts.UserNotifier do
     end)
   end
 
+  @doc "Someone signed up with the address of an account (ADR 0196): only its owner hears it."
+  def deliver_already_registered(user, url) do
+    in_language(user, fn ->
+      deliver(
+        user.email,
+        gettext("You already have a Nosilence account"),
+        gettext(
+          """
+          Hi %{name},
+
+          Someone tried to create a Nosilence account with this email address, but there already is one.
+
+          If it was you, sign in as usual. If you do not know the password, set a new one with this link:
+
+          %{url}
+
+          The link works once and expires in 1 hour. If it was not you, ignore this email; nothing has changed.
+          """,
+          name: user.display_name,
+          url: url
+        )
+      )
+    end)
+  end
+
   def deliver_password_reset(user, url) do
     in_language(user, fn ->
       deliver(

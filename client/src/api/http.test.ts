@@ -117,6 +117,21 @@ describe('asking again (ADR 0185)', () => {
     }
   })
 
+  it('asks again for a change that happens once (ADR 0196)', async () => {
+    askAgainForTests([1, 1])
+    try {
+      const fetchFn = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('gone'))
+        .mockResolvedValue(new Response('{"message":1}', { status: 201 }))
+      const answer = await request('/api/x', { method: 'POST', body: {}, once: true, fetchFn })
+      expect(answer).toEqual({ message: 1 })
+      expect(fetchFn).toHaveBeenCalledTimes(2)
+    } finally {
+      askAgainForTests([])
+    }
+  })
+
   it('never sends a change twice, and takes a no at once', async () => {
     askAgainForTests([1, 1])
     try {

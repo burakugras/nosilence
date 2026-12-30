@@ -74,11 +74,14 @@ defmodule Nosilence.Search do
   defp asks_nothing?(%{terms: [], from: nil, in: nil}), do: true
   defp asks_nothing?(_), do: false
 
-  @doc "Turkish letters folded, then lower case: what the search index holds."
+  @doc "Lower case, letters without their marks: what the search index holds (ADR 0196)."
   def fold(text) do
     text
     |> String.replace(~r/[İIıÇçĞğÖöŞşÜüÂâÎîÛû]/u, &Map.fetch!(@fold, &1))
     |> String.downcase()
+    |> String.normalize(:nfd)
+    |> String.replace(~r/[\x{0300}-\x{036F}]/u, "")
+    |> String.normalize(:nfc)
   end
 
   @doc """

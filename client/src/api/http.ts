@@ -59,6 +59,8 @@ type Options = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   fetchFn?: typeof fetch
+  /** A change that happens once however often it is asked for (ADR 0196): asked again, as reading is. */
+  once?: boolean
   /** Let the request finish even if the page is closing. */
   keepalive?: boolean
 }
@@ -117,11 +119,12 @@ function parsed(text: string): unknown {
  * it. The desktop app sends its stored token as a bearer header instead.
  *
  * Reading asks again, so a server that starts anew for a moment is not
- * noticed. Changing something never does: it may have happened.
+ * noticed. Changing something does not, for it may have happened, unless the
+ * server can tell that it is the same change (`once`).
  */
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const reading = !options.method || options.method === 'GET'
-  for (const wait of reading ? askAgainAfter() : []) {
+  for (const wait of reading || options.once ? askAgainAfter() : []) {
     const asked = Date.now()
     try {
       return await requestOnce<T>(path, options)
