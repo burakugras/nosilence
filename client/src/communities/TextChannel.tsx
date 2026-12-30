@@ -40,6 +40,7 @@ import { filterText } from './channel/filterText'
 import { CHANNEL_API, type MessageApi } from './channel/messageApi'
 import { MessageRow } from './channel/MessageRow'
 import { ReactionChoices } from './channel/Reactions'
+import { messagesKey } from './keptMessages'
 import { useHistory } from './channel/useHistory'
 import { useJumps } from './channel/useJumps'
 import { useLatestPage } from './channel/useLatestPage'
@@ -195,7 +196,7 @@ export function TextChannel({
 
   // A thread keeps its own messages (ADR 0114): sharing the channel's showed
   // the channel's above the thread, and the thread's in the channel.
-  const keptKey = thread ? `messages:${channel.id}:thread:${thread}` : `messages:${channel.id}`
+  const keptKey = messagesKey(channel.id, thread)
   const loaded = useHistory(keptKey, !!focusId)
   const { history, historyNowRef, update } = loaded
   const messages = history?.messages
@@ -235,6 +236,7 @@ export function TextChannel({
     thread,
     currentUserId,
     keptKey,
+    communityId: source?.kind === 'channel' ? source.communityId : undefined,
     generation,
     backOnline,
     loaded,

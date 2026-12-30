@@ -3,13 +3,11 @@ import { useEffect, useRef } from 'react'
 import type { Message } from '../../api/messages'
 import { keep, recall } from '../../data/memoryCache'
 import { t } from '../../i18n'
+import { KEPT_MESSAGES, type KeptMessages } from '../keptMessages'
 import { merge, reconcile } from '../messageHistory'
 import type { MessageApi } from './messageApi'
-import type { KeptMessages, LoadedHistory } from './useHistory'
+import type { LoadedHistory } from './useHistory'
 import type { ReadersPlace } from './useReadersPlace'
-
-/** The latest messages a channel keeps in memory for the next visit (ADR 0080). */
-const KEPT_MESSAGES = 50
 
 /** Loads the latest page, and keeps it for the next visit. */
 export function useLatestPage({
@@ -18,6 +16,7 @@ export function useLatestPage({
   thread,
   currentUserId,
   keptKey,
+  communityId,
   generation,
   backOnline,
   loaded,
@@ -30,6 +29,8 @@ export function useLatestPage({
   thread?: string
   currentUserId: string
   keptKey: string
+  /** The community it is in, if any: what is kept goes with it (ADR 0192). */
+  communityId?: string
   /** Both change when the latest page must be asked for again. */
   generation: number
   backOnline: number
@@ -107,17 +108,21 @@ export function useLatestPage({
   useEffect(() => {
     if (!history || history.hasNewer) return
     const tail = history.messages.slice(-KEPT_MESSAGES)
-    keep<KeptMessages>(keptKey, {
-      messages: tail,
-      hasMore: history.hasMore || history.messages.length > tail.length,
-      readSeq: savedSeqRef.current,
-    })
-  }, [history, keptKey, savedSeqRef])
+    keep<KeptMessages>(
+      keptKey,
+      {
+        messages: tail,
+        hasMore: history.hasMore || history.messages.length > tail.length,
+        readSeq: savedSeqRef.current,
+      },
+      communityId,
+    )
+  }, [history, keptKey, communityId, savedSeqRef])
   useEffect(
     () => () => {
       const last = recall<KeptMessages>(keptKey)
-      if (last) keep<KeptMessages>(keptKey, { ...last, readSeq: savedSeqRef.current })
+      if (last) keep<KeptMessages>(keptKey, { ...last, readSeq: savedSeqRef.current }, communityId)
     },
-    [keptKey, savedSeqRef],
+    [keptKey, communityId, savedSeqRef],
   )
 }

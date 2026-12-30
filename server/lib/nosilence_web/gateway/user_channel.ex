@@ -308,8 +308,11 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
     before = socket.assigns.communities
 
-    for id <- MapSet.difference(before, now),
-        do: Phoenix.PubSub.unsubscribe(Nosilence.PubSub, Events.community_topic(id))
+    for id <- MapSet.difference(before, now) do
+      Phoenix.PubSub.unsubscribe(Nosilence.PubSub, Events.community_topic(id))
+      # The app forgets what it kept of it, whichever page is open (ADR 0192).
+      push(socket, "community_left", %{community_id: id})
+    end
 
     for id <- MapSet.difference(now, before),
         do: Phoenix.PubSub.subscribe(Nosilence.PubSub, Events.community_topic(id))

@@ -11,6 +11,7 @@ import { followSaved } from './saved/savedStore'
 import { followReminders } from './reminders/remindersStore'
 import { followScheduled } from './scheduled/scheduledStore'
 import { followConversationTyping } from './typing/typingStore'
+import { onSessionEnd } from './gateway/phoenixGateway'
 import { onDeepLink } from './platform'
 import { inviteToken } from './communities/inviteLink'
 import { SignedOutInvite } from './communities/InviteCard'
@@ -44,7 +45,7 @@ import { KeyGate } from './keys/KeyGate'
 import { startUserLive } from './gateway/userLive'
 import { AppLayout } from './layout/AppLayout'
 import { startMessageNotifications } from './notifications/notifications'
-import { isDesktop } from './platform'
+import { clearSessionToken, isDesktop } from './platform'
 import { navigate, useLocation } from './router'
 import { closeDialog, openUserSettings, useOpenDialog } from './settings/settingsDialog'
 import { UserSettingsDialog } from './parts'
@@ -181,9 +182,11 @@ export default function App({ loadUser = currentUser }: Props) {
     navigate('/', { replace: true })
   }, [signedIn, path])
 
-  async function onSignOut() {
-    await signOut()
-    if (user) await forgetKeys(user.id)
+  // Nothing of the account stays on the device: its keys, what was kept in
+  // memory (decrypted messages among it), and the page itself (ADR 0192).
+  const leave = useCallback(async () => {
+    // A browser that keeps nothing has none to forget.
+    if (userId) await forgetKeys(userId).catch(() => {})
     forgetKeyrings()
     forgetKept()
     forgetDrafts()
@@ -192,7 +195,19 @@ export default function App({ loadUser = currentUser }: Props) {
     setUser(null)
     // A fresh start: the next account begins at its own home (ADR 0096).
     startOver('/login')
+  }, [userId])
+  async function onSignOut() {
+    await signOut()
+    await leave()
   }
+  // Signed out from another device: the same here, without being asked.
+  useEffect(() => {
+    if (!userId) return
+    return onSessionEnd(() => {
+      if (isDesktop) void clearSessionToken()
+      void leave()
+    })
+  }, [userId, leave])
 
   // Links from emails work whether or not the user is signed in.
   if (path === '/confirm')
@@ -317,10 +332,7 @@ export default function App({ loadUser = currentUser }: Props) {
             user={user}
             onUserChange={setUser}
             onSignOut={() => void onSignOut()}
-            onDeleted={() => {
-              setUser(null)
-              navigate('/login', { replace: true })
-            }}
+            onDeleted={() => void leave()}
           />
         </DialogGuard>
       )}

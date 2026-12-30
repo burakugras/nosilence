@@ -44,6 +44,7 @@ import { useCommunity } from './communityContext'
 import { groups, toggleCategory, useCollapsedCategories } from './channelLayout'
 import { refreshCommunities } from './communityList'
 import { EventsEntry } from './events/EventsEntry'
+import { readyWhenNear } from './readyChannels'
 import { outranks } from './roles'
 import { useJoinVoice } from './useJoinVoice'
 import { confirmAction } from '../ui/confirm'
@@ -158,6 +159,7 @@ export function CommunitySidebar({
             .filter(Boolean)
             .join(' ')}
           aria-current={c.id === openChannelId ? 'page' : undefined}
+          {...readyWhenNear(community.id, c.id)}
         >
           <Icon name={channelIcon(c)} />
           <RowName
@@ -264,6 +266,7 @@ export function CommunitySidebar({
               .filter(Boolean)
               .join(' ')}
             aria-current={c.id === openChannelId ? 'page' : undefined}
+            {...readyWhenNear(community.id, c.id)}
             aria-label={
               t('communities.chat', { name: c.name }) +
               (mentioned > 0 ? t('communities.mentionsLabel', { count: mentioned }) : '') +

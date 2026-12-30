@@ -6,6 +6,7 @@ import { t } from '../i18n'
  */
 import { useSyncExternalStore } from 'react'
 import { listConversations, type ConversationSummary } from '../api/conversations'
+import { forgetKeptOf } from '../data/memoryCache'
 import { onUserEvent } from '../gateway/userLive'
 
 let list: ConversationSummary[] | undefined
@@ -13,6 +14,8 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<() => void>()
 
 function set(next: ConversationSummary[] | undefined) {
+  // No longer in a group: nothing of it stays in memory (ADR 0192).
+  if (next) for (const c of list ?? []) if (!next.some((n) => n.id === c.id)) forgetKeptOf(c.id)
   list = next
   listeners.forEach((l) => l())
 }
