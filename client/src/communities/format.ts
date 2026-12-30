@@ -26,15 +26,20 @@ export type Block =
 
 type Rule = {
   pattern: RegExp
-  node: (m: RegExpExecArray) => Node
+  /** `depth`: how many marks it is inside of. */
+  node: (m: RegExpExecArray, depth: number) => Node
 }
 
+/** Marks inside marks are read this deep; further in they stay as written (ADR 0191). */
+const MAX_DEPTH = 10
+
 const inner =
-  (type: 'bold' | 'italic' | 'underline' | 'strike' | 'spoiler') => (m: RegExpExecArray) =>
-    ({ type, children: parseInline(m[1]) }) as Node
+  (type: 'bold' | 'italic' | 'underline' | 'strike' | 'spoiler') =>
+  (m: RegExpExecArray, depth: number) =>
+    ({ type, children: parseInline(m[1], depth + 1) }) as Node
 
 /** Address characters that end a sentence rather than the address. */
-const TRAILING = /[.,:;!?'"]+$/
+const TRAILING = '.,:;!?\'"'
 
 // Tried at every position; the earliest match wins, then the first rule.
 const RULES: Rule[] = [
@@ -61,7 +66,8 @@ const RULES: Rule[] = [
 const STARTS = /[\\`|*_~h<]/g
 
 /** Inline formatting of one paragraph or quote. */
-export function parseInline(text: string): Node[] {
+export function parseInline(text: string, depth = 0): Node[] {
+  if (depth >= MAX_DEPTH) return text ? [{ type: 'text', text }] : []
   const out: Node[] = []
   let plain = ''
   let i = 0
@@ -81,7 +87,7 @@ export function parseInline(text: string): Node[] {
       const m = rule.pattern.exec(text)
       if (!m) continue
       let length = m[0].length
-      let node = rule.node(m)
+      let node = rule.node(m, depth)
       if (node.type === 'link') {
         const url = trimLink(node.url)
         length = url.length
@@ -109,12 +115,17 @@ export function parseInline(text: string): Node[] {
 
 /** An address without the punctuation after it; a closing bracket only if it opened. */
 function trimLink(url: string) {
-  let u = url.replace(TRAILING, '')
-  while (u.endsWith(')') && count(u, '(') < count(u, ')')) u = u.slice(0, -1).replace(TRAILING, '')
-  return u
+  let open = 0
+  for (const c of url) open += c === '(' ? 1 : c === ')' ? -1 : 0
+  let end = url.length
+  while (end > 0)
+    if (TRAILING.includes(url[end - 1])) end--
+    else if (url[end - 1] === ')' && open < 0) {
+      open++
+      end--
+    } else break
+  return url.slice(0, end)
 }
-
-const count = (s: string, c: string) => s.split(c).length - 1
 
 // ```js + a new line names the language; the rest, up to the closing ```, is code.
 const FENCE = /```(?:([\w+-]{1,20})\n)?\n?([\s\S]*?)```/g

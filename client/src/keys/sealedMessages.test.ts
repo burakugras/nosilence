@@ -90,23 +90,9 @@ vi.mock('../api/groupKeys', () => ({
         .filter((p) => have.length > 0 && p.versions.length > 0),
     }
   },
-  createKey: async (
-    _p: unknown,
-    version: number,
-    envelopes: Record<string, { sealed: string; signature: string }>,
-    escrow: string,
-  ) => {
-    const same = Object.keys(envelopes).sort().join() === Object.keys(server.members).sort().join()
-    if (version !== (server.version ?? 0) + 1 || !same)
+  createKey: async (_p: unknown, version: number, escrow: string) => {
+    if (version !== (server.version ?? 0) + 1)
       throw new ApiError("the community's key has changed", 409)
-    for (const [user_id, e] of Object.entries(envelopes))
-      server.envelopes.set(`${version}|${user_id}`, {
-        ...e,
-        user_id,
-        version,
-        sealed_by: server.me,
-        sealer_public_key: null,
-      })
     server.escrows.set(version, escrow)
     server.version = version
     server.rotation = false

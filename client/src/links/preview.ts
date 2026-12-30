@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react'
 import { postForBlob, request } from '../api/http'
 import type { AttachmentMeta, Prepared } from '../attachments/files'
 import { parseMessage, type Node } from '../communities/format'
+import { MAX_DESCRIPTION, MAX_SITE, MAX_TITLE } from './limits'
 import { desktopPreviewImage, desktopPreviewPage, isDesktop } from '../platform'
 
 /** A card as a message carries it. */
@@ -24,10 +25,7 @@ export type LinkPreview = {
 /** A card being written: its picture not sent yet. */
 export type LinkDraft = Omit<LinkPreview, 'image'> & { picture?: Prepared }
 
-export const MAX_TITLE = 200
-export const MAX_DESCRIPTION = 300
-export const MAX_SITE = 60
-/** The largest side of a preview's picture. */
+export /** The largest side of a preview's picture. */
 const PICTURE_SIDE = 400
 
 /** The first `https` link of a message, outside code and spoilers. */

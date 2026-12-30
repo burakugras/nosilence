@@ -18,7 +18,9 @@ defmodule NosilenceWeb.Endpoint do
     websocket: [
       check_origin: {NosilenceWeb.Endpoint, :allowed_origin?, []},
       # For the traffic log: the connection's IP address and port.
-      connect_info: [:peer_data, :x_headers]
+      connect_info: [:peer_data, :x_headers],
+      # The largest message is a call's key change (under 300 KB in Base64).
+      max_frame_size: 512_000
     ],
     longpoll: false
 

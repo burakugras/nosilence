@@ -40,7 +40,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
   alias Nosilence.Accounts.User
   alias Nosilence.{Communities, Events, NotificationSettings, Profiles, Repo, Social}
   alias Nosilence.Communities.{Channel, Community}
-  alias NosilenceWeb.Gateway.Presence
+  alias NosilenceWeb.Gateway.{Pace, Presence}
   alias Phoenix.Socket.Broadcast
 
   intercept [
@@ -171,11 +171,14 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
     # The calls going on in the user's conversations (ADR 0110).
     push(socket, "calls", %{calls: Nosilence.Calls.for_user(user.id)})
-    {:noreply, socket |> sync_presence() |> follow_friends() |> push_activity()}
+    {:noreply, socket |> show_presence() |> follow_friends() |> push_activity()}
   end
 
   def handle_info({:profile_changed, fields}, socket),
-    do: {:noreply, sync_presence(assign(socket, :profile, fields))}
+    do: {:noreply, show_presence(assign(socket, :profile, fields))}
+
+  def handle_info(:presence_turn, socket),
+    do: {:noreply, Pace.presence_turn(socket, &show_presence/1)}
 
   # A friend's connections changed: tell the app their status now.
   def handle_info(
@@ -315,7 +318,7 @@ defmodule NosilenceWeb.Gateway.UserChannel do
 
     # Asked again once the new ones are heard: a removal between the question
     # and the subscription is not missed (ADR 0189).
-    if MapSet.subset?(now, before), do: sync_presence(socket), else: follow(socket)
+    if MapSet.subset?(now, before), do: show_presence(socket), else: follow(socket)
   end
 
   # Follow exactly the user's friends' presence; on join (or when friends
@@ -432,12 +435,15 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     end
   end
 
+  # What the user's app changes, at a pace the others can follow (ADR 0191).
+  defp sync_presence(socket), do: Pace.presence(socket, &show_presence/1)
+
   # This connection's entries: on the user's friend topic and on each of their
   # community topics. Tracked, updated, or left out (invisible, or a community
   # the user left).
-  defp sync_presence(%{assigns: %{profile: nil}} = socket), do: socket
+  defp show_presence(%{assigns: %{profile: nil}} = socket), do: socket
 
-  defp sync_presence(%{assigns: %{profile: profile} = assigns} = socket) do
+  defp show_presence(%{assigns: %{profile: profile} = assigns} = socket) do
     user_id = assigns.user.id
     meta = Map.merge(profile, %{idle: assigns.idle, voice_channel_id: nil, game: assigns.game})
 
@@ -454,12 +460,13 @@ defmodule NosilenceWeb.Gateway.UserChannel do
     for topic <- MapSet.difference(tracked, wanted), do: Presence.untrack(self(), topic, user_id)
 
     for topic <- MapSet.intersection(tracked, wanted),
+        assigns[:shown] != meta,
         do: Presence.update(self(), topic, user_id, meta)
 
     for topic <- MapSet.difference(wanted, tracked),
         do: Presence.track(self(), topic, user_id, meta)
 
-    assign(socket, :tracked, wanted)
+    assign(socket, tracked: wanted, shown: meta)
   end
 
   # A game's name as shown: trimmed, without control characters; empty is none.
