@@ -337,6 +337,7 @@ export function EventForm({
         </label>
       </section>
       <div className="dialog-actions">
+        <FormMessage text={message} reserve={false} />
         <button type="button" className="secondary" onClick={onCancel}>
           {t('communities.cancel')}
         </button>
@@ -348,7 +349,6 @@ export function EventForm({
               : t('communities.createEvent')}
         </button>
       </div>
-      <FormMessage text={message} reserve={false} />
     </form>
   )
 }

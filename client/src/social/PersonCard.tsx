@@ -193,7 +193,7 @@ export function PersonCard({
                   )
               }}
             >
-              <Icon name="ban" /> {t('social.block')}
+              <Icon name="user-x" /> {t('social.block')}
             </button>
           </>
         )}

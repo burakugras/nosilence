@@ -33,7 +33,7 @@
 }
 
 /* All / Mentions / Replies: a quiet segmented control, the chosen one
-   raised. Six filters do not fit one line of the panel in every language;
+   filled (call.css). Six filters do not fit one line of the panel in every language;
    a row that scrolled sideways (ADR 0140) left the end ones half hidden and
    hard to press, so they sit in two rows of three, all whole (ADR 0153). */
 .inbox-kinds {
@@ -59,12 +59,6 @@
   color: var(--text-muted);
   font-size: var(--text-s);
   font-weight: 600;
-}
-
-.inbox-kinds button[aria-pressed='true'] {
-  background: var(--bg-raised);
-  color: var(--text);
-  box-shadow: var(--shadow-s);
 }
 
 .inbox-unread {

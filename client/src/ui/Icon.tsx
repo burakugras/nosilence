@@ -82,6 +82,8 @@ const PATHS = {
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
   // Taking a member out of a community, and banning them.
   'user-minus': 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 3a4 4 0 100 8 4 4 0 000-8zM22 11h-6',
+  'user-x':
+    'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 3a4 4 0 100 8 4 4 0 000-8zM17 8l5 5M22 8l-5 5',
   ban: 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8',
   poll: 'M5 20V10M12 20V4M19 20v-7',
   thread: 'M4 5h16v10H10l-5 4v-4H4zM8 9h8M8 12h5',

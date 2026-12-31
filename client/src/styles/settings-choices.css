@@ -46,7 +46,7 @@ fieldset.choice-cards > p {
 
 /* No single word left on a second line (ADR 0176). */
 .toggle-row .level-hint {
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .toggle-row input {

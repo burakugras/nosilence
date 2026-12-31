@@ -137,8 +137,8 @@ export function ReportDialog({
               onChange={(e) => setNote(e.target.value)}
             />
           </label>
-          <FormMessage reserve={false} text={error} />
           <div className="dialog-actions">
+            <FormMessage text={error} reserve={false} />
             <button type="button" className="secondary" onClick={onClose}>
               {t('reports.cancel')}
             </button>

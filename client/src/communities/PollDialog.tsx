@@ -121,6 +121,7 @@ export function PollDialog({
           </select>
         </label>
         <div className="dialog-actions">
+          <FormMessage text={message} reserve={false} />
           <button type="button" className="secondary" onClick={onClose}>
             {t('communities.cancel')}
           </button>
@@ -128,7 +129,6 @@ export function PollDialog({
             {sending ? t('communities.sending') : t('communities.sendPoll')}
           </button>
         </div>
-        <FormMessage text={message} reserve={false} />
       </form>
     </Dialog>
   )

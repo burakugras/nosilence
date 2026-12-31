@@ -29,25 +29,20 @@
   text-overflow: ellipsis;
 }
 
-.column-tabs button[aria-selected='true'] {
-  background: var(--bg-raised);
-  color: var(--text);
-  /* A small one: a panel's own shadow would lie over what is below. */
-  box-shadow: var(--shadow-s);
+/* The chosen one of a few, wherever they stand side by side (tabs, filters,
+   durations): filled with the accent, softly (Burak's choice, ADR 0203). */
+.column-tabs button[aria-selected='true'],
+.inbox-kinds button[aria-pressed='true'],
+.segmented label.on {
+  background: var(--accent-soft);
+  /* The accent alone is too faint on its own fill in some colours. */
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+  font-weight: 600;
 }
 
 /* Two tabs of the same weight (the GIF picker's, ADR 0096): equal halves. */
 .column-tabs.even {
   grid-template-columns: 1fr 1fr;
-}
-
-/* On a panel of the raised colour that colour marks nothing: the chosen one
-   is filled with the accent, softly (Burak's choice). */
-.column-tabs.even button[aria-selected='true'] {
-  background: var(--accent-soft);
-  /* The accent alone is too faint on its own fill in some colours. */
-  color: color-mix(in srgb, var(--accent) 70%, var(--text));
-  box-shadow: none;
 }
 
 .column-tabs .icon {
