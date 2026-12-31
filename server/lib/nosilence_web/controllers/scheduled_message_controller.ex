@@ -51,5 +51,5 @@ defmodule NosilenceWeb.ScheduledMessageController do
     do:
       params
       |> SealedParams.params()
-      |> Map.merge(Map.take(params, ~w(channel_id conversation_id send_at)))
+      |> Map.merge(Map.take(params, ~w(client_id channel_id conversation_id send_at)))
 end

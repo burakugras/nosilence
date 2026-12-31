@@ -46,6 +46,8 @@ export default {
     // A's app seals; what goes in is swapped at the last moment, and what
     // comes out is sent by hand, so that A's own page stays as it is.
     await A.addInitScript(() => {
+      // The page is shared with later scenarios, which also open about:blank.
+      if (!crypto.subtle) return;
       const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
       crypto.subtle.encrypt = (how, key, data) => {
         const put = window.__inside;

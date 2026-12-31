@@ -50,7 +50,7 @@ const wire = (over: Partial<ScheduledWire> = {}): ScheduledWire => ({
 function fakeServer(list: ScheduledWire[]) {
   const server = {
     list: vi.fn(async () => list),
-    create: vi.fn(async (body: { ciphertext: string; send_at: string }) =>
+    create: vi.fn(async (body: { ciphertext: string; send_at: string; client_id: string }) =>
       wire({ id: 'new', ciphertext: body.ciphertext, send_at: body.send_at }),
     ),
     update: vi.fn(async (id: string, body: { ciphertext?: string; send_at?: string }) => {
@@ -153,7 +153,11 @@ describe('scheduled messages (ADR 0121)', () => {
       channel_id: 'ch',
       thread: 'root',
       send_at: when.toISOString(),
+      client_id: expect.any(String) as string,
     })
+    // The same message, so the same number (ADR 0198).
+    const [first, second] = server.create.mock.calls.map(([body]) => body.client_id)
+    expect(second).toBe(first)
   })
 
   it('shows those going here; one held for a new key is sealed again at once', async () => {

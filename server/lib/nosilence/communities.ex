@@ -40,6 +40,22 @@ defmodule Nosilence.Communities do
   named in the owner's language (ADR 0084).
   """
   def create_community(%User{} = user, attrs) do
+    Nosilence.Once.run(attrs, &owned_with(user, &1), &make_community(user, attrs, &1))
+  end
+
+  defp owned_with(user, number) do
+    found =
+      Repo.one(
+        from c in Community,
+          join: m in Membership,
+          on: m.community_id == c.id and m.user_id == ^user.id and m.role == "owner",
+          where: c.client_id == ^number
+      )
+
+    found && {:ok, found}
+  end
+
+  defp make_community(user, attrs, number) do
     template = attrs["template"] || "blank"
 
     with :ok <- may_make(user, template) do
@@ -48,7 +64,8 @@ defmodule Nosilence.Communities do
       user
       |> creation(
         Map.merge(attrs, %{"welcome" => welcome, "rules" => rules}),
-        Templates.layout(template, user.locale)
+        Templates.layout(template, user.locale),
+        number
       )
       |> Repo.transaction()
       |> case do
@@ -81,9 +98,16 @@ defmodule Nosilence.Communities do
     end
   end
 
-  @doc "How many a person may own, or a community may have: `:owned`, `:channels`, `:invites`."
+  @doc "How many a person may own or be in, or a community may have."
   def most(what) do
-    key = %{owned: :max_owned, channels: :max_channels, invites: :max_invites}[what]
+    key =
+      %{
+        owned: :max_owned,
+        joined: :max_joined,
+        channels: :max_channels,
+        invites: :max_invites
+      }[what]
+
     Application.fetch_env!(:nosilence, __MODULE__) |> Keyword.fetch!(key)
   end
 
@@ -92,12 +116,12 @@ defmodule Nosilence.Communities do
          do: {:error, :rate_limited, rule, ms}
   end
 
-  defp creation(user, attrs, layout) do
+  defp creation(user, attrs, layout, number) do
     base =
       Multi.new()
       |> Multi.insert(
         :community,
-        %Community{}
+        %Community{client_id: number}
         |> Community.changeset(attrs)
         |> Community.welcome_changeset(Map.take(attrs, ["welcome", "rules"]))
       )
@@ -449,20 +473,29 @@ defmodule Nosilence.Communities do
   ## Channels
 
   def create_channel(%User{} = user, community_id, attrs) do
-    with {:ok, membership} <- authorize(user, community_id, :create_channel),
-         {:ok, category_id} <- channel_category(membership.community_id, attrs),
-         :ok <- room_for_channel(membership.community_id) do
+    with {:ok, membership} <- authorize(user, community_id, :create_channel) do
+      cid = membership.community_id
+      Nosilence.Once.run(attrs, &channel_with(cid, &1), &make_channel(cid, attrs, &1))
+    end
+  end
+
+  defp channel_with(cid, number) do
+    with %Channel{} = channel <- Repo.get_by(Channel, client_id: number, community_id: cid),
+         do: {:ok, channel}
+  end
+
+  defp make_channel(cid, attrs, number) do
+    with {:ok, category_id} <- channel_category(cid, attrs),
+         :ok <- room_for_channel(cid) do
       last =
-        Repo.one(
-          from ch in Channel,
-            where: ch.community_id == ^membership.community_id,
-            select: max(ch.position)
-        ) || 0
+        Repo.one(from ch in Channel, where: ch.community_id == ^cid, select: max(ch.position)) ||
+          0
 
       %Channel{
-        community_id: membership.community_id,
+        community_id: cid,
         position: last + 1,
-        category_id: category_id
+        category_id: category_id,
+        client_id: number
       }
       |> Channel.changeset(Map.take(attrs, ["name", "kind", "capacity"]))
       |> Repo.insert()
@@ -694,16 +727,26 @@ defmodule Nosilence.Communities do
           cond do
             Repo.get_by(Membership, community_id: cid, user_id: user.id) -> :already
             Nosilence.Moderation.banned?(cid, user.id) -> {:error, :banned}
-            true -> use_invite(user, invite)
+            true -> with :ok <- may_join(user), do: use_invite(user, invite)
           end
         end)
 
       case joined do
         :already -> joined_community(cid)
         :ok -> announce_join(user, invite)
-        {:error, _} = error -> error
+        error -> error
       end
     end
+  end
+
+  # Each join is told to every member, and each leaving costs a new key for all
+  # (ADR 0030): coming and going without end would be work for everyone.
+  defp may_join(user) do
+    mine = from m in Membership, where: m.user_id == ^user.id
+
+    if Repo.aggregate(mine, :count) >= most(:joined),
+      do: {:error, :too_many_joined},
+      else: hit(:community_join, user)
   end
 
   # The link is used up or over, but the user is in: with its last use, say.

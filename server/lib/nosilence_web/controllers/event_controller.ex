@@ -7,6 +7,12 @@ defmodule NosilenceWeb.EventController do
 
   action_fallback NosilenceWeb.FallbackController
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+
+  plug :per_user,
+       :community_change
+       when action in [:create, :update, :delete, :start, :finish, :skip, :interest]
+
   def index(conn, %{"community_id" => id}) do
     with {:ok, events} <- ScheduledEvents.list(conn.assigns.current_user, id),
          do: json(conn, %{events: events})
@@ -55,6 +61,7 @@ defmodule NosilenceWeb.EventController do
     do:
       Map.take(
         params,
-        ~w(title description channel_id location starts_at ends_at repeat time_zone repeat_until)
+        ~w(client_id title description channel_id location starts_at ends_at repeat time_zone
+           repeat_until)
       )
 end

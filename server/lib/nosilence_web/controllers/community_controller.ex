@@ -9,6 +9,31 @@ defmodule NosilenceWeb.CommunityController do
 
   action_fallback NosilenceWeb.FallbackController
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+
+  # What every member's app hears of (ADR 0198).
+  plug :per_user,
+       :community_change
+       when action in [
+              :update,
+              :set_welcome,
+              :delete,
+              :remove_member,
+              :set_role,
+              :disconnect_voice,
+              :rename_channel,
+              :slow_mode,
+              :announcement,
+              :word_filter,
+              :delete_channel,
+              :reorder_channels,
+              :create_channel,
+              :create_category,
+              :rename_category,
+              :delete_category,
+              :set_layout
+            ]
+
   def index(conn, _params) do
     user = conn.assigns.current_user
     communities = Communities.list_communities(user)
@@ -88,7 +113,7 @@ defmodule NosilenceWeb.CommunityController do
   def create(conn, params) do
     case Communities.create_community(
            conn.assigns.current_user,
-           Map.take(params, ["name", "template"])
+           Map.take(params, ["name", "template", "client_id"])
          ) do
       {:ok, community} ->
         conn
@@ -302,7 +327,7 @@ defmodule NosilenceWeb.CommunityController do
   # Categories and the channel list's order (ADR 0036). Owner only.
 
   def create_category(conn, %{"id" => id} = params) do
-    case Categories.create(conn.assigns.current_user, id, params["name"]) do
+    case Categories.create(conn.assigns.current_user, id, params["name"], params) do
       {:ok, cat} ->
         conn |> put_status(:created) |> json(%{category: %{id: cat.id, name: cat.name}})
 

@@ -3,6 +3,7 @@ defmodule NosilenceWeb.Router do
   use NosilenceWeb, :router
 
   import NosilenceWeb.UserAuth
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
 
   pipeline :api do
     plug :accepts, ["json"]
@@ -13,6 +14,8 @@ defmodule NosilenceWeb.Router do
 
   pipeline :authenticated do
     plug :require_authenticated
+    # All a user asks for, together (ADR 0198).
+    plug :per_user, :request
   end
 
   # Full-page navigations to and from Google: no JSON content negotiation.

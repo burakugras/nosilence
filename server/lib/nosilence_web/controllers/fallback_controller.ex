@@ -89,6 +89,16 @@ defmodule NosilenceWeb.FallbackController do
         )
       )
 
+  def call(conn, {:error, :too_many_joined}),
+    do:
+      error(
+        conn,
+        :unprocessable_entity,
+        gettext("You can be in up to %{count} communities. Leave one first.",
+          count: Nosilence.Communities.most(:joined)
+        )
+      )
+
   def call(conn, {:error, :too_many_channels}),
     do:
       error(

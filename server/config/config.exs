@@ -151,13 +151,26 @@ config :nosilence, Nosilence.RateLimit,
   # things made per user (ADR 0183): more than anyone needs, less than a script
   community_create: [limit: 10, window: 60 * 60_000],
   conversation_create: [limit: 30, window: 60 * 60_000],
-  invite_create: [limit: 30, window: 10 * 60_000]
+  invite_create: [limit: 30, window: 10 * 60_000],
+  # Everything a user asks for (ADR 0198): several open tabs starting at once
+  # stay far below it, a script that would take the server from others does not
+  request: [limit: 600, window: 10_000],
+  # changes every member's app hears of, per user: channels, events, roles, bans
+  community_change: [limit: 100, window: 60_000],
+  # joins through invites, per user
+  community_join: [limit: 20, window: 10 * 60_000],
+  # downloads of all of one's data
+  data_export: [limit: 5, window: 60 * 60_000]
 
 # How many of each there may be at a time (ADR 0183).
 config :nosilence, Nosilence.Communities,
   max_owned: 50,
+  max_joined: 200,
   max_channels: 200,
   max_invites: 100
+
+# Devices signed in to one account (ADR 0198): the longest unused go first.
+config :nosilence, Nosilence.AccountSecurity, max_sessions: 100
 
 # How long "I'm here" lasts before it ends by itself (ADR 0178).
 config :nosilence, NosilenceWeb.Gateway.Ready, minutes: 60

@@ -33,6 +33,7 @@ defmodule Nosilence.ScheduledMessages do
 
     schema "scheduled_messages" do
       belongs_to :author, Nosilence.Accounts.User
+      field :client_id, :binary_id
       field :channel_id, :binary_id
       field :conversation_id, :binary_id
       field :content, :binary
@@ -57,6 +58,15 @@ defmodule Nosilence.ScheduledMessages do
   the current key. `{:ok, entry}` or an error.
   """
   def schedule(%User{} = user, content, params) do
+    Nosilence.Once.run(params, &made_before(user, &1), &make(user, content, params, &1))
+  end
+
+  defp made_before(user, number) do
+    with %Entry{} = entry <- Repo.get_by(Entry, client_id: number, author_id: user.id),
+         do: {:ok, entry}
+  end
+
+  defp make(user, content, params, number) do
     with {:ok, place, field, id} <- place_of(user, params),
          :ok <- no_extras(params),
          {:ok, at} <- FutureTime.parse(params["send_at"], "send_at"),
@@ -66,6 +76,7 @@ defmodule Nosilence.ScheduledMessages do
         Repo.insert!(
           %Entry{
             author_id: user.id,
+            client_id: number,
             content: sealed.content,
             key_version: sealed.key_version,
             params: kept(params, sealed),

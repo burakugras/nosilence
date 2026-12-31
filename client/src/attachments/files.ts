@@ -10,6 +10,7 @@ import { t } from '../i18n'
  */
 import { request } from '../api/http'
 import type { IconName } from '../ui/Icon'
+import { drawable } from './pictureSize'
 
 /** What a message keeps of a file (and the link the server adds). */
 export type AttachmentMeta = {
@@ -95,8 +96,12 @@ export type Prepared = {
 
 /** A picture made at most 2048 px and saved again as WebP; other files as they are. */
 export async function prepare(file: File): Promise<Prepared> {
-  if (!REENCODED.includes(file.type) || typeof createImageBitmap !== 'function')
-    return { blob: file, name: file.name, type: file.type || 'application/octet-stream' }
+  if (!REENCODED.includes(file.type) || typeof createImageBitmap !== 'function') {
+    // Too large to be drawn by those who get it (ADR 0198): a file to save.
+    const shown = !isImage(file.type) || drawable(new Uint8Array(await file.arrayBuffer()))
+    const type = (shown && file.type) || 'application/octet-stream'
+    return { blob: file, name: file.name, type }
+  }
   const bitmap = await createImageBitmap(file)
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
   const width = Math.round(bitmap.width * scale)
@@ -249,6 +254,9 @@ function opening(meta: AttachmentMeta): OpenedFile {
         key,
         await res.arrayBuffer(),
       )
+      // It would take all memory the moment it is drawn (ADR 0198).
+      if (isImage(meta.type) && !drawable(new Uint8Array(plain)))
+        throw new Error('not a picture to draw', { cause: 422 })
       return URL.createObjectURL(new Blob([plain], { type: shownType(meta.type) }))
     })()
     const fresh: OpenedFile = { link, size: meta.size, shown: 0, stays: false }

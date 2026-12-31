@@ -351,18 +351,25 @@ defmodule Nosilence.Social do
   end
 
   @doc "A group conversation with some of the user's friends (up to ten people in all)."
-  def create_group(%User{} = user, member_ids, name \\ nil) do
+  def create_group(%User{} = user, member_ids, name \\ nil, params \\ %{}) do
     with {:ok, ids} <- cast_ids(member_ids),
          ids <- Enum.uniq(ids) -- [user.id],
          true <- length(ids) in 2..(@max_group - 1) || {:error, {:invalid, "members"}},
          true <- Enum.all?(ids, &friends?(user.id, &1)) || {:error, {:invalid, "members"}},
-         {:ok, name} <- group_name(name),
-         :ok <- may_create(user) do
-      conversation =
-        create_conversation(%{kind: "group", name: name, owner_id: user.id}, [user.id | ids])
-
-      {:ok, conversation}
+         {:ok, name} <- group_name(name) do
+      Nosilence.Once.run(params, &made_before(user, &1), fn number ->
+        with :ok <- may_create(user) do
+          group = %{kind: "group", name: name, owner_id: user.id, client_id: number}
+          {:ok, create_conversation(group, [user.id | ids])}
+        end
+      end)
     end
+  end
+
+  defp made_before(user, number) do
+    with %Conversation{} = c <-
+           Repo.get_by(Conversation, client_id: number, owner_id: user.id),
+         do: {:ok, c}
   end
 
   @doc "Adds the user's friends to a group they are in."

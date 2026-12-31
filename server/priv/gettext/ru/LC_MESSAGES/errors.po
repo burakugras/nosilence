@@ -110,7 +110,7 @@ msgstr "должно быть не меньше %{number}"
 msgid "must be equal to %{number}"
 msgstr "должно быть равно %{number}"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:249
+#: lib/nosilence_web/controllers/fallback_controller.ex:259
 #, elixir-autogen, elixir-format
 msgid "can change again on %{date}"
 msgstr "можно снова изменить %{date}"
@@ -135,7 +135,7 @@ msgstr "выберите голосовой канал или место, но �
 msgid "choose a voice channel or write a place"
 msgstr "выберите голосовой канал или укажите место"
 
-#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#: lib/nosilence_web/controllers/privacy_controller.ex:31
 #, elixir-autogen, elixir-format
 msgid "choose up to three members of each community"
 msgstr "выберите до трёх участников каждого сообщества"
@@ -145,7 +145,7 @@ msgstr "выберите до трёх участников каждого со�
 msgid "contains characters that are not allowed"
 msgstr "содержит недопустимые символы"
 
-#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#: lib/nosilence_web/controllers/privacy_controller.ex:24
 #, elixir-autogen, elixir-format
 msgid "does not match your email"
 msgstr "не совпадает с вашим адресом электронной почты"
@@ -175,7 +175,7 @@ msgstr "этот язык не поддерживается"
 msgid "is not a voice channel here"
 msgstr "здесь не голосовой канал"
 
-#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#: lib/nosilence_web/controllers/privacy_controller.ex:38
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr "неверно"

@@ -9,6 +9,7 @@ defmodule Nosilence.Communities.Category do
 
   schema "channel_categories" do
     field :name, :string
+    field :client_id, :binary_id
     # Order among the community's categories, chosen by the owner.
     field :position, :integer, default: 0
     belongs_to :community, Nosilence.Communities.Community

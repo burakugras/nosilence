@@ -9,6 +9,7 @@ defmodule Nosilence.Social.Conversation do
   schema "conversations" do
     field :kind, :string
     field :name, :string
+    field :client_id, :binary_id
     field :direct_key, :string
     # Someone left the group: the next message goes with a new key (ADR 0031).
     field :key_rotation_needed, :boolean, default: false

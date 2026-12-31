@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageApi } from '../communities/channel/messageApi'
 import { request } from './http'
+import { makeOnce } from './makeOnce'
 import {
   cursorQuery,
   type Message,
@@ -38,10 +39,13 @@ export const openDirect = async (userId: string) =>
 
 export const createGroup = async (memberIds: string[], name: string) =>
   (
-    await request<{ conversation: { id: string } }>('/api/conversations', {
-      method: 'POST',
-      body: { member_ids: memberIds, name },
-    })
+    await makeOnce(['group', memberIds, name], (client_id) =>
+      request<{ conversation: { id: string } }>('/api/conversations', {
+        method: 'POST',
+        body: { member_ids: memberIds, name, client_id },
+        once: true,
+      }),
+    )
   ).conversation.id
 
 export const renameGroup = (id: string, name: string) =>
