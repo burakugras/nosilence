@@ -55,7 +55,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
 
     o = authed(owner)
     {:ok, message} = send_text(owner, text.id, "hello")
-    {:ok, reply} = send_text(member, text.id, "in a thread", %{"thread_id" => message.id})
+    {:ok, reply} = send_text(member, text.id, "in a thread", %{"thread" => message.id})
 
     %{"category" => %{"id" => category}} =
       o |> post(~p"/api/communities/#{c.id}/categories", %{name: "Cat"}) |> created!()
@@ -85,7 +85,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
     %{"id" => sound} =
       authed(owner) |> post(~p"/api/communities/#{c.id}/sounds", %{bytes: 900}) |> created!()
 
-    for {kind, id} <- [{"e", emoji}, {"s", sticker}, {"a", sound}],
+    for {kind, id} <- [{"e", emoji}, {"e", sticker}, {"s", sound}],
         do: Memory.put("#{kind}/#{id}", 900)
 
     %{"id" => report} =
@@ -365,6 +365,7 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
               "GET /api/channels/:channel_id/threads",
               "PUT /api/channels/:channel_id/threads/:thread_id/follow",
               "DELETE /api/channels/:channel_id/threads/:thread_id/follow",
+              "POST /api/channels/:channel_id/threads/:thread_id/read",
               "GET /api/messages/:id/reactions/:emoji",
               "PUT /api/messages/:id/reactions/:emoji",
               "DELETE /api/messages/:id/reactions/:emoji",
@@ -688,7 +689,6 @@ defmodule NosilenceWeb.AuthorizationProbeTest do
     "POST /api/communities/:community_id/events",
     "PATCH /api/events/:id",
     "POST /api/events/:id/skip",
-    "POST /api/channels/:channel_id/threads/:thread_id/read",
     "PUT /api/messages/:id/poll",
     "POST /api/messages/:id/poll/end",
     "GET /api/users/:user_id/avatar",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BaseKeyProvider, createKeyMaterialFromBuffer } from 'livekit-client'
+import { BaseKeyProvider, createKeyMaterialFromBuffer, type KeyInfo } from 'livekit-client'
 
 /** LiveKit's key ring has 16 slots; epoch N uses slot N mod 16. */
 export const KEYRING_SIZE = 16
@@ -20,8 +20,21 @@ export class MlsKeyProvider extends BaseKeyProvider {
     })
   }
 
+  #over = false
+
   async setEpochKey(key: Uint8Array, epoch: number) {
+    if (this.#over) return
     const material = await createKeyMaterialFromBuffer(new Uint8Array(key).buffer)
+    if (this.#over) return
     this.onSetEncryptionKey(material, undefined, epoch % KEYRING_SIZE)
+  }
+
+  /**
+   * The call is over: lets go of its keys (ADR 0200). LiveKit can keep a room
+   * that ended, and this with it, until the app closes.
+   */
+  forgetKeys() {
+    this.#over = true
+    for (const kept of this.getKeys() as Partial<KeyInfo>[]) delete kept.key
   }
 }

@@ -98,6 +98,7 @@ import {
   type NoiseLevel,
   updateVoiceSettings,
 } from './settings'
+import { noteRoom, useRoomEnd } from './roomEnd'
 import { StreamView } from './StreamView'
 import { summariseInbound, type InboundAudioSample } from './stats'
 
@@ -141,7 +142,7 @@ function createRoom() {
       }),
     },
   })
-  return { room, keyProvider }
+  return { room: noteRoom(room), keyProvider, forgetKeys: () => keyProvider.forgetKeys() }
 }
 
 /**
@@ -159,7 +160,8 @@ export function VoiceRoom({
   joinStartedAt,
   openTopic = openVoiceTopic,
 }: Props) {
-  const [{ room, keyProvider }] = useState(createRoom)
+  const [{ room, keyProvider, forgetKeys }] = useState(createRoom)
+  useRoomEnd(room, forgetKeys)
   const [status, setStatus] = useState<CallStatus>(() =>
     isE2EESupported() ? { state: 'securing' } : { state: 'ended', reason: 'unsupported' },
   )
