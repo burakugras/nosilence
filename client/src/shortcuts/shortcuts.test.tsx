@@ -9,6 +9,7 @@ import { setShortcutsOpen } from './helpStore'
 import { ariaKeys, KEYS, keyLabels, pressed, withKeys } from './keys'
 import { nextUnread, stepThrough } from './navigation'
 import { ShortcutsDialog } from './ShortcutsDialog'
+import { isSwitcherKey } from '../switcher/switcherStore'
 import { useAppShortcuts } from './useAppShortcuts'
 
 const key = (init: Partial<KeyboardEventInit> & { key: string }) =>
@@ -28,6 +29,13 @@ describe('keys', () => {
     expect(
       pressed(key({ key: 'ArrowDown', altKey: true, ctrlKey: true }), KEYS.nextCommunity),
     ).toBe(true)
+  })
+
+  it('are none when a browser fills in a saved name: its "keydown" has no key', () => {
+    const filled = new Event('keydown') as KeyboardEvent
+    expect(filled.key).toBeUndefined()
+    expect(pressed(filled, KEYS.mute)).toBe(false)
+    expect(isSwitcherKey(Object.assign(filled, { ctrlKey: true }))).toBe(false)
   })
 
   it('are shown as labels, in tooltips and for assistive technology', () => {

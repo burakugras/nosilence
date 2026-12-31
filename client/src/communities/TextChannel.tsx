@@ -284,7 +284,7 @@ export function TextChannel({
         !!document.activeElement?.matches('li[data-message-id]')
       if (e.defaultPrevented || e.isComposing || !idle) return
       if (e.key === 'Escape') return markAllRead.current()
-      const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+      const printable = e.key?.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
       if (printable && composer.current && !composer.current.disabled)
         // Focused now, the key's character lands in the box.
         composer.current.focus()

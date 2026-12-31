@@ -22,7 +22,7 @@ export const useSwitcherOpen = () =>
 
 /** Ctrl+K (Cmd+K on a Mac) anywhere opens it, or closes it again. */
 export function isSwitcherKey(e: KeyboardEvent) {
-  return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'
+  return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'k'
 }
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
