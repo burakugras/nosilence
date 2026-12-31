@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { whenAhead } from '../communities/when'
 import { serverDate } from '../data/clock'
+import { formatTime, formatWeekday } from '../ui/dates'
 /**
  * The ready times of "Remind me" (ADR 0120): in 20 minutes, in an hour, in
  * three hours, tomorrow at 9, next Monday at 9. Local time, to the minute.
@@ -34,4 +36,15 @@ export function reminderChoices(now = serverDate()): ReminderChoice[] {
   ]
   if (toMonday > 1) choices.push({ key: 'nextWeek', at: nine(toMonday) })
   return choices
+}
+
+/**
+ * When a ready time is, beside its name: only what the name leaves out
+ * (ADR 0197). "In 1 hour" 14:20, "Tomorrow" 09:00, "Next week" Mon 09:00; past
+ * midnight "In 3 hours" is tomorrow 01:20.
+ */
+export function choiceTime({ key, at }: ReminderChoice, now = serverDate()) {
+  if (key === 'nextWeek') return `${formatWeekday(at)} ${formatTime(at)}`
+  if (key === 'tomorrow' || at.toDateString() === now.toDateString()) return formatTime(at)
+  return whenAhead(at.toISOString())
 }

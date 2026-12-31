@@ -34,6 +34,8 @@ import { isTouch, usePhone } from '../ui/phone'
 import { Popover } from '../ui/Popover'
 import { Skeleton } from '../ui/Skeleton'
 import { toast } from '../ui/toasts'
+import { MoreTools } from '../ui/MoreTools'
+import { SavedButton } from '../saved/SavedButton'
 import { ToolSheet } from '../ui/ToolSheet'
 import { StreamSlot } from '../voice/StreamSlot'
 import { Composer } from './channel/Composer'
@@ -457,42 +459,45 @@ export function TextChannel({
         <span className="topic">{subtitle}</span>
         {phone && headerAction}
         <ToolSheet label={t('phone.more')} news={threadList.unread > 0}>
-          {threads && (
-            <button
-              type="button"
-              className="icon-button with-badge"
-              aria-label={
-                threadList.unread > 0
-                  ? t('communities.threadsWithNewReplies', { threadsUnread: threadList.unread })
-                  : t('communities.threads')
-              }
-              aria-haspopup="dialog"
-              aria-expanded={!!threadsAnchor}
-              title={t('communities.threads')}
-              onClick={(e) => {
-                if (threadsAnchor) return setThreadsAnchor(null)
-                setThreadsAnchor(e.currentTarget)
-                threadList.reload()
-              }}
-            >
-              <Icon name="thread" />
-              {threadList.unread > 0 && <span className="icon-badge">{threadList.unread}</span>}
-            </button>
-          )}
           {!thread && (
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('communities.pinnedMessages')}
-              aria-haspopup="dialog"
-              aria-expanded={!!pinsAnchor}
-              title={t('communities.pinnedMessages')}
-              onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
-            >
-              <Icon name="pin" />
-            </button>
+            <MoreTools label={t('phone.more')} news={threadList.unread > 0}>
+              {threads && (
+                <button
+                  type="button"
+                  className="icon-button with-badge"
+                  aria-label={
+                    threadList.unread > 0
+                      ? t('communities.threadsWithNewReplies', { threadsUnread: threadList.unread })
+                      : t('communities.threads')
+                  }
+                  aria-haspopup="dialog"
+                  aria-expanded={!!threadsAnchor}
+                  title={t('communities.threads')}
+                  onClick={(e) => {
+                    if (threadsAnchor) return setThreadsAnchor(null)
+                    setThreadsAnchor(e.currentTarget)
+                    threadList.reload()
+                  }}
+                >
+                  <Icon name="thread" />
+                  {threadList.unread > 0 && <span className="icon-badge">{threadList.unread}</span>}
+                </button>
+              )}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t('communities.pinnedMessages')}
+                aria-haspopup="dialog"
+                aria-expanded={!!pinsAnchor}
+                title={t('communities.pinnedMessages')}
+                onClick={(e) => setPinsAnchor(pinsAnchor ? null : e.currentTarget)}
+              >
+                <Icon name="pin" />
+              </button>
+              {api.files && <MediaButton />}
+              <SavedButton />
+            </MoreTools>
           )}
-          {!thread && api.files && <MediaButton />}
           {!phone && headerAction}
           {headerEnd}
         </ToolSheet>

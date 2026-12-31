@@ -4,11 +4,27 @@ import { describe, expect, it, vi } from 'vitest'
 import { reminderLink, reminderNotification } from '../notifications/notifications'
 import { ReminderChoices } from './ReminderChoices'
 import { changeReminder, reminderAt } from './remindersStore'
-import { reminderChoices } from './times'
+import { serverDate } from '../data/clock'
+import { choiceTime, reminderChoices } from './times'
 
 const settings = { enabled: true, preview: false } as Parameters<typeof reminderNotification>[1]
 
 describe('reminder times (ADR 0120)', () => {
+  it('says beside a ready time only what its name leaves out (ADR 0197)', () => {
+    const now = new Date(2026, 11, 23, 14, 0)
+    expect(reminderChoices(now).map((c) => choiceTime(c, now))).toEqual([
+      '14:20',
+      '15:00',
+      '17:00',
+      '09:00',
+      'Mon 09:00',
+    ])
+    // Past midnight, "in 3 hours" is another day.
+    const late = serverDate()
+    late.setHours(23, 0, 0, 0)
+    expect(choiceTime(reminderChoices(late)[2], late)).toBe('tomorrow 02:00')
+  })
+
   it('offers minutes and hours ahead, tomorrow and next Monday at nine', () => {
     // A Wednesday, 10:07:30 local time.
     const now = new Date(2026, 11, 23, 10, 7, 30)

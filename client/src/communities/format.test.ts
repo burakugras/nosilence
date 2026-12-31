@@ -82,6 +82,28 @@ describe('message formatting (ADR 0035)', () => {
     expect(parseMessage('a > b')).toEqual([{ type: 'paragraph', children: [t('a > b')] }])
   })
 
+  it('two or more lines with a dash, or numbered in order, are a list (ADR 0197)', () => {
+    expect(parseMessage('al:\n- süt\n- **un**\ntamam')).toEqual([
+      { type: 'paragraph', children: [t('al:')] },
+      { type: 'list', items: [[t('süt')], [{ type: 'bold', children: [t('un')] }]] },
+      { type: 'paragraph', children: [t('tamam')] },
+    ])
+    expect(parseMessage('3. üç\n4. dört')).toEqual([
+      { type: 'list', start: 3, items: [[t('üç')], [t('dört')]] },
+    ])
+    // As written: one line alone, numbers out of order, no space, a line, a year.
+    for (const plain of [
+      '- tamam',
+      '1. a\n1. b',
+      '-a\n-b',
+      '---\n---',
+      '2025. a\n2026. b',
+      '- \n- ',
+    ])
+      expect(parseMessage(plain)).toEqual([{ type: 'paragraph', children: [t(plain)] }])
+    expect(plainText('- *a*\n- b\n\n2. c\n3. d')).toBe('- a\n- b\n\n2. c\n3. d')
+  })
+
   it('previews lose the marks and keep spoilers hidden', () => {
     expect(plainText('**Merhaba** ||sır|| `kod` https://a.b')).toBe(
       'Merhaba (spoiler) kod https://a.b',

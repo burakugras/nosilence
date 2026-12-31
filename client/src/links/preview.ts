@@ -43,7 +43,7 @@ export function firstLink(text: string): string | undefined {
   }
   for (const block of parseMessage(text)) {
     if (block.type === 'codeblock') continue
-    const found = inNodes(block.children)
+    const found = inNodes(block.type === 'list' ? block.items.flat() : block.children)
     if (found) return found
   }
   return undefined

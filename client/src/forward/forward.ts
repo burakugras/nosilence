@@ -23,24 +23,33 @@ export async function loadTargets(currentUserId: string): Promise<ForwardTarget[
     listPlaces().catch(() => ({ communities: [], channels: [] })),
     conversationsNow() ?? listConversations(),
   ])
-  const communityName = new Map(places.communities.map((c) => [c.id, c.name]))
+  const communities = new Map(places.communities.map((c) => [c.id, c]))
   const channels = places.channels.map((ch): ForwardTarget => ({
+    picture: {
+      id: ch.community_id,
+      version: communities.get(ch.community_id)?.picture,
+      color: communities.get(ch.community_id)?.color,
+    },
     key: `channel:${ch.id}`,
     kind: 'channel',
     communityId: ch.community_id,
     channelId: ch.id,
     name: channelPlace(ch.name, ch.kind),
-    group: communityName.get(ch.community_id) ?? '',
+    group: communities.get(ch.community_id)?.name ?? '',
   }))
   const talks = conversations
     .filter((c) => c.can_write !== false)
-    .map((c): ForwardTarget => ({
-      key: `conversation:${c.id}`,
-      kind: 'conversation',
-      conversationId: c.id,
-      name: conversationTitle(c, currentUserId),
-      group: c.kind === 'direct' ? t('forward.directMessages') : t('forward.groups'),
-    }))
+    .map((c): ForwardTarget => {
+      const other = c.kind === 'direct' ? c.members.find((m) => m.id !== currentUserId) : undefined
+      return {
+        picture: { id: other?.id ?? c.id, version: other?.avatar },
+        key: `conversation:${c.id}`,
+        kind: 'conversation',
+        conversationId: c.id,
+        name: conversationTitle(c, currentUserId),
+        group: c.kind === 'direct' ? t('forward.directMessages') : t('forward.groups'),
+      }
+    })
   return [...talks, ...channels]
 }
 

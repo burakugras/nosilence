@@ -7,7 +7,7 @@
 import { currentLanguage } from '../i18n'
 import { DATE_LOCALES } from '../i18n/languages'
 
-type Formats = Record<'time' | 'day' | 'date' | 'month', Intl.DateTimeFormat>
+type Formats = Record<'time' | 'day' | 'date' | 'month' | 'weekday', Intl.DateTimeFormat>
 const made = new Map<string, Formats>()
 
 /** The formats for the language in use, made once per language. */
@@ -19,6 +19,7 @@ function formats(): Formats {
       time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
       day: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
       date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+      weekday: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
       month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
     }
     made.set(locale, f)
@@ -30,6 +31,9 @@ const asDate = (d: Date | string) => (typeof d === 'string' ? new Date(d) : d)
 
 /** "16:55" */
 export const formatTime = (d: Date | string) => formats().time.format(asDate(d))
+
+/** "Mon" */
+export const formatWeekday = (d: Date | string) => formats().weekday.format(asDate(d))
 
 /** "8 Dec" */
 export const formatDay = (d: Date | string) => formats().day.format(asDate(d))

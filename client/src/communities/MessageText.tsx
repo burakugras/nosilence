@@ -57,6 +57,21 @@ export function MessageText({
         const last = i === blocks.length - 1
         if (b.type === 'codeblock')
           return <CodeBlock key={i} text={b.text} language={b.language ?? undefined} />
+        if (b.type === 'list') {
+          const items = b.items.map((item, k) => (
+            <li key={k}>
+              {inline(item, context)}
+              {last && k === b.items.length - 1 && children}
+            </li>
+          ))
+          return b.start === undefined ? (
+            <ul key={i}>{items}</ul>
+          ) : (
+            <ol key={i} start={b.start}>
+              {items}
+            </ol>
+          )
+        }
         const content = (
           <>
             {inline(b.children, context)}

@@ -9,18 +9,18 @@
   font-weight: 600;
 }
 
-.messages li.mentions-me {
+.messages > li.mentions-me {
   background: color-mix(in srgb, var(--warning) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--warning);
 }
 
 /* The tint takes from the faint time's contrast: a step stronger (WCAG AA). */
-.messages li.mentions-me .message-head time,
-.messages li.mentions-me .edited {
+.messages > li.mentions-me .message-head time,
+.messages > li.mentions-me .edited {
   color: var(--text-muted);
 }
 
-.messages li.mentions-me:hover {
+.messages > li.mentions-me:hover {
   box-shadow:
     inset 2px 0 0 var(--warning),
     inset 0 0 0 100vmax var(--bg-hover);

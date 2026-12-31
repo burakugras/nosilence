@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* ---- The start of a channel or conversation (ADR 0074) ------------------- */
-.messages li.messages-start {
+.messages > li.messages-start {
   display: block;
   padding: var(--space-4) var(--space-4) var(--space-5);
   margin-bottom: var(--space-3);
@@ -8,12 +8,12 @@
 }
 
 /* The day's line under it separates them: no second line. */
-.messages li.messages-start:has(+ .day-divider) {
+.messages > li.messages-start:has(+ .day-divider) {
   border-bottom: 0;
   margin-bottom: 0;
 }
 
-.messages li.messages-start:hover {
+.messages > li.messages-start:hover {
   box-shadow: none;
 }
 
@@ -107,7 +107,7 @@
   font-size: var(--text-l);
 }
 
-.messages li.messages-start:has(.compact) {
+.messages > li.messages-start:has(.compact) {
   padding: var(--space-3) var(--space-4);
 }
 

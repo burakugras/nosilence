@@ -4,7 +4,8 @@ import { withNames } from './names'
  * Message formatting (ADR 0035): a small Discord-like set, parsed into a tree
  * that is drawn as elements, never as HTML.
  *
- * Blocks: ```code blocks``` and "> " quotes. Inline: `code`, ||spoiler||,
+ * Blocks: ```code blocks```, "> " quotes and lists: two or more lines in a
+ * row that start with "- ", or are numbered in order (ADR 0197). Inline: `code`, ||spoiler||,
  * **bold**, __underline__, *italic* or _italic_, ~~strike~~, and web
  * addresses as links. A backslash shows the next mark as it is (\*).
  * Links are only the addresses themselves: no hidden "[text](address)", so
@@ -22,6 +23,8 @@ export type Node =
 export type Block =
   | { type: 'paragraph'; children: Node[] }
   | { type: 'quote'; children: Node[] }
+  /** `start`: the first number of a numbered list. */
+  | { type: 'list'; start?: number; items: Node[][] }
   | { type: 'codeblock'; language: string | null; text: string }
 
 type Rule = {
@@ -148,7 +151,27 @@ export function parseMessage(text: string): Block[] {
   return blocks
 }
 
-/** Lines starting with "> " make quotes; the rest are paragraphs. */
+const BULLET = /^- +(?=\S)/
+const NUMBER = /^(\d{1,3})\. +(?=\S)/
+
+/**
+ * The list that starts at `lines[from]`, or nothing: one line alone stays as
+ * it was written ("- ok"), and so do numbers that are not in order, as a list
+ * would show others.
+ */
+function listAt(lines: string[], from: number) {
+  const first = NUMBER.exec(lines[from])
+  const start = first ? Number(first[1]) : undefined
+  const items: Node[][] = []
+  for (let i = from; i < lines.length; i++) {
+    const mark = (start === undefined ? BULLET : NUMBER).exec(lines[i])
+    if (!mark || (start !== undefined && Number(mark[1]) !== start + items.length)) break
+    items.push(parseInline(lines[i].slice(mark[0].length)))
+  }
+  return items.length > 1 ? { type: 'list' as const, start, items } : undefined
+}
+
+/** Lines starting with "> " make quotes, those of a list a list; the rest are paragraphs. */
 function textBlocks(text: string): Block[] {
   const trimmed = text.replace(/^\n/, '').replace(/\n$/, '')
   if (!trimmed) return []
@@ -161,7 +184,16 @@ function textBlocks(text: string): Block[] {
     quote = []
     para = []
   }
-  for (const line of trimmed.split('\n')) {
+  const lines = trimmed.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const list = listAt(lines, i)
+    if (list) {
+      flush()
+      blocks.push(list)
+      i += list.items.length - 1
+      continue
+    }
     const q = /^> ?(.*)$/.exec(line)
     if (q && line.startsWith('>')) {
       if (para.length) flush()
@@ -198,7 +230,15 @@ export function plainText(text: string): string {
       )
       .join('')
   return parseMessage(text)
-    .map((b) => (b.type === 'codeblock' ? b.text : inline(b.children)))
+    .map((b) =>
+      b.type === 'codeblock'
+        ? b.text
+        : b.type === 'list'
+          ? b.items
+              .map((item, i) => (b.start === undefined ? '- ' : `${b.start + i}. `) + inline(item))
+              .join('\n')
+          : inline(b.children),
+    )
     .join('\n')
 }
 
