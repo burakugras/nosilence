@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { apiOrigin } from '../platform'
+
 /**
  * The invite code in what the user pasted or opened: a whole invite link
  * (`<app>/invite?token=…`), a desktop link (`nosilence://invite/<code>`, ADR
@@ -20,6 +22,17 @@ export function inviteToken(input: string): string | undefined {
   } catch {
     return validToken(text)
   }
+}
+
+/**
+ * Where an invite link in a message opens: in the app itself when it leads to
+ * this server (ADR 0199), undefined for any other link. The page it opens
+ * still asks before joining.
+ */
+export function ownInvitePath(link: string, origins = [window.location.origin, apiOrigin]) {
+  if (!URL.canParse(link) || !origins.includes(new URL(link).origin)) return undefined
+  const token = inviteToken(link)
+  return token && `/invite?token=${encodeURIComponent(token)}`
 }
 
 /** The desktop link for an invite code. */

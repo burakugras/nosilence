@@ -21,6 +21,9 @@ vi.mock('./communityContext', () => ({
   useCommunity: () => ({ community: { id: 'k1', name: 'Agalar' } }),
 }))
 
+// The friends have tests of their own.
+vi.mock('./InviteFriends', () => ({ InviteFriends: () => null }))
+
 describe('InviteDialog (ADR 0099)', () => {
   beforeEach(() => {
     made.length = 0

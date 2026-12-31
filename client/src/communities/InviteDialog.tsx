@@ -6,11 +6,13 @@ import { FormMessage } from '../components/Field'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
 import { Dialog } from '../ui/Modal'
 import { useCommunity } from './communityContext'
+import { InviteFriends } from './InviteFriends'
 import { LIFETIMES, USES } from './inviteChoices'
 import { DEFAULT_HOURS, DEFAULT_USES, makeLink, readyLink, type Made } from './inviteLinks'
 
 /**
- * "Invite people" (ADR 0099): a small dialog with a link ready to copy. How
+ * "Invite people" (ADR 0099): the friends who can be invited (ADR 0199), and
+ * a link ready to copy for everyone else. How
  * long it lasts and how often it can be used fold under "Change"; the full
  * list of invites stays in the community's settings.
  */
@@ -68,6 +70,8 @@ export function InviteDialog() {
   return (
     <Dialog title={t('communities.inviteTo', { name: community.name })} onClose={closeDialog}>
       <div className="invite-dialog">
+        <InviteFriends />
+        <h3 className="invite-or">{t('communities.orShareALink')}</h3>
         <div className="invite-link-row">
           <input
             readOnly

@@ -2,10 +2,12 @@
 import { useTranslation } from 'react-i18next'
 import { useState, type ReactNode } from 'react'
 import { openLink } from '../platform'
+import { navigate } from '../router'
 import { CustomEmojiImage } from '../ui/CustomEmojiImage'
 import { useCustomEmojiView, type CustomEmojiView } from './customEmojiContext'
 import { CodeBlock } from './CodeBlock'
 import { onlyEmoji, parseMessage, type Node } from './format'
+import { ownInvitePath } from './inviteLink'
 import { splitMentions } from './mentions'
 
 type Person = { username: string; display_name: string }
@@ -121,7 +123,9 @@ function inline(nodes: Node[], mentions: Context): ReactNode[] {
             rel="noopener noreferrer nofollow"
             onClick={(e) => {
               e.preventDefault()
-              openLink(n.url)
+              const invite = ownInvitePath(n.url)
+              if (invite) navigate(invite)
+              else openLink(n.url)
             }}
           >
             {n.url}

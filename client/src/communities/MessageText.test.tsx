@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MessageText } from './MessageText'
 
 const opened: string[] = []
-vi.mock('../platform', () => ({ openLink: (url: string) => opened.push(url) }))
+vi.mock('../platform', () => ({
+  apiOrigin: '',
+  openLink: (url: string) => opened.push(url),
+}))
 
 describe('drawing a formatted message (ADR 0035)', () => {
   beforeEach(() => {
@@ -64,5 +67,13 @@ describe('drawing a formatted message (ADR 0035)', () => {
     expect(container.querySelector('pre code')).toHaveTextContent('**not bold**')
     // "(edited)" follows the last block.
     expect(container.querySelector('.message-text')?.lastElementChild).toHaveClass('edited')
+  })
+
+  it('an invite to this server opens in the app (ADR 0199)', () => {
+    const path = `/invite?token=${'a'.repeat(43)}`
+    render(<MessageText text={window.location.origin + path} everyone={null} />)
+    fireEvent.click(screen.getByRole('link'))
+    expect(opened).toEqual([])
+    expect(window.location.pathname + window.location.search).toBe(path)
   })
 })

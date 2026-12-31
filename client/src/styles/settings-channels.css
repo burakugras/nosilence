@@ -202,11 +202,77 @@
    choices folded under "Change", the full list one link away. */
 .invite-dialog {
   display: grid;
+  /* Not as wide as its widest row, which a narrow window cuts off. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
 .invite-dialog p {
   margin: 0;
+}
+
+/* The friends who can be invited (ADR 0199), each on a row with its button. */
+.invite-friends {
+  max-height: 264px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.invite-friends > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-m);
+}
+
+.invite-friend-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.invite-friend-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invite-friend-who strong {
+  font-weight: 600;
+}
+
+.invite-friend-who .muted {
+  font-size: var(--text-xs);
+}
+
+/* One width, so the buttons line up and none moves when its word changes. */
+.invite-friends button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 108px;
+}
+
+.invite-friends button.done {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.invite-or {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-s);
 }
 
 .invite-terms {
