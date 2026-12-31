@@ -16,12 +16,15 @@ type Keys = {
   shift?: boolean
 }
 
-/** True when the event is exactly these keys (no other modifier held). */
+/**
+ * True when the event is exactly these keys (no other modifier held). Chrome
+ * filling in a saved name or password sends a "keydown" that has no key.
+ */
 export function pressed(e: KeyboardEvent, k: Keys) {
   const mod = isMac ? e.metaKey : e.ctrlKey
   const other = isMac ? e.ctrlKey : e.metaKey
   return (
-    e.key.toLowerCase() === k.key.toLowerCase() &&
+    e.key?.toLowerCase() === k.key.toLowerCase() &&
     mod === !!k.mod &&
     e.altKey === !!k.alt &&
     e.shiftKey === !!k.shift &&
