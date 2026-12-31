@@ -12,6 +12,9 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
   0110), for its members while the call goes on; holding it is being in the
   call (`Nosilence.Calls`), and `state` tells the others the device's
   microphone, sound and screen. Leaving the group ends it at once.
+
+  Both processes behind it are watched (ADR 0201): without the group's, the
+  device starts over with fresh keys; the calls' own is told of the call again.
   """
   use Phoenix.Channel
 
@@ -38,12 +41,16 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
          # Asked again now that a removal is heard (ADR 0189).
          {:ok, _, _} <- Communities.authorize_channel(user, channel_id, :join_voice),
          {action, group_id} when is_binary(group_id) <-
-           Group.join(channel.id, user.id, self(), key_package) do
+           Group.join(channel.id, user.id, self(), key_package),
+         group when is_reference(group) <- Group.monitor(channel.id) do
       # Time in voice, for the owner's statistics (ADR 0132).
       session = Nosilence.CommunityStats.voice_started(channel, user.id)
 
       socket =
-        socket |> assign(:voice_channel_id, channel.id) |> assign(:voice_session, session)
+        socket
+        |> assign(:voice_channel_id, channel.id)
+        |> assign(:group, group)
+        |> assign(:voice_session, session)
 
       {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
     else
@@ -62,8 +69,17 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
          # Asked again now that a removal is heard (ADR 0189).
          true <- Nosilence.Social.member?(user, id),
          {action, group_id} when is_binary(group_id) <-
-           Group.join(id, user.id, self(), key_package) do
-      socket = socket |> assign(:voice_channel_id, id) |> assign(:call_id, id)
+           Group.join(id, user.id, self(), key_package),
+         group when is_reference(group) <- Group.monitor(id),
+         %{} = beginning <- Nosilence.Calls.beginning(id) do
+      socket =
+        socket
+        |> assign(:voice_channel_id, id)
+        |> assign(:group, group)
+        |> assign(:call_id, id)
+        |> assign(:call, %{beginning: beginning, meta: nil})
+        |> watch_calls()
+
       {:ok, %{action: Atom.to_string(action), group_id: Base.encode64(group_id)}, socket}
     else
       _ -> {:error, %{reason: "not_found"}}
@@ -120,7 +136,7 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     }
 
     Nosilence.Calls.update(id, socket.assigns.user.id, self(), meta)
-    {:reply, :ok, socket}
+    {:reply, :ok, assign(socket, :call, %{socket.assigns.call | meta: meta})}
   end
 
   def handle_in(_event, _payload, socket), do: {:reply, {:error, %{reason: "unknown"}}, socket}
@@ -145,6 +161,26 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
     {:noreply, socket}
   end
 
+  # The group's process is gone (ADR 0201): the app joins again, with new keys.
+  def handle_info({:DOWN, ref, :process, _, _}, %{assigns: %{group: ref}} = socket) do
+    push(socket, "reset", %{})
+    {:stop, :normal, socket}
+  end
+
+  def handle_info({:DOWN, ref, :process, _, _}, %{assigns: %{calls: ref}} = socket) do
+    Process.send_after(self(), :resume_call, 100)
+    {:noreply, socket}
+  end
+
+  def handle_info(:resume_call, socket) do
+    if Process.whereis(Nosilence.Calls) do
+      resume_call(watch_calls(socket))
+    else
+      Process.send_after(self(), :resume_call, 100)
+      {:noreply, socket}
+    end
+  end
+
   # The session was signed out (ADR 0058, 0189).
   def handle_info(%Phoenix.Socket.Broadcast{topic: "session:" <> _} = message, socket),
     do: NosilenceWeb.Gateway.Socket.end_session(socket, message)
@@ -161,6 +197,20 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
   # Out of the conversation: out of its call.
   def handle_info(:call_removed, socket), do: stop(socket)
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, socket}
+
+  defp watch_calls(socket),
+    do: assign(socket, :calls, Process.monitor(Process.whereis(Nosilence.Calls)))
+
+  defp resume_call(%{assigns: %{user: user, call_id: id, call: call}} = socket) do
+    with {:ok, targets} <- Nosilence.Social.call_targets(user, id),
+         was = Map.put(call.beginning, :member_ids, targets.member_ids),
+         :ok <- Nosilence.Calls.resume(id, user.id, self(), was) do
+      if call.meta, do: Nosilence.Calls.update(id, user.id, self(), call.meta)
+      {:noreply, socket}
+    else
+      _ -> stop(socket)
+    end
+  end
 
   defp stop(socket) do
     push(socket, "removed", %{})

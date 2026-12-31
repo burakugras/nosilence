@@ -60,6 +60,16 @@ defmodule Nosilence.Voice.Group do
     GenServer.call(ensure_started(channel_id), {:join, user_id, pid, key_package})
   end
 
+  @doc """
+  Watches the process that orders the channel's changes: a monitor, or nil when
+  it is not running. If it dies, nobody is left to change the key when someone
+  leaves, and the next to come would be alone in a group of their own, so its
+  sessions start over (ADR 0201).
+  """
+  def monitor(channel_id) do
+    with pid when is_pid(pid) <- whereis(channel_id), do: Process.monitor(pid)
+  end
+
   @doc "True if `user_id` has a live MLS session (device) in the channel's group."
   def has_session?(channel_id, user_id) do
     case whereis(channel_id) do

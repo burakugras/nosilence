@@ -26,8 +26,35 @@ describe('keys on a device', () => {
 
   it('are not taken for gone when the store fails once', async () => {
     withDb()
-    const store = unlessRefused(failing(new DOMException('disk', 'UnknownError')))
-    await expect(store.get('u')).rejects.toThrow('disk')
+    const usual = memoryStore()
+    await usual.put('u', keys)
+    const get = usual.get
+    usual.get = vi.fn(get).mockRejectedValueOnce(new DOMException('disk', 'UnknownError'))
+    expect(await unlessRefused(usual).get('u')).toEqual(keys)
+  })
+
+  it('a store that keeps failing is passed by, and nothing is written over it (ADR 0201)', async () => {
+    withDb()
+    const broken = failing(new DOMException('disk', 'UnknownError'))
+    const store = unlessRefused(broken)
+    expect(await store.get('u')).toBeUndefined()
+    await store.put('u', keys)
+    expect(await store.get('u')).toEqual(keys)
+    expect(broken.put).not.toHaveBeenCalled()
+    // Signing out still tries to take them off the disk.
+    await store.remove('u')
+    expect(broken.remove).toHaveBeenCalledWith('u')
+    expect(await store.get('u')).toBeUndefined()
+  })
+
+  it('a store that never answers does not hold the app up (ADR 0201)', async () => {
+    withDb()
+    vi.useFakeTimers()
+    const usual = { ...memoryStore(), get: vi.fn(() => new Promise<never>(() => {})) }
+    const got = unlessRefused(usual).get('u')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await got).toBeUndefined()
+    vi.useRealTimers()
   })
 
   it('go to the usual store otherwise', async () => {

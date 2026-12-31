@@ -152,7 +152,7 @@ async function fromVault(stored: StoredKeys, vaultKey: Uint8Array) {
  * else from the escrow. Then the server's copy is brought up to date: an
  * escrow if it had none, a vault sealed with the current password.
  */
-async function open(user: User, stored: StoredKeys, mine: number) {
+async function open(user: User, stored: StoredKeys, mine: number, identity?: Uint8Array) {
   const s = signedInWith?.userId === user.id ? signedInWith : undefined
   const sameSalt = s && stored.vault_salt === s.salt
   const vault = sameSalt ? await fromVault(stored, s.vaultKey) : null
@@ -171,10 +171,37 @@ async function open(user: User, stored: StoredKeys, mine: number) {
     return keep(user, { secret: fresh, publicKey: freshPublic }, mine)
   }
   const publicKey = fromBase64(stored.public_key)
-  await keep(user, { secret, publicKey }, mine, vault?.identity)
+  await keep(user, { secret, publicKey, ...(identity && { identity }) }, mine, vault?.identity)
   const vaultStale = !!s && !sameSalt
   if (!stored.has_escrow || vaultStale)
     await upload(user, secret, publicKey, true).catch(() => undefined)
+}
+
+const isBytes = (value: unknown, length: number): value is Uint8Array =>
+  value instanceof Uint8Array && value.length === length
+
+/**
+ * What the device kept can be broken, and would open no message ever, while
+ * the server has good keys (ADR 0201). The app does not wait for the
+ * encryption module to tell: it opens, and starts over if they are no pair.
+ */
+async function replaceBroken(user: User, { secret, publicKey }: SavedKeys, mine: number) {
+  const wasm = await loadWasm().catch(() => undefined)
+  if (!wasm || mine !== run) return
+  if (toBase64(wasm.accountPublic(secret)) === toBase64(publicKey)) return
+  await fromServer(user, ++run, current?.identity)
+}
+
+/** The keys from the server, or new ones for an account that has none. */
+async function fromServer(user: User, mine: number, identity?: Uint8Array) {
+  if (mine === run) set({ status: 'checking' })
+  try {
+    const stored = await myKeys()
+    if (!stored) await create(user, mine)
+    else await open(user, stored, mine, identity)
+  } catch {
+    if (mine === run) set({ status: 'failed' })
+  }
 }
 
 /** Makes sure this device has the account's keys; nothing is asked of the user. */
@@ -183,10 +210,13 @@ export async function checkKeys(user: User) {
   set({ status: 'checking' })
   try {
     const saved = await store.get(user.id)
-    if (saved) return void (await keep(user, saved, mine))
-    const stored = await myKeys()
-    if (!stored) await create(user, mine)
-    else await open(user, stored, mine)
+    const identity = isBytes(saved?.identity, 32) ? saved.identity : undefined
+    if (saved && isBytes(saved.secret, 64) && saved.publicKey instanceof Uint8Array)
+      await Promise.all([
+        replaceBroken(user, saved, mine),
+        keep(user, { ...saved, identity }, mine),
+      ])
+    else await fromServer(user, mine, identity)
   } catch {
     if (mine === run) set({ status: 'failed' })
   }

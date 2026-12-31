@@ -63,10 +63,10 @@ export function applyCallEvent(event: string, payload: unknown) {
     const state = payload as ConversationCallState
     calls = new Map(calls)
     if (state.active) calls.set(state.conversation_id, state)
-    else {
-      calls.delete(state.conversation_id)
+    else calls.delete(state.conversation_id)
+    // Over, or no longer ringing here, though its own event never came (ADR 0201).
+    if (!state.active || (me && !state.ringing.includes(me)))
       rings = rings.filter((r) => r.conversation_id !== state.conversation_id)
-    }
   } else if (event === 'call_ring') {
     const ring = payload as Ring
     // Already in that call on this device: nothing to answer.

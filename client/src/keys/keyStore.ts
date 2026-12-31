@@ -32,8 +32,11 @@ async function run<T>(mode: IDBTransactionMode, act: (s: IDBObjectStore) => IDBR
   const db = await open()
   try {
     return await new Promise<T>((resolve, reject) => {
-      const req = act(db.transaction(STORE, mode).objectStore(STORE))
-      req.onsuccess = () => resolve(req.result)
+      const tx = db.transaction(STORE, mode)
+      const req = act(tx.objectStore(STORE))
+      // Kept once the whole is: a full disk can still say no at the end.
+      tx.oncomplete = () => resolve(req.result)
+      tx.onabort = () => reject(tx.error ?? req.error)
       req.onerror = () => reject(req.error)
     })
   } finally {
@@ -58,27 +61,58 @@ const refuses = (error: unknown) =>
     ? error.name === 'SecurityError' || error.name === 'InvalidStateError'
     : typeof indexedDB === 'undefined'
 
+/** A database can hang without an error, for good. */
+const ANSWER_MS = 4_000
+const LATE = new Error('the key store does not answer')
+function answered<T>(asked: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(LATE), ANSWER_MS)
+  })
+  return Promise.race([asked, late]).finally(() => clearTimeout(timer))
+}
+
 /**
  * `usual`, or memory from the moment the browser refuses it (site data blocked,
  * some private windows): the app works, and asks the server for the keys again
- * at the next start (ADR 0189). Other errors stay errors: a store that only
- * failed once still holds this device's identity, which must not be replaced.
+ * at the next start (ADR 0189).
+ *
+ * A store that is there but does not answer, or fails twice, is left alone
+ * until the next start (ADR 0201): reading goes on from memory, so the user is
+ * not locked out, and nothing is written over what it may still hold, such as
+ * this device's identity.
  */
 export function unlessRefused(usual: KeyStore): KeyStore {
   let store = usual
   const attempt = async <T>(act: (s: KeyStore) => Promise<T>) => {
     try {
-      return await act(store)
+      return await answered(act(store))
     } catch (error) {
       if (store !== usual || !refuses(error)) throw error
       store = memoryStore()
       return act(store)
     }
   }
+  const get = (userId: string) => attempt((s) => s.get(userId))
   return {
-    get: (userId) => attempt((s) => s.get(userId)),
+    get: async (userId) => {
+      try {
+        return await get(userId).catch((e) => {
+          if (e === LATE) throw e
+          return get(userId)
+        })
+      } catch {
+        console.warn('the keys on this device cannot be read')
+        store = memoryStore()
+        return undefined
+      }
+    },
     put: (userId, keys) => attempt((s) => s.put(userId, keys)),
-    remove: (userId) => attempt((s) => s.remove(userId)),
+    // Signing out takes them off the disk too, if it can, whatever is in use.
+    remove: async (userId) => {
+      if (store !== usual) await answered(usual.remove(userId)).catch(() => undefined)
+      await attempt((s) => s.remove(userId))
+    },
   }
 }
 

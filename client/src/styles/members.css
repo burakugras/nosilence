@@ -264,3 +264,17 @@
   font-family: var(--font);
   font-size: var(--text-xs);
 }
+
+/* The end of the rows drawn so far (ADR 0201): it reaches up over the last of
+   them, so more are there before the end is seen. */
+.list-end {
+  position: relative;
+}
+
+.list-end span {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 60rem;
+  pointer-events: none;
+}

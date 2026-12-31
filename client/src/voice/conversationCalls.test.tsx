@@ -127,6 +127,17 @@ describe('calls in conversations (ADR 0110)', () => {
     expect(rings).toHaveLength(0)
   })
 
+  it('a call that no longer rings here takes its card away, though nothing said so (ADR 0201)', () => {
+    render(<RingCards />)
+    act(() => {
+      emitUserEventForTests('call_state', active())
+      emitUserEventForTests('call_ring', { conversation_id: 'g1', caller_id: 'u2' })
+    })
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument()
+    act(() => emitUserEventForTests('call_state', active({ ringing: [] })))
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
+  })
+
   it('coming online while a call rings: its card shows (ADR 0111)', () => {
     render(<RingCards />)
     act(() => emitUserEventForTests('calls', { calls: [active()] }))
