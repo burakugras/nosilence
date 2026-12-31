@@ -390,16 +390,19 @@ defmodule Nosilence.AccountSecurity do
   end
 
   @doc """
-  Keeps the `max_sessions` last used: a script signing in all day would fill
-  the table and the list with devices (ADR 0198).
+  Keeps the session just made (`new_id`) and the last used of the others, up to
+  `max_sessions`. The new one is named: several of one second have no order.
+  Without this a script signing in all day would fill the table and the list
+  with devices (ADR 0198).
   """
-  def end_old_sessions(%User{} = user) do
+  def end_old_sessions(%User{} = user, new_id) do
     most = Application.fetch_env!(:nosilence, __MODULE__) |> Keyword.fetch!(:max_sessions)
 
     old =
       from t in UserToken.by_user_query(user, "session"),
+        where: t.id != ^new_id,
         order_by: [desc: coalesce(t.last_seen_at, t.inserted_at), desc: t.inserted_at],
-        offset: ^most,
+        offset: ^(most - 1),
         select: t.id
 
     {_, ended} =

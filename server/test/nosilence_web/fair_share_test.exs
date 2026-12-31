@@ -94,6 +94,17 @@ defmodule NosilenceWeb.FairShareTest do
       assert Accounts.get_session(used)
       assert Accounts.get_session(new)
     end
+
+    test "a session just made never ends, though many are of one second", %{owner: owner} do
+      lowered(Nosilence.AccountSecurity, max_sessions: 3)
+
+      for _ <- 1..30 do
+        token = Accounts.create_session(owner)
+        assert Accounts.get_session(token)
+      end
+
+      assert Repo.aggregate(UserToken.by_user_query(owner, "session"), :count) == 3
+    end
   end
 
   describe "made once, asked for twice" do
