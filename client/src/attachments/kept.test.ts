@@ -57,6 +57,19 @@ it('of files no longer shown the oldest go past the limit; one on screen or a st
   expect(revoked).not.toContain(forGood)
 })
 
+it("another key under a file's id is another file (ADR 0204)", async () => {
+  const f = file(3)
+  const link = await openWhileShown(f).link
+  const other = await encrypt(new Uint8Array([9]).buffer)
+  bytes = other.cipher
+  const theirs = { ...f, key: other.key, iv: other.iv }
+  expect(await openWhileShown(theirs).link).not.toBe(link)
+  expect(await openWhileShown(f).link).toBe(link)
+  forgetFiles([f.id])
+  await settle()
+  expect(revoked).toHaveLength(2)
+})
+
 it('the file of a deleted message goes at once', async () => {
   const f = file(3)
   const link = await openWhileShown(f).link

@@ -73,11 +73,16 @@ export const updateEvent = async (id: string, fields: Partial<EventFields>) =>
     .event
 
 export const deleteEvent = (id: string) => request<void>(`/api/events/${id}`, { method: 'DELETE' })
-export const startEvent = (id: string) =>
-  request<void>(`/api/events/${id}/start`, { method: 'POST' })
-export const endEvent = (id: string) => request<void>(`/api/events/${id}/end`, { method: 'POST' })
+/**
+ * What is done to one time of an event says which (`starts_at` as shown): if
+ * someone else did it a moment ago, the next time is left alone (ADR 0204).
+ */
+const onTime = (what: 'start' | 'end' | 'skip') => (id: string, starts_at: string) =>
+  request<void>(`/api/events/${id}/${what}`, { method: 'POST', body: { starts_at } })
+export const startEvent = onTime('start')
+export const endEvent = onTime('end')
 /** A repeating event's next time is skipped: it moves to the one after (ADR 0066). */
-export const skipEvent = (id: string) => request<void>(`/api/events/${id}/skip`, { method: 'POST' })
+export const skipEvent = onTime('skip')
 
 export const setInterest = (id: string, interested: boolean) =>
   request<void>(`/api/events/${id}/interest`, { method: 'PUT', body: { interested } })

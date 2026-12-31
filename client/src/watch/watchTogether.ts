@@ -25,6 +25,8 @@ export const WATCH_TOPIC = 'nosilence.watch'
 export const HEARTBEAT_MS = 5000
 /** Without a word from the host this long, the session is over. */
 export const SILENT_MS = 16_000
+/** A video that has played this long is not replaced by another's (ADR 0204). */
+export const SETTLED_MS = 10_000
 /** A viewer further than this from the host jumps to the host's position. */
 export const DRIFT_S = 1
 /** Paused, everyone looks at one picture: nothing plays on to catch up with. */
@@ -56,6 +58,8 @@ type Attached = {
   selfId: string
   /** The user's name in the call, known once connected. */
   selfName: () => string
+  /** Someone's name in the call. */
+  nameOf?: (identity: string) => string
   send: (data: Uint8Array<ArrayBuffer>) => Promise<void>
 }
 
@@ -90,6 +94,9 @@ function set(change: Partial<WatchState>) {
 // A file the user chose is ours to release; an opened attachment is kept by
 // the attachments' cache for the message list.
 let ownsSrc = false
+// Since when this session is here (this device's clock), or since the user
+// came back to a call that went on without them.
+let since = 0
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -153,7 +160,8 @@ export function startWatch(source: WatchSource, src: string, ownedSrc: boolean, 
     position: start,
     startedAt: Date.now(),
   }
-  set({ session, heardAt: Date.now(), open: true, src })
+  since = Date.now()
+  set({ session, heardAt: since, open: true, src })
   send({ v: 1, t: 'session', session })
   heartbeat = window.setInterval(broadcast, HEARTBEAT_MS)
   return true
@@ -210,12 +218,16 @@ export function receiveWatch(data: Uint8Array, from: string | undefined) {
     return
   }
   if (message.t !== 'session' || !validSession(message.session)) return
-  const next = message.session
-  // Only the host speaks for a session.
-  if (next.host !== from) return
+  // Only the host speaks for a session, under their name in this call.
+  if (message.session.host !== from) return
+  const next = { ...message.session, hostName: nameFor(from, message.session.hostName) }
+  // Nor under the number of someone else's.
+  if (current && current.id === next.id && current.host !== from) return
   if (current && current.id !== next.id) {
-    // Two started at once: the earlier one stays, the other host stops.
+    // Two started at once: the earlier one stays, the other host stops. When
+    // each began is their own word, so it counts only at the beginning.
     const earlier =
+      Date.now() - since > SETTLED_MS ||
       current.startedAt < next.startedAt ||
       (current.startedAt === next.startedAt && current.id < next.id)
     if (earlier) {
@@ -230,12 +242,24 @@ export function receiveWatch(data: Uint8Array, from: string | undefined) {
     heardAt: Date.now(),
     ...(fresh ? { open: true, src: null } : {}),
   })
-  if (fresh) ownsSrc = false
+  if (fresh) {
+    ownsSrc = false
+    since = Date.now()
+  }
   watchSilence()
 }
 
-/** Someone joined the call: the host tells them what plays, without waiting. */
-export const someoneJoined = () => {
+/** A name as the call has it; what a message says only when it has none. */
+const nameFor = (identity: string, said: string) =>
+  attached?.nameOf?.(identity) || said.slice(0, 64)
+
+/**
+ * Someone joined the call: the host tells them what plays, without waiting.
+ * `alone`: nobody else was there (or the user themselves came back), so what
+ * plays here has not settled for the others.
+ */
+export const someoneJoined = (alone = false) => {
+  if (alone) since = Date.now()
   if (isHost()) broadcast()
 }
 

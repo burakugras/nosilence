@@ -130,9 +130,9 @@ export function EventsDialog({
                 }}
                 onInterest={(on) => void act(() => setInterest(e.id, on))}
                 onEdit={() => setMode({ view: 'edit', event: e })}
-                onStart={() => void act(() => startEvent(e.id))}
-                onEnd={() => void act(() => endEvent(e.id))}
-                onSkip={() => void act(() => skipEvent(e.id))}
+                onStart={() => void act(() => startEvent(e.id, e.starts_at))}
+                onEnd={() => void act(() => endEvent(e.id, e.starts_at))}
+                onSkip={() => void act(() => skipEvent(e.id, e.starts_at))}
                 onDelete={async () => {
                   if (
                     await confirmAction(

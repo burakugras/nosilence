@@ -36,18 +36,18 @@ defmodule NosilenceWeb.EventController do
          do: send_resp(conn, :no_content, "")
   end
 
-  def start(conn, %{"id" => id}) do
-    with :ok <- ScheduledEvents.start(conn.assigns.current_user, id),
+  def start(conn, %{"id" => id} = params) do
+    with :ok <- ScheduledEvents.start(conn.assigns.current_user, id, params["starts_at"]),
          do: send_resp(conn, :no_content, "")
   end
 
-  def finish(conn, %{"id" => id}) do
-    with :ok <- ScheduledEvents.finish(conn.assigns.current_user, id),
+  def finish(conn, %{"id" => id} = params) do
+    with :ok <- ScheduledEvents.finish(conn.assigns.current_user, id, params["starts_at"]),
          do: send_resp(conn, :no_content, "")
   end
 
-  def skip(conn, %{"id" => id}) do
-    with :ok <- ScheduledEvents.skip(conn.assigns.current_user, id),
+  def skip(conn, %{"id" => id} = params) do
+    with :ok <- ScheduledEvents.skip(conn.assigns.current_user, id, params["starts_at"]),
          do: send_resp(conn, :no_content, "")
   end
 

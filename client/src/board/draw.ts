@@ -70,3 +70,42 @@ export function pictureName(label: string, at = new Date()) {
   const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
   return `${label} ${day} ${two(at.getHours())}.${two(at.getMinutes())}.png`
 }
+
+/**
+ * The finished lines, painted once and kept: a board in use changes with every
+ * point, and drawing thousands of lines again each time made a full one stick
+ * (ADR 0204). Only new lines are added; it starts over when one was taken
+ * away, or the size or the colours changed.
+ */
+export function finishedLayer() {
+  const canvas = document.createElement('canvas')
+  let drawn = new Set<Stroke>()
+  let look = ''
+  return {
+    canvas,
+    /** Brings it up to date; returns how many lines it had to draw. */
+    update(strokes: readonly Stroke[], w: number, h: number, inks: string[]) {
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return 0
+      const done = new Set(strokes.filter((s) => s.done))
+      const now = `${w} ${h} ${inks.join()}`
+      if (now !== look || [...drawn].some((s) => !done.has(s))) {
+        look = now
+        drawn = new Set()
+        // Setting the size also empties it.
+        canvas.width = w
+        canvas.height = h
+      }
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      let count = 0
+      for (const s of done) {
+        if (drawn.has(s)) continue
+        drawStroke(ctx, s, w, h, inks[s.color])
+        drawn.add(s)
+        count++
+      }
+      return count
+    },
+  }
+}

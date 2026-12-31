@@ -64,6 +64,7 @@ import { listMembers } from '../api/communities'
 import type { OpenVoiceTopic } from '../gateway/types'
 import { beforeQuit } from '../platform'
 import { CallQuality, sendCallReport } from './callReport'
+import { onCallData } from './callData'
 import { brokeOff, patient, watchVoice } from './lostVoice'
 import { guardMicrophone, sentTrack, type MicrophoneGuard } from './lostMicrophone'
 import { reportCall, resetCallState, useControls, type CallStatus } from './callState'
@@ -226,17 +227,9 @@ export function VoiceRoom({
       },
       join.sound_effects !== false,
     )
-    const onData = (
-      data: Uint8Array,
-      participant?: { identity: string },
-      _kind?: unknown,
-      topic?: string,
-    ) => {
-      if (topic === SOUND_TOPIC) void receiveSound(data, participant?.identity)
-    }
-    room.on(RoomEvent.DataReceived, onData)
+    const stop = onCallData(room, SOUND_TOPIC, (data, from) => void receiveSound(data, from))
     return () => {
-      room.off(RoomEvent.DataReceived, onData)
+      stop()
       detach()
     }
   }, [room, communityId, join.identity, join.sound_effects])
@@ -252,21 +245,14 @@ export function VoiceRoom({
           ...(to ? { destinationIdentities: to } : {}),
         }),
     })
-    const onData = (
-      data: Uint8Array,
-      participant?: { identity: string },
-      _kind?: unknown,
-      topic?: string,
-    ) => {
-      if (topic !== CLIP_TOPIC || !participant) return
-      if (!receiveClipNotice(data, participant.identity)) return
-      const name = room.remoteParticipants.get(participant.identity)?.name || ''
+    const stop = onCallData(room, CLIP_TOPIC, (data, from) => {
+      if (!receiveClipNotice(data, from)) return
+      const name = room.remoteParticipants.get(from)?.name || ''
       toast(translate('voice.someoneSavedAClip', { name }))
       play('viewer')
-    }
-    room.on(RoomEvent.DataReceived, onData)
+    })
     return () => {
-      room.off(RoomEvent.DataReceived, onData)
+      stop()
       detach()
     }
   }, [room])
@@ -277,24 +263,17 @@ export function VoiceRoom({
     const detach = attachWatch({
       selfId: join.identity,
       selfName: () => room.localParticipant.name || '',
+      nameOf: (id) => room.remoteParticipants.get(id)?.name || '',
       send: (data) =>
         room.localParticipant.publishData(data, { reliable: true, topic: WATCH_TOPIC }),
     })
-    const onData = (
-      data: Uint8Array,
-      participant?: { identity: string },
-      _kind?: unknown,
-      topic?: string,
-    ) => {
-      if (topic === WATCH_TOPIC) receiveWatch(data, participant?.identity)
-    }
-    const joined = () => someoneJoined()
+    const stop = onCallData(room, WATCH_TOPIC, receiveWatch)
+    const joined = () => someoneJoined(room.remoteParticipants.size <= 1)
     const left = (p: { identity: string }) => someoneLeft(p.identity)
-    room.on(RoomEvent.DataReceived, onData)
     room.on(RoomEvent.ParticipantConnected, joined)
     room.on(RoomEvent.ParticipantDisconnected, left)
     return () => {
-      room.off(RoomEvent.DataReceived, onData)
+      stop()
       room.off(RoomEvent.ParticipantConnected, joined)
       room.off(RoomEvent.ParticipantDisconnected, left)
       detach()
@@ -328,22 +307,14 @@ export function VoiceRoom({
           ...(to ? { destinationIdentities: [to] } : {}),
         }),
     })
-    const onData = (
-      data: Uint8Array,
-      participant?: { identity: string },
-      _kind?: unknown,
-      topic?: string,
-    ) => {
-      if (topic === BOARD_TOPIC) receiveBoard(data, participant?.identity)
-    }
+    const stop = onCallData(room, BOARD_TOPIC, receiveBoard)
     const joined = (p: { identity: string }) => someoneJoinedBoard(p.identity)
     const left = (p: { identity: string }) => someoneLeftBoard(p.identity)
-    room.on(RoomEvent.DataReceived, onData)
     room.on(RoomEvent.ParticipantConnected, joined)
     room.on(RoomEvent.ParticipantDisconnected, left)
     return () => {
       gone = true
-      room.off(RoomEvent.DataReceived, onData)
+      stop()
       room.off(RoomEvent.ParticipantConnected, joined)
       room.off(RoomEvent.ParticipantDisconnected, left)
       detach()
@@ -366,21 +337,13 @@ export function VoiceRoom({
           toast(translate('voice.someoneDrewOnIt', { name }))
       },
     })
-    const onData = (
-      data: Uint8Array,
-      participant?: { identity: string },
-      _kind?: unknown,
-      topic?: string,
-    ) => {
-      if (topic === INK_TOPIC) receiveInk(data, participant?.identity)
-    }
+    const stop = onCallData(room, INK_TOPIC, receiveInk)
     const joined = (p: { identity: string }) => someoneJoinedInk(p.identity)
     const left = (p: { identity: string }) => someoneLeftInk(p.identity)
-    room.on(RoomEvent.DataReceived, onData)
     room.on(RoomEvent.ParticipantConnected, joined)
     room.on(RoomEvent.ParticipantDisconnected, left)
     return () => {
-      room.off(RoomEvent.DataReceived, onData)
+      stop()
       room.off(RoomEvent.ParticipantConnected, joined)
       room.off(RoomEvent.ParticipantDisconnected, left)
       detach()

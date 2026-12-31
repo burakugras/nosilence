@@ -204,6 +204,8 @@ export function clipName(label: string, at = new Date()) {
 export const RETELL_MS = 2000
 /** …for this long. */
 export const RETELL_FOR_MS = 60_000
+/** One person's clips are said at most this often, however many they save. */
+export const NOTICE_EVERY_MS = 5_000
 
 type NoticeLink = {
   /** The others in the call, by id. */
@@ -220,6 +222,8 @@ let link: NoticeLink | undefined
 const untold = new Map<string, { people: Set<string>; until: number }>()
 /** The others' clips already shown here: told twice, shown once. */
 const shown = new Set<string>()
+/** When each person's last one was shown. */
+const shownAt = new Map<string, number>()
 let retell: number | undefined
 
 function sendNotice(t: Notice['t'], id: string, to?: string[]) {
@@ -237,6 +241,7 @@ export function attachClipNotice(next: NoticeLink) {
     retell = undefined
     untold.clear()
     shown.clear()
+    shownAt.clear()
   }
 }
 
@@ -281,7 +286,10 @@ export function receiveClipNotice(data: Uint8Array, from: string | undefined): b
   sendNotice('heard', m.id, [from])
   const key = `${from}:${m.id}`
   if (shown.has(key)) return false
+  const now = Date.now()
+  if (now - (shownAt.get(from) ?? -Infinity) < NOTICE_EVERY_MS) return false
   shown.add(key)
+  shownAt.set(from, now)
   return true
 }
 

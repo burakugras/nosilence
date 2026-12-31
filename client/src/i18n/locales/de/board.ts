@@ -2,6 +2,7 @@
 export default {
   whiteboard: 'Whiteboard',
   openedBy: 'Geöffnet von {{name}}',
+  full: 'Das Whiteboard ist voll. Radiere etwas weg, um weiterzuzeichnen.',
   endForEveryone: 'Whiteboard für alle beenden',
   endTheWhiteboard: 'Whiteboard für alle im Anruf beenden? Die Zeichnung geht verloren.',
   end: 'Beenden',

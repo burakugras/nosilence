@@ -12,18 +12,21 @@ import {
   getBoard,
   getStrokes,
   HERE_MS,
+  isFull,
   MAX_POINTS,
+  MAX_STROKES,
   mayEnd,
   mayIEnd,
   openBoard,
   receiveBoard,
   resetBoardForTests,
+  SETTLED_MS,
   someoneJoinedBoard,
   someoneLeftBoard,
   strokesAt,
   undo,
 } from './board'
-import { pictureName } from './draw'
+import { finishedLayer, pictureName } from './draw'
 
 const sent: Record<string, unknown>[] = []
 const encode = (m: unknown) => new TextEncoder().encode(JSON.stringify(m))
@@ -37,7 +40,7 @@ beforeEach(() => {
     selfId: 'me',
     selfName: () => 'Me',
     others: () => others,
-    nameOf: (id) => (id === 'zed' ? 'Zed' : ''),
+    nameOf: (id) => ({ zed: 'Zed', eve: 'Eve' })[id] ?? '',
     send: (data, to) => {
       const message = JSON.parse(new TextDecoder().decode(data))
       sent.push(to ? { ...message, to } : message)
@@ -124,6 +127,40 @@ describe('the call whiteboard (ADR 0133)', () => {
       'zed',
     )
     expect(getBoard().board!.id).toBe('b2')
+  })
+
+  it('one that is in use is not replaced; someone just back takes the others’ (ADR 0204)', () => {
+    others = ['zed', 'eve']
+    const open = (board: object, t = 'open') =>
+      encode({ v: 1, t, board: { name: 'Zed', startedAt: 0, ...board }, strokes: [] })
+    receiveBoard(open({ id: 'b1', by: 'zed', startedAt: 5 }), 'zed')
+    vi.advanceTimersByTime(SETTLED_MS + 1)
+    receiveBoard(open({ id: 'b2', by: 'eve' }), 'eve')
+    receiveBoard(open({ id: 'b2', by: 'eve' }, 'state'), 'eve')
+    expect(getBoard().board!.id).toBe('b1')
+    // Eve was not named Zed.
+    others = ['eve']
+    someoneJoinedBoard('eve')
+    receiveBoard(open({ id: 'b2', by: 'eve', startedAt: 9 }), 'eve')
+    expect(getBoard().board).toMatchObject({ id: 'b2', name: 'Eve' })
+  })
+
+  it('takes lines until it is full, and no more after (ADR 0204)', () => {
+    openBoard()
+    const board = getBoard().board!.id
+    const line = (id: string) =>
+      receiveBoard(
+        encode({ v: 1, t: 'line', board, id, color: 0, size: 'thin', points: [1, 1], done: true }),
+        'zed',
+      )
+    line('x'.repeat(65))
+    expect(getStrokes()).toHaveLength(0)
+    for (let i = 0; i < MAX_STROKES + 5; i++) line(`l${i}`)
+    expect(getStrokes()).toHaveLength(MAX_STROKES)
+    expect(isFull()).toBe(true)
+    expect(beginStroke(0, 'thin', 1, 1)).toBeNull()
+    eraseStrokes(['l0'])
+    expect(beginStroke(0, 'thin', 1, 1)).not.toBeNull()
   })
 
   it('a newcomer gets the board from the one here with the smallest id', () => {
@@ -381,5 +418,28 @@ describe('a lost message (ADR 0169)', () => {
     from({ v: 1, t: 'state', board, strokes: [stroke('s1')] })
     expect(sent).toEqual([])
     expect(getBoard().board).toBeNull()
+  })
+})
+
+describe('the finished lines (ADR 0204)', () => {
+  it('are drawn once; again only when one goes, or the look changes', () => {
+    const ctx = new Proxy({}, { get: () => () => {}, set: () => true })
+    const get = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never)
+    const line = (id: string, done = true) =>
+      ({ id, by: 'a', color: 0, size: 'thin', points: [1, 1, 5, 5], done }) as const
+    const [a, b, c] = [line('a'), line('b'), line('c', false)].map((l) => ({
+      ...l,
+      points: [...l.points],
+    }))
+    const layer = finishedLayer()
+    const at = (lines: (typeof a)[], w = 160, ink = 'red') => layer.update(lines, w, 90, [ink])
+    expect(at([a, c])).toBe(1)
+    expect(at([a, c])).toBe(0)
+    expect(at([a, b, c])).toBe(1)
+    expect(at([b, c])).toBe(1)
+    expect(at([b, c], 320)).toBe(1)
+    expect(at([b, c], 320, 'blue')).toBe(1)
+    expect(at([], 320, 'blue')).toBe(0)
+    get.mockRestore()
   })
 })

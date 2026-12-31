@@ -230,7 +230,10 @@ defmodule Nosilence.ScheduledEvents do
   end
 
   @doc "Changes an event that has not ended. A started one keeps its start."
-  def update(%User{} = user, id, params) do
+  def update(%User{} = user, id, params),
+    do: in_turn(id, fn id -> update_now(user, id, params) end)
+
+  defp update_now(user, id, params) do
     with {:ok, event} <- fetch(user, id, :manage_events),
          :ok <- not_ended(event) do
       now = now()
@@ -243,45 +246,95 @@ defmodule Nosilence.ScheduledEvents do
     end
   end
 
-  @doc "Starts a scheduled event now; those interested are told."
-  def start(%User{} = user, id) do
-    with {:ok, event} <- fetch(user, id, :manage_events),
-         :ok <- not_ended(event) do
-      now = now()
-
+  @doc """
+  Starts a scheduled event now; those interested are told. `time` is as for
+  `finish/3`.
+  """
+  def start(%User{} = user, id, time \\ nil) do
+    on_time(user, id, time, fn event, now ->
       if status(event, now) == "scheduled" do
         event = event |> Ecto.Changeset.change(started_at: now) |> Repo.update!()
         announce(event, now)
       end
 
       :ok
-    end
+    end)
   end
 
-  @doc "Ends an event now; a repeating one moves to its next time."
-  def finish(%User{} = user, id) do
-    with {:ok, event} <- fetch(user, id, :manage_events),
-         :ok <- not_ended(event) do
-      now = now()
+  @doc """
+  Ends an event now; a repeating one moves to its next time. `time` is the
+  `starts_at` the user saw: when two end the same one, the second finds it
+  moved on and leaves its next time alone (ADR 0204).
+  """
+  def finish(%User{} = user, id, time \\ nil) do
+    on_time(user, id, time, fn event, now ->
       move_on(event, now, now)
       changed(event.community_id)
       :ok
-    end
+    end)
   end
 
-  @doc "Skips a repeating event's next time (not one that is on): it moves to the one after."
-  def skip(%User{} = user, id) do
-    with {:ok, event} <- fetch(user, id, :manage_events),
-         :ok <- not_ended(event) do
-      now = now()
-
+  @doc """
+  Skips a repeating event's next time (not one that is on): it moves to the
+  one after. `time` is as for `finish/3`.
+  """
+  def skip(%User{} = user, id, time \\ nil) do
+    on_time(user, id, time, fn event, now ->
       cond do
         is_nil(event.repeat) -> {:error, {:invalid, "repeat"}}
         status(event, now) == "live" -> {:error, :event_live}
         is_nil(following(event)) -> {:error, :last_time}
         true -> skip_now(event, now)
       end
+    end)
+  end
+
+  # `fun` with the event, when its time is still the one meant; `:ok` when it
+  # has moved on since.
+  defp on_time(user, id, time, fun) do
+    with {:ok, time} <- meant(time) do
+      in_turn(id, fn id ->
+        with {:ok, event} <- fetch(user, id, :manage_events),
+             :ok <- not_ended(event) do
+          if is_nil(time) or DateTime.compare(time, event.starts_at) == :eq,
+            do: fun.(event, now()),
+            else: :ok
+        end
+      end)
     end
+  end
+
+  defp meant(nil), do: {:ok, nil}
+
+  defp meant(time) when is_binary(time) do
+    case DateTime.from_iso8601(time) do
+      {:ok, at, _} -> {:ok, at}
+      _ -> {:error, {:invalid, "starts_at"}}
+    end
+  end
+
+  defp meant(_), do: {:error, {:invalid, "starts_at"}}
+
+  # One change of an event at a time (ADR 0189), told once it is saved (0195).
+  defp in_turn(id, fun) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} ->
+        {:ok, result} = Repo.settled(fn -> Repo.in_turn(Event, id, fn -> fun.(id) end) end)
+        result
+
+      :error ->
+        {:error, :not_found}
+    end
+  end
+
+  # For the clock's own changes: the event as it is now, not as it was listed.
+  defp again(id, fun) do
+    in_turn(id, fn id ->
+      case Repo.get(Event, id) do
+        %Event{ended_at: nil} = event -> fun.(event)
+        _ -> :ok
+      end
+    end)
   end
 
   defp skip_now(event, now) do
@@ -367,10 +420,15 @@ defmodule Nosilence.ScheduledEvents do
           (not is_nil(e.started_at) or e.starts_at <= ^now)
     )
     |> Repo.all()
-    |> Nosilence.Steady.each("An event's start", fn event ->
-      if status(event, now) == "live",
-        do: announce(event, now),
-        else: mark_announced(event, now)
+    |> Nosilence.Steady.each("An event's start", fn %{id: id} ->
+      again(id, fn event ->
+        case status(event, now) do
+          "live" -> announce(event, now)
+          "ended" -> mark_announced(event, now)
+          # Moved to a later time a moment ago.
+          "scheduled" -> :ok
+        end
+      end)
     end)
 
     from(e in Event,
@@ -378,9 +436,13 @@ defmodule Nosilence.ScheduledEvents do
     )
     |> Repo.all()
     |> Enum.filter(&(status(&1, now) == "ended"))
-    |> Nosilence.Steady.each("An event's end", fn event ->
-      move_on(event, end_of(event), now)
-      changed(event.community_id)
+    |> Nosilence.Steady.each("An event's end", fn %{id: id} ->
+      again(id, fn event ->
+        if status(event, now) == "ended" do
+          move_on(event, end_of(event), now)
+          changed(event.community_id)
+        end
+      end)
     end)
 
     old = DateTime.add(now, -@keep_ended, :second)
