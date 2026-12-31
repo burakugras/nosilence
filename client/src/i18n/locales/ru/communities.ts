@@ -376,6 +376,7 @@ export default {
   thisMessageWasDeletedIts: 'Это сообщение удалено. Его ветка осталась.',
   hiddenByThisCommunityS: 'Скрыто фильтром слов этого сообщества.',
   show: 'Показать',
+  writerNotConfirmed: 'Скрыто: не удалось подтвердить, кто написал это сообщение.',
   waitingForThisCommunityS: 'Ждём ключ сообщества, чтобы открыть это сообщение.',
   edited: '(изменено)',
   reactions: 'Реакции',

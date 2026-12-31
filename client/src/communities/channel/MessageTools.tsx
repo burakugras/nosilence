@@ -104,7 +104,7 @@ export function MessageTools({
           <Icon name="thread" />
         </button>
       )}
-      {sheet && m.text && !m.locked && !isHidden && (
+      {sheet && m.text && !m.locked && !m.forged && !isHidden && (
         <button
           type="button"
           className="message-action"
@@ -135,7 +135,7 @@ export function MessageTools({
       >
         <Icon name="smile" />
       </button>
-      {canSave && !m.locked && (
+      {canSave && !m.locked && !m.forged && (
         <button
           type="button"
           className="message-action"
@@ -147,7 +147,7 @@ export function MessageTools({
           <Icon name="bookmark" />
         </button>
       )}
-      {canSave && !m.locked && (
+      {canSave && !m.locked && !m.forged && (
         <button
           type="button"
           className="message-action"
@@ -159,7 +159,7 @@ export function MessageTools({
           <Icon name="clock" />
         </button>
       )}
-      {canForward && !m.locked && !m.poll && !m.sticker && (
+      {canForward && !m.locked && !m.forged && !m.poll && !m.sticker && (
         <button
           type="button"
           className="message-action"

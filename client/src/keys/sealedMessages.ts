@@ -49,6 +49,7 @@ import {
 import type { MessageApi } from '../communities/channel/messageApi'
 import { fold } from '../search/terms'
 import { fromBase64, toBase64 } from './base64'
+import { accountKeys } from './accountKeys'
 import { keyring, refreshKeyring, sendingKey, versionKey } from './groupKeys'
 import { readInside, type Inside } from './inside'
 
@@ -111,9 +112,11 @@ export async function sealMessage(
   sticker?: string,
 ) {
   const { version, key } = await sendingKey(place)
+  const author = accountKeys()?.userId
   const inside: Inside = {
     v: 1,
     t: text,
+    ...(author ? { u: author } : {}),
     ...(attachments.length > 0 ? { a: attachments.map(({ url: _url, ...meta }) => meta) } : {}),
     ...(pollOptions ? { p: pollOptions } : {}),
     ...(link ? { l: sealedLink(link) } : {}),
@@ -210,11 +213,30 @@ export async function openText(place: Place, where: string, sealed: Sealed) {
   return (await openInside(place, where, sealed))?.t ?? null
 }
 
+type Author = { id: string } | null | undefined
+
+/**
+ * The server says who wrote a message; the message itself says it too, sealed
+ * (ADR 0202). Another name on it is not shown as that person's words. Nothing
+ * to compare in older messages, and once the author's account is gone.
+ */
+const notTheirs = (inside: Inside | null, author: Author) =>
+  !!inside?.u && !!author && inside.u !== author.id
+
+/** Words that came unsealed under a person's name: people's apps always seal. */
+const neverSealed = (wire: Sealed, author: Author) => !wire.ciphertext && !!wire.text && !!author
+
 /** A notification's words: the text, or what a sticker message (ADR 0065) is. */
-export async function openNoticeText(place: Place, where: string, sealed: Sealed) {
+export async function openNoticeText(
+  place: Place,
+  where: string,
+  sealed: Sealed,
+  author?: { id: string } | null,
+) {
+  if (neverSealed(sealed, author)) return null
   if (sealed.text !== undefined && !sealed.ciphertext) return sealed.text
   const inside = await openInside(place, where, sealed)
-  if (!inside) return null
+  if (!inside || notTheirs(inside, author)) return null
   return inside.t || (inside.s ? t('keys.sentASticker') : inside.t)
 }
 
@@ -227,14 +249,20 @@ type WireMessage = Omit<Message, 'text' | 'reply_to'> &
  */
 export async function openMessage(place: Place, wire: WireMessage): Promise<Message> {
   // Nothing sealed: a call's line (ADR 0110), or a message from before sealing.
-  if (!wire.ciphertext) return { ...wire, text: (wire as Partial<Message>).text ?? '' } as Message
-  const inside = await openInside(place, wire.channel_id, wire)
+  if (!wire.ciphertext) {
+    const plain = { ...wire, text: (wire as Partial<Message>).text ?? '' } as Message
+    return neverSealed(wire, wire.author) ? { ...plain, text: '', forged: true } : plain
+  }
+  const opened = await openInside(place, wire.channel_id, wire)
+  const forged = notTheirs(opened, wire.author)
+  const inside = forged ? null : opened
   const links = new Map((wire.attachments ?? []).map((a) => [a.id, a.url]))
   const { ciphertext: _c, key_version: _v, reply_to, ...rest } = wire
   let reply: ReplyPreview | null | undefined = reply_to as ReplyPreview | null | undefined
   if (reply_to?.ciphertext) {
     const { ciphertext: _rc, key_version: _rv, ...preview } = reply_to
-    const inside = await openInside(place, wire.channel_id, reply_to)
+    const quoted = await openInside(place, wire.channel_id, reply_to)
+    const inside = notTheirs(quoted, reply_to.author) ? null : quoted
     reply = {
       ...preview,
       text: inside?.t ?? '',
@@ -242,7 +270,8 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
       ...(inside?.a?.some(isVoice) ? { voice: true } : {}),
       ...(inside?.s ? { sticker: true } : {}),
     }
-  }
+  } else if (reply_to && neverSealed(reply_to, reply_to.author))
+    reply = { ...reply, text: '' } as ReplyPreview
   return {
     ...rest,
     reply_to: reply,
@@ -252,7 +281,7 @@ export async function openMessage(place: Place, wire: WireMessage): Promise<Mess
     ...(inside?.f ? { forwarded: openedForward(inside.f) } : {}),
     ...(inside?.s ? { sticker: inside.s } : {}),
     attachments: (inside?.a ?? []).map((a) => ({ ...a, url: links.get(a.id) })),
-    ...(inside ? {} : { locked: true }),
+    ...(forged ? { forged } : inside ? {} : { locked: true }),
   }
 }
 

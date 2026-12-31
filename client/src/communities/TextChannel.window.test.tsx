@@ -186,4 +186,16 @@ describe('TextChannel keeps at most MAX_LOADED messages', { timeout: 60_000 }, (
     expect(s).toHaveLength(MAX_LOADED)
     expect(s[s.length - 1]).toBe(n)
   })
+
+  it('someone who went away does not gather the whole day below their view (ADR 0202)', async () => {
+    const { list, emitMany } = await setup()
+    list.scrollTop = list.scrollHeight - list.clientHeight
+    fireEvent.scroll(list)
+    for (let i = 0; i < 3; i++)
+      emitMany(range(TOTAL + 1 + i * MAX_LOADED, TOTAL + (i + 1) * MAX_LOADED))
+    expect(shown(list).length).toBeLessThanOrEqual(MAX_LOADED + LIVE_SLACK)
+    // Where they were is still there, and the way to the present.
+    expect(shown(list)).toContain(TOTAL)
+    expect(screen.getByRole('button', { name: /New messages · Jump to present/ })).toBeTruthy()
+  })
 })

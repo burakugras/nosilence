@@ -13,7 +13,7 @@ import type { EventStartedNotice } from '../api/events'
 import type { ReminderDue } from '../api/reminders'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { channelPlace } from '../communities/channelName'
-import { openNoticeText, openText } from '../keys/sealedMessages'
+import { openNoticeText } from '../keys/sealedMessages'
 import { myStatusChoice } from '../presence/myProfile'
 import { useSyncExternalStore } from 'react'
 import { plainText } from '../communities/format'
@@ -189,7 +189,12 @@ export function startMessageNotifications(
       // The text arrives sealed (ADR 0030): opened here, on the device.
       // The word filter (ADR 0053) hides a listed word here too.
       void Promise.all([
-        openNoticeText({ kind: 'community', id: notice.community_id }, notice.channel_id, notice),
+        openNoticeText(
+          { kind: 'community', id: notice.community_id },
+          notice.channel_id,
+          notice,
+          notice.author_id ? { id: notice.author_id } : null,
+        ),
         loadWordFilter(notice.community_id),
       ])
         .then(([text]) => text)
@@ -225,7 +230,7 @@ export function startMessageNotifications(
       if (!notifies(level, (message.mentions ?? []).includes(userId))) return
       // Sealed (ADR 0031): opened here, on the device.
       const where = message.conversation_id
-      void openText({ kind: 'conversation', id: where }, where, message)
+      void openNoticeText({ kind: 'conversation', id: where }, where, message, message.author)
         .catch(() => null)
         .then((text) => {
           const shown = directMessageNotification(

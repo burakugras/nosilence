@@ -120,6 +120,8 @@ export type Message = {
   attachments?: AttachmentMeta[]
   /** End-to-end encrypted with a key this device does not hold yet (ADR 0030). */
   locked?: boolean
+  /** Not shown: it does not come from the person it names (ADR 0202). */
+  forged?: boolean
   /** A community sticker's id (ADR 0065): the message is the sticker. */
   sticker?: string
   /** A poll (ADR 0039); its votes are missing in live events, like reactions. */

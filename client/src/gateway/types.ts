@@ -148,6 +148,8 @@ export type MessageNotice = {
   channel_kind?: ChannelKind
   /** A thread's reply (ADR 0040): the thread it is in. */
   thread_id?: string | null
+  /** Null for a webhook's post. */
+  author_id?: string | null
   author_name: string
   /** Plain text, or the ciphertext the app opens (ADR 0030). */
   text?: string

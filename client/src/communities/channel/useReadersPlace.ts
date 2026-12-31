@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Message } from '../../api/messages'
 import { useUserEvents } from '../../gateway/userLive'
-import { LIVE_SLACK, MAX_LOADED, withoutOldest } from '../messageHistory'
+import { LIVE_SLACK, MAX_LOADED, withoutNewest, withoutOldest } from '../messageHistory'
 import { inSight, item } from './listView'
 import type { LoadedHistory } from './useHistory'
 
@@ -33,7 +33,7 @@ export function useReadersPlace({
   /** The channel or conversation read here; none for a thread. */
   placeId?: string
 }) {
-  const { kept, history, setHistory } = loaded
+  const { kept, history, setHistory, setNewerArrived } = loaded
   const messages = history?.messages
   const listRef = useRef<HTMLOListElement>(null)
   // Opening the reply bar shortens the list: a reader at the end stays there.
@@ -245,10 +245,16 @@ export function useReadersPlace({
     const el = listRef.current
     const first = el ? all.findIndex((m) => inSight(el, m.id)) : -1
     const fewer = withoutOldest(history, first < 0 ? all.length : first)
-    if (!fewer) return
-    holdPlace(fewer.messages[0].id)
-    setHistory(fewer)
-  }, [history, atPresent, setHistory])
+    if (fewer) {
+      holdPlace(fewer.messages[0].id)
+      return setHistory(fewer)
+    }
+    // None above to let go: they pile up below someone who is not following.
+    const older = withoutNewest(history)
+    if (!older) return
+    setNewerArrived(true)
+    setHistory(older)
+  }, [history, atPresent, setHistory, setNewerArrived])
 
   // Messages no longer loaded (let go at the far end, or deleted) are not unseen.
   useEffect(() => {

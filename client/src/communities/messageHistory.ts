@@ -49,6 +49,16 @@ export function withoutOldest(current: History, firstInSight: number): History |
   return { ...current, messages: current.messages.slice(drop), hasMore: true }
 }
 
+/**
+ * Live messages piling up under a reader who stays where they are, or went away
+ * (ADR 0202): the newest go, as when an older part is shown, and "Jump to
+ * present" brings them. Null while there is room.
+ */
+export function withoutNewest(current: History): History | null {
+  if (current.messages.length <= MAX_LOADED + LIVE_SLACK) return null
+  return { ...current, messages: current.messages.slice(0, MAX_LOADED), hasNewer: true }
+}
+
 const byTime = (a: Message, b: Message) =>
   (a.seq ?? 0) - (b.seq ?? 0) ||
   a.inserted_at.localeCompare(b.inserted_at) ||

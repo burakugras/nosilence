@@ -188,6 +188,43 @@ describe('channel messages (ADR 0030)', () => {
     expect(await openText(C, 'channel-2', sealed)).toBeNull()
   })
 
+  it('a message is shown only as the words of who sealed it (ADR 0202)', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    const other = { id: '22222222-2222-4222-8222-222222222222', display_name: 'Cem' }
+    await person(id)
+    await as(id)
+    const sealed = await sealMessage(C, CH, 'benim sözüm')
+    const by = (author: { id: string; display_name: string } | null) =>
+      ({ ...wire('m1', sealed), author }) as never
+    const me = { id, display_name: 'Ayşe' }
+
+    expect(await openMessage(C, by(me))).toMatchObject({ text: 'benim sözüm' })
+    // The account is gone: "Deleted user" said it.
+    expect(await openMessage(C, by(null))).toMatchObject({ text: 'benim sözüm' })
+    const forged = await openMessage(C, by(other))
+    expect(forged).toMatchObject({ text: '', forged: true, attachments: [] })
+    expect(forged.locked).toBeUndefined()
+    expect(await openNoticeText(C, CH, sealed, me)).toBe('benim sözüm')
+    expect(await openNoticeText(C, CH, sealed, other)).toBeNull()
+
+    // An answer that quotes it under another name quotes nothing.
+    const quote = {
+      ...(by(me) as object),
+      reply_to: { id: 'm1', author: other, ...sealed },
+    } as never
+    expect((await openMessage(C, quote)).reply_to?.text).toBe('')
+
+    // Never sealed: only a webhook's post, and a call's line, come like that.
+    const bare = { id: 'm2', seq: 2, channel_id: CH, text: 'hi', inserted_at: '2026-12-01' }
+    expect(await openMessage(C, { ...bare, author: other } as never)).toMatchObject({
+      text: '',
+      forged: true,
+    })
+    expect(await openNoticeText(C, CH, bare, other)).toBeNull()
+    const hook = { ...bare, author: null, webhook: { id: null, name: 'CI', avatar: null } }
+    expect(await openMessage(C, hook as never)).toMatchObject({ text: 'hi' })
+  })
+
   it('a link card travels sealed, its picture as one of the files (ADR 0041)', async () => {
     await as('ayse')
     const picture = {
