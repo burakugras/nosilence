@@ -41,6 +41,15 @@ const ASK_MS = 1000
 const MAX_ASKS = 3
 // Bytes of JSON in one message, well under a data message's limit.
 const CHUNK = 12_000
+/** This many lines and points fill a board: more would make every screen slow. */
+export const MAX_STROKES = 3000
+export const MAX_NUMBERS = 300_000
+/** What was erased is remembered for this many lines. */
+const MAX_ERASED = 20_000
+/** A board that has been here this long is not replaced by another (ADR 0204). */
+export const SETTLED_MS = 15_000
+/** Line and board ids are UUIDs; nothing longer is kept. */
+const MAX_ID = 64
 
 export type Stroke = {
   id: string
@@ -122,6 +131,25 @@ const ended = new Set<string>()
 /** The board this user ended, to say so again to someone who still has it. */
 let endedHere: string | undefined
 
+// Since when this board is here (this device's clock).
+let since = 0
+/** The user came back to a call that went on without them, just now. */
+let backAt = -Infinity
+
+function forget(id: string) {
+  erased.add(id)
+  // The oldest first.
+  if (erased.size > MAX_ERASED) erased.delete(erased.values().next().value!)
+}
+
+/** Whether the board takes no more lines (or, with 0, points of those there). */
+export function isFull(more = 1) {
+  if (strokes.length + more > MAX_STROKES) return true
+  let numbers = 0
+  for (const s of strokes) numbers += s.points.length
+  return numbers >= MAX_NUMBERS
+}
+
 let hereTimer: number | undefined
 let heardSame = -Infinity
 let lastAsk = -Infinity
@@ -155,9 +183,21 @@ function ask(board: string, from: string) {
   return true
 }
 
-/** Whether a board opened at `a` stays over one opened at `b`: the earlier one. */
-const staysOver = (a: Pick<Board, 'id' | 'startedAt'>, b: Pick<Board, 'id' | 'startedAt'>) =>
-  a.startedAt < b.startedAt || (a.startedAt === b.startedAt && a.id < b.id)
+/**
+ * Whether the board here stays over `other`. Of two opened at once, the
+ * earlier one; when that was is the opener's own word, so once a board has
+ * settled it stays (ADR 0204). Someone just back takes the others' board.
+ */
+function staysOver(other: Pick<Board, 'id' | 'startedAt'>) {
+  const ours = state.board
+  if (!ours) return false
+  const now = Date.now()
+  if (now - backAt < SETTLED_MS) return false
+  if (now - since > SETTLED_MS) return true
+  return (
+    ours.startedAt < other.startedAt || (ours.startedAt === other.startedAt && ours.id < other.id)
+  )
+}
 
 function reset() {
   strokes = []
@@ -167,7 +207,7 @@ function reset() {
   flushTimer = undefined
   window.clearInterval(hereTimer)
   hereTimer = undefined
-  heardSame = lastAsk = -Infinity
+  heardSame = lastAsk = backAt = -Infinity
   asks.clear()
   answers.clear()
   erased.clear()
@@ -202,6 +242,7 @@ export function openBoard() {
     startedAt: Date.now(),
   }
   strokes = []
+  since = Date.now()
   set({ board, open: true, version: state.version + 1 })
   startHere()
   send({ v: 1, t: 'open', board })
@@ -241,9 +282,9 @@ export function endBoard() {
 const pending = new Map<string, number>()
 let flushTimer: number | undefined
 
-/** Starts a line at a point; returns its id. */
+/** Starts a line at a point; returns its id (none on a full board). */
 export function beginStroke(color: number, size: Stroke['size'], x: number, y: number) {
-  if (!attached || !state.board) return null
+  if (!attached || !state.board || isFull()) return null
   const stroke: Stroke = {
     id: crypto.randomUUID(),
     by: attached.selfId,
@@ -264,7 +305,7 @@ export function beginStroke(color: number, size: Stroke['size'], x: number, y: n
 export function extendStroke(id: string, x: number, y: number) {
   const s = strokes.find((s) => s.id === id)
   if (!s || s.done) return false
-  if (s.points.length >= MAX_POINTS * 2) {
+  if (s.points.length >= MAX_POINTS * 2 || isFull(0)) {
     endStroke(id)
     return false
   }
@@ -326,7 +367,7 @@ export function eraseStrokes(ids: string[]) {
   if (strokes.length === before || !state.board) return
   ids.forEach((id) => {
     pending.delete(id)
-    erased.add(id)
+    forget(id)
   })
   send({ v: 1, t: 'erase', board: state.board.id, ids })
   changed()
@@ -343,7 +384,7 @@ export function undo() {
 /** Empties the board for everyone. */
 export function clearBoard() {
   if (!state.board || !attached || !mayEnd(attached.selfId)) return
-  strokes.forEach((s) => erased.add(s.id))
+  strokes.forEach((s) => forget(s.id))
   strokes = []
   pending.clear()
   send({ v: 1, t: 'clear', board: state.board.id })
@@ -366,10 +407,11 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
     if (!validBoard(m.board) || ended.has(m.board.id)) return
     // Who opened it is who sent the opening (a later copy keeps the first).
     if (m.t === 'open' && m.board.by !== from) return
+    // Under the opener's name in this call, not the one the message gives.
     if (current?.id === m.board.id) m.board = current
+    else m.board.name = nameOf(m.board.by) || m.board.name.slice(0, 64)
     if (current && current.id !== m.board.id) {
-      // Two opened at once: the earlier one stays.
-      if (staysOver(current, m.board)) return
+      if (staysOver(m.board)) return
       strokes = []
     }
     const fresh = !current || current.id !== m.board.id
@@ -380,7 +422,11 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
         if (!validStroke(s)) continue
         const i = known.get(s.id)
         if (erased.has(s.id)) gone.push(s.id)
-        else if (i === undefined) strokes.push({ ...s })
+        else if (i === undefined) {
+          if (isFull()) continue
+          const { id, by, color, size, points } = s
+          strokes.push({ id, by, color, size, points, done: s.done === true })
+        }
         // Ours missed a piece: the whole line takes its place.
         else if (
           s.done &&
@@ -388,13 +434,14 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
           s.by === strokes[i].by &&
           s.points.length > strokes[i].points.length
         )
-          strokes[i] = { ...s, doneAt: strokes[i].doneAt }
+          strokes[i] = { ...strokes[i], points: s.points, done: true }
       }
       // They missed that these were taken away.
       if (gone.length) send({ v: 1, t: 'erase', board: m.board.id, ids: gone }, from)
     }
     set({ board: m.board, version: state.version + 1, ...(fresh ? { open: true } : {}) })
     if (fresh) {
+      since = Date.now()
       stopWatching()
       startHere()
     }
@@ -421,22 +468,23 @@ export function receiveBoard(data: Uint8Array, from: string | undefined) {
   if (m.t === 'close' || m.t === 'clear') return allowed(from, current.id, () => apply(m.t))
   if (m.t === 'erase') {
     if (!Array.isArray(m.ids)) return
-    const gone = new Set(m.ids)
-    gone.forEach((id) => erased.add(id))
+    const gone = new Set(m.ids.filter(validId))
+    gone.forEach(forget)
     strokes = strokes.filter((s) => !gone.has(s.id))
     return changed()
   }
   if (m.t === 'line') {
-    if (typeof m.id !== 'string' || !validPoints(m.points) || erased.has(m.id)) return
+    if (!validId(m.id) || !validPoints(m.points) || erased.has(m.id)) return
     let s = strokes.find((s) => s.id === m.id)
     // Finished: this piece came with the whole line already.
     if (s && (s.by !== from || s.done)) return
     if (!s) {
-      if (!(m.color in COLORS) || !SIZES.includes(m.size)) return
+      if (!(m.color in COLORS) || !SIZES.includes(m.size) || isFull()) return
       s = { id: m.id, by: from, color: m.color, size: m.size, points: [], done: false }
       strokes.push(s)
     }
-    if (s.points.length + m.points.length <= MAX_POINTS * 2) s.points.push(...m.points)
+    if (s.points.length + m.points.length <= MAX_POINTS * 2 && !isFull(0))
+      s.points.push(...m.points)
     if (m.done === true && !s.done) s.doneAt = Date.now()
     s.done = m.done === true
     changed()
@@ -448,7 +496,7 @@ function apply(t: 'close' | 'clear') {
     if (state.board) ended.add(state.board.id)
     return reset()
   }
-  strokes.forEach((s) => erased.add(s.id))
+  strokes.forEach((s) => forget(s.id))
   strokes = []
   changed()
 }
@@ -462,7 +510,7 @@ function heardHere(m: Extract<Message, { t: 'here' }>, from: string) {
   }
   const current = state.board
   if (current?.id !== m.board) {
-    if (!current || !staysOver(current, { id: m.board, startedAt: m.startedAt })) ask(m.board, from)
+    if (!staysOver({ id: m.board, startedAt: m.startedAt })) ask(m.board, from)
     return
   }
   if (m.digest === digest()) {
@@ -505,7 +553,10 @@ export const rolesChanged = () => {
 export function someoneJoinedBoard(identity: string) {
   const board = state.board
   if (!attached || !board) return
-  const here = [attached.selfId, ...attached.others().filter((id) => id !== identity)].sort()
+  const before = attached.others().filter((id) => id !== identity)
+  // Nobody else was here: perhaps it is the user who came back.
+  if (!before.length) backAt = Date.now()
+  const here = [attached.selfId, ...before].sort()
   if (here[0] !== attached.selfId) return
   sendState(strokes)
 }
@@ -530,12 +581,14 @@ function sendState(lines: Stroke[], to?: string) {
   out()
 }
 
+const validId = (id: unknown): id is string => typeof id === 'string' && id.length <= MAX_ID
+
 function validBoard(b: unknown): b is Board {
   const v = b as Partial<Board> | null
   return (
     !!v &&
-    typeof v.id === 'string' &&
-    typeof v.by === 'string' &&
+    validId(v.id) &&
+    validId(v.by) &&
     typeof v.name === 'string' &&
     typeof v.startedAt === 'number'
   )
@@ -554,8 +607,8 @@ function validStroke(s: unknown): s is Stroke {
   const v = s as Partial<Stroke> | null
   return (
     !!v &&
-    typeof v.id === 'string' &&
-    typeof v.by === 'string' &&
+    validId(v.id) &&
+    validId(v.by) &&
     typeof v.color === 'number' &&
     v.color in COLORS &&
     SIZES.includes(v.size as Stroke['size']) &&

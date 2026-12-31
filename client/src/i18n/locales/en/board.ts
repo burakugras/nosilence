@@ -2,6 +2,7 @@
 export default {
   whiteboard: 'Whiteboard',
   openedBy: 'Opened by {{name}}',
+  full: 'The board is full. Erase something to go on drawing.',
   endForEveryone: 'End the whiteboard for everyone',
   endTheWhiteboard: 'End the whiteboard for everyone in the call? The drawing goes.',
   end: 'End it',

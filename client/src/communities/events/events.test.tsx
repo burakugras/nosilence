@@ -205,9 +205,9 @@ describe('the events dialog', () => {
     await act(async () =>
       fireEvent.click(within(planned).getByRole('button', { name: 'Start now' })),
     )
-    expect(api.startEvent).toHaveBeenCalledWith('e1')
+    expect(api.startEvent).toHaveBeenCalledWith('e1', expect.any(String))
     await act(async () => fireEvent.click(within(live).getByRole('button', { name: 'End event' })))
-    expect(api.endEvent).toHaveBeenCalledWith('e2')
+    expect(api.endEvent).toHaveBeenCalledWith('e2', expect.any(String))
     await act(async () => fireEvent.click(within(planned).getByRole('button', { name: 'Delete' })))
     await act(() => confirmWith('Delete'))
     expect(api.deleteEvent).toHaveBeenCalledWith('e1')
@@ -298,12 +298,12 @@ describe('repeating events (ADR 0066)', () => {
     await act(async () =>
       fireEvent.click(within(planned).getByRole('button', { name: 'Skip this time' })),
     )
-    expect(api.skipEvent).toHaveBeenCalledWith('e1')
+    expect(api.skipEvent).toHaveBeenCalledWith('e1', expect.any(String))
     expect(within(live).queryByRole('button', { name: 'Skip this time' })).toBeNull()
     await act(async () =>
       fireEvent.click(within(live).getByRole('button', { name: 'End this time' })),
     )
-    expect(api.endEvent).toHaveBeenCalledWith('e2')
+    expect(api.endEvent).toHaveBeenCalledWith('e2', expect.any(String))
   })
 })
 

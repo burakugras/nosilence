@@ -174,6 +174,37 @@ defmodule Nosilence.RepeatingEventsTest do
       assert {:error, :last_time} = ScheduledEvents.skip(ctx.owner, once.id)
     end
 
+    test "two who end or skip the same time move it on once (ADR 0204)", ctx do
+      event = weekly(ctx)
+
+      weeks = fn ->
+        div(DateTime.diff(Repo.get!(Event, event.id).starts_at, event.starts_at), 604_800)
+      end
+
+      seen = DateTime.to_iso8601(event.starts_at)
+
+      :ok = ScheduledEvents.start(ctx.owner, event.id, seen)
+      assert :ok = ScheduledEvents.finish(ctx.owner, event.id, seen)
+      assert :ok = ScheduledEvents.finish(ctx.owner, event.id, seen)
+      assert weeks.() == 1
+      # A late start does not start next week's.
+      assert :ok = ScheduledEvents.start(ctx.owner, event.id, seen)
+      assert Repo.get!(Event, event.id).started_at == nil
+
+      seen = DateTime.to_iso8601(Repo.get!(Event, event.id).starts_at)
+      assert :ok = ScheduledEvents.skip(ctx.owner, event.id, seen)
+      assert :ok = ScheduledEvents.skip(ctx.owner, event.id, seen)
+      assert weeks.() == 2
+
+      for bad <- ["soon", 7, %{}],
+          do:
+            assert(
+              {:error, {:invalid, "starts_at"}} = ScheduledEvents.finish(ctx.owner, event.id, bad)
+            )
+
+      assert {:error, :not_found} = ScheduledEvents.finish(ctx.owner, "nonsense", seen)
+    end
+
     test "turning the repeat off clears its rule", ctx do
       event = weekly(ctx)
       {:ok, plain} = ScheduledEvents.update(ctx.owner, event.id, %{"repeat" => nil})

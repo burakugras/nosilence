@@ -186,6 +186,12 @@ const shownType = (type: string) =>
  */
 type OpenedFile = { link: Promise<string>; size: number; shown: number; stays: boolean }
 const opened = new Map<string, OpenedFile>()
+/**
+ * A file is known by its key too: who names someone else's file with a key of
+ * their own (a video sent into a call) does not get theirs shown in its place
+ * (ADR 0204).
+ */
+const nameOf = (meta: AttachmentMeta) => `${meta.id} ${meta.key} ${meta.iv}`
 export const KEPT_BYTES = 150 * 1024 * 1024
 
 /** Downloads, decrypts and returns a local link (`blob:`) to the file, for good. */
@@ -207,9 +213,9 @@ export function openWhileShown(meta: AttachmentMeta) {
       released = true
       file.shown--
       // The newest among those no longer shown.
-      if (file.shown === 0 && opened.get(meta.id) === file) {
-        opened.delete(meta.id)
-        opened.set(meta.id, file)
+      if (file.shown === 0 && opened.get(nameOf(meta)) === file) {
+        opened.delete(nameOf(meta))
+        opened.set(nameOf(meta), file)
         letGo()
       }
     },
@@ -232,16 +238,16 @@ function letGo() {
 
 /** Files of deleted messages: gone at once, shown or not. */
 export function forgetFiles(ids: string[]) {
-  for (const id of ids) {
-    const file = opened.get(id)
-    if (!file) continue
-    opened.delete(id)
+  const gone = new Set(ids)
+  for (const [name, file] of opened) {
+    if (!gone.has(name.split(' ')[0])) continue
+    opened.delete(name)
     revoke(file)
   }
 }
 
 function opening(meta: AttachmentMeta): OpenedFile {
-  let file = opened.get(meta.id)
+  let file = opened.get(nameOf(meta))
   if (!file) {
     const link = (async () => {
       const res = await fetch(meta.url!)
@@ -262,8 +268,8 @@ function opening(meta: AttachmentMeta): OpenedFile {
     const fresh: OpenedFile = { link, size: meta.size, shown: 0, stays: false }
     file = fresh
     // A failed attempt is tried again next time.
-    link.catch(() => opened.get(meta.id) === fresh && opened.delete(meta.id))
-    opened.set(meta.id, fresh)
+    link.catch(() => opened.get(nameOf(meta)) === fresh && opened.delete(nameOf(meta)))
+    opened.set(nameOf(meta), fresh)
   }
   return file
 }

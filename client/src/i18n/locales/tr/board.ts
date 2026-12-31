@@ -2,6 +2,7 @@
 export default {
   whiteboard: 'Beyaz tahta',
   openedBy: '{{name}} açtı',
+  full: 'Tahta doldu. Çizmeye devam etmek için bir şeyler sil.',
   endForEveryone: 'Beyaz tahtayı herkes için kapat',
   endTheWhiteboard: 'Beyaz tahta görüşmedeki herkes için kapansın mı? Çizim silinir.',
   end: 'Kapat',

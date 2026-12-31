@@ -9,7 +9,7 @@ import { useWatch } from '../watch/watchTogether'
 import { toast } from '../ui/toasts'
 import { download } from '../ui/download'
 import { useCall } from '../voice/call'
-import { boardPicture, drawStroke, inksOf, pictureName } from './draw'
+import { boardPicture, drawStroke, finishedLayer, inksOf, pictureName } from './draw'
 import { sendToCallChat } from './share'
 import {
   beginStroke,
@@ -21,6 +21,7 @@ import {
   extendStroke,
   getStrokes,
   hideBoard,
+  isFull,
   mayIEnd,
   nameOf,
   SCALE,
@@ -265,6 +266,7 @@ function Canvas({
   const [tags, setTags] = useState<{ id: string; name: string; x: number; y: number }[]>([])
   // Bumped by the theme changing and by names fading: draws again.
   const [frame, tick] = useState(0)
+  const [layer] = useState(finishedLayer)
 
   // The canvas follows its box (and the screen's pixel density).
   useEffect(() => {
@@ -301,8 +303,10 @@ function Canvas({
       ctx.lineJoin = 'round'
       const now = Date.now()
       const live: typeof tags = []
+      layer.update(getStrokes(), w, h, inks)
+      if (w && h) ctx.drawImage(layer.canvas, 0, 0)
       for (const s of getStrokes()) {
-        drawStroke(ctx, s, w, h, inks[s.color])
+        if (!s.done) drawStroke(ctx, s, w, h, inks[s.color])
         const p = s.points
         if (p.length >= 2 && (!s.done || now - (s.doneAt ?? 0) < TAG_MS)) {
           live.push({
@@ -316,7 +320,7 @@ function Canvas({
       setTags(live)
     })
     return () => cancelAnimationFrame(frame)
-  }, [version, width, frame])
+  }, [version, width, frame, layer])
 
   // Names fade once their lines are done.
   useEffect(() => {
@@ -353,6 +357,7 @@ function Canvas({
             }
             const [x, y] = at(e)
             drawing.current = beginStroke(color, size, x, y)
+            if (!drawing.current && isFull()) toast(t('board.full'))
           }}
           onPointerMove={(e) => {
             const id = drawing.current

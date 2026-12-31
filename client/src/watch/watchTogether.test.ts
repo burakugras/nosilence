@@ -9,7 +9,9 @@ import {
   receiveWatch,
   resetWatchForTests,
   sameVideo,
+  SETTLED_MS,
   SILENT_MS,
+  someoneJoined,
   someoneLeft,
   startWatch,
   stopWatch,
@@ -40,6 +42,7 @@ describe('watching a video together (ADR 0127)', () => {
     attachWatch({
       selfId: 'me',
       selfName: () => 'Me',
+      nameOf: (id) => ({ bob: 'Bob', eve: 'Eve' })[id] ?? '',
       send: async (d) => {
         sent.push(decode(d))
       },
@@ -113,6 +116,25 @@ describe('watching a video together (ADR 0127)', () => {
     receiveWatch(encode({ v: 1, t: 'session', session: session() }), 'bob')
     expect(startWatch(film, 'blob:x', false)).toBe(false)
     expect(getWatch().session?.host).toBe('bob')
+  })
+
+  it('one that plays is not taken over, and its host has their own name (ADR 0204)', () => {
+    const hear = (change: Partial<WatchSession>, from: string) =>
+      receiveWatch(encode({ v: 1, t: 'session', session: session(change) }), from)
+    const eve = { id: 's2', host: 'eve', hostName: 'Bob', startedAt: 0 }
+    hear({}, 'bob')
+    // Under its own number.
+    hear({ ...eve, id: 's1' }, 'eve')
+    expect(getWatch().session?.host).toBe('bob')
+    vi.advanceTimersByTime(SETTLED_MS / 2)
+    hear({}, 'bob')
+    vi.advanceTimersByTime(SETTLED_MS / 2 + 1)
+    hear(eve, 'eve')
+    expect(getWatch().session?.host).toBe('bob')
+    // The user came back to a call that went on: what plays there counts.
+    someoneJoined(true)
+    hear(eve, 'eve')
+    expect(getWatch().session).toMatchObject({ host: 'eve', hostName: 'Eve' })
   })
 
   it('of two started at once, the earlier one stays', () => {

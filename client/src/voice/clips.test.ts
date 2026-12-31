@@ -8,6 +8,7 @@ import {
   receiveClipNotice,
   resample,
   RETELL_FOR_MS,
+  NOTICE_EVERY_MS,
   RETELL_MS,
   soften,
   stopClips,
@@ -116,7 +117,14 @@ describe('the notice of a clip (ADR 0170)', () => {
       { t: 'heard', id: 'c1', to: ['zed'] },
       { t: 'heard', id: 'c1', to: ['zed'] },
     ])
-    expect(receiveClipNotice(encode({ v: 1, t: 'saved', id: 'c2' }), 'zed')).toBe(true)
+    // However many they save, it is said now and then only (ADR 0204).
+    const many = () =>
+      Array.from({ length: 100 }, (_, i) =>
+        receiveClipNotice(encode({ v: 1, t: 'saved', id: `x${i}` }), 'zed'),
+      ).filter(Boolean).length
+    expect(many()).toBe(0)
+    vi.advanceTimersByTime(NOTICE_EVERY_MS)
+    expect(many()).toBe(1)
   })
 
   it('takes nothing else', () => {
