@@ -13,6 +13,8 @@ defmodule Nosilence.Communities.Community do
 
   schema "communities" do
     field :name, :string
+    # The number its owner's app gave it (ADR 0198); never told.
+    field :client_id, :binary_id
     # Chosen by the owner (ADR 0072); nil: the colour picked by its id.
     field :color, :string
     # Its picture's version (ADR 0159); nil: none, the mark shows.

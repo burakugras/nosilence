@@ -30,25 +30,33 @@ defmodule Nosilence.Communities.Categories do
       )
 
   @doc "Adds a category at the end."
-  def create(%User{} = user, community_id, name) do
+  def create(%User{} = user, community_id, name, params \\ %{}) do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_channels) do
       cid = membership.community_id
+      Nosilence.Once.run(params, &made_before(cid, &1), &make(cid, name, &1))
+    end
+  end
 
-      {count, last} =
-        Repo.one(
-          from c in Category,
-            where: c.community_id == ^cid,
-            select: {count(c.id), max(c.position)}
-        )
+  defp made_before(cid, number) do
+    with %Category{} = category <- Repo.get_by(Category, client_id: number, community_id: cid),
+         do: {:ok, category}
+  end
 
-      if count >= @max_categories do
-        {:error, {:invalid, "categories"}}
-      else
-        %Category{community_id: cid, position: (last || 0) + 1}
-        |> Category.changeset(%{"name" => name})
-        |> Repo.insert()
-        |> tap(&changed/1)
-      end
+  defp make(cid, name, number) do
+    {count, last} =
+      Repo.one(
+        from c in Category,
+          where: c.community_id == ^cid,
+          select: {count(c.id), max(c.position)}
+      )
+
+    if count >= @max_categories do
+      {:error, {:invalid, "categories"}}
+    else
+      %Category{community_id: cid, position: (last || 0) + 1, client_id: number}
+      |> Category.changeset(%{"name" => name})
+      |> Repo.insert()
+      |> tap(&changed/1)
     end
   end
 

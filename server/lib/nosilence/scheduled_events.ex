@@ -39,6 +39,7 @@ defmodule Nosilence.ScheduledEvents do
     schema "community_events" do
       field :community_id, :binary_id
       belongs_to :creator, Nosilence.Accounts.User
+      field :client_id, :binary_id
       field :title, :string
       field :description, :string
       field :channel_id, :binary_id
@@ -202,16 +203,30 @@ defmodule Nosilence.ScheduledEvents do
 
   @doc "A new event (moderators and the owner)."
   def create(%User{} = user, community_id, params) do
-    with {:ok, membership} <- Communities.authorize(user, community_id, :manage_events),
-         :ok <- below_limit(membership.community_id) do
+    with {:ok, membership} <- Communities.authorize(user, community_id, :manage_events) do
+      Nosilence.Once.run(params, &made_before(user, membership.community_id, &1), fn number ->
+        make(user, membership.community_id, number, params)
+      end)
+    end
+  end
+
+  defp make(user, community_id, number, params) do
+    with :ok <- below_limit(community_id) do
       now = now()
-      event = %Event{community_id: membership.community_id, creator_id: user.id}
+      event = %Event{community_id: community_id, creator_id: user.id, client_id: number}
 
       with {:ok, event} <- event |> changeset(params, now) |> Repo.insert() do
         changed(event.community_id)
         {:ok, view(Repo.preload(event, :creator), [], now)}
       end
     end
+  end
+
+  defp made_before(user, community_id, number) do
+    mine = [client_id: number, community_id: community_id, creator_id: user.id]
+
+    with %Event{} = event <- Repo.get_by(Event, mine),
+         do: {:ok, view(Repo.preload(event, :creator), interested_in(event), now())}
   end
 
   @doc "Changes an event that has not ended. A started one keeps its start."

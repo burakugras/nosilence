@@ -8,6 +8,9 @@ defmodule NosilenceWeb.CommunityPictureController do
 
   action_fallback NosilenceWeb.FallbackController
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+  plug :per_user, :community_change when action in [:set, :remove]
+
   @doc "Body: `{\"image\": <Base64 WebP>}`."
   def set(conn, %{"id" => id, "image" => image}) when is_binary(image) do
     # Base64 is a third larger: refuse an oversized body before decoding it.

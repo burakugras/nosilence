@@ -27,7 +27,11 @@ export type ScheduleBody = Pick<
   SealedBody,
   'ciphertext' | 'key_version' | 'search_tokens' | 'mentions' | 'mention' | 'reply_to'
 > &
-  Where & { send_at: string }
+  Where & {
+    send_at: string
+    /** The message's number: it is scheduled once (ADR 0198). */
+    client_id: string
+  }
 
 export type ScheduledChange = Partial<
   Pick<SealedBody, 'ciphertext' | 'key_version' | 'search_tokens' | 'mentions' | 'mention'>
@@ -37,8 +41,13 @@ export const listScheduled = async () =>
   (await request<{ scheduled: ScheduledWire[] }>('/api/scheduled')).scheduled
 
 export const createScheduled = async (body: ScheduleBody) =>
-  (await request<{ scheduled: ScheduledWire }>('/api/scheduled', { method: 'POST', body }))
-    .scheduled
+  (
+    await request<{ scheduled: ScheduledWire }>('/api/scheduled', {
+      method: 'POST',
+      body,
+      once: true,
+    })
+  ).scheduled
 
 export const updateScheduled = async (id: string, body: ScheduledChange) =>
   (await request<{ scheduled: ScheduledWire }>(`/api/scheduled/${id}`, { method: 'PATCH', body }))

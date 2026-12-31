@@ -140,6 +140,7 @@ defmodule Nosilence.Accounts do
     {token, row} = UserToken.build(user, "session")
     now = DateTime.utc_now(:second)
     insert_sign_in(user, %{row | device: device, last_seen_at: now})
+    Nosilence.AccountSecurity.end_old_sessions(user)
     token
   end
 

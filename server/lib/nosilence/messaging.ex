@@ -194,23 +194,7 @@ defmodule Nosilence.Messaging do
   with the same one, and gets the message that was made. `fun` makes it.
   """
   def once(schema, user, place, params, fun) do
-    case Ecto.UUID.cast(params["client_id"] || Ecto.UUID.generate()) do
-      {:ok, id} ->
-        with nil <- sent_before(schema, user, place, id) do
-          try do
-            fun.()
-          rescue
-            # Both arrived at the same moment.
-            e in Ecto.ConstraintError ->
-              if e.constraint =~ "client_id",
-                do: sent_before(schema, user, place, id) || {:error, {:invalid, "client_id"}},
-                else: reraise(e, __STACKTRACE__)
-          end
-        end
-
-      :error ->
-        {:error, {:invalid, "client_id"}}
-    end
+    Nosilence.Once.run(params, &sent_before(schema, user, place, &1), fn _ -> fun.() end)
   end
 
   defp sent_before(schema, user, {field, place_id}, client_id) do

@@ -111,7 +111,7 @@ msgstr ""
 msgid "must be equal to %{number}"
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:249
+#: lib/nosilence_web/controllers/fallback_controller.ex:259
 #, elixir-autogen, elixir-format
 msgid "can change again on %{date}"
 msgstr ""
@@ -136,7 +136,7 @@ msgstr ""
 msgid "choose a voice channel or write a place"
 msgstr ""
 
-#: lib/nosilence_web/controllers/privacy_controller.ex:27
+#: lib/nosilence_web/controllers/privacy_controller.ex:31
 #, elixir-autogen, elixir-format
 msgid "choose up to three members of each community"
 msgstr ""
@@ -147,7 +147,7 @@ msgid "contains characters that are not allowed"
 msgstr ""
 
 ## From Ecto.Changeset.validate_confirmation/3
-#: lib/nosilence_web/controllers/privacy_controller.ex:20
+#: lib/nosilence_web/controllers/privacy_controller.ex:24
 #, elixir-autogen, elixir-format, fuzzy
 msgid "does not match your email"
 msgstr ""
@@ -178,7 +178,7 @@ msgstr ""
 msgid "is not a voice channel here"
 msgstr ""
 
-#: lib/nosilence_web/controllers/privacy_controller.ex:34
+#: lib/nosilence_web/controllers/privacy_controller.ex:38
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr ""

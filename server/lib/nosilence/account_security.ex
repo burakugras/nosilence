@@ -389,6 +389,25 @@ defmodule Nosilence.AccountSecurity do
     )
   end
 
+  @doc """
+  Keeps the `max_sessions` last used: a script signing in all day would fill
+  the table and the list with devices (ADR 0198).
+  """
+  def end_old_sessions(%User{} = user) do
+    most = Application.fetch_env!(:nosilence, __MODULE__) |> Keyword.fetch!(:max_sessions)
+
+    old =
+      from t in UserToken.by_user_query(user, "session"),
+        order_by: [desc: coalesce(t.last_seen_at, t.inserted_at), desc: t.inserted_at],
+        offset: ^most,
+        select: t.id
+
+    {_, ended} =
+      Repo.delete_all(from t in UserToken, where: t.id in subquery(old), select: t.id)
+
+    Enum.each(ended, &NosilenceWeb.Gateway.Socket.disconnect_session/1)
+  end
+
   @doc "Signs one of the user's sessions out: `:ok` or `{:error, :not_found}`."
   def revoke_session(%User{} = user, session_id) do
     query = from t in UserToken.by_user_query(user, "session"), where: t.id == ^session_id

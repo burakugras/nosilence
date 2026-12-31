@@ -8,6 +8,9 @@ defmodule NosilenceWeb.ModerationController do
 
   action_fallback NosilenceWeb.FallbackController
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+  plug :per_user, :community_change when action in [:ban, :unban, :timeout]
+
   def bans(conn, %{"id" => id}) do
     with {:ok, bans} <- Moderation.list_bans(conn.assigns.current_user, id),
          do: json(conn, %{bans: bans})

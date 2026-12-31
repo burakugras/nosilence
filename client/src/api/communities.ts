@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { inReadersLanguage } from '../communities/channelName'
 import { request } from './http'
+import { makeOnce } from './makeOnce'
 import { rememberNames } from '../communities/names'
 
 export type Role = 'owner' | 'moderator' | 'member'
@@ -88,10 +89,13 @@ export type CommunityTemplate = 'blank' | 'gaming' | 'study' | 'friends'
 
 export const createCommunity = async (name: string, template: CommunityTemplate = 'blank') =>
   (
-    await request<{ community: { id: string; name: string } }>('/api/communities', {
-      method: 'POST',
-      body: { name, template },
-    })
+    await makeOnce(['community', name, template], (client_id) =>
+      request<{ community: { id: string; name: string } }>('/api/communities', {
+        method: 'POST',
+        body: { name, template, client_id },
+        once: true,
+      }),
+    )
   ).community
 
 /** A community, its starting names in the reader's language (ADR 0096). */
@@ -185,10 +189,13 @@ export const createChannel = async (
   channel: { name: string; kind: ChannelKind; capacity?: number; category_id?: string },
 ) =>
   (
-    await request<{ channel: Channel }>(`/api/communities/${id}/channels`, {
-      method: 'POST',
-      body: channel,
-    })
+    await makeOnce(['channel', id, channel], (client_id) =>
+      request<{ channel: Channel }>(`/api/communities/${id}/channels`, {
+        method: 'POST',
+        body: { ...channel, client_id },
+        once: true,
+      }),
+    )
   ).channel
 
 export const listInvites = async (id: string) =>
@@ -260,10 +267,13 @@ export const reorderChannels = (communityId: string, ids: string[]) =>
 
 export const createCategory = async (communityId: string, name: string) =>
   (
-    await request<{ category: Category }>(`/api/communities/${communityId}/categories`, {
-      method: 'POST',
-      body: { name },
-    })
+    await makeOnce(['category', communityId, name], (client_id) =>
+      request<{ category: Category }>(`/api/communities/${communityId}/categories`, {
+        method: 'POST',
+        body: { name, client_id },
+        once: true,
+      }),
+    )
   ).category
 
 export const renameCategory = (categoryId: string, name: string) =>

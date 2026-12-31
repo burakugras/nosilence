@@ -29,7 +29,7 @@ let n = 0
 const file = (size: number): AttachmentMeta => ({
   id: `f${++n}`,
   name: 'a',
-  type: 'image/png',
+  type: 'application/pdf',
   size,
   url: 'https://store/x',
   ...base,

@@ -10,6 +10,12 @@ defmodule NosilenceWeb.WebhookController do
 
   action_fallback NosilenceWeb.FallbackController
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+
+  plug :per_user,
+       :community_change
+       when action in [:create, :update, :renew, :set_avatar, :remove_avatar, :delete]
+
   def index(conn, %{"channel_id" => channel_id}) do
     with {:ok, hooks} <- Webhooks.list(conn.assigns.current_user, channel_id),
          do: json(conn, %{webhooks: Enum.map(hooks, &Webhooks.to_payload/1)})

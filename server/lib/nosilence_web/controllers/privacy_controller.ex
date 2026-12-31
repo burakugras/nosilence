@@ -5,6 +5,10 @@ defmodule NosilenceWeb.PrivacyController do
   alias Nosilence.Privacy
   alias NosilenceWeb.UserAuth
 
+  import NosilenceWeb.RateLimited, only: [per_user: 2]
+  # Everything the user ever wrote, read at once (ADR 0198).
+  plug :per_user, :data_export when action in [:export]
+
   def deletion_preview(conn, _params) do
     json(conn, Privacy.deletion_preview(conn.assigns.current_user))
   end

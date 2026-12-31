@@ -8,6 +8,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { ApiError } from '../api/http'
 import type { Place } from '../api/groupKeys'
+import { makeOnce } from '../api/makeOnce'
 import {
   createScheduled,
   deleteScheduled,
@@ -173,8 +174,11 @@ export async function scheduleMessage(
     at.place.kind === 'conversation'
       ? { conversation_id: at.where }
       : { channel_id: at.where, ...(at.thread ? { thread: at.thread } : {}) }
-  const s = await withSealed(at, text, (sealed) =>
-    server.create({ ...sealed, ...extras, ...where, send_at: when.toISOString() }),
+  const send_at = when.toISOString()
+  const s = await makeOnce(['scheduled', where, text, extras, send_at], (client_id) =>
+    withSealed(at, text, (sealed) =>
+      server.create({ ...sealed, ...extras, ...where, send_at, client_id }),
+    ),
   )
   changeHere([...items.filter((i) => i.id !== s.id), { ...s, text }])
 }

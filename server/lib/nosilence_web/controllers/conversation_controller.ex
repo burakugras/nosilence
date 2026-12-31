@@ -19,7 +19,7 @@ defmodule NosilenceWeb.ConversationController do
   end
 
   def create(conn, %{"member_ids" => ids} = params) do
-    with {:ok, c} <- Social.create_group(conn.assigns.current_user, ids, params["name"]),
+    with {:ok, c} <- Social.create_group(conn.assigns.current_user, ids, params["name"], params),
          do: conn |> put_status(:created) |> json(%{conversation: %{id: c.id}})
   end
 

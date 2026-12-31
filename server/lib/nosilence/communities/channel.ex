@@ -10,6 +10,7 @@ defmodule Nosilence.Communities.Channel do
 
   schema "channels" do
     field :name, :string
+    field :client_id, :binary_id
     field :kind, :string, default: "voice"
     # Voice channels only; nil for text channels.
     field :capacity, :integer

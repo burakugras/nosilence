@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from './http'
+import { makeOnce } from './makeOnce'
 
 /** How an event repeats (ADR 0066); monthly is the same weekday of the month. */
 export type Repeat = 'daily' | 'weekly' | 'biweekly' | 'monthly'
@@ -58,10 +59,13 @@ export const listUpcomingEvents = async () =>
 
 export const createEvent = async (communityId: string, fields: EventFields) =>
   (
-    await request<{ event: CommunityEvent }>(`/api/communities/${communityId}/events`, {
-      method: 'POST',
-      body: fields,
-    })
+    await makeOnce(['event', communityId, fields], (client_id) =>
+      request<{ event: CommunityEvent }>(`/api/communities/${communityId}/events`, {
+        method: 'POST',
+        body: { ...fields, client_id },
+        once: true,
+      }),
+    )
   ).event
 
 export const updateEvent = async (id: string, fields: Partial<EventFields>) =>

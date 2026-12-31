@@ -19,6 +19,14 @@ defmodule NosilenceWeb.RateLimited do
     end
   end
 
+  @doc "The same for the signed-in user: `plug :per_user, :data_export when action in [...]`."
+  def per_user(conn, rule) do
+    case check(conn, [{rule, conn.assigns.current_user.id}]) do
+      :ok -> conn
+      {:halted, conn} -> halt(conn)
+    end
+  end
+
   @doc "`:ok` if every `{rule, key}` allows one more hit, or the 429 response."
   def check(conn, rules) do
     Enum.reduce_while(rules, :ok, fn {rule, key}, :ok ->

@@ -116,6 +116,9 @@ config :nosilence, Nosilence.RateLimit, sign_in_ip: [limit: 200, window: 60_000]
 config :nosilence, Nosilence.RateLimit,
   community_create: [limit: 10_000, window: 60_000],
   conversation_create: [limit: 10_000, window: 60_000],
-  invite_create: [limit: 10_000, window: 60_000]
+  invite_create: [limit: 10_000, window: 60_000],
+  community_change: [limit: 10_000, window: 60_000],
+  community_join: [limit: 10_000, window: 60_000],
+  data_export: [limit: 100, window: 60_000]
 
-config :nosilence, Nosilence.Communities, max_owned: 10_000
+config :nosilence, Nosilence.Communities, max_owned: 10_000, max_joined: 10_000

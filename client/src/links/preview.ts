@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from 'react'
 import { postForBlob, request } from '../api/http'
 import type { AttachmentMeta, Prepared } from '../attachments/files'
+import { drawable } from '../attachments/pictureSize'
 import { parseMessage, type Node } from '../communities/format'
 import { MAX_DESCRIPTION, MAX_SITE, MAX_TITLE } from './limits'
 import { desktopPreviewImage, desktopPreviewPage, isDesktop } from '../platform'
@@ -114,6 +115,8 @@ async function fetchImage(url: string): Promise<Blob | null> {
 /** The picture made at most 400 px and saved again as WebP (a GIF stands still). */
 async function smallPicture(blob: Blob): Promise<Prepared | undefined> {
   if (typeof createImageBitmap !== 'function') return undefined
+  // The page chose it: it may be huge once drawn (ADR 0198).
+  if (!drawable(new Uint8Array(await blob.arrayBuffer()))) return undefined
   const bitmap = await createImageBitmap(blob)
   const scale = Math.min(1, PICTURE_SIDE / Math.max(bitmap.width, bitmap.height))
   const width = Math.max(1, Math.round(bitmap.width * scale))
