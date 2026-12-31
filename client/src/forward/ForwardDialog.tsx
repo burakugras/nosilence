@@ -180,8 +180,8 @@ export function ForwardDialog({
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        <FormMessage text={error} />
         <div className="dialog-actions">
+          <FormMessage text={error} reserve={false} />
           <button type="button" className="secondary" onClick={onClose}>
             {t('forward.cancel')}
           </button>

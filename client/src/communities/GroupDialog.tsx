@@ -118,6 +118,7 @@ export function GroupDialog({
           />
         </label>
         <div className="dialog-actions">
+          <FormMessage text={message} reserve={false} />
           <button type="button" className="secondary" onClick={onClose}>
             {t('communities.cancel')}
           </button>
@@ -125,7 +126,6 @@ export function GroupDialog({
             {sending ? t('communities.sending') : t('groups.post')}
           </button>
         </div>
-        <FormMessage text={message} reserve={false} />
       </form>
     </Dialog>
   )

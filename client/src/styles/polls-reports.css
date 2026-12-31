@@ -174,8 +174,30 @@
 
 .dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* What went wrong stands over the buttons that were pressed. */
+.dialog-actions > .form-message {
+  flex: 1 0 100%;
+}
+
+/* A form taller than the window keeps its buttons in sight (ADR 0203): they
+   stay at the window's foot while the fields scroll by above them. */
+.small-dialog:has(.stack-form > .dialog-actions) {
+  scroll-padding-bottom: 5rem;
+}
+
+.small-dialog .stack-form > .dialog-actions {
+  position: sticky;
+  /* Over the window's own foot, so nothing shows below the buttons. */
+  bottom: calc(-1 * var(--space-5));
+  z-index: 1;
+  margin-bottom: calc(-1 * var(--space-5));
+  padding: var(--space-3) 0 var(--space-5);
+  background: var(--bg-main);
 }
 
 .stack-form > .dialog-actions > button {

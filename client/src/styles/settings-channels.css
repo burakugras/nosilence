@@ -151,6 +151,8 @@
 .grip {
   color: var(--text-faint);
   letter-spacing: -2px;
+  /* The last dot is drawn into the space it takes from what follows. */
+  margin-inline-end: var(--space-2);
   user-select: none;
 }
 
@@ -318,6 +320,8 @@
 /* A community, its three choices under its name (ADR 0095). */
 .plain-list > li.hand-over {
   display: grid;
+  /* The whole width: a list row's own spacing would shrink the column. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-2);
 }
@@ -326,13 +330,16 @@
    choices, then what will happen, in words. */
 .plain-list > li.hand-over > .hand-over-choice {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
   gap: var(--space-1-5);
 }
 
 .hand-over-picks {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--space-2);
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .hand-over-pick {

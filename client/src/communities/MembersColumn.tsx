@@ -304,7 +304,7 @@ export function MemberCard({
                 type="button"
                 onClick={() => void act(() => setRole(community.id, member.user_id, 'moderator'))}
               >
-                {t('communities.makeModerator')}
+                <Icon name="shield" /> {t('communities.makeModerator')}
               </button>
             )}
             {myRole === 'owner' && member.role === 'moderator' && (
@@ -312,7 +312,7 @@ export function MemberCard({
                 type="button"
                 onClick={() => void act(() => setRole(community.id, member.user_id, 'member'))}
               >
-                {t('communities.removeModerator')}
+                <Icon name="shield" /> {t('communities.removeModerator')}
               </button>
             )}
             {outranks(myRole, member.role) && inVoice && (
@@ -321,7 +321,7 @@ export function MemberCard({
                 className="danger-item"
                 onClick={() => void act(() => disconnectVoice(community.id, member.user_id))}
               >
-                {t('communities.disconnectFromVoice')}
+                <Icon name="leave" /> {t('communities.disconnectFromVoice')}
               </button>
             )}
             {outranks(myRole, member.role) &&
@@ -330,7 +330,7 @@ export function MemberCard({
                   type="button"
                   onClick={() => void act(() => timeOut(community.id, member.user_id, 0))}
                 >
-                  {t('communities.removeTimeout')}
+                  <Icon name="clock" /> {t('communities.removeTimeout')}
                 </button>
               ) : (
                 <button
@@ -338,7 +338,7 @@ export function MemberCard({
                   className="danger-item"
                   onClick={() => setModerate('timeout')}
                 >
-                  {t('communities.timeOut')}
+                  <Icon name="clock" /> {t('communities.timeOut')}
                 </button>
               ))}
             {outranks(myRole, member.role) && (
@@ -353,17 +353,17 @@ export function MemberCard({
                     void act(() => removeMember(community.id, member.user_id))
                 }}
               >
-                {t('communities.removeFromCommunity')}
+                <Icon name="user-minus" /> {t('communities.removeFromCommunity')}
               </button>
             )}
             {outranks(myRole, member.role) && (
               <button type="button" className="danger-item" onClick={() => setModerate('ban')}>
-                {t('communities.ban')}
+                <Icon name="ban" /> {t('communities.ban')}
               </button>
             )}
             <hr />
             <button type="button" className="danger-item" onClick={() => setReporting(true)}>
-              {t('communities.report')}
+              <Icon name="flag" /> {t('communities.report')}
             </button>
             <button
               type="button"
@@ -379,7 +379,7 @@ export function MemberCard({
                   )
               }}
             >
-              {t('communities.block')}
+              <Icon name="user-x" /> {t('communities.block')}
             </button>
           </>
         )}

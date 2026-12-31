@@ -17,6 +17,11 @@ section.stack-form > :not(p) {
   max-width: calc(420px * var(--text-scale));
 }
 
+/* A box to tick has words, not a field: they run as the page's do. */
+section.stack-form > :is(.toggle-row, .toggle-rows) {
+  max-width: none;
+}
+
 .stack-form label,
 .stack-label {
   display: grid;
