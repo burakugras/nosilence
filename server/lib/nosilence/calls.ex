@@ -63,7 +63,10 @@ defmodule Nosilence.Calls do
 
   @doc "The user left the group: out of its call, and no longer rung."
   def member_removed(conversation_id, user_id),
-    do: GenServer.cast(__MODULE__, {:member_removed, conversation_id, user_id})
+    do:
+      Nosilence.Repo.after_commit(fn ->
+        GenServer.cast(__MODULE__, {:member_removed, conversation_id, user_id})
+      end)
 
   @doc "The calls going on in the user's conversations, as `call_state` payloads."
   def for_user(user_id), do: GenServer.call(__MODULE__, {:for_user, user_id})

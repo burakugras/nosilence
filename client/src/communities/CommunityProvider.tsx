@@ -14,6 +14,7 @@ import {
   type Member,
 } from '../api/communities'
 import { useCommunityLive } from '../gateway/useCommunityLive'
+import { useUserEvents } from '../gateway/userLive'
 import { rememberAvatars } from '../ui/avatars'
 import { forgetKeptOf, keep, recall } from '../data/memoryCache'
 import { CommunityContext, type CommunityView } from './communityContext'
@@ -23,6 +24,7 @@ import {
   setCommunityUnread,
   setOpenChannel,
   leftCommunity,
+  type ChannelRead,
 } from './communityList'
 import { channelCounts } from './counted'
 import { latestOnly, STALE } from './latestOnly'
@@ -285,6 +287,19 @@ export function CommunityProvider({
       }),
     [subscribe, openChannelId, currentUserId, reload, communityId, counts],
   )
+
+  // Read on another device (ADR 0195): the server's counts again. Read here,
+  // the channel counts none already.
+  const readTimer = useRef<number>(undefined)
+  useUserEvents((event, payload) => {
+    if (event !== 'channel_read') return
+    const { community_id, channel_id } = payload as ChannelRead
+    if (community_id !== communityId || channel_id === openChannelId) return
+    if (!unread[channel_id] && !mentions[channel_id]) return
+    window.clearTimeout(readTimer.current)
+    readTimer.current = window.setTimeout(reload, 300)
+  })
+  useEffect(() => () => window.clearTimeout(readTimer.current), [communityId])
 
   // The rail shows this community's totals.
   const total = Object.values(unread).reduce((sum, n) => sum + n, 0)

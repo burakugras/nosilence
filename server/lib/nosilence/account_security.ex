@@ -81,6 +81,7 @@ defmodule Nosilence.AccountSecurity do
         )
         |> Repo.update!()
 
+      Nosilence.Accounts.tell_apps({:ok, user})
       {:ok, user, codes}
     else
       true -> {:error, :already_enabled}
@@ -103,6 +104,7 @@ defmodule Nosilence.AccountSecurity do
         two_factor_recovery_at: nil
       )
       |> Repo.update()
+      |> Nosilence.Accounts.tell_apps()
     end
   end
 

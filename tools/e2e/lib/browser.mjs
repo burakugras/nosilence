@@ -85,7 +85,11 @@ export async function signedInPage(
   });
   watch(ctx);
   const page = await ctx.newPage();
-  page.on("pageerror", (e) => errors.push(`${who.key}: ${e.message}`));
+  // With where it happened: one that comes once in many runs says it then.
+  page.on("pageerror", (e) => {
+    const at = (e.stack ?? "").split("\n").slice(1, 4).join(" ").trim();
+    errors.push(`${who.key}: ${e.message} (on ${page.url()} ${at})`);
+  });
   // E2E_DEBUG: the browser console's errors too (a CSP refusal shows only there).
   if (process.env.E2E_DEBUG) {
     ctx.on("console", (m) => {

@@ -295,6 +295,12 @@ const USER_EVENTS = [
   'notify',
   'friends_changed',
   'saved_changed',
+  // On another of the user's apps (ADR 0195): something was read; the account's
+  // own settings changed.
+  'channel_read',
+  'thread_read',
+  'conversation_read',
+  'account_changed',
   // Places pinned to the sidebar (ADR 0161), here or elsewhere.
   'sidebar_pins_changed',
   // Reminders (ADR 0120): set or taken off elsewhere; one is due.

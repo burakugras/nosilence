@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useToday } from '../data/today'
 import { mentionable, mentionNamer } from '../communities/mentionNames'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
@@ -84,6 +85,7 @@ export function InboxPanel({
   /** Who can be mentioned where an item is: mentions show their names. */
   people?: typeof mentionable
 }) {
+  useToday()
   const { t } = useTranslation()
   const version = useInboxVersion()
   const [filter, setFilter] = useState<InboxFilter>('all')

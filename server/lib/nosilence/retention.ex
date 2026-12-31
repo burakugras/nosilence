@@ -40,6 +40,7 @@ defmodule Nosilence.Retention do
       storage_leftovers: fn -> Nosilence.Storage.delete_leftovers() end,
       community_sounds: fn -> Nosilence.CommunitySounds.delete_unfinished() end,
       moderation_log: fn -> Nosilence.Moderation.delete_old_log() end,
+      conversations: fn -> Nosilence.Social.delete_deserted() end,
       reports: fn -> Nosilence.Reports.delete_old() end,
       community_stats: fn -> Nosilence.CommunityStats.delete_old() end
     }

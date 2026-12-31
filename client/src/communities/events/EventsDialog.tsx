@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useToday } from '../../data/today'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../ui/EmptyState'
 import { useState } from 'react'
@@ -178,6 +179,7 @@ function EventCard({
   onSkip: () => void
   onDelete: () => void
 }) {
+  useToday()
   const { t } = useTranslation()
   const repeats = repeatText(event)
   const live = event.status === 'live'

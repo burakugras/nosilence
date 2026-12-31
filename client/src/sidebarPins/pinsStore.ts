@@ -15,7 +15,7 @@ import {
   type PinTarget,
   type SidebarPin,
 } from '../api/sidebarPins'
-import { openChannelId } from '../communities/communityList'
+import { openChannelId, type ChannelRead } from '../communities/communityList'
 import { isNewer } from '../communities/counted'
 import type { MessageNotice } from '../gateway/types'
 import { onUserEvent } from '../gateway/userLive'
@@ -159,6 +159,16 @@ export function followPins(): () => void {
   void reloadPins()
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined' || event === 'sidebar_pins_changed') void reloadPins()
+    // Read on another device (ADR 0195).
+    if (event === 'channel_read') {
+      const { channel_id } = payload as ChannelRead
+      if (
+        counted().some(
+          (p) => p.type === 'channel' && p.id === channel_id && p.unread + p.mentions > 0,
+        )
+      )
+        void reloadPins()
+    }
     if (event === 'notify') onNotice(payload as MessageNotice)
   })
   return () => {

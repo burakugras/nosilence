@@ -22,7 +22,7 @@ defmodule Nosilence.Social do
 
   alias Nosilence.Accounts.User
   alias Nosilence.Communities.Membership
-  alias Nosilence.{Events, Messaging, Polls, Reactions, Repo}
+  alias Nosilence.{Accounts, Events, Messaging, Polls, Reactions, Repo}
 
   alias Nosilence.Social.{
     Block,
@@ -47,14 +47,16 @@ defmodule Nosilence.Social do
   """
   def set_username(%User{} = user, username) do
     changeset = User.username_changeset(user, %{username: username})
+    # The user's other apps show it too (ADR 0195).
+    save = fn cs -> cs |> Repo.update() |> Accounts.tell_apps() end
     new = Ecto.Changeset.get_change(changeset, :username)
 
     cond do
       is_nil(new) ->
-        Repo.update(changeset)
+        save.(changeset)
 
       is_nil(user.username) ->
-        Repo.update(changeset)
+        save.(changeset)
 
       (next = username_changeable_at(user)) && DateTime.compare(next, DateTime.utc_now()) == :gt ->
         {:error, {:username_too_soon, next}}
@@ -62,7 +64,7 @@ defmodule Nosilence.Social do
       true ->
         changeset
         |> Ecto.Changeset.put_change(:username_changed_at, DateTime.utc_now())
-        |> Repo.update()
+        |> save.()
     end
   end
 
@@ -75,7 +77,7 @@ defmodule Nosilence.Social do
   end
 
   def update_privacy(%User{} = user, attrs) do
-    user |> User.privacy_changeset(attrs) |> Repo.update()
+    user |> User.privacy_changeset(attrs) |> Repo.update() |> Accounts.tell_apps()
   end
 
   ## Friends
@@ -468,6 +470,33 @@ defmodule Nosilence.Social do
     # Not found: taken out of it a moment ago.
     for id <- Enum.sort(ids), do: remove_member(user, id, user_id)
     :ok
+  end
+
+  @doc "The user's conversations with one other person, to look at after they are gone."
+  def direct_conversation_ids(%User{id: user_id}) do
+    Repo.all(
+      from m in ConversationMember,
+        join: c in assoc(m, :conversation),
+        where: m.user_id == ^user_id and c.kind == "direct",
+        select: c.id
+    )
+  end
+
+  @doc """
+  Deletes conversations nobody is in any more, with their messages and keys
+  (ADR 0195): of `ids`, or all of them for the daily clean-up, which finds
+  those whose two people left at the same moment. Returns how many.
+  """
+  def delete_deserted(ids \\ nil) do
+    deserted =
+      from c in Conversation,
+        as: :c,
+        where:
+          not exists(from m in ConversationMember, where: m.conversation_id == parent_as(:c).id)
+
+    query = if ids, do: where(deserted, [c], c.id in ^ids), else: deserted
+    {count, _} = Repo.delete_all(query)
+    count
   end
 
   def rename_group(%User{} = user, conversation_id, name) do
@@ -1251,14 +1280,20 @@ defmodule Nosilence.Social do
   end
 
   defp advance_read(user_id, conversation_id, %ConversationMessage{id: id, seq: seq}) do
-    Repo.update_all(
-      from(m in ConversationMember,
-        where:
-          m.conversation_id == ^conversation_id and m.user_id == ^user_id and
-            (is_nil(m.last_read_seq) or m.last_read_seq < ^seq)
-      ),
-      set: [last_read_message_id: id, last_read_seq: seq]
-    )
+    {moved, _} =
+      Repo.update_all(
+        from(m in ConversationMember,
+          where:
+            m.conversation_id == ^conversation_id and m.user_id == ^user_id and
+              (is_nil(m.last_read_seq) or m.last_read_seq < ^seq)
+        ),
+        set: [last_read_message_id: id, last_read_seq: seq]
+      )
+
+    # The user's other apps count it as read too (ADR 0195).
+    if moved > 0,
+      do:
+        Events.to_user(user_id, "conversation_read", %{conversation_id: conversation_id, seq: seq})
   end
 
   defp read_position(conversation_id, user_id) do

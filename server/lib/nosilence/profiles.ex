@@ -19,7 +19,7 @@ defmodule Nosilence.Profiles do
 
   alias Nosilence.Accounts.User
   alias Nosilence.Communities.Membership
-  alias Nosilence.{Events, Repo, Social}
+  alias Nosilence.{Accounts, Events, Repo, Social}
   alias Nosilence.Profiles.{Avatar, Webp}
 
   @max_avatar_bytes 256 * 1024
@@ -137,7 +137,7 @@ defmodule Nosilence.Profiles do
     changeset = User.display_name_changeset(user, %{display_name: name})
 
     with :ok <- profile_allowed(user),
-         {:ok, user} <- Repo.update(changeset) do
+         {:ok, user} <- changeset |> Repo.update() |> Accounts.tell_apps() do
       announce(user)
 
       for {community_id, role} <-
@@ -234,7 +234,7 @@ defmodule Nosilence.Profiles do
 
   @doc "The account's language (ADR 0084): en, de, tr or ru."
   def set_locale(%User{} = user, locale) do
-    user |> User.locale_changeset(%{locale: locale}) |> Repo.update()
+    user |> User.locale_changeset(%{locale: locale}) |> Repo.update() |> Accounts.tell_apps()
   end
 
   @doc """

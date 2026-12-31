@@ -22,7 +22,7 @@ import { followPins } from './sidebarPins/pinsStore'
 import { startIdleWatch } from './presence/idle'
 import { startGames } from './games/games'
 import { clearMyProfile, setMyProfile } from './presence/myProfile'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CompleteSignupForm, CompleteSignupPage } from './accounts/CompleteSignupPage'
 import { ConfirmPage } from './accounts/ConfirmPage'
 import { setPendingDesktopSignup, usePendingDesktopSignup } from './accounts/desktopSignup'
@@ -43,7 +43,7 @@ import { accountKeys, checkKeys, forgetKeys, useAccountKeys } from './keys/accou
 import { followConversationKeys } from './keys/conversationKeys'
 import { forgetKeyrings } from './keys/groupKeys'
 import { KeyGate } from './keys/KeyGate'
-import { startUserLive } from './gateway/userLive'
+import { onUserEvent, startUserLive } from './gateway/userLive'
 import { AppLayout } from './layout/AppLayout'
 import { startMessageNotifications } from './notifications/notifications'
 import { clearSessionToken, isDesktop } from './platform'
@@ -114,6 +114,28 @@ export default function App({ loadUser = currentUser }: Props) {
     if (user) setMyProfile(user)
     else clearMyProfile()
   }, [user])
+  // The name, the language or another setting changed on another device
+  // (ADR 0195), or may have while this one was not connected.
+  const joinedBefore = useRef(false)
+  useEffect(() => {
+    if (!userId) return
+    joinedBefore.current = false
+    let active = true
+    const stop = onUserEvent((event) => {
+      const back = event === 'joined' && joinedBefore.current
+      if (event === 'joined') joinedBefore.current = true
+      if (event !== 'account_changed' && !back) return
+      loadUser().then(
+        // Signed out meanwhile: the end of the session says so.
+        (u) => active && u?.id === userId && setUser(u),
+        () => undefined,
+      )
+    })
+    return () => {
+      active = false
+      stop()
+    }
+  }, [userId, loadUser])
   // The account's language wins on every device (ADR 0084); an account without
   // one takes the one in use here (the device's own, or the one picked).
   const accountLocale = user?.locale
