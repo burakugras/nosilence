@@ -14,6 +14,7 @@ import { FriendAction, PersonCardHead } from '../social/PersonCard'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
+import { useGrowing } from '../ui/growing'
 import { useListKeys } from '../ui/listKeys'
 import { Skeleton } from '../ui/Skeleton'
 import { useCall } from '../voice/call'
@@ -162,7 +163,7 @@ export function MembersColumn() {
           <VoiceCards people={inCall} speaking={speaking} currentUserId={currentUserId} />
         </>
       ) : (
-        <MembersList on={on} off={off} row={row} />
+        <MembersList key={community.id} on={on} off={off} row={row} />
       )}
       {card && (
         <MemberCard member={card.member} anchor={card.anchor} onClose={() => setCard(null)} />
@@ -181,20 +182,22 @@ function MembersList({
   row: (m: Member, isOnline: boolean) => React.ReactNode
 }) {
   const { t } = useTranslation()
+  const { drawn, end } = useGrowing(on.length + off.length)
   return (
     <>
       <p className="section-title">{t('communities.online', { length: on.length })}</p>
       <ul className="plain-list side-members" aria-label={t('communities.membersOnline')}>
-        {on.map((m) => row(m, true))}
+        {on.slice(0, drawn).map((m) => row(m, true))}
       </ul>
-      {off.length > 0 && (
+      {off.length > 0 && drawn > on.length && (
         <>
           <p className="section-title">{t('communities.offline', { length: off.length })}</p>
           <ul className="plain-list side-members" aria-label={t('communities.membersOffline')}>
-            {off.map((m) => row(m, false))}
+            {off.slice(0, drawn - on.length).map((m) => row(m, false))}
           </ul>
         </>
       )}
+      {end}
     </>
   )
 }

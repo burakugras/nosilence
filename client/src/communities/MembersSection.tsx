@@ -10,12 +10,14 @@ import { requestFriend } from '../api/social'
 import { navigate } from '../router'
 import { FormMessage } from '../components/Field'
 import { Avatar } from '../ui/Avatar'
+import { useGrowing } from '../ui/growing'
 import { EmptyState } from '../ui/EmptyState'
 import { timeOut } from '../api/moderation'
 import { whenAhead } from './when'
 import { ModerationPopover } from './ModerationPopover'
 import { outranks } from './roles'
 import { isTimedOut } from './timeouts'
+import { statusLabel } from '../presence/status'
 import { fold } from '../switcher/match'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
@@ -116,6 +118,7 @@ export function MembersSection({
   const shown = wanted
     ? members?.filter((m) => fold(`${m.display_name} ${m.username ?? ''}`).includes(wanted))
     : members
+  const { drawn, end } = useGrowing(shown?.length ?? 0)
 
   return (
     <>
@@ -145,7 +148,7 @@ export function MembersSection({
             <span />
           </div>
           <ul className="plain-list member-table" aria-label={t('communities.members')}>
-            {shown?.map((m) => (
+            {shown?.slice(0, drawn).map((m) => (
               <li key={m.user_id} className="member-row">
                 <span className="member-name">
                   <Avatar
@@ -156,7 +159,7 @@ export function MembersSection({
                     status={online.has(m.user_id) ? 'online' : 'offline'}
                   />
                   <span className="visually-hidden">
-                    {online.has(m.user_id) ? 'online' : 'offline'}
+                    {statusLabel(online.has(m.user_id) ? 'online' : 'offline')}
                   </span>
                   <span className="member-who">
                     <strong>{m.display_name}</strong>
@@ -261,6 +264,7 @@ export function MembersSection({
               </li>
             ))}
           </ul>
+          {end}
         </div>
       )}
       {/* One line for the last result: an error, or a request sent. */}

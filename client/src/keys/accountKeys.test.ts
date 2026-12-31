@@ -23,7 +23,7 @@ import {
 } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
 import { identitySecret, identityState, resetIdentity } from './identity'
-import { memoryStore } from './keyStore'
+import { memoryStore, type SavedKeys } from './keyStore'
 import { newSalt, passwordKeys } from './passwordKeys'
 
 // The server's side (ADR 0029, 0032), in memory, with a real escrow key pair.
@@ -166,7 +166,8 @@ describe('account keys (ADR 0029, 0032)', () => {
     let fail!: () => void
     const slow = new Promise<never>((_, reject) => (fail = () => reject(new Error('offline'))))
     const store = memoryStore()
-    await store.put('u2', { secret: new Uint8Array(64), publicKey: new Uint8Array(64) })
+    const secret = newAccountSecret()
+    await store.put('u2', { secret, publicKey: accountPublic(secret) })
     const get = store.get
     store.get = (id) => (id === 'u1' ? slow : get(id))
     resetAccountKeysForTests(store)
@@ -188,6 +189,29 @@ describe('account keys (ADR 0029, 0032)', () => {
     await forgetKeys('u1')
     expect(accountKeys()).toBeUndefined()
     expect(await store.get('u1')).toBeUndefined()
+  })
+})
+
+describe('keys on this device that are broken (ADR 0201)', () => {
+  it.each([
+    ['of another shape', { hello: 1 }],
+    ['too short', { secret: new Uint8Array(3), publicKey: new Uint8Array(3) }],
+    ['not a pair', { secret: new Uint8Array(64).fill(7), publicKey: new Uint8Array(64) }],
+  ])('%s: the good ones come from the server, and the identity stays', async (_, broken) => {
+    const user = { id: 'u1', email: 'g@example.com', display_name: 'G', key_salt: null }
+    const store = memoryStore()
+    resetAccountKeysForTests(store)
+    await checkKeys(user)
+    const good = (await store.get('u1'))!
+    expect(good.identity).toHaveLength(32)
+
+    await store.put('u1', { ...broken, identity: good.identity } as unknown as SavedKeys)
+    resetAccountKeysForTests(store)
+    await checkKeys(user)
+    expect(keysState().status).toBe('ready')
+    expect(accountKeys()?.secret).toEqual(good.secret)
+    expect(await store.get('u1')).toEqual(good)
+    expect(identityState()).toBe('confirmed')
   })
 })
 

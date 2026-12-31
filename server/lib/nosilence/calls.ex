@@ -57,6 +57,17 @@ defmodule Nosilence.Calls do
   def connect(conversation_id, user_id, pid),
     do: GenServer.call(__MODULE__, {:connect, conversation_id, user_id, pid})
 
+  @doc """
+  A device still in a call this process no longer knows, since it was started
+  again (ADR 0201): the call goes on, with its beginning as it was. Ringing is
+  not taken up again. `:ok`, or `{:error, :no_call}` for someone not in it.
+  """
+  def resume(conversation_id, user_id, pid, %{member_ids: _, started_by: _, started_at: _} = was),
+    do: GenServer.call(__MODULE__, {:resume, conversation_id, user_id, pid, was})
+
+  @doc "Who started the call and when, for `resume/4`; nil when none is going on."
+  def beginning(conversation_id), do: GenServer.call(__MODULE__, {:beginning, conversation_id})
+
   @doc "Microphone, sound, screen and whom they watch, as the device tells."
   def update(conversation_id, user_id, pid, meta),
     do: GenServer.cast(__MODULE__, {:update, conversation_id, user_id, pid, meta})
@@ -142,6 +153,21 @@ defmodule Nosilence.Calls do
     else
       _ -> {:reply, {:error, :no_call}, calls}
     end
+  end
+
+  def handle_call({:resume, id, user_id, pid, was}, from, calls) do
+    call = %Call{
+      id: id,
+      started_by: was.started_by,
+      started_at: was.started_at,
+      member_ids: was.member_ids
+    }
+
+    handle_call({:connect, id, user_id, pid}, from, Map.put_new(calls, id, call))
+  end
+
+  def handle_call({:beginning, id}, _from, calls) do
+    {:reply, calls[id] && Map.take(calls[id], [:started_by, :started_at]), calls}
   end
 
   def handle_call({:for_user, user_id}, _from, calls) do

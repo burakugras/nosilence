@@ -137,6 +137,58 @@ defmodule NosilenceWeb.Gateway.CallTest do
     assert {:error, {:invalid, "call"}} = Social.edit_message(ctx.owner, line.id, "x", %{})
   end
 
+  test "the process that keeps the calls dies: the call goes on as it was (ADR 0201)", ctx do
+    id = ctx.group.id
+    call(ctx.owner, id)
+    {:ok, _, owner_socket} = join_call(ctx.owner, id)
+    call(ctx.member, id)
+    {:ok, _, member_socket} = join_call(ctx.member, id)
+
+    # The devices agree on a key, as they do in the app: else the group starts over.
+    assert_push "commit_request", %{epoch: 0}
+    sealed = %{"epoch" => 0, "commit" => Base.encode64("c"), "welcome" => Base.encode64("w")}
+    assert_reply push(owner_socket, "commit", sealed), :ok
+
+    for socket <- [owner_socket, member_socket],
+        do: assert_reply(push(socket, "applied", %{"epoch" => 1, "ok" => true}), :ok)
+
+    assert_reply push(member_socket, "state", %{"muted" => true}), :ok
+    [before] = Nosilence.Calls.for_user(ctx.owner.id)
+
+    pid = Process.whereis(Nosilence.Calls)
+    ref = Process.monitor(pid)
+    Process.exit(pid, :kill)
+    assert_receive {:DOWN, ^ref, _, _, _}
+
+    again = wait_for(fn -> call_of(ctx.owner, 2) end)
+    assert again.started_at == before.started_at
+    assert again.started_by == ctx.owner.id
+    refute_push "reset", %{}
+    assert Enum.sort_by(again.people, & &1.id) == Enum.sort_by(before.people, & &1.id)
+
+    # And it ends as any other.
+    listen(ctx.other)
+    leave_and_wait(member_socket)
+    leave_and_wait(owner_socket)
+    assert_receive %Broadcast{event: "call_state", payload: %{active: false}}
+    assert_receive %Broadcast{event: "dm_created", payload: %{call: %{"missed" => false}}}
+  end
+
+  # The call with `count` people in it, or nil; also while its process is away.
+  defp call_of(user, count) do
+    Enum.find(Nosilence.Calls.for_user(user.id), &(length(&1.people) == count))
+  catch
+    :exit, _ -> nil
+  end
+
+  defp wait_for(ask, tries \\ 40) do
+    cond do
+      found = ask.() -> found
+      tries == 0 -> flunk("it did not come")
+      true -> Process.sleep(50) && wait_for(ask, tries - 1)
+    end
+  end
+
   test "nobody answers: they missed it, and the line says so", ctx do
     Application.put_env(:nosilence, Nosilence.Calls, ring_ms: 50)
     on_exit(fn -> Application.delete_env(:nosilence, Nosilence.Calls) end)

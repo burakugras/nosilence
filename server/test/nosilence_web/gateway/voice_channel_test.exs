@@ -40,6 +40,31 @@ defmodule NosilenceWeb.Gateway.VoiceChannelTest do
     assert {:error, %{reason: "not_found"}} = join_voice(ctx.owner, ctx.channel, too_big)
   end
 
+  # Without it nobody would change the key when someone leaves (ADR 0201).
+  test "the group's process dies: everyone in it starts over, together again", ctx do
+    {:ok, %{action: "create", group_id: before}, owner_socket} =
+      join_voice(ctx.owner, ctx.channel)
+
+    {:ok, %{action: "wait"}, member_socket} = join_voice(ctx.member, ctx.channel)
+
+    refs =
+      for s <- [owner_socket, member_socket] do
+        Process.unlink(s.channel_pid)
+        Process.monitor(s.channel_pid)
+      end
+
+    [{pid, _}] = Registry.lookup(Nosilence.Voice.GroupRegistry, ctx.channel.id)
+    Process.exit(pid, :kill)
+
+    assert_push "reset", %{}
+    assert_push "reset", %{}
+    for ref <- refs, do: assert_receive({:DOWN, ^ref, _, _, _})
+
+    assert {:ok, %{action: "create", group_id: group_id}, _} = join_voice(ctx.owner, ctx.channel)
+    assert group_id != before
+    assert {:ok, %{action: "wait", group_id: ^group_id}, _} = join_voice(ctx.member, ctx.channel)
+  end
+
   test "messages flow: create, add with Welcome, removal on losing access", ctx do
     assert {:ok, %{action: "create", group_id: group_id}, owner_socket} =
              join_voice(ctx.owner, ctx.channel)
