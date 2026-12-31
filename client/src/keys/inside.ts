@@ -15,6 +15,8 @@ export type SealedFile = Omit<AttachmentMeta, 'url'>
 export type Inside = {
   v: 1
   t: string
+  /** Who sealed it, their account's id (ADR 0202); missing in older ones. */
+  u?: string
   a?: SealedFile[]
   /** A poll's options (ADR 0039); the text is its question. */
   p?: string[]
@@ -117,6 +119,7 @@ export function readInside(x: unknown): Inside | null {
   if (!isFields(x) || x.v !== 1 || typeof x.t !== 'string') return null
   const text = withoutTowers(x.t.slice(0, MAX_SEALED_TEXT))
   const inside: Inside = { v: 1, t: text }
+  if (typeof x.u === 'string' && ID.test(x.u)) inside.u = x.u
   if (Array.isArray(x.a))
     inside.a = x.a.slice(0, MAX_SEALED_FILES).flatMap((f) => readFile(f) ?? [])
   // Every option keeps its place: votes are counted by it.

@@ -130,6 +130,7 @@ Postponed on purpose. Reviewed at the start of every phase.
 
 | Item | Decided in | Target |
 | --- | --- | --- |
+| Signing each message with the person's identity key, so that not even someone with the place's key can write under another name (ADR 0202 checks the author without a signature) | Round 13 | After the MVP |
 | Verifying people with a QR code (needs camera scanning and a QR library; the emoji comparison is done, ADR 0050) | Phase 5 | After the MVP |
 | Hiding who speaks when from the media server (audio level header, packet timing) | Phase 5 | After the MVP |
 | Code signing for the Windows installer (SmartScreen warning until then) | Phase 6 | Phase 12 |

@@ -352,6 +352,7 @@ export default {
   thisMessageWasDeletedIts: 'This message was deleted. Its thread stays.',
   hiddenByThisCommunityS: "Hidden by this community's word filter.",
   show: 'Show',
+  writerNotConfirmed: 'Hidden: it could not be confirmed who wrote this message.',
   waitingForThisCommunityS: "Waiting for this community's key to open this message.",
   edited: '(edited)',
   reactions: 'Reactions',

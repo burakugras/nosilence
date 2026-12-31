@@ -86,6 +86,10 @@ export function MessageBody({
           message={m}
           onDone={actions.editDone}
         />
+      ) : m.forged ? (
+        <p className="message-text locked">
+          <Icon name="shield" /> {t('communities.writerNotConfirmed')}
+        </p>
       ) : m.locked ? (
         /* End-to-end encrypted with a key that has not reached this
              user yet (ADR 0030): a member's app shares it when online. */

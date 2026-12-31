@@ -70,8 +70,10 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
   test "others' messages in any of the user's communities are pushed with names", ctx do
     join_own(ctx.member)
     {:ok, _} = send_text(ctx.owner, ctx.text_channel.id, "hi")
+    owner_id = ctx.owner.id
 
     assert_push "notify", %{
+      author_id: ^owner_id,
       community_name: "Club",
       channel_name: "general",
       author_name: "Owner",
@@ -88,7 +90,12 @@ defmodule NosilenceWeb.Gateway.UserChannelTest do
     {:ok, hook, secret} = Nosilence.Webhooks.create(ctx.owner, ctx.text_channel.id, "CI")
     {:ok, _} = Nosilence.Webhooks.execute(hook.id, secret, %{"content" => "Build passed"})
 
-    assert_push "notify", %{author_name: "CI", text: "Build passed", ciphertext: nil}
+    assert_push "notify", %{
+      author_id: nil,
+      author_name: "CI",
+      text: "Build passed",
+      ciphertext: nil
+    }
   end
 
   test "a community joined later is followed; a removed member hears nothing more", ctx do

@@ -23,6 +23,11 @@ vi.mock('../api/saved', () => ({
 }))
 
 const navigate = vi.hoisted(() => vi.fn())
+// The fakes are not sealed.
+vi.mock('../keys/sealedMessages', async (original) => ({
+  ...(await original<typeof import('../keys/sealedMessages')>()),
+  openMessage: (_place: unknown, message: unknown) => Promise.resolve(message),
+}))
 vi.mock('../router', async (original) => ({
   ...(await original<typeof import('../router')>()),
   navigate,

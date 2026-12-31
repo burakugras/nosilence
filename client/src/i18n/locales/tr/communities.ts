@@ -353,6 +353,7 @@ export default {
   thisMessageWasDeletedIts: 'Bu mesaj silindi. Başlığı duruyor.',
   hiddenByThisCommunityS: 'Bu topluluğun kelime filtresi tarafından gizlendi.',
   show: 'Göster',
+  writerNotConfirmed: 'Gizlendi: Bu mesajı kimin yazdığı doğrulanamadı.',
   waitingForThisCommunityS: 'Bu mesajı açmak için topluluğun anahtarı bekleniyor.',
   edited: '(düzenlendi)',
   reactions: 'Tepkiler',

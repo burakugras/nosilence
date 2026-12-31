@@ -269,6 +269,8 @@ defmodule NosilenceWeb.Gateway.UserChannel do
           thread_id: thread,
           channel_name: names.channel_name,
           channel_kind: names.channel_kind,
+          # Nil for a webhook. The app compares it with who sealed it (ADR 0202).
+          author_id: message[:author] && message.author.id,
           author_name: from[:display_name] || from[:name],
           text: message[:text],
           ciphertext: message[:ciphertext],

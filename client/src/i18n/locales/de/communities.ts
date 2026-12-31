@@ -356,6 +356,8 @@ export default {
   thisMessageWasDeletedIts: 'Diese Nachricht wurde gelöscht. Ihr Thread bleibt.',
   hiddenByThisCommunityS: 'Vom Wortfilter dieser Community ausgeblendet.',
   show: 'Anzeigen',
+  writerNotConfirmed:
+    'Ausgeblendet: Es ließ sich nicht bestätigen, wer diese Nachricht geschrieben hat.',
   waitingForThisCommunityS: 'Warte auf den Schlüssel der Community, um diese Nachricht zu öffnen.',
   edited: '(bearbeitet)',
   reactions: 'Reaktionen',
