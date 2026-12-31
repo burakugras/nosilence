@@ -30,67 +30,67 @@ msgid_plural "%{count} seconds"
 msgstr[0] "1 Sekunde"
 msgstr[1] "%{count} Sekunden"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:219
+#: lib/nosilence_web/controllers/fallback_controller.ex:222
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 24 sounds."
 msgstr "Eine Community kann höchstens 24 Sounds haben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:228
+#: lib/nosilence_web/controllers/fallback_controller.ex:231
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 30 stickers."
 msgstr "Eine Community kann höchstens 30 Sticker haben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:222
+#: lib/nosilence_web/controllers/fallback_controller.ex:225
 #, elixir-autogen, elixir-format
 msgid "A community can have at most 50 emoji."
 msgstr "Eine Community kann höchstens 50 Emoji haben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:154
+#: lib/nosilence_web/controllers/fallback_controller.ex:157
 #, elixir-autogen, elixir-format
 msgid "A community can have up to %{count} events. Delete one first."
 msgstr "Eine Community kann bis zu %{count} Events haben. Lösche zuerst eines."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:195
+#: lib/nosilence_web/controllers/fallback_controller.ex:198
 #, elixir-autogen, elixir-format
 msgid "A file can be at most 25 MB."
 msgstr "Eine Datei darf höchstens 25 MB groß sein."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:231
+#: lib/nosilence_web/controllers/fallback_controller.ex:234
 #, elixir-autogen, elixir-format
 msgid "A file did not finish uploading. Try again."
 msgstr "Eine Datei wurde nicht fertig hochgeladen. Versuche es erneut."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:263
+#: lib/nosilence_web/controllers/fallback_controller.ex:266
 #, elixir-autogen, elixir-format
 msgid "A message can be edited at most %{count} times."
 msgstr "Eine Nachricht kann höchstens %{count}-mal bearbeitet werden."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:198
+#: lib/nosilence_web/controllers/fallback_controller.ex:201
 #, elixir-autogen, elixir-format
 msgid "A message can carry at most 5 files."
 msgstr "Eine Nachricht kann höchstens 5 Dateien enthalten."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:61
+#: lib/nosilence_web/controllers/fallback_controller.ex:64
 #, elixir-autogen, elixir-format
 msgid "A message can have at most %{count} different reactions."
 msgstr "Eine Nachricht kann höchstens %{count} verschiedene Reaktionen haben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:216
+#: lib/nosilence_web/controllers/fallback_controller.ex:219
 #, elixir-autogen, elixir-format
 msgid "A sound can be at most 5 seconds."
 msgstr "Ein Sound darf höchstens 5 Sekunden lang sein."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:225
+#: lib/nosilence_web/controllers/fallback_controller.ex:228
 #, elixir-autogen, elixir-format
 msgid "A sticker can be at most 512 KB."
 msgstr "Ein Sticker darf höchstens 512 KB groß sein."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:213
+#: lib/nosilence_web/controllers/fallback_controller.ex:216
 #, elixir-autogen, elixir-format
 msgid "An emoji picture can be at most 64 KB."
 msgstr "Ein Emoji-Bild darf höchstens 64 KB groß sein."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:189
+#: lib/nosilence_web/controllers/fallback_controller.ex:192
 #, elixir-autogen, elixir-format
 msgid "At most %{count} pinned messages: unpin one first."
 msgstr "Höchstens %{count} angeheftete Nachrichten: Löse zuerst eine."
@@ -100,7 +100,7 @@ msgstr "Höchstens %{count} angeheftete Nachrichten: Löse zuerst eine."
 msgid "Confirm your Nosilence account"
 msgstr "Bestätige dein Nosilence-Konto"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:283
+#: lib/nosilence_web/controllers/fallback_controller.ex:286
 #, elixir-autogen, elixir-format
 msgid "Could not send a friend request to this user."
 msgstr "Diesem Benutzer konnte keine Freundschaftsanfrage gesendet werden."
@@ -110,7 +110,7 @@ msgstr "Diesem Benutzer konnte keine Freundschaftsanfrage gesendet werden."
 msgid "General"
 msgstr "Allgemein"
 
-#: lib/nosilence/accounts/user_notifier.ex:121
+#: lib/nosilence/accounts/user_notifier.ex:146
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nA request to turn off two-step verification on your account was confirmed.\nIt can be completed after %{time} UTC, by signing in\nwith your password. Every device will then be signed out.\n\nIf it was not you, cancel it now and change your password:\n\n%{url}\n\nSigning in with a code from your authenticator app also cancels it.\n"
 msgstr "Hallo %{name},\n\neine Anfrage, die Zwei-Schritt-Verifizierung deines Kontos auszuschalten, wurde bestätigt.\nSie kann nach %{time} UTC abgeschlossen werden, indem du dich\nmit deinem Passwort anmeldest. Danach wird jedes Gerät abgemeldet.\n\nWarst du das nicht, brich sie jetzt ab und ändere dein Passwort:\n\n%{url}\n\nEine Anmeldung mit einem Code aus deiner Authenticator-App bricht sie ebenfalls ab.\n"
@@ -120,42 +120,42 @@ msgstr "Hallo %{name},\n\neine Anfrage, die Zwei-Schritt-Verifizierung deines Ko
 msgid "Hi %{name},\n\nConfirm your email address to finish creating your account:\n\n%{url}\n\nThe link works once and expires in 7 days. If you did not sign up, ignore this email.\n"
 msgstr "Hallo %{name},\n\nbestätige deine E-Mail-Adresse, um dein Konto fertig einzurichten:\n\n%{url}\n\nDer Link funktioniert einmal und läuft nach 7 Tagen ab. Wenn du dich nicht registriert hast, ignoriere diese E-Mail.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:41
+#: lib/nosilence/accounts/user_notifier.ex:66
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nSet a new password with this link:\n\n%{url}\n\nThe link works once and expires in 1 hour. Resetting signs you out on all devices.\nIf you did not ask for this, ignore this email; your password stays the same.\n"
 msgstr "Hallo %{name},\n\nlege mit diesem Link ein neues Passwort fest:\n\n%{url}\n\nDer Link funktioniert einmal und läuft nach 1 Stunde ab. Das Zurücksetzen meldet dich auf allen Geräten ab.\nWenn du das nicht angefordert hast, ignoriere diese E-Mail; dein Passwort bleibt gleich.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:93
+#: lib/nosilence/accounts/user_notifier.ex:118
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nSomeone signed in with your password (or your Google account) and asked to\nturn off two-step verification, because the authenticator app and the\nrecovery codes were lost.\n\nIf it was you, start the request with this link:\n\n%{url}\n\nIt then takes %{hours} hours, so that you can stop it if it was not you.\nThe link works once and expires in 1 hour. If you did not ask, change your password.\n"
 msgstr "Hallo %{name},\n\njemand hat sich mit deinem Passwort (oder deinem Google-Konto) angemeldet und\nbeantragt, die Zwei-Schritt-Verifizierung auszuschalten, weil die Authenticator-App\nund die Wiederherstellungscodes verloren gegangen sind.\n\nWenn du das warst, starte die Anfrage mit diesem Link:\n\n%{url}\n\nDanach dauert es %{hours} Stunden, damit du sie stoppen kannst, falls du es nicht warst.\nDer Link funktioniert einmal und läuft nach 1 Stunde ab. Wenn du nichts beantragt hast, ändere dein Passwort.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:148
+#: lib/nosilence/accounts/user_notifier.ex:173
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nThe request to turn off two-step verification on your account was cancelled.\nNothing changed.\n"
 msgstr "Hallo %{name},\n\ndie Anfrage, die Zwei-Schritt-Verifizierung deines Kontos auszuschalten, wurde abgebrochen.\nEs hat sich nichts geändert.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:166
+#: lib/nosilence/accounts/user_notifier.ex:191
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nTwo-step verification on your account was turned off after the waiting\ntime, and every other device was signed out. Turn it on again in\nSettings > Security with a new authenticator app.\n"
 msgstr "Hallo %{name},\n\ndie Zwei-Schritt-Verifizierung deines Kontos wurde nach der Wartezeit ausgeschaltet,\nund alle anderen Geräte wurden abgemeldet. Schalte sie unter\nEinstellungen > Sicherheit mit einer neuen Authenticator-App wieder ein.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:66
+#: lib/nosilence/accounts/user_notifier.ex:91
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nYou have been offered ownership of the community \"%{community}\" on Nosilence.\nAccept or decline it in the app before %{deadline} UTC:\n\n%{url}\n\nIf you do not answer by then, the next person on the list is asked.\n"
 msgstr "Hallo %{name},\n\ndir wurde die Inhaberschaft der Community „%{community}“ auf Nosilence angeboten.\nNimm sie in der App vor %{deadline} UTC an oder lehne sie ab:\n\n%{url}\n\nWenn du bis dahin nicht antwortest, wird die nächste Person auf der Liste gefragt.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:92
+#: lib/nosilence/accounts/user_notifier.ex:117
 #, elixir-autogen, elixir-format
 msgid "Lost your Nosilence verification codes?"
 msgstr "Hast du deine Nosilence-Bestätigungscodes verloren?"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:67
+#: lib/nosilence_web/controllers/fallback_controller.ex:70
 #, elixir-autogen, elixir-format
 msgid "No preview for this link."
 msgstr "Keine Vorschau für diesen Link."
 
-#: lib/nosilence/accounts/user_notifier.ex:40
+#: lib/nosilence/accounts/user_notifier.ex:65
 #, elixir-autogen, elixir-format
 msgid "Reset your Nosilence password"
 msgstr "Setze dein Nosilence-Passwort zurück"
@@ -166,12 +166,12 @@ msgstr "Setze dein Nosilence-Passwort zurück"
 msgid "Sign-in expired. Start again."
 msgstr "Die Anmeldung ist abgelaufen. Beginne von vorn."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:29
+#: lib/nosilence_web/controllers/fallback_controller.ex:32
 #, elixir-autogen, elixir-format
 msgid "Slow mode is on."
 msgstr "Der langsame Modus ist an."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:24
+#: lib/nosilence_web/controllers/fallback_controller.ex:27
 #, elixir-autogen, elixir-format
 msgid "Slow mode is on. Try again in %{count} second."
 msgid_plural "Slow mode is on. Try again in %{count} seconds."
@@ -192,7 +192,7 @@ msgstr "Textkanäle"
 msgid "That code is not right."
 msgstr "Dieser Code ist nicht richtig."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:43
+#: lib/nosilence_web/controllers/fallback_controller.ex:46
 #, elixir-autogen, elixir-format
 msgid "The picture is larger than %{kb} KB."
 msgstr "Das Bild ist größer als %{kb} KB."
@@ -207,28 +207,28 @@ msgstr "Die Wartezeit ist noch nicht vorbei."
 msgid "There is no request to finish."
 msgstr "Es gibt keine Anfrage, die abgeschlossen werden kann."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:160
+#: lib/nosilence_web/controllers/fallback_controller.ex:163
 #, elixir-autogen, elixir-format
 msgid "This event has ended."
 msgstr "Dieses Event ist vorbei."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:237
+#: lib/nosilence_web/controllers/fallback_controller.ex:240
 #, elixir-autogen, elixir-format
 msgid "This invite is invalid or has expired."
 msgstr "Diese Einladung ist ungültig oder abgelaufen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:170
+#: lib/nosilence_web/controllers/fallback_controller.ex:173
 #, elixir-autogen, elixir-format
 msgid "This is the last time: delete the event instead."
 msgstr "Das ist der letzte Termin: Lösche stattdessen das Event."
 
-#: lib/nosilence_web/controllers/account_controller.ex:107
+#: lib/nosilence_web/controllers/account_controller.ex:108
 #: lib/nosilence_web/controllers/two_factor_recovery_controller.ex:39
 #, elixir-autogen, elixir-format
 msgid "This link is invalid or has expired."
 msgstr "Dieser Link ist ungültig oder abgelaufen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:174
+#: lib/nosilence_web/controllers/fallback_controller.ex:177
 #, elixir-autogen, elixir-format
 msgid "This poll has ended."
 msgstr "Diese Umfrage ist beendet."
@@ -238,12 +238,12 @@ msgstr "Diese Umfrage ist beendet."
 msgid "This setup expired. Start again."
 msgstr "Diese Einrichtung ist abgelaufen. Beginne von vorn."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:163
+#: lib/nosilence_web/controllers/fallback_controller.ex:166
 #, elixir-autogen, elixir-format
 msgid "This time is on now: end it instead."
 msgstr "Dieser Termin läuft gerade: Beende ihn stattdessen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:298
+#: lib/nosilence_web/controllers/fallback_controller.ex:301
 #, elixir-autogen, elixir-format
 msgid "This voice channel is full."
 msgstr "Dieser Sprachkanal ist voll."
@@ -253,7 +253,7 @@ msgstr "Dieser Sprachkanal ist voll."
 msgid "Too many codes tried."
 msgstr "Zu viele Codes ausprobiert."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:292
+#: lib/nosilence_web/controllers/fallback_controller.ex:295
 #, elixir-autogen, elixir-format
 msgid "Too many friend requests. Try again later."
 msgstr "Zu viele Freundschaftsanfragen. Versuche es später erneut."
@@ -284,17 +284,17 @@ msgstr "Die Zwei-Schritt-Verifizierung ist bereits an."
 msgid "Two-step verification is off."
 msgstr "Die Zwei-Schritt-Verifizierung ist aus."
 
-#: lib/nosilence/accounts/user_notifier.ex:147
+#: lib/nosilence/accounts/user_notifier.ex:172
 #, elixir-autogen, elixir-format
 msgid "Two-step verification stays on"
 msgstr "Die Zwei-Schritt-Verifizierung bleibt an"
 
-#: lib/nosilence/accounts/user_notifier.ex:165
+#: lib/nosilence/accounts/user_notifier.ex:190
 #, elixir-autogen, elixir-format
 msgid "Two-step verification was turned off"
 msgstr "Die Zwei-Schritt-Verifizierung wurde ausgeschaltet"
 
-#: lib/nosilence/accounts/user_notifier.ex:120
+#: lib/nosilence/accounts/user_notifier.ex:145
 #, elixir-autogen, elixir-format
 msgid "Two-step verification will be turned off"
 msgstr "Die Zwei-Schritt-Verifizierung wird ausgeschaltet"
@@ -312,17 +312,17 @@ msgstr "Nutze „Abmelden“ für dieses Gerät."
 msgid "Voice channels"
 msgstr "Sprachkanäle"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:301
+#: lib/nosilence_web/controllers/fallback_controller.ex:304
 #, elixir-autogen, elixir-format
 msgid "Voice is unavailable right now."
 msgstr "Sprache ist gerade nicht verfügbar."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:289
+#: lib/nosilence_web/controllers/fallback_controller.ex:292
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
 msgstr "Ihr seid bereits befreundet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:330
+#: lib/nosilence_web/controllers/fallback_controller.ex:333
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Du bist aus dieser Community verbannt."
@@ -332,7 +332,7 @@ msgstr "Du bist aus dieser Community verbannt."
 msgid "You are changing your profile too often."
 msgstr "Du änderst dein Profil zu oft."
 
-#: lib/nosilence/accounts/user_notifier.ex:65
+#: lib/nosilence/accounts/user_notifier.ex:90
 #, elixir-autogen, elixir-format
 msgid "You are offered ownership of %{community}"
 msgstr "Dir wird die Inhaberschaft von %{community} angeboten"
@@ -352,7 +352,7 @@ msgstr "Du suchst zu schnell."
 msgid "You are sending messages too fast."
 msgstr "Du sendest Nachrichten zu schnell."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:326
+#: lib/nosilence_web/controllers/fallback_controller.ex:329
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Du bist in dieser Community stummgeschaltet."
@@ -362,42 +362,42 @@ msgstr "Du bist in dieser Community stummgeschaltet."
 msgid "You are uploading too fast."
 msgstr "Du lädst zu schnell hoch."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:243
+#: lib/nosilence_web/controllers/fallback_controller.ex:246
 #, elixir-autogen, elixir-format
 msgid "You can change your username once a week."
 msgstr "Du kannst deinen Benutzernamen einmal pro Woche ändern."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:274
+#: lib/nosilence_web/controllers/fallback_controller.ex:277
 #, elixir-autogen, elixir-format
 msgid "You can hand this community over again after %{time} UTC."
 msgstr "Du kannst diese Community nach %{time} UTC erneut übergeben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:144
+#: lib/nosilence_web/controllers/fallback_controller.ex:147
 #, elixir-autogen, elixir-format
 msgid "You can save up to %{count} messages. Remove some first."
 msgstr "Du kannst bis zu %{count} Nachrichten speichern. Entferne zuerst einige."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:210
+#: lib/nosilence_web/controllers/fallback_controller.ex:213
 #, elixir-autogen, elixir-format
 msgid "You can upload 500 MB a day. Try again tomorrow."
 msgstr "Du kannst 500 MB pro Tag hochladen. Versuche es morgen erneut."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:295
+#: lib/nosilence_web/controllers/fallback_controller.ex:298
 #, elixir-autogen, elixir-format
 msgid "You cannot message this person."
 msgstr "Du kannst dieser Person keine Nachricht senden."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:286
+#: lib/nosilence_web/controllers/fallback_controller.ex:289
 #, elixir-autogen, elixir-format
 msgid "You have already reported this."
 msgstr "Du hast das bereits gemeldet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:205
+#: lib/nosilence_web/controllers/fallback_controller.ex:208
 #, elixir-autogen, elixir-format
 msgid "Your 2 GB of files is full. Delete some to share more."
 msgstr "Deine 2 GB für Dateien sind voll. Lösche einige, um mehr zu teilen."
 
-#: lib/nosilence/privacy.ex:112
+#: lib/nosilence/privacy.ex:124
 #, elixir-autogen, elixir-format
 msgid "Your Nosilence data. Voice is end-to-end encrypted and never stored, so there is none here."
 msgstr "Deine Nosilence-Daten. Sprache ist Ende-zu-Ende-verschlüsselt und wird nie gespeichert, daher ist hier keine enthalten."
@@ -425,7 +425,7 @@ msgstr "E-Mail-Adresse ist erforderlich"
 msgid "general"
 msgstr "allgemein"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:256
+#: lib/nosilence_web/controllers/fallback_controller.ex:259
 #, elixir-autogen, elixir-format
 msgid "invalid %{field}"
 msgstr "ungültiges Feld %{field}"
@@ -452,13 +452,13 @@ msgstr "Noch keine Schlüssel"
 msgid "no pending Google sign-up"
 msgstr "Keine ausstehende Google-Registrierung"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:234
+#: lib/nosilence_web/controllers/fallback_controller.ex:237
 #, elixir-autogen, elixir-format
 msgid "not allowed"
 msgstr "Nicht erlaubt"
 
 #: lib/nosilence_web/controllers/account_security_controller.ex:166
-#: lib/nosilence_web/controllers/fallback_controller.ex:233
+#: lib/nosilence_web/controllers/fallback_controller.ex:236
 #, elixir-autogen, elixir-format
 msgid "not found"
 msgstr "Nicht gefunden"
@@ -479,12 +479,12 @@ msgstr "Sende JSON"
 msgid "sign-in expired, try again"
 msgstr "Die Anmeldung ist abgelaufen, versuche es erneut"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:182
+#: lib/nosilence_web/controllers/fallback_controller.ex:185
 #, elixir-autogen, elixir-format
 msgid "the community's key has changed"
 msgstr "Der Schlüssel der Community hat sich geändert"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:53
+#: lib/nosilence_web/controllers/fallback_controller.ex:56
 #, elixir-autogen, elixir-format
 msgid "the picture must be a still WebP of at most 256×256"
 msgstr "Das Bild muss ein unbewegtes WebP von höchstens 256×256 sein"
@@ -504,6 +504,7 @@ msgstr "Dieses Konto hat bereits Schlüssel"
 msgid "too many tries"
 msgstr "Zu viele Versuche"
 
+#: lib/nosilence_web/controllers/error_json.ex:18
 #: lib/nosilence_web/controllers/session_controller.ex:40
 #: lib/nosilence_web/controllers/session_controller.ex:54
 #, elixir-autogen, elixir-format
@@ -525,22 +526,22 @@ msgstr "Das ist nicht dein aktuelles Passwort."
 msgid "This account signs in with Google and has no password."
 msgstr "Dieses Konto meldet sich mit Google an und hat kein Passwort."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:177
+#: lib/nosilence_web/controllers/fallback_controller.ex:180
 #, elixir-autogen, elixir-format
 msgid "This group is full."
 msgstr "Diese Gruppe ist voll."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:124
+#: lib/nosilence_web/controllers/fallback_controller.ex:127
 #, elixir-autogen, elixir-format
 msgid "You can have up to %{count} reminders waiting. Remove some first."
 msgstr "Du kannst bis zu %{count} Erinnerungen warten lassen. Entferne zuerst einige."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:114
+#: lib/nosilence_web/controllers/fallback_controller.ex:117
 #, elixir-autogen, elixir-format
 msgid "You can have up to %{count} scheduled messages. Send or remove some first."
 msgstr "Du kannst höchstens %{count} geplante Nachrichten haben. Sende oder entferne zuerst einige."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:74
+#: lib/nosilence_web/controllers/fallback_controller.ex:77
 #, elixir-autogen, elixir-format
 msgid "A channel can have up to %{count} webhooks."
 msgstr "Ein Kanal kann bis zu %{count} Webhooks haben."
@@ -650,7 +651,7 @@ msgstr "Im Fokusraum ist es still; geredet wird im Pausenraum."
 msgid "No cheating, and no cheats shared here."
 msgstr "Kein Cheaten und keine Cheats teilen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:309
+#: lib/nosilence_web/controllers/fallback_controller.ex:312
 #, elixir-autogen, elixir-format
 msgid "Read and accept this community's rules first."
 msgstr "Lies und akzeptiere zuerst die Regeln dieser Community."
@@ -670,27 +671,46 @@ msgstr "Willkommen! Fühl dich wie zu Hause."
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr "Willkommen! Teile Hilfreiches in #material und frag alles in #fragen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:318
+#: lib/nosilence_web/controllers/fallback_controller.ex:321
 #, elixir-autogen, elixir-format
 msgid "Only moderators can write in this channel."
 msgstr "Nur Moderatoren können in diesem Kanal schreiben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:134
+#: lib/nosilence_web/controllers/fallback_controller.ex:137
 #, elixir-autogen, elixir-format
 msgid "You can pin up to %{count} places. Take one off first."
 msgstr "Du kannst bis zu %{count} Orte anheften. Löse zuerst einen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:104
+#: lib/nosilence_web/controllers/fallback_controller.ex:107
 #, elixir-autogen, elixir-format
 msgid "A community can have up to %{count} active invites. Revoke some first."
 msgstr "Eine Community kann höchstens %{count} aktive Einladungen haben. Widerrufe zuerst einige."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:94
+#: lib/nosilence_web/controllers/fallback_controller.ex:97
 #, elixir-autogen, elixir-format
 msgid "A community can have up to %{count} channels."
 msgstr "Eine Community kann höchstens %{count} Kanäle haben."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:84
+#: lib/nosilence_web/controllers/fallback_controller.ex:87
 #, elixir-autogen, elixir-format
 msgid "You can own up to %{count} communities. Hand over or delete one first."
 msgstr "Du kannst höchstens %{count} Communitys besitzen. Übergib oder lösche zuerst eine."
+
+#: lib/nosilence/accounts/user_notifier.ex:42
+#, elixir-autogen, elixir-format
+msgid "Hi %{name},\n\nSomeone tried to create a Nosilence account with this email address, but there already is one.\n\nIf it was you, sign in as usual. If you do not know the password, set a new one with this link:\n\n%{url}\n\nThe link works once and expires in 1 hour. If it was not you, ignore this email; nothing has changed.\n"
+msgstr ""
+"Hallo %{name},\n"
+"\n"
+"jemand hat versucht, mit dieser E-Mail-Adresse ein Nosilence-Konto zu erstellen, aber es gibt bereits eines.\n"
+"\n"
+"Wenn du es warst, melde dich wie gewohnt an. Wenn du das Passwort nicht kennst, lege mit diesem Link ein neues fest:\n"
+"\n"
+"%{url}\n"
+"\n"
+"Der Link funktioniert einmal und läuft nach 1 Stunde ab. Wenn du es nicht warst, ignoriere diese E-Mail; es hat sich nichts geändert.\n"
+
+#: lib/nosilence/accounts/user_notifier.ex:41
+#, elixir-autogen, elixir-format
+msgid "You already have a Nosilence account"
+msgstr "Du hast bereits ein Nosilence-Konto"

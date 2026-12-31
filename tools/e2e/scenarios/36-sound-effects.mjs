@@ -41,6 +41,12 @@ export default {
     await settled(A); // the panel's fade
     await A.screenshot({ path: `${t.results}/sounds-grid.png` });
     await grid.getByRole("button", { name: /Ta-da/ }).click();
+    // At once: what follows can take longer than the wait.
+    await grid
+      .getByRole("button", { name: /Ding/ })
+      .and(A.locator(":disabled"))
+      .waitFor({ timeout: 2_000 });
+    t.expect(true, "the grid waits before the next one");
 
     await cards(B)
       .getByRole("img", { name: "E2E A played 🎉" })
@@ -48,10 +54,6 @@ export default {
     t.expect(true, "B sees the effect on A's card");
     await settled(B); // the emoji's pop
     await B.screenshot({ path: `${t.results}/sounds-card-B.png` });
-    t.expect(
-      await grid.getByRole("button", { name: /Ding/ }).isDisabled(),
-      "the grid waits before the next one",
-    );
     await grid
       .getByRole("button", { name: /Ding/ })
       .and(A.locator(":enabled"))

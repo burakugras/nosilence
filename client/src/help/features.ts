@@ -153,12 +153,12 @@ export function mayOpen(action: Action | undefined, role: Role | undefined) {
  * that hold a word come first.
  */
 export function findFeatures(query: string): Feature[] {
-  const words = fold(query.toLowerCase()).split(/\s+/).filter(Boolean)
+  const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return FEATURES
   const scored: [Feature, number][] = []
   for (const f of FEATURES) {
-    const title = fold(titleOf(f).toLowerCase())
-    const all = `${title} ${fold(textOf(f).toLowerCase())} ${fold(wordsOf(f).toLowerCase())}`
+    const title = fold(titleOf(f))
+    const all = `${title} ${fold(textOf(f))} ${fold(wordsOf(f))}`
     if (!words.every((w) => all.includes(w))) continue
     scored.push([f, words.filter((w) => title.includes(w)).length])
   }

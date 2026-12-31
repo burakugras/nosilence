@@ -411,8 +411,10 @@ function sealedApi(
       const page = await transport.list(id, before)
       return { ...page, messages: await Promise.all(page.messages.map(open)) }
     },
-    send: (id, text, mentions = {}) =>
-      withFreshKey(place, async () =>
+    send: (id, text, mentions = {}) => {
+      // One number however often it is asked for (ADR 0196).
+      const client_id = mentions.id ?? crypto.randomUUID()
+      return withFreshKey(place, async () =>
         open(
           await transport.sendSealed(id, {
             ...(await sealMessage(
@@ -426,9 +428,11 @@ function sealedApi(
               mentions.sticker,
             )),
             ...sealedBody(mentions),
+            client_id,
           }),
         ),
-      ),
+      )
+    },
     edit: (messageId, text, mentions = {}) =>
       withFreshKey(place, async () =>
         open(

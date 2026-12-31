@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { fold } from '../search/terms'
 import { LoadFailed } from '../ui/LoadFailed'
 import {
   useCallback,
@@ -169,11 +170,9 @@ export function FriendsPage({
   // Nobody to look for yet: adding someone is the page, without its button.
   const alone = list !== undefined && friends.length === 0
   const open = alone || adding
-  const typed = query.trim().replace(/^@/, '').toLocaleLowerCase()
+  const typed = fold(query.trim().replace(/^@/, ''))
   const found = friends.filter(
-    (p) =>
-      p.display_name.toLocaleLowerCase().includes(typed) ||
-      (p.username ?? '').toLowerCase().includes(typed),
+    (p) => fold(p.display_name).includes(typed) || (p.username ?? '').toLowerCase().includes(typed),
   )
   const voiceOf = (p: Person) => activity.get(p.id)?.[0]
   const rank = (p: Person) => (voiceOf(p) ? -1 : RANK[presence.get(p.id)?.status ?? 'offline'])

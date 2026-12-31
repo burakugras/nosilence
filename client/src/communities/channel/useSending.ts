@@ -23,6 +23,25 @@ import { filterText } from './filterText'
 import type { MessageApi } from './messageApi'
 import type { useLinkDraft } from './useLinkDraft'
 
+type Written = {
+  text: string
+  files: File[]
+  replyTo: Message | null
+  gif?: FavoriteGif
+  voice?: Recording
+  sticker?: Sticker
+}
+
+/** Whether nothing was changed since: the words, the files, what it answers. */
+const sameWritten = (a: Written, b: Written) =>
+  a.text === b.text &&
+  a.files.length === b.files.length &&
+  a.files.every((f, i) => f === b.files[i]) &&
+  a.replyTo?.id === b.replyTo?.id &&
+  a.gif === b.gif &&
+  a.voice === b.voice &&
+  a.sticker === b.sticker
+
 /** Everything that leaves the composer: messages, files, GIFs, polls, scheduled messages. */
 export function useSending({
   api,
@@ -85,6 +104,10 @@ export function useSending({
     sendQueue.current = sendQueue.current.then(() => sendOne(what))
   }
 
+  // What could not be sent, and its number: sent again as it was, it is the
+  // same message, though the first may have arrived (ADR 0196).
+  const failed = useRef<{ what: Written; id: string }>(undefined)
+
   async function sendOne(what: {
     text: string
     files: File[]
@@ -100,6 +123,8 @@ export function useSending({
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
     setSending(true)
+    const again = failed.current && sameWritten(failed.current.what, what)
+    const id = again ? failed.current!.id : crypto.randomUUID()
     try {
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
@@ -134,12 +159,14 @@ export function useSending({
       setUploading(undefined)
       const link = what.card && (await sentCard(what.card))
       const sentMessage = await api.send(channelId, toWire(what.text.trim(), customEmoji.list), {
+        id,
         ...mentionsIn(what.text, people, canMentionEveryone),
         reply_to: what.replyTo?.id ?? null,
         ...(attachments.length ? { attachments } : {}),
         ...(link ? { link } : {}),
         ...(what.sticker ? { sticker: what.sticker.id } : {}),
       })
+      failed.current = undefined
       // Your own message always brings you to the end.
       await showSent(sentMessage, true)
       onSent()
@@ -151,6 +178,7 @@ export function useSending({
       setMessage(undefined)
       if (slowMode > 0) pace.start(slowMode)
     } catch (e) {
+      failed.current = { what, id }
       setUploading(undefined)
       if (e instanceof ApiError && e.code === 'slow_mode' && e.retryAfter) {
         // The server's count (another device, a reload): the same calm wait,

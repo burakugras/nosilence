@@ -49,7 +49,10 @@ export async function call(path, options) {
 // other's.
 const worker = Number(process.env.E2E_WORKER ?? 1);
 const STATE = fileURLToPath(
-  new URL(worker > 1 ? `../state-${worker}.json` : "../state.json", import.meta.url),
+  new URL(
+    worker > 1 ? `../state-${worker}.json` : "../state.json",
+    import.meta.url,
+  ),
 );
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
@@ -91,8 +94,14 @@ async function register(key, { kept = true } = {}) {
   });
   if (reg.status !== 201)
     throw new Error(`could not create ${key}: ${JSON.stringify(reg.json)}`);
-  const box = await (await fetch(`${PHOENIX}/dev/mailbox/json`)).json();
-  const mail = box.data.find((m) => JSON.stringify(m.to).includes(creds.email));
+  // The email goes out after the answer (ADR 0196).
+  let mail;
+  for (let i = 0; !mail && i < 50; i++) {
+    if (i > 0) await new Promise((done) => setTimeout(done, 100));
+    const box = await (await fetch(`${PHOENIX}/dev/mailbox/json`)).json();
+    mail = box.data.find((m) => JSON.stringify(m.to).includes(creds.email));
+  }
+  if (!mail) throw new Error(`no email came for ${key}`);
   const token = /token=([\w-]+)/.exec(mail.text_body)[1];
   await call("/api/accounts/confirm", { method: "POST", body: { token } });
   const made = { ...creds, username: `e2e_${key}_${stamp}`, format: FORMAT };
@@ -205,7 +214,10 @@ export async function befriend(a, b) {
     [a, b],
     [b, a],
   ])
-    await api(`/api/blocks/${other.user.id}`, { method: "DELETE", cookie: me.cookie });
+    await api(`/api/blocks/${other.user.id}`, {
+      method: "DELETE",
+      cookie: me.cookie,
+    });
   // If the other one asked before, asking back accepts.
   for (const [me, other] of [
     [a, b],

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { fold } from '../search/terms'
 import { LoadFailed } from '../ui/LoadFailed'
 import { Trans, useTranslation } from 'react-i18next'
 import { Skeleton } from '../ui/Skeleton'
@@ -72,9 +73,9 @@ export function MessagesPage() {
     )
 
   const byId = new Map(friends.map((f) => [f.id, f]))
-  const words = filter.trim().toLowerCase()
+  const words = fold(filter.trim())
   const shown = words
-    ? friends.filter((f) => `${f.display_name} ${f.username ?? ''}`.toLowerCase().includes(words))
+    ? friends.filter((f) => fold(`${f.display_name} ${f.username ?? ''}`).includes(words))
     : friends
   const toggle = (id: string, on: boolean) => {
     setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))

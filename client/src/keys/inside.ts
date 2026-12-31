@@ -48,9 +48,16 @@ type Fields = Record<string, unknown>
 const isFields = (x: unknown): x is Fields =>
   typeof x === 'object' && x !== null && !Array.isArray(x)
 
+// A tower of marks on one letter is drawn over the messages above (ADR 0196);
+// real words pile up to four.
+const TOWER = /(\p{M}{4})\p{M}+/gu
+export const withoutTowers = (text: string) => text.replace(TOWER, '$1')
+
 /** One line of someone's words: no turning characters, at most `max` long. */
 const line = (x: unknown, max: number) =>
-  typeof x === 'string' ? [...x.slice(0, max * 2).replace(TURNING, '')].slice(0, max).join('') : ''
+  typeof x === 'string'
+    ? [...withoutTowers(x.slice(0, max * 2).replace(TURNING, ''))].slice(0, max).join('')
+    : ''
 
 const within = (x: unknown, min: number, max: number): x is number =>
   typeof x === 'number' && x >= min && x <= max
@@ -108,13 +115,15 @@ function readForward(x: unknown): Inside['f'] {
 /** A sealed content as the app may use it; null when it is none. */
 export function readInside(x: unknown): Inside | null {
   if (!isFields(x) || x.v !== 1 || typeof x.t !== 'string') return null
-  const text = x.t.slice(0, MAX_SEALED_TEXT)
+  const text = withoutTowers(x.t.slice(0, MAX_SEALED_TEXT))
   const inside: Inside = { v: 1, t: text }
   if (Array.isArray(x.a))
     inside.a = x.a.slice(0, MAX_SEALED_FILES).flatMap((f) => readFile(f) ?? [])
   // Every option keeps its place: votes are counted by it.
   if (Array.isArray(x.p))
-    inside.p = x.p.slice(0, MAX_OPTIONS).map((o) => (typeof o === 'string' ? o.slice(0, 2000) : ''))
+    inside.p = x.p
+      .slice(0, MAX_OPTIONS)
+      .map((o) => (typeof o === 'string' ? withoutTowers(o.slice(0, 2000)) : ''))
   const card = readCard(x.l, text)
   if (card) inside.l = card
   const forward = readForward(x.f)

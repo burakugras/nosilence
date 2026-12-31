@@ -584,7 +584,14 @@ defmodule Nosilence.Social do
   """
   def send_message(%User{} = user, conversation_id, content, mentions \\ %{}) do
     with {:ok, c} <- member_of(user, conversation_id),
-         :ok <- may_still_write(user, c),
+         do:
+           Messaging.once(ConversationMessage, user, {:conversation_id, c.id}, mentions, fn ->
+             send_new(user, c, content, mentions)
+           end)
+  end
+
+  defp send_new(user, c, content, mentions) do
+    with :ok <- may_still_write(user, c),
          {:ok, files} <- Nosilence.Attachments.prepare(user, mentions["attachments"], :refs),
          {:ok, sealed} <- Nosilence.GroupKeys.sealed({:conversation, c.id}, content, mentions),
          {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
@@ -600,6 +607,7 @@ defmodule Nosilence.Social do
         %ConversationMessage{
           conversation_id: c.id,
           author_id: user.id,
+          client_id: mentions["client_id"],
           content: sealed.content,
           encryption: "conversation",
           key_version: sealed.key_version,
@@ -1236,19 +1244,9 @@ defmodule Nosilence.Social do
     if viewer_id && viewer_id in declined, do: Map.put(call, "declined", true), else: call
   end
 
-  defp group_name(nil), do: {:ok, nil}
-
-  defp group_name(name) when is_binary(name) do
-    case String.trim(name) do
-      "" ->
-        {:ok, nil}
-
-      trimmed ->
-        if String.length(trimmed) <= 50, do: {:ok, trimmed}, else: {:error, {:invalid, "name"}}
-    end
+  defp group_name(name) do
+    with :error <- Nosilence.Words.optional(name, 50), do: {:error, {:invalid, "name"}}
   end
-
-  defp group_name(_), do: {:error, {:invalid, "name"}}
 
   defp cast_ids(ids) when is_list(ids) do
     Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->

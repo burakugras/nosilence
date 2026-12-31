@@ -153,6 +153,7 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
       fireEvent.keyDown(box, { key: 'Enter' })
     })
     expect(api.send).toHaveBeenCalledWith('t1', 'hey @cem', {
+      id: expect.any(String),
       mentions: ['c'],
       mention: null,
       reply_to: null,
@@ -252,10 +253,39 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
       fireEvent.keyDown(box, { key: 'Enter' })
     })
     expect(api.send).toHaveBeenCalledWith('t1', 'tamam', {
+      id: expect.any(String),
       mentions: [],
       mention: null,
       reply_to: 'm1',
     })
     expect(screen.queryByText('Replying to')).toBeNull()
+  })
+
+  it('what could not be sent keeps its number until it is changed or has gone (ADR 0196)', async () => {
+    const { api } = setup()
+    const box = await screen.findByRole('textbox', { name: /^Message/ })
+    const send = async (text: string) => {
+      fireEvent.change(box, { target: { value: text, selectionStart: text.length } })
+      await act(async () => {
+        fireEvent.keyDown(box, { key: 'Enter' })
+      })
+    }
+    const numbers = () => api.send.mock.calls.map((c) => (c[2] as { id: string }).id)
+    const lost = () => api.send.mockRejectedValueOnce(new Error('no answer'))
+
+    lost()
+    await send('ok')
+    await send('ok')
+    expect(numbers()[1]).toBe(numbers()[0])
+    // Gone: the same words again are another message.
+    lost()
+    await send('ok')
+    expect(numbers()[2]).not.toBe(numbers()[1])
+    // Changed: another one too.
+    await send('ok then')
+    expect(numbers()[3]).not.toBe(numbers()[2])
+    // And what failed before that is forgotten.
+    await send('ok')
+    expect(new Set(numbers()).size).toBe(4)
   })
 })

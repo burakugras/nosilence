@@ -350,17 +350,7 @@ defmodule Nosilence.Reports do
   defp valid_status(s) when s in ["open", "closed"], do: :ok
   defp valid_status(_), do: {:error, {:invalid, "status"}}
 
-  defp note(nil), do: {:ok, nil}
-
-  defp note(text) when is_binary(text) do
-    text = String.trim(text)
-
-    cond do
-      text == "" -> {:ok, nil}
-      String.length(text) > @max_note -> {:error, {:invalid, "note"}}
-      true -> {:ok, text}
-    end
+  defp note(text) do
+    with :error <- Nosilence.Words.optional(text, @max_note), do: {:error, {:invalid, "note"}}
   end
-
-  defp note(_), do: {:error, {:invalid, "note"}}
 end

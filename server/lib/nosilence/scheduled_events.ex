@@ -71,9 +71,9 @@ defmodule Nosilence.ScheduledEvents do
       event
       |> cast(trimmed(params), @fields)
       |> validate_required([:title, :starts_at])
-      |> validate_length(:title, max: 100)
-      |> validate_length(:description, max: 1000)
-      |> validate_length(:location, max: 100)
+      |> Nosilence.Words.validate(:title, max: 100)
+      |> Nosilence.Words.validate(:description, max: 1000)
+      |> Nosilence.Words.validate(:location, max: 100)
       |> validate_inclusion(:repeat, Repeat.rules())
       |> validate_repeat()
     end

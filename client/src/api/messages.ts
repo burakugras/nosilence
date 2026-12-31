@@ -12,6 +12,8 @@ export type Reaction = { emoji: string; count: number; me: boolean }
  * text for them.
  */
 export type Mentions = {
+  /** The message's number, when it may be sent again later (ADR 0196); else it gets one. */
+  id?: string
   mentions?: string[]
   mention?: 'everyone' | 'here' | null
   /** The message this one answers (ADR 0021). */
@@ -234,6 +236,8 @@ export const sendMessage = async (channelId: string, text: string, mentions: Men
 
 /** What an encrypted channel message carries (ADR 0030); see `keys/sealedMessages.ts`. */
 export type SealedBody = {
+  /** The message's number (ADR 0196): sent again with it, it is still one message. */
+  client_id?: string
   ciphertext: string
   key_version: number
   search_tokens: string[]
@@ -252,6 +256,7 @@ export const sendSealed = async (channelId: string, body: SealedBody) =>
     await request<{ message: Message }>(`/api/channels/${channelId}/messages`, {
       method: 'POST',
       body,
+      once: !!body.client_id,
     })
   ).message
 

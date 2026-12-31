@@ -20,6 +20,8 @@ defmodule Nosilence.Messaging.Message do
     field :search_tokens, {:array, :string}, default: []
     # Order within the channel, assigned by the database (never by clock time).
     field :seq, :integer, read_after_writes: true
+    # The number its author's app gave it (ADR 0196), for the author only.
+    field :client_id, :binary_id
     # Set when the author edits the text; the previous one goes into the
     # edit history (ADR 0122).
     field :edited_at, :utc_datetime_usec

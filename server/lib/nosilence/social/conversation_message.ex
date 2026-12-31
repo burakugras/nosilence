@@ -17,6 +17,8 @@ defmodule Nosilence.Social.ConversationMessage do
     # The blind index: keyed fingerprints of word starts, made by the app.
     field :search_tokens, {:array, :string}, default: []
     field :seq, :integer, read_after_writes: true
+    # The number its author's app gave it (ADR 0196), for the author only.
+    field :client_id, :binary_id
     field :edited_at, :utc_datetime_usec
     field :edit_count, :integer, default: 0
     # The message this one answers (ADR 0021), and its preview for the app.
