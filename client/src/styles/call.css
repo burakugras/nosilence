@@ -32,12 +32,22 @@
 .column-tabs button[aria-selected='true'] {
   background: var(--bg-raised);
   color: var(--text);
-  box-shadow: var(--shadow);
+  /* A small one: a panel's own shadow would lie over what is below. */
+  box-shadow: var(--shadow-s);
 }
 
 /* Two tabs of the same weight (the GIF picker's, ADR 0096): equal halves. */
 .column-tabs.even {
   grid-template-columns: 1fr 1fr;
+}
+
+/* On a panel of the raised colour that colour marks nothing: the chosen one
+   is filled with the accent, softly (Burak's choice). */
+.column-tabs.even button[aria-selected='true'] {
+  background: var(--accent-soft);
+  /* The accent alone is too faint on its own fill in some colours. */
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+  box-shadow: none;
 }
 
 .column-tabs .icon {
