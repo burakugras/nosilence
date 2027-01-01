@@ -137,6 +137,56 @@ describe('the recorder', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
   })
 
+  it('keeps what was said when the user goes elsewhere, and has it again (ADR 0206)', async () => {
+    const r = fake()
+    const kept = vi.fn()
+    const first = render(
+      <VoiceRecorder
+        onSend={() => {}}
+        onClose={() => {}}
+        onRecorded={kept}
+        start={async () => r}
+      />,
+    )
+    await act(async () => {})
+    first.unmount()
+    await act(async () => {})
+    expect(r.cancel).not.toHaveBeenCalled()
+    expect(kept).toHaveBeenCalledWith(recording)
+
+    const start = vi.fn()
+    const onClose = vi.fn()
+    render(<VoiceRecorder recorded={recording} onSend={() => {}} onClose={onClose} start={start} />)
+    expect(screen.getByRole('group', { name: 'Your recording' })).toBeInTheDocument()
+    expect(start).not.toHaveBeenCalled()
+    // Escape closes what is open elsewhere; it does not throw this away.
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('does not keep a slip of a second, nor what was cancelled', async () => {
+    const kept = vi.fn()
+    for (const [seconds, cancel] of [
+      [0.4, false],
+      [4, true],
+    ] as const) {
+      const r = { ...fake(), elapsed: () => seconds }
+      const { unmount } = render(
+        <VoiceRecorder
+          onSend={() => {}}
+          onClose={() => {}}
+          onRecorded={kept}
+          start={async () => r}
+        />,
+      )
+      await act(async () => {})
+      if (cancel) fireEvent.click(screen.getByRole('button', { name: 'Cancel recording' }))
+      unmount()
+      expect(r.cancel).toHaveBeenCalled()
+    }
+    expect(kept).not.toHaveBeenCalled()
+  })
+
   it('cancels with the bin or Escape, and says when the microphone is refused', async () => {
     const r = fake()
     const onClose = vi.fn()

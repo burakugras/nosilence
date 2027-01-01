@@ -2,14 +2,14 @@
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { ChoiceCards, type Choice } from '../ui/ChoiceCards'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isDesktop } from '../platform'
 import { CameraSettings } from './CameraSettings'
 import { LevelMeter } from './LevelMeter'
-import { canFilterNoise, filterNoise, type NoiseFilter } from './noiseFilter'
+import { canFilterNoise } from './noiseFilter'
+import { openMicrophone, type OpenedMicrophone } from './openMicrophone'
 import {
   AWAY_CHOICES,
-  captureFor,
   formatKeys,
   keyId,
   MAX_PUSH_KEYS,
@@ -47,8 +47,6 @@ const NOISE_LEVELS = (['off', 'standard', 'strong'] as const).map((value): Choic
 }))
 
 /** The microphone test: the microphone, and RNNoise's output under Strong. */
-type Test = { microphone: MediaStreamTrack; filter?: NoiseFilter }
-
 /** The browser can send call audio to a chosen speaker (not in Safari). */
 const canChooseSpeaker = () =>
   typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype
@@ -69,7 +67,8 @@ export function VoiceSettingsPanel({
   const { t } = useTranslation()
   const settings = useVoiceSettings()
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
-  const [test, setTest] = useState<Test>()
+  const asked = useRef(0)
+  const [test, setTest] = useState<OpenedMicrophone>()
   const [message, setMessage] = useState<string>()
 
   const loadDevices = useCallback(() => {
@@ -86,36 +85,30 @@ export function VoiceSettingsPanel({
   }, [loadDevices])
 
   // Stop the test when the panel closes or the call starts sending.
+  useEffect(() => () => test?.stop(), [test])
   useEffect(
     () => () => {
-      test?.microphone.stop()
-      void test?.filter?.stop()
+      asked.current = -1
     },
-    [test],
+    [],
   )
 
   /** The test hears what a call would send: same microphone, same suppression. */
   async function startTest(microphoneId = settings.microphoneId, noise = settings.noise) {
+    const turn = ++asked.current
     setMessage(undefined)
-    const level = noise === 'strong' && !canFilterNoise() ? 'standard' : noise
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          ...captureFor(level),
-          deviceId: microphoneId ? { exact: microphoneId } : undefined,
-        },
-      })
-      const microphone = stream.getAudioTracks()[0]
-      let filter: NoiseFilter | undefined
-      if (level === 'strong')
-        filter = await filterNoise(microphone).catch(() => {
-          setMessage(t('voice.strongNoiseSuppressionCouldNot'))
-          return undefined
-        })
-      setTest({ microphone, filter })
+      const microphone = await openMicrophone(microphoneId, noise, () =>
+        setMessage(t('voice.strongNoiseSuppressionCouldNot')),
+      )
+      // Closed, or another chosen, while it opened: not left on (ADR 0206).
+      if (turn !== asked.current) return microphone.stop()
+      microphone.onEnded(() => setTest((now) => (now === microphone ? undefined : now)))
+      setTest(microphone)
       // Device names are only visible after the user allowed the microphone.
       loadDevices()
     } catch {
+      if (turn !== asked.current) return
       setMessage(t('voice.theMicrophoneCouldNotBe'))
     }
   }
@@ -135,7 +128,7 @@ export function VoiceSettingsPanel({
   const unnamed = devices.length > 0 && devices.every((d) => !d.label)
   const label = (d: MediaDeviceInfo, i: number) =>
     d.label || t(d.kind === 'audioinput' ? 'voice.microphoneN' : 'voice.speakerN', { n: i + 1 })
-  const meterTrack = liveTrack ?? test?.filter?.track ?? test?.microphone
+  const meterTrack = liveTrack ?? test?.track
 
   return (
     <div className="voice-settings stack-form">

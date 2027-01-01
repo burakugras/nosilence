@@ -1,37 +1,61 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { holdPage } from '../communities/onTheWay'
 import { Icon } from '../ui/Icon'
 import { clock, MAX_SECONDS, startRecording, type Recorder, type Recording } from './recorder'
 import { VoicePlayer } from './VoicePlayer'
 
+/** Seconds: shorter than this was a slip, not a message. */
+const WORTH_KEEPING = 1
+
 type Stage =
   | { name: 'starting' }
   | { name: 'recording' }
-  | { name: 'preview'; recording: Recording; link: string }
+  | { name: 'preview'; recording: Recording }
   | { name: 'failed'; message: string }
 
 /**
  * Recording a voice message in the composer's place (ADR 0046): the time, the
  * level, Cancel and Stop; then listen to it, delete it or send it. Escape
- * cancels. At three minutes it stops by itself.
+ * cancels. At three minutes, or when the microphone is gone, it stops by itself.
+ * Going elsewhere stops it too, and `onRecorded` keeps what was said; it comes
+ * back as `recorded` (ADR 0206).
  */
 export function VoiceRecorder({
+  recorded,
+  onRecorded,
+  waiting = false,
   onSend,
   onClose,
   start = startRecording,
 }: {
+  /** One made before, to listen to, send or delete. */
+  recorded?: Recording
+  onRecorded?: (recording: Recording) => void
+  /** Sending is off for now (slow mode). */
+  waiting?: boolean
   onSend: (recording: Recording) => void
   onClose: () => void
   start?: typeof startRecording
 }) {
   const { t } = useTranslation()
-  const [stage, setStage] = useState<Stage>({ name: 'starting' })
+  const [stage, setStage] = useState<Stage>(
+    recorded ? { name: 'preview', recording: recorded } : { name: 'starting' },
+  )
+  const [hasOne] = useState(!!recorded)
   const [elapsed, setElapsed] = useState(0)
   const [level, setLevel] = useState(0)
   const recorder = useRef<Recorder>(undefined)
   const stopping = useRef(false)
+  // Cancelled, not merely left.
+  const given = useRef(false)
+  const keep = useRef(onRecorded)
+  useEffect(() => {
+    keep.current = onRecorded
+  })
+  useEffect(holdPage, [])
 
   async function stop() {
     const r = recorder.current
@@ -39,7 +63,9 @@ export function VoiceRecorder({
     stopping.current = true
     try {
       const recording = await r.stop()
-      setStage({ name: 'preview', recording, link: URL.createObjectURL(recording.blob) })
+      if (given.current) return
+      keep.current?.(recording)
+      setStage({ name: 'preview', recording })
     } catch {
       setStage({ name: 'failed', message: t('voiceMessages.nothingWasRecordedTryAgain') })
     }
@@ -50,6 +76,7 @@ export function VoiceRecorder({
   })
 
   useEffect(() => {
+    if (hasOne) return
     let cancelled = false
     start(() => void stopRef.current())
       .then((r) => {
@@ -67,9 +94,16 @@ export function VoiceRecorder({
       })
     return () => {
       cancelled = true
-      if (!stopping.current) recorder.current?.cancel()
+      const r = recorder.current
+      if (!r || stopping.current) return
+      stopping.current = true
+      if (given.current || r.elapsed() < WORTH_KEEPING) return r.cancel()
+      r.stop().then(
+        (recording) => keep.current?.(recording),
+        () => undefined,
+      )
     }
-  }, [start])
+  }, [start, hasOne])
 
   useEffect(() => {
     if (stage.name !== 'recording') return
@@ -80,19 +114,28 @@ export function VoiceRecorder({
     return () => window.clearInterval(timer)
   }, [stage.name])
 
-  const link = stage.name === 'preview' ? stage.link : undefined
+  const link = useRef<string>(undefined)
   useEffect(
     () => () => {
-      if (link) URL.revokeObjectURL(link)
+      if (link.current) URL.revokeObjectURL(link.current)
+      link.current = undefined
     },
-    [link],
+    [],
   )
 
+  const close = useCallback(() => {
+    given.current = true
+    onClose()
+  }, [onClose])
+
+  // Escape gives up what is being recorded, not what is made already.
+  const made = stage.name === 'preview'
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    if (made) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [close, made])
 
   const discard = (
     <button
@@ -104,7 +147,7 @@ export function VoiceRecorder({
           : t('voiceMessages.cancelRecording')
       }
       title={stage.name === 'preview' ? t('voiceMessages.delete') : t('voiceMessages.cancel')}
-      onClick={onClose}
+      onClick={close}
     >
       <Icon name="trash" />
     </button>
@@ -148,12 +191,17 @@ export function VoiceRecorder({
       {stage.name === 'preview' && (
         <>
           <VoicePlayer
-            load={() => Promise.resolve(stage.link)}
+            load={async () => (link.current ??= URL.createObjectURL(stage.recording.blob))}
             duration={stage.recording.duration}
             peaks={stage.recording.peaks}
             label={t('voiceMessages.yourRecording')}
           />
-          <button type="button" className="voice-send" onClick={() => onSend(stage.recording)}>
+          <button
+            type="button"
+            className="voice-send"
+            disabled={waiting}
+            onClick={() => onSend(stage.recording)}
+          >
             {t('voiceMessages.send')}
           </button>
         </>
