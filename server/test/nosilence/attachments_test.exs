@@ -71,9 +71,11 @@ defmodule Nosilence.AttachmentsTest do
     assert {:error, _} =
              send_text(ctx.member, ch, "", %{"attachments" => [meta(id)]})
 
-    # Deleting the message deletes the file and its object.
+    # Deleting the message deletes the file's object; its row only counts for
+    # the day (ADR 0208).
     :ok = Messaging.delete_message(ctx.member, m.id)
-    refute Repo.get(Attachment, id)
+    assert %{message_id: nil, deleted_at: %DateTime{}} = Repo.get(Attachment, id)
+    assert {:error, _} = send_text(ctx.member, ch, "", %{"attachments" => [meta(id)]})
     refute Memory.stored?(Attachments.key(id))
   end
 
@@ -156,8 +158,12 @@ defmodule Nosilence.AttachmentsTest do
     refute Enum.any?(free, &Memory.stored?/1)
     assert Memory.stored?(stuck)
     Memory.stuck(stuck, false)
-    assert Nosilence.Storage.delete_leftovers() == 1
+    # Gone at once, and forgotten when no upload link can put it back.
+    assert Nosilence.Storage.delete_leftovers() == 0
     refute Memory.stored?(stuck)
+    hour_ago = DateTime.add(DateTime.utc_now(), -3600)
+    Repo.update_all("storage_leftovers", set: [inserted_at: hour_ago])
+    assert Nosilence.Storage.delete_leftovers() == 3
     assert Nosilence.Storage.delete_leftovers() == 0
   end
 

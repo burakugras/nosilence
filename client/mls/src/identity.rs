@@ -180,6 +180,11 @@ impl Pairing {
         commitment_sent: Option<Vec<u8>>,
     ) -> Result<(), Error> {
         let other = array32(other, "pairing key")?;
+        // The new device's key is known from here on: an answer picked after
+        // that could be searched for until the emoji match (ADR 0208).
+        if self.new_device && self.other.is_some() {
+            return Err(Error::new("there is an answer already"));
+        }
         if !self.new_device {
             let sent = commitment_sent.ok_or_else(|| Error::new("no commitment"))?;
             if sent != commitment(&other) {

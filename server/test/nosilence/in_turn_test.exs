@@ -13,7 +13,8 @@ defmodule Nosilence.InTurnTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Nosilence.{Accounts, AccountSecurity, Communities, Moderation, Repo, Social}
-  alias Nosilence.Communities.{Community, Membership, OwnershipTransfer, Succession}
+  alias Nosilence.ScheduledMessages
+  alias Nosilence.Communities.{Channel, Community, Membership, OwnershipTransfer, Succession}
   alias Nosilence.Social.Conversation
 
   @again 8
@@ -212,6 +213,36 @@ defmodule Nosilence.InTurnTest do
     Accounts.create_session(user)
   rescue
     Accounts.PasswordChanged -> :refused
+  end
+
+  test "a scheduled message that goes while it is changed is gone, not an error", %{a: a} do
+    club(a, [])
+
+    for _ <- 1..@again do
+      entry =
+        real(fn ->
+          [%{community: %{id: id}}] = Communities.list_communities(a)
+          ch = Repo.one!(from c in Channel, where: c.community_id == ^id and c.kind == "text")
+          key = Nosilence.MessagingFixtures.channel_key(ch.id)
+          at = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+          where = %{"channel_id" => ch.id, "key_version" => key, "send_at" => at}
+          {:ok, entry} = ScheduledMessages.schedule(a, "hello", where)
+          entry
+        end)
+
+      at = DateTime.utc_now() |> DateTime.add(7200) |> DateTime.to_iso8601()
+
+      [sent, changed] =
+        together([
+          fn -> ScheduledMessages.send_now(a, entry.id) end,
+          fn -> ScheduledMessages.update(a, entry.id, nil, %{"send_at" => at}) end
+        ])
+
+      # Whichever came first: it went, or it was being changed and waits.
+      assert sent in [:ok, {:error, :not_found}] or match?({:error, _, _}, sent)
+      assert match?({:ok, _}, changed) or changed == {:error, :not_found}
+      real(fn -> Repo.delete_all(from s in ScheduledMessages.Entry, where: s.id == ^entry.id) end)
+    end
   end
 
   test "a reset link works once", %{a: a} do

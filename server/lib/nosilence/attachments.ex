@@ -28,12 +28,15 @@ defmodule Nosilence.Attachments do
       belongs_to :uploader, User
       field :message_id, :binary_id
       field :conversation_message_id, :binary_id
+      # Gone from the store; the row counts for the day, then goes too (ADR 0208).
+      field :deleted_at, :utc_datetime_usec
       timestamps(type: :utc_datetime_usec, updated_at: false)
     end
   end
 
   # Unsent uploads count against the quota for this long, then are removed.
   @pending_minutes 60
+  @day_seconds 86_400
 
   defp limits, do: Application.fetch_env!(:nosilence, __MODULE__)
   def per_message, do: limits()[:per_message]
@@ -79,7 +82,7 @@ defmodule Nosilence.Attachments do
     Repo.one(
       from a in Attachment,
         where:
-          a.uploader_id == ^user_id and
+          a.uploader_id == ^user_id and is_nil(a.deleted_at) and
             (not is_nil(a.message_id) or not is_nil(a.conversation_message_id) or
                a.inserted_at > ^pending_since),
         select: type(coalesce(sum(a.bytes), 0), :integer)
@@ -87,7 +90,7 @@ defmodule Nosilence.Attachments do
   end
 
   def used(%User{id: user_id}, :day) do
-    since = DateTime.add(DateTime.utc_now(), -86_400)
+    since = DateTime.add(DateTime.utc_now(), -@day_seconds)
 
     Repo.one(
       from a in Attachment,
@@ -119,7 +122,7 @@ defmodule Nosilence.Attachments do
              from a in Attachment,
                where:
                  a.id in ^ids and a.uploader_id == ^user.id and is_nil(a.message_id) and
-                   is_nil(a.conversation_message_id)
+                   is_nil(a.conversation_message_id) and is_nil(a.deleted_at)
            ),
          true <- length(rows) == length(Enum.uniq(ids)) || {:error, {:invalid, "attachments"}},
          :ok <- all_stored(rows) do
@@ -145,6 +148,7 @@ defmodule Nosilence.Attachments do
           Repo.all(
             from a in Attachment,
               where: a.id in ^ids and is_nil(a.message_id) and is_nil(a.conversation_message_id),
+              where: is_nil(a.deleted_at),
               order_by: a.id,
               select: a.id,
               lock: "FOR UPDATE"
@@ -169,9 +173,30 @@ defmodule Nosilence.Attachments do
   @doc "Deletes a message's files now (the message is being deleted)."
   def delete_for(field, message_id) do
     column = field_column(field)
-    rows = Repo.all(from a in Attachment, where: field(a, ^column) == ^message_id)
-    rows |> Enum.map(&key(&1.id)) |> Storage.delete()
-    Repo.delete_all(from a in Attachment, where: field(a, ^column) == ^message_id)
+    drop(from a in Attachment, where: field(a, ^column) == ^message_id)
+    :ok
+  end
+
+  # Takes the files out of the store. Their rows stay for the day they count
+  # for: deleting gives room back, not the day's uploads (ADR 0208).
+  defp drop(query) do
+    ids = Repo.all(from a in query, select: a.id)
+    ids |> Enum.map(&key/1) |> Storage.delete()
+
+    {count, _} =
+      Repo.update_all(from(a in Attachment, where: a.id in ^ids),
+        set: [message_id: nil, conversation_message_id: nil, deleted_at: DateTime.utc_now()]
+      )
+
+    count
+  end
+
+  @doc "The account goes: so do the rows of files it deleted."
+  def forget_deleted(%User{id: user_id}) do
+    Repo.delete_all(
+      from a in Attachment, where: a.uploader_id == ^user_id and not is_nil(a.deleted_at)
+    )
+
     :ok
   end
 
@@ -182,16 +207,22 @@ defmodule Nosilence.Attachments do
   def delete_unowned do
     before = DateTime.add(DateTime.utc_now(), -@pending_minutes * 60)
 
-    rows =
-      Repo.all(
+    count =
+      drop(
         from a in Attachment,
           where:
             is_nil(a.message_id) and is_nil(a.conversation_message_id) and
-              a.inserted_at < ^before
+              is_nil(a.deleted_at) and a.inserted_at < ^before
       )
 
-    rows |> Enum.map(&key(&1.id)) |> Storage.delete()
-    {count, _} = Repo.delete_all(from a in Attachment, where: a.id in ^Enum.map(rows, & &1.id))
+    day_ago = DateTime.add(DateTime.utc_now(), -@day_seconds)
+
+    Repo.delete_all(
+      from a in Attachment,
+        where: not is_nil(a.deleted_at),
+        where: a.inserted_at < ^day_ago or is_nil(a.uploader_id)
+    )
+
     count
   end
 

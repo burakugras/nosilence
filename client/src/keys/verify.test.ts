@@ -183,3 +183,73 @@ describe('in a call', () => {
     expect(verdicts([`a:${hex}`, 'a:!'], records).get('a')).toBe('unproven')
   })
 })
+
+describe('verifying takes one answer, and one request at a time (ADR 0208)', () => {
+  it('a second answer, while the first is being told, changes nothing', async () => {
+    await settleIdentity(port, mySecret)
+    let letGo = () => {}
+    setVerifyApiForTests({
+      sendVerify: (_to, m) => {
+        sent.push(m)
+        return m.step === 'reveal' ? new Promise<void>((r) => (letGo = r)) : Promise.resolve()
+      },
+    })
+    await startVerify({ id: 'peer', name: 'Peer' })
+    const request = last('request')
+    const first = new Pairing(false)
+    const answer = (p: Pairing) =>
+      applyVerifyEvent({
+        from: 'peer',
+        from_name: 'Peer',
+        verification: request.verification,
+        step: 'answer',
+        data: toBase64(p.public),
+      })
+    const going = answer(first)
+    await vi.waitFor(() => expect(last('reveal')).toBeDefined())
+    void answer(new Pairing(false))
+    letGo()
+    await going
+    first.setOther(fromBase64(last('reveal').data!).slice(0, 32), fromBase64(request.data!))
+    const keys = Uint8Array.of(...fromBase64(myKey), ...fromBase64(peerKeyOnServer))
+    expect(view).toMatchObject({ phase: 'compare', emoji: Array.from(first.emojiWith(keys)) })
+    expect(sent.filter((m) => m.step === 'reveal')).toHaveLength(1)
+  })
+
+  it('buttons pressed twice ask and answer once', async () => {
+    await settleIdentity(port, mySecret)
+    await Promise.all([
+      startVerify({ id: 'peer', name: 'Peer' }),
+      startVerify({ id: 'peer', name: 'Peer' }),
+    ])
+    expect(sent.filter((m) => m.step === 'request')).toHaveLength(1)
+    resetVerifyForTests()
+    await applyVerifyEvent({
+      from: 'peer',
+      from_name: 'Peer',
+      verification: 'verify-twice',
+      step: 'request',
+      data: toBase64(new Pairing(true).commitment),
+    })
+    await Promise.all([answerVerify(), answerVerify()])
+    expect(sent.filter((m) => m.step === 'answer')).toHaveLength(1)
+  })
+
+  it('someone whose app was reloaded can ask again', async () => {
+    await settleIdentity(port, mySecret)
+    const ask = (from: string, verification: string) =>
+      applyVerifyEvent({
+        from,
+        from_name: from,
+        verification,
+        step: 'request',
+        data: toBase64(new Pairing(true).commitment),
+      })
+    await ask('peer', 'verify-before')
+    await ask('peer', 'verify-after')
+    // Another person does not push the first aside.
+    await ask('other', 'verify-other')
+    await answerVerify()
+    expect(last('answer').verification).toBe('verify-after')
+  })
+})

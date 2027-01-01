@@ -134,7 +134,8 @@ defmodule NosilenceWeb.NothingLeftTest do
       refute Memory.stored?(ctx.key)
       assert_received %Phoenix.Socket.Broadcast{event: "community_deleted"}
       refute_received %Phoenix.Socket.Broadcast{event: "community_deleted"}
-      assert count("storage_leftovers") == 0
+      # Deleted once more by the clean-up (ADR 0208).
+      assert count("storage_leftovers") == 1
     end
   end
 

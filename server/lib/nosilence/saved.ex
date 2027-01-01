@@ -48,7 +48,7 @@ defmodule Nosilence.Saved do
 
       result =
         if save?,
-          do: save(user, kind, field, id),
+          do: Repo.in_turn(User, user.id, fn -> save(user, kind, field, id) end),
           else: unsave(user, field, id)
 
       with :ok <- result do

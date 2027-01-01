@@ -44,6 +44,8 @@ type Active = {
   myKey?: string
   peerKey?: string
   timer?: ReturnType<typeof setTimeout>
+  /** Taken up: an answer is on its way, or one was taken. Only one is (ADR 0208). */
+  answered?: boolean
 }
 
 let view: VerifyView = null
@@ -110,19 +112,23 @@ async function keys(a: Active) {
 
 function arm(a: Active) {
   a.timer = setTimeout(() => {
-    void send('cancel')
+    void send('cancel').catch(() => undefined)
     end({ peer: a.peer, role: a.role, phase: 'failed', reason: 'timeout' })
   }, WAIT_MS)
 }
 
 /** Starts verifying `peer`; they see a request on their devices. */
 export async function startVerify(peer: Peer) {
-  await cancelVerify()
+  if (active) await send('cancel').catch(() => undefined)
+  end()
   const a: Active = { id: randomId(), peer, role: 'asker' }
   active = a
   const problem = await keys(a)
+  // Another was started meanwhile (pressed twice), or this one was stopped.
+  if (active !== a) return
   if (problem) return end({ peer, role: 'asker', phase: 'failed', reason: problem })
   const { Pairing } = await loadWasm()
+  if (active !== a) return
   a.pairing = new Pairing(true)
   arm(a)
   show({ peer, role: 'asker', phase: 'waiting' })
@@ -133,13 +139,16 @@ export async function startVerify(peer: Peer) {
 /** The other person asked; the user goes on. */
 export async function answerVerify() {
   const a = active
-  if (a?.role !== 'answerer' || a.pairing) return
+  if (a?.role !== 'answerer' || a.answered) return
+  a.answered = true
   const problem = await keys(a)
+  if (active !== a) return
   if (problem) {
     await send('cancel')
     return end({ peer: a.peer, role: 'answerer', phase: 'failed', reason: problem })
   }
   const { Pairing } = await loadWasm()
+  if (active !== a) return
   a.pairing = new Pairing(false)
   await send('answer', a.pairing.public)
 }
@@ -174,11 +183,15 @@ export async function applyVerifyEvent(event: VerifyEvent) {
   const data = event.data ? fromBase64(event.data) : undefined
   const peer = { id: event.from, name: event.from_name }
   if (event.step === 'request') {
-    if (active || !data) return
+    if (!data) return
+    // One nobody took up yet makes way for the same person's next: their app
+    // was loaded again.
+    if (active && (active.role === 'asker' || active.answered || active.peer.id !== peer.id)) return
     if (!identitySecret()) {
       // This device cannot vouch; the person may verify from a confirmed one.
       return
     }
+    end()
     active = { id: event.verification, peer, role: 'answerer', commitment: data }
     arm(active)
     show({ peer, role: 'answerer', phase: 'asked' })
@@ -193,10 +206,18 @@ export async function applyVerifyEvent(event: VerifyEvent) {
     }
     if (event.step === 'done' && view) return show({ ...view, theyConfirmed: true })
     if (!a.pairing || !data) return
-    if (event.step === 'answer' && a.role === 'asker' && view?.phase === 'waiting') {
+    if (event.step === 'answer' && a.role === 'asker' && !a.answered) {
+      // Closed before the reveal is sent: see pairing.ts.
+      a.answered = true
       a.pairing.setOther(data, undefined)
       await send('reveal', Uint8Array.of(...a.pairing.public, ...data))
-      show({ ...view, phase: 'compare', emoji: Array.from(a.pairing.emojiWith(context(a))) })
+      if (active !== a) return
+      show({
+        peer: a.peer,
+        role: a.role,
+        phase: 'compare',
+        emoji: Array.from(a.pairing.emojiWith(context(a))),
+      })
     }
     if (event.step === 'reveal' && a.role === 'answerer' && data.length === 64) {
       const mine = a.pairing.public

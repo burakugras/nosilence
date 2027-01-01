@@ -214,3 +214,77 @@ describe('pairing a new device (ADR 0050)', () => {
     expect(view).toBeNull()
   })
 })
+
+describe('a pairing takes one answer, and one request at a time (ADR 0208)', () => {
+  it('a second answer, while the first is being told, changes nothing', async () => {
+    await settleIdentity(port)
+    // The server decides how long sending takes: here, until it is let go.
+    let letGo = () => {}
+    setPairingApiForTests({
+      sendPairing: (m) => {
+        sent.push(m)
+        return m.step === 'reveal' ? new Promise<void>((r) => (letGo = r)) : Promise.resolve()
+      },
+    })
+    await startPairing()
+    const request = last('request')
+    const first = new Pairing(false)
+    const searched = new Pairing(false)
+    const answer = (p: Pairing) =>
+      applyPairingMessage({
+        pairing: request.pairing,
+        step: 'answer',
+        data: toBase64(p.public),
+      })
+    const going = answer(first)
+    await vi.waitFor(() => expect(last('reveal')).toBeDefined())
+    void answer(searched)
+    letGo()
+    await going
+    first.setOther(fromBase64(last('reveal').data!).slice(0, 32), fromBase64(request.data!))
+    expect(view).toMatchObject({ phase: 'compare', emoji: Array.from(first.emoji()) })
+    expect(sent.filter((m) => m.step === 'reveal')).toHaveLength(1)
+  })
+
+  it('the encryption module takes one answer too', () => {
+    const asking = new Pairing(true)
+    asking.setOther(new Pairing(false).public, undefined)
+    expect(() => asking.setOther(new Pairing(false).public, undefined)).toThrow()
+  })
+
+  it('a button pressed twice answers once', async () => {
+    await settleIdentity(port, secret)
+    const device = new Pairing(true)
+    await applyPairingMessage({
+      pairing: 'pair-twice',
+      step: 'request',
+      data: toBase64(device.commitment),
+    })
+    await Promise.all([answerPairing(), answerPairing()])
+    expect(sent.filter((m) => m.step === 'answer')).toHaveLength(1)
+  })
+
+  it('a new device that was reloaded can ask again; a request left open goes', async () => {
+    vi.useFakeTimers()
+    try {
+      await settleIdentity(port, secret)
+      const ask = (pairing: string) =>
+        applyPairingMessage({
+          pairing,
+          step: 'request',
+          data: toBase64(new Pairing(true).commitment),
+        })
+      await ask('pair-before')
+      await ask('pair-after')
+      await answerPairing()
+      expect(last('answer').pairing).toBe('pair-after')
+      // One being compared is not pushed aside.
+      await ask('pair-third')
+      expect(sent.filter((m) => m.step === 'answer')).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(3 * 60_000)
+      expect(view).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
