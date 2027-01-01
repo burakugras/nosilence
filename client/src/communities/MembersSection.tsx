@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { roleLabel } from './roles'
 import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useState } from 'react'
+import { Awaited } from '../ui/Awaited'
 import { listMembers, removeMember, setRole, type Member, type Role } from '../api/communities'
 import { openDirect } from '../api/conversations'
 import { ApiError } from '../api/http'
@@ -46,6 +47,7 @@ export function MembersSection({
   const { t } = useTranslation()
   const [members, setMembers] = useKeptState<Member[]>(`members:${communityId}`)
   const [message, setMessage] = useState<string>()
+  const [failed, setFailed] = useState(false)
   const [query, setQuery] = useState('')
   // Timing out or banning someone (ADR 0034), next to their row.
   const [moderating, setModerating] = useState<{
@@ -58,10 +60,11 @@ export function MembersSection({
     listMembers(communityId)
       .then((list) => {
         setMembers(list)
+        setFailed(false)
         onLoaded?.(list)
       })
-      .catch(() => setMessage(t('communities.couldNotLoadMembers')))
-  }, [communityId, onLoaded, t, setMembers])
+      .catch(() => setFailed(true))
+  }, [communityId, onLoaded, setMembers])
 
   useEffect(load, [load, refreshKey])
 
@@ -119,6 +122,8 @@ export function MembersSection({
     ? members?.filter((m) => fold(`${m.display_name} ${m.username ?? ''}`).includes(wanted))
     : members
   const { drawn, end } = useGrowing(shown?.length ?? 0)
+  // The list last seen stays, and says it may be old.
+  const stale = members && failed ? t('communities.couldNotLoadMembers') : undefined
 
   return (
     <>
@@ -136,7 +141,9 @@ export function MembersSection({
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      {members && shown?.length === 0 ? (
+      {!members ? (
+        <Awaited failed={failed} again={load} kind="people" className="compact" />
+      ) : shown?.length === 0 ? (
         <EmptyState className="compact">
           <p>{t('communities.noMemberMatches', { text: query.trim() })}</p>
         </EmptyState>
@@ -268,7 +275,7 @@ export function MembersSection({
         </div>
       )}
       {/* One line for the last result: an error, or a request sent. */}
-      <FormMessage text={message ?? sent} kind={message ? 'error' : 'info'} />
+      <FormMessage text={message ?? stale ?? sent} kind={message || stale ? 'error' : 'info'} />
       {moderating && (
         <ModerationPopover
           kind={moderating.kind}

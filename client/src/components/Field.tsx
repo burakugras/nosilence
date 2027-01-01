@@ -37,13 +37,17 @@ export function FormMessage({
   text,
   kind = 'error',
   reserve = true,
+  id,
 }: {
   text?: string
   kind?: 'error' | 'info'
   reserve?: boolean
+  /** For a field's `aria-describedby`. */
+  id?: string
 }) {
   const message = text ? (
     <p
+      id={id}
       className={kind === 'error' ? 'form-message' : 'form-info'}
       role={kind === 'error' ? 'alert' : 'status'}
     >

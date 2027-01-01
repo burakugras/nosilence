@@ -91,7 +91,8 @@ export function useThreadList(
 
   /** The list again, as its panel opens. */
   function reload() {
-    setThreadList(undefined)
+    // Not heard last time: that stays until there is an answer.
+    setThreadList((was) => (was === 'error' ? was : undefined))
     threads
       ?.list()
       .then((ts) => {

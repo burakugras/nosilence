@@ -2,9 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cameAndWent } from './cameAndWent'
-import { ApiError } from '../../api/http'
 import { getStats, type CommunityStats } from '../../api/stats'
-import { FormMessage } from '../../components/Field'
+import { Awaited } from '../../ui/Awaited'
 import { formatDate, formatDay } from '../../ui/dates'
 import { Icon } from '../../ui/Icon'
 import { BarChart } from './BarChart'
@@ -17,21 +16,31 @@ import { formatNumber, hoursOf, localDay } from './scale'
 export function StatsSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
   const [stats, setStats] = useState<CommunityStats>()
-  const [error, setError] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
 
   useEffect(() => {
     let live = true
     getStats(communityId).then(
       (s) => live && setStats(s),
-      (e) => live && setError(e instanceof ApiError ? e.message : t('stats.couldNotLoad')),
+      () => live && setFailed(true),
     )
     return () => {
       live = false
     }
-  }, [communityId, t])
+  }, [communityId, tries])
 
-  if (error) return <FormMessage text={error} />
-  if (!stats) return <p className="muted">{t('stats.loading')}</p>
+  if (!stats)
+    return (
+      <Awaited
+        failed={failed}
+        again={() => setTries((n) => n + 1)}
+        kind="cards"
+        rows={4}
+        label={t('stats.loading')}
+        className="compact"
+      />
+    )
 
   const sum = (key: 'messages' | 'voice_minutes' | 'joined' | 'left') =>
     stats.days.reduce((n, d) => n + d[key], 0)

@@ -18,10 +18,9 @@ export function useCommunityEvents(
   // The last list seen for this community shows at once on a return, and the
   // fresh one replaces it (ADR 0080, 0088): no row arriving a moment later.
   const [loaded, setLoaded] = useState<{ id: string; list: CommunityEvent[] }>()
-  const events =
-    loaded?.id === communityId
-      ? loaded.list
-      : (recall<CommunityEvent[]>(`events:${communityId}`) ?? NONE)
+  const [failed, setFailed] = useState<string>()
+  const known =
+    loaded?.id === communityId ? loaded.list : recall<CommunityEvent[]>(`events:${communityId}`)
 
   const reload = useCallback(() => {
     let current = true
@@ -29,9 +28,11 @@ export function useCommunityEvents(
     load(communityId)
       .then((list) => {
         if (still()) keep(`events:${communityId}`, list)
-        if (current) setLoaded({ id: communityId, list })
+        if (!current) return
+        setLoaded({ id: communityId, list })
+        setFailed(undefined)
       })
-      .catch(() => {})
+      .catch(() => current && setFailed(communityId))
     return () => {
       current = false
     }
@@ -47,5 +48,14 @@ export function useCommunityEvents(
     [subscribe, reload],
   )
 
-  return { events, reload }
+  return {
+    events: known ?? NONE,
+    /** Not heard of yet, which is not "none" (ADR 0210). */
+    missing: known
+      ? undefined
+      : failed === communityId
+        ? ('failed' as const)
+        : ('waiting' as const),
+    reload,
+  }
 }

@@ -372,13 +372,6 @@
   justify-self: start;
 }
 
-/* Sliders in the app's accent, like its checkboxes and radio buttons. A text
-   field's padding would keep the thumb short of both ends (ADR 0179). */
-input[type='range'] {
-  padding-inline: 0;
-  accent-color: var(--accent);
-}
-
 /* A member's picture and name, in the community settings. */
 .member-name {
   display: inline-flex;

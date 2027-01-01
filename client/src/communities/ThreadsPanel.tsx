@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import type { Message } from '../api/messages'
 import { Avatar } from '../ui/Avatar'
 import { agoText, repliesText, threadTitle } from './threads'
@@ -14,18 +14,25 @@ import { EmptyState } from '../ui/EmptyState'
 export function ThreadsPanel({
   threads,
   onOpen,
+  onAgain,
 }: {
   threads: Message[] | 'error' | undefined
   onOpen: (root: Message) => void
+  /** They did not come: asked for again. */
+  onAgain: () => void
 }) {
   const { t } = useTranslation()
   return (
     <div className="pins-panel threads-panel">
       <h2>{t('communities.threads')}</h2>
-      {threads === undefined ? (
-        <Skeleton kind="messages" rows={3} />
-      ) : threads === 'error' ? (
-        <p className="muted">{t('communities.couldNotLoadTheThreads')}</p>
+      {threads === undefined || threads === 'error' ? (
+        <Awaited
+          failed={threads === 'error'}
+          again={onAgain}
+          kind="messages"
+          rows={3}
+          className="small"
+        />
       ) : threads.length === 0 ? (
         <EmptyState className="small">
           <p>{t('communities.noThreadsYetStartOne')}</p>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import type { Message } from '../api/messages'
@@ -20,20 +20,27 @@ export function PinsPanel({
   canPin,
   onJump,
   onUnpin,
+  onAgain,
 }: {
   pins: Message[] | 'error' | undefined
   canPin: boolean
   onJump: (id: string) => void
   onUnpin: (m: Message) => void
+  /** They did not come: asked for again. */
+  onAgain: () => void
 }) {
   const { t } = useTranslation()
   return (
     <div className="pins-panel">
       <h2>{t('communities.pinnedMessages')}</h2>
-      {pins === undefined ? (
-        <Skeleton kind="messages" rows={3} />
-      ) : pins === 'error' ? (
-        <p className="muted">{t('communities.couldNotLoadThePinned')}</p>
+      {pins === undefined || pins === 'error' ? (
+        <Awaited
+          failed={pins === 'error'}
+          again={onAgain}
+          kind="messages"
+          rows={3}
+          className="small"
+        />
       ) : pins.length === 0 ? (
         <EmptyState className="small">
           <p className="muted">{t('communities.noPinnedMessagesYet')}</p>

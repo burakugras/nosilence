@@ -11,6 +11,7 @@ import {
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { drawCrop, placement, renderAvatar, type Crop } from './avatarImage'
+import { Slider } from './Slider'
 
 const FRAME = 200
 const MAX_FILE = 20 * 1024 * 1024
@@ -199,8 +200,7 @@ function CropBox({
       />
       <label>
         <span>{t('settings.profile.zoom')}</span>
-        <input
-          type="range"
+        <Slider
           min={1}
           max={3}
           step={0.05}

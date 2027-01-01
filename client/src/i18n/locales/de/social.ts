@@ -7,7 +7,6 @@ export default {
   saving: 'Wird gespeichert…',
   saveUsername: 'Benutzernamen speichern',
   conversationNotFound: 'Unterhaltung nicht gefunden',
-  backHome: 'Zurück zur Startseite',
   searchYourConversations: 'Deine Unterhaltungen durchsuchen',
   youCannotSendMessagesIn: 'Du kannst in dieser Unterhaltung keine Nachrichten senden.',
   notificationsFor: 'Benachrichtigungen für {{name}}',

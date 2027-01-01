@@ -140,6 +140,49 @@ input:is([type='checkbox'], [type='radio']):disabled {
   }
 }
 
+/* Sliders: a thin line, the accent up to the knob (`Slider` says how far with
+   `--at`), the theme's quiet edge after it (ADR 0210). */
+input[type='range'] {
+  --knob: 16px;
+  --upto: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--at, 0));
+  appearance: none;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: linear-gradient(to right, var(--accent) var(--upto), var(--border-strong) 0) center /
+    100% 4px no-repeat;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (forced-colors: active) {
+  input[type='range'] {
+    appearance: auto;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    appearance: auto;
+  }
+}
+
 /* A select draws its own chevron in the theme's colour (ADR 0055). */
 select {
   appearance: none;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Message, Poll } from '../api/messages'
 import {
   applyPollEvent,
+  draftFault,
   draftProblem,
   pollEnded,
   share,
@@ -91,5 +92,15 @@ describe('polls', () => {
     expect(draftProblem('Q?', ['a', 'A'])).toMatch(/same/)
     expect(draftProblem('Q?', ['a', 'x'.repeat(81)])).toMatch(/80/)
     expect(draftProblem('Q?', ['a', 'b', ''])).toBeUndefined()
+  })
+})
+
+describe('draftFault', () => {
+  it('points at the field draftProblem is about', () => {
+    expect(draftFault(' ', ['a', 'b'])).toBe('question')
+    expect(draftFault('Which?', ['', ''])).toBe(0)
+    expect(draftFault('Which?', ['a', ''])).toBe(1)
+    expect(draftFault('Which?', ['a', 'b', ' A '])).toBe(2)
+    expect(draftFault('Which?', ['a', 'x'.repeat(500)])).toBe(1)
   })
 })

@@ -174,7 +174,7 @@ describe('App', () => {
     window.history.replaceState(null, '', '/nowhere/at/all')
     render(<App loadUser={() => Promise.resolve(user)} />)
     expect(await screen.findByText('Nothing lives at this address.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: 'Go to Catch up' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Back home' }))
     expect(window.location.pathname).toBe('/')
   })
 

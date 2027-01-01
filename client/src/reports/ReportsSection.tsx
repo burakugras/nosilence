@@ -2,7 +2,7 @@
 import { EmptyState } from '../ui/EmptyState'
 import { t } from '../i18n'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/http'
 import { listReports, resolveReport, type Report, type Resolution } from '../api/reports'
@@ -55,6 +55,8 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
   const [reports, setReports] = useKeptState<Report[]>(`reports:${community.id}:${status}`)
   const [opened, setOpened] = useState<Record<string, Opened>>({})
   const asked = useRef(new Set<string>())
+  // Which of the two lists did not come.
+  const [failed, setFailed] = useState<'open' | 'closed'>()
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
   const [moderating, setModerating] = useState<{
     group: Group
@@ -64,9 +66,12 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
 
   const load = useCallback(() => {
     list(community.id, status)
-      .then(setReports)
-      .catch(() => setNotice({ text: t('reports.couldNotLoadTheReports'), kind: 'error' }))
-  }, [community.id, status, list, t, setReports])
+      .then((all) => {
+        setReports(all)
+        setFailed(undefined)
+      })
+      .catch(() => setFailed(status))
+  }, [community.id, status, list, setReports])
   useEffect(load, [load])
 
   // Each reported message, opened with the community's key.
@@ -131,8 +136,17 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
         ))}
       </div>
       <FormMessage reserve={false} text={notice?.text} kind={notice?.kind} />
+      {groups && failed === status && (
+        <FormMessage reserve={false} text={t('reports.couldNotLoadTheReports')} />
+      )}
       {groups === undefined ? (
-        <Skeleton kind="lines" rows={3} />
+        <Awaited
+          failed={failed === status}
+          again={load}
+          kind="lines"
+          rows={3}
+          className="compact"
+        />
       ) : groups.length === 0 ? (
         <EmptyState className="compact">
           <p>{status === 'open' ? t('reports.nothingWaiting') : t('reports.noClosedReports')}</p>

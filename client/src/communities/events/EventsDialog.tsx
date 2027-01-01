@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useToday } from '../../data/today'
 import { useTranslation } from 'react-i18next'
+import { Awaited } from '../../ui/Awaited'
 import { EmptyState } from '../../ui/EmptyState'
 import { useState } from 'react'
 import type { Channel, Member } from '../../api/communities'
@@ -33,6 +34,7 @@ type Mode = { view: 'list' } | { view: 'new' } | { view: 'edit'; event: Communit
 export function EventsDialog({
   communityId,
   events,
+  missing,
   channels,
   members,
   currentUserId,
@@ -43,6 +45,8 @@ export function EventsDialog({
 }: {
   communityId: string
   events: CommunityEvent[]
+  /** They are not here yet: on their way, or did not come. */
+  missing?: 'waiting' | 'failed'
   channels: Channel[]
   members: Member[]
   currentUserId: string
@@ -106,7 +110,15 @@ export function EventsDialog({
       <div className="events-dialog">
         {/* Empty, the button follows the message, centred (ADR 0077). */}
         {canManage && ordered.length > 0 && newEvent}
-        {ordered.length === 0 ? (
+        {missing ? (
+          <Awaited
+            failed={missing === 'failed'}
+            again={onChanged}
+            kind="cards"
+            rows={2}
+            className="small"
+          />
+        ) : ordered.length === 0 ? (
           <EmptyState className="small">
             <p className="muted events-empty">
               {t('communities.noEventsPlanned')}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -12,6 +12,7 @@ import {
   removeCommunitySound,
   soundBuffer,
   soundProblem,
+  reloadCommunitySounds,
   useCommunitySounds,
   type CommunitySound,
 } from './communitySounds'
@@ -38,7 +39,7 @@ function preview(sound: CommunitySound) {
  */
 export function SoundsSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const { list, max, loaded } = useCommunitySounds(communityId)
+  const { list, max, loaded, failed: notLoaded } = useCommunitySounds(communityId)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState('🔊')
@@ -112,7 +113,13 @@ export function SoundsSection({ communityId }: { communityId: string }) {
       )}
       {full && <FormMessage text={t('soundboard.aCommunityCanHaveAt', { max })} />}
       {!loaded ? (
-        <Skeleton kind="lines" rows={3} />
+        <Awaited
+          failed={!!notLoaded}
+          again={() => void reloadCommunitySounds(communityId)}
+          kind="lines"
+          rows={3}
+          className="compact"
+        />
       ) : list.length === 0 ? (
         // An empty list says where added ones go (ADR 0095).
         <EmptyState className="compact">

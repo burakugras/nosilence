@@ -49,7 +49,7 @@ export function nameProblem(name: string, others: CustomEmoji[], self?: string) 
 
 // ---- The store: each community's emoji, opened, shared by every screen ----
 
-type Entry = { list: CustomEmoji[]; max: number; loaded: boolean }
+type Entry = { list: CustomEmoji[]; max: number; loaded: boolean; failed?: boolean }
 const EMPTY: Entry = { list: [], max: 50, loaded: false }
 const entries = new Map<string, Entry>()
 const loading = new Map<string, number>()
@@ -79,7 +79,14 @@ export function reloadCustomEmoji(communityId: string): Promise<void> {
       loaded: true,
     })
     notify()
-  })().catch(() => undefined)
+  })().catch(() => {
+    if (loading.get(communityId) !== run) return
+    // To be asked for again; what was here before stays (ADR 0210).
+    loading.delete(communityId)
+    const before = entries.get(communityId) ?? EMPTY
+    if (!before.loaded) entries.set(communityId, { ...before, failed: true })
+    notify()
+  })
 }
 
 const subscribe = (l: () => void) => {
@@ -93,7 +100,7 @@ export function useCustomEmoji(communityId: string | undefined): Entry {
     communityId ? (entries.get(communityId) ?? EMPTY) : EMPTY,
   )
   useEffect(() => {
-    if (communityId && !entries.has(communityId) && !loading.has(communityId))
+    if (communityId && !entries.get(communityId)?.loaded && !loading.has(communityId))
       void reloadCustomEmoji(communityId)
   }, [communityId])
   return entry

@@ -22,7 +22,6 @@ export default {
   invite: 'Davet',
   notFound: 'Bulunamadı',
   nothingLivesAtThisAddress: 'Bu adreste hiçbir şey yok.',
-  goToCatchUp: 'Son gelişmelere git',
   friends: 'Arkadaşlar',
   searchYourConversations: 'Sohbetlerinde ara',
   catchUp: 'Son gelişmeler',

@@ -22,6 +22,7 @@ import {
 import { updateVoiceSettings, useVoiceSettings } from './settings'
 import { StageFrame } from './StageFrame'
 import { Viewers } from './Viewers'
+import { Slider } from '../ui/Slider'
 
 /**
  * The screen being watched (ADR 0026), over the page's main column. Rendered
@@ -154,8 +155,7 @@ export function StreamSound({ short = false }: { short?: boolean }) {
         <Icon name={silent ? 'speakerOff' : 'speaker'} />
       </button>
       {!short && (
-        <input
-          type="range"
+        <Slider
           min={0}
           max={100}
           step={5}

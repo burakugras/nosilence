@@ -348,6 +348,19 @@ describe('keeping the list current', () => {
     )
     expect(other.result.current.events).toHaveLength(0)
   })
+
+  it('not heard of is not none (ADR 0210)', async () => {
+    const subscribe = () => () => {}
+    const load = vi.fn<() => Promise<ReturnType<typeof event>[]>>()
+    load.mockRejectedValueOnce(new Error('away')).mockResolvedValue([])
+    const { result } = renderHook(() =>
+      useCommunityEvents('c11', { generation: 0, subscribe }, load),
+    )
+    expect(result.current.missing).toBe('waiting')
+    await vi.waitFor(() => expect(result.current.missing).toBe('failed'))
+    await act(async () => void result.current.reload())
+    await vi.waitFor(() => expect(result.current.missing).toBeUndefined())
+  })
 })
 
 describe('the notification when an event starts', () => {

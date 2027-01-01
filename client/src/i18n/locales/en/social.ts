@@ -7,7 +7,6 @@ export default {
   saving: 'Saving…',
   saveUsername: 'Save username',
   conversationNotFound: 'Conversation not found',
-  backHome: 'Back home',
   searchYourConversations: 'Search your conversations',
   youCannotSendMessagesIn: 'You cannot send messages in this conversation.',
   notificationsFor: 'Notifications for {{name}}',

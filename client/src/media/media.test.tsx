@@ -135,7 +135,7 @@ describe('the panel', () => {
     const { p, files } = place([{ has_more: false, messages: [] }])
     files.mockRejectedValueOnce(new Error('offline'))
     await act(async () => void render(<MediaPanel place={p} />))
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the files.')
+    expect(screen.getByText('This could not be loaded')).toBeVisible()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
     expect(screen.getByText('No pictures or videos here yet.')).toBeInTheDocument()
   })

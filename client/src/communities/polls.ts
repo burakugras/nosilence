@@ -109,6 +109,17 @@ export function timeLeft(poll: Poll, now = serverNow()) {
 }
 
 /** What a draft lacks before it can be sent, if anything. */
+/** Which field `draftProblem` is about: the question, or an option by its place. */
+export function draftFault(question: string, options: string[]): 'question' | number {
+  if (!question.trim() || question.length > MAX_QUESTION) return 'question'
+  const all = options.map((o) => o.trim().toLowerCase())
+  const empty = all.indexOf('')
+  if (all.filter(Boolean).length < MIN_OPTIONS && empty >= 0) return empty
+  const long = all.findIndex((o) => o.length > MAX_OPTION)
+  if (long >= 0) return long
+  return all.findIndex((o, i) => o && all.indexOf(o) < i)
+}
+
 export function draftProblem(question: string, options: string[]) {
   if (!question.trim()) return t('communities.writeAQuestion')
   if (question.length > MAX_QUESTION)

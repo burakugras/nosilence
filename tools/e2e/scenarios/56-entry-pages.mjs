@@ -60,7 +60,7 @@ export default {
     await A.getByText("Nothing lives at this address.").waitFor({
       timeout: 10_000,
     });
-    await A.getByRole("link", { name: "Go to Catch up" }).click();
+    await A.getByRole("link", { name: "Back home" }).click();
     await A.getByRole("heading", { name: "Catch up" }).waitFor();
 
     // No events yet: the button under the message.
