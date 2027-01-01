@@ -103,7 +103,10 @@ defmodule NosilenceWeb.DesktopTest do
     defp callback_query(conn) do
       location = redirected_to(conn, 302)
       assert location =~ ~r{\Ahttp://127\.0\.0\.1:52123/callback\?}
-      location |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      query = location |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      # What the app knows its own sign-in by (ADR 0207).
+      assert query["state"] == challenge(@verifier)
+      query
     end
 
     test "with two-step verification on, the code is traded for a ticket, then a token" do

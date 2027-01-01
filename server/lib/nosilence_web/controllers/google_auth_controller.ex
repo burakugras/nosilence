@@ -123,8 +123,12 @@ defmodule NosilenceWeb.GoogleAuthController do
     end
   end
 
-  defp to_desktop(conn, %{port: port}, query),
-    do: redirect(conn, external: "http://127.0.0.1:#{port}/callback?" <> URI.encode_query(query))
+  # `state`: what the app knows its own sign-in by. Any page in the browser can
+  # reach its port; this one comes from us (ADR 0207).
+  defp to_desktop(conn, %{port: port, challenge: challenge}, query) do
+    query = query |> Map.new() |> Map.put(:state, challenge) |> URI.encode_query()
+    redirect(conn, external: "http://127.0.0.1:#{port}/callback?" <> query)
+  end
 
   @doc """
   Desktop app: trades the one-time code (and its PKCE verifier) for a session token,

@@ -21,11 +21,13 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 
 const KEYRING_SERVICE: &str = "app.nosilence.desktop";
 const KEYRING_USER: &str = "session";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// A browser that opened a connection says what it wants at once.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Ends the Google sign-in that is waiting for the browser (the user closed it).
 /// Starting another sign-in drops the previous sender, which ends that wait too.
@@ -102,7 +104,7 @@ async fn google_sign_in(app: AppHandle, api_origin: String) -> Result<GoogleResu
         *slot = Some(cancel);
     }
     let result = tokio::select! {
-        waited = tokio::time::timeout(SIGN_IN_TIMEOUT, wait_for_callback(&listener, &api_origin)) =>
+        waited = tokio::time::timeout(SIGN_IN_TIMEOUT, wait_for_callback(&listener, &challenge)) =>
             waited.unwrap_or_else(|_| Ok(Query::error("timeout")))?,
         _ = cancelled => return Ok(GoogleResult::Error { error: "cancelled".into() }),
     };
@@ -141,11 +143,10 @@ fn cancel_google_sign_in() {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Debug)]
 struct Query {
     code: Option<String>,
     error: Option<String>,
-    next: Option<String>,
 }
 
 impl Query {
@@ -157,68 +158,87 @@ impl Query {
     }
 }
 
-/// Serves the browser's request to /callback; ignores anything else (e.g. favicon).
-async fn wait_for_callback(listener: &TcpListener, api_origin: &str) -> Result<Query, String> {
+/// Waits for the browser's request to /callback. Every connection is heard on
+/// its own: browsers open some ahead and say nothing on them, and one of those
+/// must not keep the others waiting (ADR 0207).
+async fn wait_for_callback(listener: &TcpListener, challenge: &str) -> Result<Query, String> {
+    let (found, mut answer) = tokio::sync::mpsc::channel(1);
     loop {
-        let (mut stream, _) = listener.accept().await.map_err(|e| e.to_string())?;
-        let mut buffer = vec![0u8; 8192];
-        let n = stream.read(&mut buffer).await.unwrap_or(0);
-        let request = String::from_utf8_lossy(&buffer[..n]);
-        let target = request
-            .lines()
-            .next()
-            .and_then(|l| l.split_whitespace().nth(1))
-            .unwrap_or("");
-
-        let Some(query) = target.strip_prefix("/callback?") else {
-            let _ = stream
-                .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
-                .await;
-            continue;
-        };
-
-        let mut parsed = Query::default();
-        for (key, value) in form_urlencoded::parse(query.as_bytes()) {
-            match key.as_ref() {
-                "code" => parsed.code = Some(value.into_owned()),
-                "error" => parsed.error = Some(value.into_owned()),
-                "next" => parsed.next = Some(value.into_owned()),
-                _ => {}
+        tokio::select! {
+            Some(query) = answer.recv() => return Ok(query),
+            accepted = listener.accept() => {
+                let (stream, _) = accepted.map_err(|e| e.to_string())?;
+                let (found, challenge) = (found.clone(), challenge.to_string());
+                tauri::async_runtime::spawn(async move {
+                    let heard = tokio::time::timeout(REQUEST_TIMEOUT, hear(stream, &challenge));
+                    if let Ok(Some(query)) = heard.await {
+                        let _ = found.send(query).await;
+                    }
+                });
             }
         }
-
-        let response = match parsed
-            .next
-            .as_deref()
-            .filter(|next| same_host(next, api_origin))
-        {
-            // First-time Google user: finish creating the account in the browser.
-            Some(next) => {
-                format!("HTTP/1.1 302 Found\r\nLocation: {next}\r\nContent-Length: 0\r\n\r\n")
-            }
-            None => {
-                let body = "<!doctype html><meta charset=utf-8><title>Nosilence</title>\
-                    <p style=\"font:16px system-ui;margin:2rem\">You can close this tab and return to Nosilence.</p>";
-                format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}",
-                    body.len()
-                )
-            }
-        };
-        let _ = stream.write_all(response.as_bytes()).await;
-        return Ok(parsed);
     }
 }
 
-/// Only follow `next` to the server's own host, never anywhere else.
-fn same_host(url: &str, api_origin: &str) -> bool {
-    fn host(u: &str) -> Option<&str> {
-        let rest = u
-            .strip_prefix("https://")
-            .or_else(|| u.strip_prefix("http://"))?;
-        rest.split(['/', ':', '?']).next()
+/// Answers one request; the result if it is the sign-in's own.
+async fn hear(mut stream: TcpStream, challenge: &str) -> Option<Query> {
+    let mut request = Vec::new();
+    let mut buffer = [0u8; 2048];
+    while !request.contains(&b'\n') && request.len() < 8192 {
+        match stream.read(&mut buffer).await {
+            Ok(n) if n > 0 => request.extend_from_slice(&buffer[..n]),
+            _ => break,
+        }
     }
-    !url.contains(['\r', '\n']) && host(url).is_some() && host(url) == host(api_origin)
+    let query = callback(&String::from_utf8_lossy(&request), challenge);
+    let response = if query.is_some() {
+        let body = "<!doctype html><meta charset=utf-8><title>Nosilence</title>\
+            <p style=\"font:16px system-ui;margin:2rem\">You can close this tab and return to Nosilence.</p>";
+        format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    } else {
+        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()
+    };
+    let _ = stream.write_all(response.as_bytes()).await;
+    query
+}
+
+/// What a request to /callback brings. Any page in the browser can reach a
+/// local port; only our server knows this sign-in's challenge, and sends it
+/// back as `state`. Anything else does not end the wait (ADR 0207).
+fn callback(request: &str, challenge: &str) -> Option<Query> {
+    let target = request.lines().next()?.split_whitespace().nth(1)?;
+    let mut query = Query::default();
+    let mut state = None;
+    for (key, value) in form_urlencoded::parse(target.strip_prefix("/callback?")?.as_bytes()) {
+        match key.as_ref() {
+            "code" => query.code = Some(value.into_owned()),
+            "error" => query.error = Some(value.into_owned()),
+            "state" => state = Some(value.into_owned()),
+            _ => {}
+        }
+    }
+    (state.as_deref() == Some(challenge)).then_some(query)
+}
+
+/// The app's window shows the app and nothing else: a page from elsewhere in
+/// it would look like ours (ADR 0207). Links go to the browser (`open_link`).
+fn is_own_page(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "about" => url.path() == "blank",
+        // The app's own files, made in the page (saved pictures and the like).
+        "blob" => url.path().parse().is_ok_and(|inner| is_own_page(&inner)),
+        "http" | "https" => {
+            url.host_str() == Some("tauri.localhost")
+                || (tauri::is_dev()
+                    && url.host_str() == Some("127.0.0.1")
+                    && url.port() == Some(5174))
+        }
+        _ => false,
+    }
 }
 
 /// Quit from the tray: let the client leave a call cleanly first (so the others
@@ -353,6 +373,7 @@ pub fn run() {
             let config = app.config().app.windows[0].clone();
             let handle = app.handle().clone();
             tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+                .on_navigation(is_own_page)
                 .on_new_window(move |url, features| stage::open(&handle, url, features))
                 // The page starts anew: a window it filled has nothing behind it.
                 .on_page_load(|window, load| {
@@ -412,15 +433,80 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::same_host;
+    use super::*;
 
     #[test]
-    fn next_must_stay_on_the_server_host() {
-        let api = "http://127.0.0.1:4000";
-        assert!(same_host("http://127.0.0.1:5173/complete-signup", api));
-        assert!(!same_host("https://evil.test/complete-signup", api));
-        assert!(!same_host("http://127.0.0.1.evil.test/x", api));
-        assert!(!same_host("http://127.0.0.1:5173/\r\nSet-Cookie: x", api));
-        assert!(!same_host("javascript:alert(1)", api));
+    fn only_the_sign_ins_own_callback_counts() {
+        let get = |target: &str| callback(&format!("GET {target} HTTP/1.1\r\nHost: x\r\n"), "abc");
+        let query = get("/callback?code=c1&state=abc").unwrap();
+        assert_eq!(query.code.as_deref(), Some("c1"));
+        assert_eq!(
+            get("/callback?error=denied&state=abc")
+                .unwrap()
+                .error
+                .as_deref(),
+            Some("denied")
+        );
+        for other in [
+            "/callback?error=denied",
+            "/callback?code=c1&state=abd",
+            "/favicon.ico",
+            "/?state=abc",
+        ] {
+            assert!(get(other).is_none(), "{other}");
+        }
+        assert!(callback("", "abc").is_none());
+    }
+
+    #[test]
+    fn a_silent_connection_does_not_hold_the_sign_in_up() {
+        let result = tauri::async_runtime::block_on(async {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let at = listener.local_addr().unwrap();
+            let _silent = TcpStream::connect(at).await.unwrap();
+            let browser = async {
+                // In two pieces, as a network may bring it.
+                let mut real = TcpStream::connect(at).await.unwrap();
+                real.write_all(b"GET /callback?code=c1&st").await.unwrap();
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                real.write_all(b"ate=abc HTTP/1.1\r\n\r\n").await.unwrap();
+                let mut answer = String::new();
+                let _ = real.read_to_string(&mut answer).await;
+                answer
+            };
+            let wait =
+                tokio::time::timeout(Duration::from_secs(2), wait_for_callback(&listener, "abc"));
+            let (query, answer) = tokio::join!(wait, browser);
+            assert!(answer.starts_with("HTTP/1.1 200"));
+            query
+        });
+        assert_eq!(
+            result.expect("in time").unwrap().code.as_deref(),
+            Some("c1")
+        );
+    }
+
+    #[test]
+    fn the_window_shows_only_the_app() {
+        for own in [
+            "http://tauri.localhost/",
+            "http://tauri.localhost/c/1",
+            "tauri://localhost/",
+            "about:blank",
+            "blob:http://tauri.localhost/5f2c",
+        ] {
+            assert!(is_own_page(&own.parse().unwrap()), "{own}");
+        }
+        for other in [
+            "https://example.com/",
+            "http://tauri.localhost.evil.test/",
+            "http://x:y@evil.test/",
+            "blob:https://evil.test/5f2c",
+            "data:text/html,x",
+            "file:///C:/x.html",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_own_page(&other.parse().unwrap()), "{other}");
+        }
     }
 }

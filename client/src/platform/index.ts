@@ -202,6 +202,9 @@ export async function showNotification(title: string, body: string, onClick?: ()
   if (allowed) sendNotification({ title, body })
 }
 
+/** The link followed last, until the app closes. */
+const FOLLOWED = 'nosilence.followedLink'
+
 /**
  * Desktop app: calls `handler` with every nosilence:// link that opened the app
  * or reached it while running (ADR 0018). Returns a stop function.
@@ -211,9 +214,17 @@ export function onDeepLink(handler: (url: string) => void): () => void {
   let stopped = false
   let unlisten: (() => void) | undefined
   void import('@tauri-apps/plugin-deep-link').then(async ({ getCurrent, onOpenUrl }) => {
-    const first = await getCurrent().catch(() => null)
-    if (!stopped) first?.forEach(handler)
-    const stop = await onOpenUrl((urls) => urls.forEach(handler))
+    const first = (await getCurrent().catch(() => null)) ?? []
+    // The link that started the app stays the "current" one: when the page
+    // starts anew (signing out does that) it has been followed already, and the
+    // next person must not land on it (ADR 0207).
+    const follow = (urls: string[]) => {
+      sessionStorage.setItem(FOLLOWED, urls.join(' '))
+      urls.forEach((url) => handler(url))
+    }
+    if (!stopped && first.length > 0 && sessionStorage.getItem(FOLLOWED) !== first.join(' '))
+      follow(first)
+    const stop = await onOpenUrl(follow)
     if (stopped) stop()
     else unlisten = stop
   })
