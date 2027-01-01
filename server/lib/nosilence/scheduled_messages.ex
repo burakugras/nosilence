@@ -40,6 +40,8 @@ defmodule Nosilence.ScheduledMessages do
       field :key_version, :integer
       field :params, :map, default: %{}
       field :send_at, :utc_datetime_usec
+      # Had to wait (slow mode): not tried before this (ADR 0208).
+      field :try_at, :utc_datetime_usec
       field :held, :string
       field :problem, :string
       timestamps(type: :utc_datetime_usec)
@@ -71,24 +73,23 @@ defmodule Nosilence.ScheduledMessages do
          :ok <- no_extras(params),
          {:ok, at} <- FutureTime.parse(params["send_at"], "send_at"),
          {:ok, sealed} <- GroupKeys.sealed(place, content, params),
-         :ok <- room(user) do
-      entry =
-        Repo.insert!(
-          %Entry{
-            author_id: user.id,
-            client_id: number,
-            content: sealed.content,
-            key_version: sealed.key_version,
-            params: kept(params, sealed),
-            send_at: at
-          }
-          |> Map.put(field, id)
-        )
-
+         entry =
+           %Entry{
+             author_id: user.id,
+             client_id: number,
+             content: sealed.content,
+             key_version: sealed.key_version,
+             params: kept(params, sealed),
+             send_at: at
+           }
+           |> Map.put(field, id),
+         {:ok, entry} <- Repo.in_turn(User, user.id, fn -> add(user, entry) end) do
       changed(user)
       {:ok, entry}
     end
   end
+
+  defp add(user, entry), do: with(:ok <- room(user), do: {:ok, Repo.insert!(entry)})
 
   @doc "The author's scheduled messages, soonest first."
   def list(%User{id: user_id}) do
@@ -109,19 +110,24 @@ defmodule Nosilence.ScheduledMessages do
   held one waits again; if its time has passed it goes at once.
   """
   def update(%User{} = user, id, content, params) do
-    with {:ok, entry} <- mine(user, id),
-         {:ok, changes} <- new_content(entry, content, params),
-         {:ok, changes} <- new_time(entry, changes, params) do
-      entry =
-        entry
-        |> Ecto.Changeset.change(Map.merge(changes, %{held: nil, problem: nil}))
-        |> Repo.update!()
-
+    with {:ok, %{id: id}} <- mine(user, id),
+         {:ok, entry} <-
+           Repo.in_turn(Entry, id, fn -> change_now(user, id, content, params) end) do
       if DateTime.compare(entry.send_at, DateTime.utc_now()) != :gt,
         do: deliver(entry.id),
         else: changed(user)
 
       {:ok, entry}
+    end
+  end
+
+  # In turn with sending it: one that has just gone is not there to change.
+  defp change_now(user, id, content, params) do
+    with {:ok, entry} <- mine(user, id),
+         {:ok, changes} <- new_content(entry, content, params),
+         {:ok, changes} <- new_time(entry, changes, params) do
+      changes = Map.merge(changes, %{held: nil, problem: nil, try_at: nil})
+      {:ok, entry |> Ecto.Changeset.change(changes) |> Repo.update!()}
     end
   end
 
@@ -153,6 +159,7 @@ defmodule Nosilence.ScheduledMessages do
       Repo.all(
         from s in Entry,
           where: is_nil(s.held) and s.send_at <= ^now,
+          where: is_nil(s.try_at) or s.try_at <= ^now,
           order_by: s.send_at,
           select: s.id,
           limit: 200
@@ -222,8 +229,11 @@ defmodule Nosilence.ScheduledMessages do
            {author.id, "scheduled_changed", %{}}
          ]}
 
-      # Slow mode or sending too fast: it tries again at the next tick.
-      {:error, _reason, _ms} = error ->
+      # Slow mode or sending too fast: tried again once it may go. Until then it
+      # is not among those due: enough of them kept everyone's waiting (ADR 0208).
+      {:error, _reason, ms} = error ->
+        try_at = DateTime.add(DateTime.utc_now(), ms, :millisecond)
+        entry |> Ecto.Changeset.change(try_at: try_at) |> Repo.update!()
         {error, []}
 
       {:error, :stale_key} = error ->

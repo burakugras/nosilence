@@ -32,6 +32,8 @@ type Active = {
   /** The new device's commitment (on the existing device). */
   commitment?: Uint8Array
   timer?: ReturnType<typeof setTimeout>
+  /** Taken up: an answer is on its way, or one was taken. Only one is (ADR 0208). */
+  answered?: boolean
 }
 
 let view: PairingView = null
@@ -74,16 +76,23 @@ function randomId() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** Nobody answers, or goes on: it ends by itself. */
+function arm(a: Active, next: PairingView) {
+  a.timer = setTimeout(() => {
+    void send('cancel')?.catch(() => undefined)
+    end(next)
+  }, WAIT_MS)
+}
+
 /** On a device without the identity: asks the user's other devices for it. */
 export async function startPairing() {
   end()
   const { Pairing } = await loadWasm()
+  // Pressed twice: one is under way.
+  if (active) return
   const pairing = new Pairing(true)
   active = { id: randomId(), role: 'new', pairing }
-  active.timer = setTimeout(() => {
-    void send('cancel')
-    end({ role: 'new', phase: 'failed' })
-  }, WAIT_MS)
+  arm(active, { role: 'new', phase: 'failed' })
   show({ role: 'new', phase: 'waiting' })
   await whenUserLive()
   // Cancelled, or started again, while waiting.
@@ -92,10 +101,13 @@ export async function startPairing() {
 
 /** On the existing device: the user wants to go on with a request. */
 export async function answerPairing() {
-  if (active?.role !== 'existing' || active.pairing || !identitySecret()) return
+  const a = active
+  if (a?.role !== 'existing' || a.answered || !identitySecret()) return
+  a.answered = true
   const { Pairing } = await loadWasm()
-  active.pairing = new Pairing(false)
-  await send('answer', active.pairing.public)
+  if (active !== a) return
+  a.pairing = new Pairing(false)
+  await send('answer', a.pairing.public)
 }
 
 /** On the existing device: the user saw the same emoji on both screens. */
@@ -118,9 +130,13 @@ export const closePairing = () => end()
 export async function applyPairingMessage(message: PairingMessage) {
   const data = message.data ? fromBase64(message.data) : undefined
   if (message.step === 'request') {
-    // Another device asks; only a confirmed device that is not busy answers.
-    if (active || !identitySecret() || !data) return
+    // Another device asks; only a confirmed device that is not busy answers. A
+    // request nobody took up yet makes way: the new device was loaded again.
+    if (!identitySecret() || !data) return
+    if (active && (active.role === 'new' || active.answered)) return
+    end()
     active = { id: message.pairing, role: 'existing', commitment: data }
+    arm(active, null)
     show({ role: 'existing', phase: 'asked' })
     return
   }
@@ -139,12 +155,17 @@ export async function applyPairingMessage(message: PairingMessage) {
 }
 
 async function onNewDevice(step: PairingMessage['step'], data?: Uint8Array) {
-  const pairing = active?.pairing
+  const a = active
+  const pairing = a?.pairing
   if (!pairing || !data) return
-  if (step === 'answer' && view?.phase === 'waiting') {
+  if (step === 'answer' && !a.answered) {
     // The first device to answer; the others see the reveal is not for them.
+    // Closed before the reveal is sent, however long that takes: whoever knows
+    // this device's key must not answer any more (ADR 0208).
+    a.answered = true
     pairing.setOther(data, undefined)
     await send('reveal', Uint8Array.of(...pairing.public, ...data))
+    if (active !== a) return
     show({ role: 'new', phase: 'compare', emoji: Array.from(pairing.emoji()) })
   }
   if (step === 'identity' && view?.phase === 'compare') {

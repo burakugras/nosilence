@@ -63,6 +63,24 @@ defmodule Nosilence.AccountSecurity do
   def enable(%User{} = user, setup, code) when is_binary(setup) and is_binary(code) do
     user_id = user.id
 
+    Repo.in_turn(User, user_id, fn ->
+      enable_now(Repo.get!(User, user_id), setup, code)
+    end)
+    |> case do
+      {:ok, user, codes} ->
+        Nosilence.Accounts.tell_apps({:ok, user})
+        {:ok, user, codes}
+
+      error ->
+        error
+    end
+  end
+
+  def enable(_user, _setup, _code), do: {:error, :invalid_code}
+
+  # The account as it is now: pressed twice, the second would replace the
+  # recovery codes the first just showed (ADR 0208).
+  defp enable_now(%User{id: user_id} = user, setup, code) do
     with false <- enabled?(user),
          {:ok, {^user_id, secret}} <-
            Phoenix.Token.decrypt(NosilenceWeb.Endpoint, @setup_salt, setup,
@@ -81,7 +99,6 @@ defmodule Nosilence.AccountSecurity do
         )
         |> Repo.update!()
 
-      Nosilence.Accounts.tell_apps({:ok, user})
       {:ok, user, codes}
     else
       true -> {:error, :already_enabled}
@@ -89,8 +106,6 @@ defmodule Nosilence.AccountSecurity do
       _ -> {:error, :setup_expired}
     end
   end
-
-  def enable(_user, _setup, _code), do: {:error, :invalid_code}
 
   @doc "Turns it off; needs a current code (or a recovery code)."
   def disable(%User{} = user, code) do

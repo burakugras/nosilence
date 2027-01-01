@@ -26,7 +26,7 @@ see the keys; once it is, files become end-to-end encrypted with no stored file 
 The server cannot make thumbnails: pictures are decrypted on the device.
 
 **Limits (3B, against abuse).** At most 25 MB a file and 5 files a message; 2 GB stored
-per person; 500 MB uploaded a day; 10 uploads a minute. Videos are allowed. Compression
+per person; 500 MB uploaded a day (deleted ones count too, ADR 0208); 10 uploads a minute. Videos are allowed. Compression
 would not help (pictures and videos are already compressed, and encrypted bytes cannot
 be compressed): the limits do. All of them are configuration. No expiry for now; to be
 reconsidered with real usage.

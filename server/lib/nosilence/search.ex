@@ -47,7 +47,7 @@ defmodule Nosilence.Search do
     "Û" => "u",
     "û" => "u"
   }
-  @filter ~r/(?:^|\s)(from|in):\s*[@#]?([\p{L}\p{N}_.\-]+)/u
+  @filter ~r/(?:^|\s)(from|in):\s*[@#]?([\p{L}\p{M}\p{N}_.\-]+)/u
 
   @doc """
   Words and filters of a query: `%{terms: [...], from: username | nil,
@@ -105,7 +105,7 @@ defmodule Nosilence.Search do
           on: c.id == m.channel_id,
           where: c.community_id == type(^community_id, Ecto.UUID)
         )
-        |> in_channel(search.in)
+        |> in_channel(search.in, community_id)
         |> fingerprints(tokens)
 
       {:ok, page(query, Message, search, user, cursor, [:author, :channel])}
@@ -261,16 +261,24 @@ defmodule Nosilence.Search do
     )
   end
 
-  defp in_channel(query, nil), do: query
+  defp in_channel(query, nil, _community_id), do: query
 
-  # Compared folded on both sides, so `in:#iletisim` finds "İletişim".
-  defp in_channel(query, name) do
-    where(
-      query,
-      [_m, c],
-      fragment("lower(translate(?, 'İIıÇçĞğÖöŞşÜüÂâÎîÛû', 'iiiccggoossuuaaiiuu'))", c.name) ==
-        ^fold(name)
-    )
+  # Both folded the same way, here: `in:#iletisim` finds "İletişim", and the
+  # database would not fold "й" or "é" as we do (ADR 0208).
+  defp in_channel(query, name, community_id) do
+    wanted = fold(name)
+
+    ids =
+      for {id, name} <-
+            Repo.all(
+              from c in Nosilence.Communities.Channel,
+                where: c.community_id == ^community_id,
+                select: {c.id, c.name}
+            ),
+          fold(name) == wanted,
+          do: id
+
+    where(query, [_m, c], c.id in type(^ids, {:array, Ecto.UUID}))
   end
 
   defp not_blocked(query, []), do: query

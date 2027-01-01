@@ -94,7 +94,12 @@ defmodule Nosilence.Communities.Succession do
           do:
             Events.broadcast(t.community_id, "member_updated", %{user_id: id, role: "moderator"})
 
-      Events.broadcast(t.community_id, "member_updated", %{user_id: user.id, role: "owner"})
+      Events.broadcast(t.community_id, "member_updated", %{
+        user_id: user.id,
+        role: "owner",
+        timed_out_until: nil
+      })
+
       changed(t.community_id)
       :ok
     else
@@ -117,7 +122,8 @@ defmodule Nosilence.Communities.Succession do
           set: [role: "moderator"]
         )
 
-      candidate |> Ecto.Changeset.change(role: "owner") |> Repo.update!()
+      # Nobody could end an owner's timeout (ADR 0208).
+      candidate |> Ecto.Changeset.change(role: "owner", timed_out_until: nil) |> Repo.update!()
       t |> Ecto.Changeset.change(status: "accepted") |> Repo.update!()
       {:ok, previous}
     end

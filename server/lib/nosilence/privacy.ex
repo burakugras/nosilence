@@ -78,6 +78,7 @@ defmodule Nosilence.Privacy do
           end
 
           direct = Nosilence.Social.direct_conversation_ids(user)
+          :ok = Nosilence.Attachments.forget_deleted(user)
           :ok = Accounts.delete_user(user)
           # The other person may have gone before (ADR 0195).
           Nosilence.Social.delete_deserted(direct)
@@ -159,6 +160,9 @@ defmodule Nosilence.Privacy do
       thread_follows: Nosilence.Threads.follows_of(user.id),
       saved_messages: Nosilence.Saved.ids(user),
       sidebar_pins: Nosilence.SidebarPins.for_export(user),
+      scheduled_messages: Nosilence.ScheduledMessages.list(user),
+      reminders: Nosilence.Reminders.pending(user),
+      notification_settings: Nosilence.NotificationSettings.list(user),
       # Scheduled events the user created or is interested in (ADR 0045).
       events: Nosilence.ScheduledEvents.for_export(user),
       invites_created: Communities.invites_created_by(user),

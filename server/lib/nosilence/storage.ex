@@ -6,8 +6,10 @@ defmodule Nosilence.Storage do
   it never sees a key. Clients upload and download straight to and from it
   through short-lived signed links, so files never pass through Phoenix.
 
-  What it did not delete, for it was away, is noted and deleted later
-  (`delete_leftovers/0`, ADR 0186): a deleted message's files must not stay.
+  Every deletion is noted, and done once more by the clean-up
+  (`delete_leftovers/0`): the store may have been away (ADR 0186), and an
+  upload link works for some minutes, so its holder can put back a file that
+  was deleted in them (ADR 0208). A deleted message's files must not stay.
 
   The adapter is `Nosilence.Storage.S3`, or `Nosilence.Storage.Memory` in tests.
   """
@@ -31,20 +33,15 @@ defmodule Nosilence.Storage do
   def size(key), do: adapter().size(key)
 
   @doc """
-  Deletes one object, or several. What cannot be deleted now is noted for later;
-  after the first failure the rest is only noted, so nobody waits for a store
-  that is away. In a `Repo.settled/1` they go once it is saved (a file does
-  not come back when the rest is undone); noted in it, in case we stop between.
+  Deletes one object, or several, and notes them for the clean-up. After the
+  first failure the rest is only noted, so nobody waits for a store that is
+  away. In a `Repo.settled/1` they go once it is saved (a file does not come
+  back when the rest is undone); noted in it, in case we stop between.
   """
   def delete(keys) do
     keys = List.wrap(keys)
-
-    if Repo.settling?() do
-      note(keys)
-      Repo.after_commit(fn -> forget(keys -- left_after_deleting(keys)) end)
-    else
-      keys |> left_after_deleting() |> note()
-    end
+    note(keys)
+    Repo.after_commit(fn -> left_after_deleting(keys) end)
   end
 
   defp note(keys) do
@@ -56,12 +53,24 @@ defmodule Nosilence.Storage do
     |> Enum.each(&Repo.insert_all("storage_leftovers", &1, on_conflict: :nothing))
   end
 
-  defp forget(keys),
-    do: elem(Repo.delete_all(from l in "storage_leftovers", where: l.key in ^keys), 0)
+  # Longer than an upload link works.
+  @links_end_minutes 15
+
+  defp forget(keys) do
+    before = DateTime.add(DateTime.utc_now(), -@links_end_minutes, :minute)
+
+    {count, _} =
+      Repo.delete_all(
+        from l in "storage_leftovers", where: l.key in ^keys and l.inserted_at < ^before
+      )
+
+    count
+  end
 
   @doc """
-  The clean-up (Nosilence.Retention): deletes what was noted. Returns how many
-  went; raises when some are still there, so that it is tried again soon.
+  The clean-up (Nosilence.Retention): deletes what was noted, and forgets it
+  once no upload link to it can work any more. Returns how many it is done
+  with; raises when some are still there, so that it is tried again soon.
   """
   def delete_leftovers do
     # In no order: one that never goes does not hold the others up for good.

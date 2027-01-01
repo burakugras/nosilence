@@ -397,7 +397,7 @@ msgstr "Du hast das bereits gemeldet."
 msgid "Your 2 GB of files is full. Delete some to share more."
 msgstr "Deine 2 GB für Dateien sind voll. Lösche einige, um mehr zu teilen."
 
-#: lib/nosilence/privacy.ex:124
+#: lib/nosilence/privacy.ex:125
 #, elixir-autogen, elixir-format
 msgid "Your Nosilence data. Voice is end-to-end encrypted and never stored, so there is none here."
 msgstr "Deine Nosilence-Daten. Sprache ist Ende-zu-Ende-verschlüsselt und wird nie gespeichert, daher ist hier keine enthalten."
@@ -447,8 +447,8 @@ msgstr "Schlüssel müssen Base64 sein"
 msgid "no keys yet"
 msgstr "Noch keine Schlüssel"
 
-#: lib/nosilence_web/controllers/google_auth_controller.ex:216
-#: lib/nosilence_web/controllers/google_auth_controller.ex:223
+#: lib/nosilence_web/controllers/google_auth_controller.ex:220
+#: lib/nosilence_web/controllers/google_auth_controller.ex:227
 #, elixir-autogen, elixir-format
 msgid "no pending Google sign-up"
 msgstr "Keine ausstehende Google-Registrierung"
@@ -474,8 +474,8 @@ msgstr "Nicht angemeldet"
 msgid "send JSON"
 msgstr "Sende JSON"
 
-#: lib/nosilence_web/controllers/google_auth_controller.ex:149
-#: lib/nosilence_web/controllers/google_auth_controller.ex:207
+#: lib/nosilence_web/controllers/google_auth_controller.ex:153
+#: lib/nosilence_web/controllers/google_auth_controller.ex:211
 #, elixir-autogen, elixir-format
 msgid "sign-in expired, try again"
 msgstr "Die Anmeldung ist abgelaufen, versuche es erneut"

@@ -67,6 +67,16 @@ export default {
       .getByRole("button", { name: "Confirm from another device" })
       .click();
     const ask = A.getByRole("dialog", { name: "Confirm a new device" });
+    await ask.waitFor({ timeout: 15_000 });
+
+    // The new device is loaded again and asks anew: the request A sees is now
+    // that one, and the one before does not stand in its way (ADR 0208).
+    await second.reload();
+    section = await identitySettings(second);
+    await section
+      .getByRole("button", { name: "Confirm from another device" })
+      .click();
+    await second.waitForTimeout(1_000);
     await ask.getByRole("button", { name: "Go on" }).click();
     const newEmoji = section.getByRole("list");
     const oldEmoji = ask.getByRole("list");

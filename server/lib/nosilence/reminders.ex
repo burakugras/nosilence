@@ -49,17 +49,20 @@ defmodule Nosilence.Reminders do
     with {:ok, id} <- cast(id),
          {:ok, at} <- when_ok(at),
          true <- readable?(user, kind, id) || {:error, :not_found},
-         :ok <- room(user, field, id) do
-      Repo.in_turn(User, user.id, fn ->
-        Repo.delete_all(where(mine(user, field, id), [r], true))
-        Repo.insert!(%Entry{user_id: user.id, remind_at: at} |> Map.put(field, id))
-      end)
-
+         :ok <- Repo.in_turn(User, user.id, fn -> put_in_place(user, field, id, at) end) do
       changed(user)
     end
   end
 
   def set(_user, _kind, _id, _at), do: {:error, {:invalid, "kind"}}
+
+  defp put_in_place(user, field, id, at) do
+    with :ok <- room(user, field, id) do
+      Repo.delete_all(mine(user, field, id))
+      Repo.insert!(%Entry{user_id: user.id, remind_at: at} |> Map.put(field, id))
+      :ok
+    end
+  end
 
   @doc "Takes the user's reminder off a message, fired or not."
   def cancel(%User{} = user, kind, id) when kind in ["channel", "conversation"] do

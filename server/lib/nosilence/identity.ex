@@ -145,25 +145,37 @@ defmodule Nosilence.Identity do
              signature,
              [mine, :ed25519]
            ) do
-      now = DateTime.utc_now()
-
-      Repo.insert!(
-        %Verification{
-          verifier_id: id,
-          verified_id: verified_id,
-          identity_key: key,
-          signature: signature,
-          inserted_at: now,
-          updated_at: now
-        },
-        on_conflict: [set: [identity_key: key, signature: signature, updated_at: now]],
-        conflict_target: [:verifier_id, :verified_id]
-      )
-
-      Events.to_user(id, "verifications_changed", %{})
-      :ok
+      record(id, verified_id, key, signature)
     else
       _ -> {:error, {:invalid, "verification"}}
+    end
+  end
+
+  defp record(id, verified_id, key, signature) do
+    now = DateTime.utc_now()
+
+    %Verification{
+      verifier_id: id,
+      verified_id: verified_id,
+      identity_key: key,
+      signature: signature,
+      inserted_at: now,
+      updated_at: now
+    }
+    |> Ecto.Changeset.change()
+    # No such person, or not any more.
+    |> Ecto.Changeset.foreign_key_constraint(:verified_id)
+    |> Repo.insert(
+      on_conflict: [set: [identity_key: key, signature: signature, updated_at: now]],
+      conflict_target: [:verifier_id, :verified_id]
+    )
+    |> case do
+      {:ok, _} ->
+        Events.to_user(id, "verifications_changed", %{})
+        :ok
+
+      {:error, _} ->
+        {:error, {:invalid, "verification"}}
     end
   end
 
