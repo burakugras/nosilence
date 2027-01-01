@@ -280,26 +280,28 @@ function EventCard({
         <div className="event-manage">
           {/* Starting or ending first and filled: the step the moderator
               takes on the day. The rest quieter, deleting last (ADR 0088). */}
-          {live ? (
-            <button type="button" className="event-manage-main" onClick={onEnd}>
-              <Icon name="stop" />
-              {repeats ? t('communities.endThisTime') : t('communities.endEvent')}
+          <div className="event-manage-tools">
+            {live ? (
+              <button type="button" className="event-manage-main" onClick={onEnd}>
+                <Icon name="stop" />
+                {repeats ? t('communities.endThisTime') : t('communities.endEvent')}
+              </button>
+            ) : (
+              <button type="button" className="event-manage-main" onClick={onStart}>
+                <Icon name="play" />
+                {t('communities.startNow')}
+              </button>
+            )}
+            <button type="button" className="secondary" onClick={onEdit}>
+              <Icon name="edit" />
+              {t('communities.edit')}
             </button>
-          ) : (
-            <button type="button" className="event-manage-main" onClick={onStart}>
-              <Icon name="play" />
-              {t('communities.startNow')}
-            </button>
-          )}
-          <button type="button" className="secondary" onClick={onEdit}>
-            <Icon name="edit" />
-            {t('communities.edit')}
-          </button>
-          {repeats && !live && (
-            <button type="button" className="secondary" onClick={onSkip}>
-              {t('communities.skipThisTime')}
-            </button>
-          )}
+            {repeats && !live && (
+              <button type="button" className="secondary" onClick={onSkip}>
+                {t('communities.skipThisTime')}
+              </button>
+            )}
+          </div>
           <button type="button" className="quiet-danger event-delete" onClick={onDelete}>
             <Icon name="trash" />
             {t('communities.delete2')}

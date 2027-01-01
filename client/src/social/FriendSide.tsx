@@ -89,7 +89,11 @@ export function FriendDetails({
       <FriendArt person={p} />
       <div className="friend-details">
         <h2>{p.display_name}</h2>
-        {p.username && <p className="person-handle">@{p.username}</p>}
+        {p.username && (
+          <p className="person-handle" title={`@${p.username}`}>
+            @{p.username}
+          </p>
+        )}
         <button
           type="button"
           className={joinable ? 'secondary friend-message' : 'friend-message'}

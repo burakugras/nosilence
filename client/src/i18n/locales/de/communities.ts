@@ -329,7 +329,7 @@ export default {
   escapeCancelsARecordingStops: 'Escape bricht ab. Eine Aufnahme stoppt nach 3 Minuten von selbst.',
   enterToSendShiftEnter: 'Enter zum Senden, Shift+Enter für eine neue Zeile',
   slowModeYouCanSend: 'Langsamer Modus: Du kannst in {{value}} wieder senden',
-  slowModeOneMessageEvery: 'Langsamer Modus: eine Nachricht alle {{value}}',
+  slowModeOneMessageEvery: 'Langsamer Modus: {{value}} zwischen zwei Nachrichten',
   gifs: 'GIFs',
   reactedWith: '{{text}} hat mit {{name}} reagiert',
   stickerRemoved: 'Sticker entfernt',

@@ -454,7 +454,9 @@ export function TextChannel({
         {headerStart}
         <h1>
           {icon}
-          {title}
+          <span className="header-name" title={title}>
+            {title}
+          </span>
         </h1>
         <span className="topic">{subtitle}</span>
         {phone && headerAction}

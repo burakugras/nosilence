@@ -51,6 +51,24 @@ describe('slow mode labels', () => {
     expect(paceLabel(900)).toBe('15 minutes')
     expect(paceLabel(3600)).toBe('1 hour')
   })
+
+  it("says them in the reader's language, with its plurals (ADR 0211)", async () => {
+    try {
+      await setLanguage('ru')
+      expect([5, 60, 300, 3600].map(paceLabel)).toEqual([
+        '5 секунд',
+        '1 минута',
+        '5 минут',
+        '1 час',
+      ])
+      await setLanguage('de')
+      expect([60, 900].map(paceLabel)).toEqual(['1 Minute', '15 Minuten'])
+      await setLanguage('tr')
+      expect(paceLabel(300)).toBe('5 dakika')
+    } finally {
+      await setLanguage('en')
+    }
+  })
 })
 
 const message = (id: string, text: string, author = 'u2'): Message =>

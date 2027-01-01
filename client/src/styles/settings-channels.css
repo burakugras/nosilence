@@ -337,14 +337,21 @@
 
 .hand-over-picks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr));
   gap: var(--space-2);
   width: 100%;
 }
 
 .hand-over-pick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
+}
+
+/* As wide as its column: wider, the three lay over each other (ADR 0211). */
+.hand-over-pick select {
+  width: 100%;
+  min-width: 0;
 }
 
 .hand-over-label {

@@ -418,7 +418,11 @@ function RequestCard({ person: p, act }: { person: Person; act: Act }) {
       <FriendArt person={p} />
       <div className="friend-body">
         <strong title={p.display_name}>{p.display_name}</strong>
-        {p.username && <span className="person-handle">@{p.username}</span>}
+        {p.username && (
+          <span className="person-handle" title={`@${p.username}`}>
+            @{p.username}
+          </span>
+        )}
         <span className="friend-doing">
           <span>{t('social.wantsToBeYourFriend')}</span>
         </span>
@@ -486,7 +490,11 @@ function FriendCard({
         >
           {p.display_name}
         </button>
-        {p.username && <span className="person-handle">@{p.username}</span>}
+        {p.username && (
+          <span className="person-handle" title={`@${p.username}`}>
+            @{p.username}
+          </span>
+        )}
         <span className="friend-doing">
           {voice ? (
             <Link
@@ -553,8 +561,12 @@ function People({
         <li key={p.id}>
           <Avatar id={p.id} name={p.display_name} avatar={p.avatar} />
           <span className="friend-words">
-            <strong>{p.display_name}</strong>
-            {p.username && <span className="person-handle">@{p.username}</span>}
+            <strong title={p.display_name}>{p.display_name}</strong>
+            {p.username && (
+              <span className="person-handle" title={`@${p.username}`}>
+                @{p.username}
+              </span>
+            )}
           </span>
           <span className="friend-tools">{children(p)}</span>
         </li>

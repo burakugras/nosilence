@@ -9,10 +9,15 @@ import { Icon } from '../ui/Icon'
  * (WCAG 2.5.3, ADR 0156).
  */
 export function RowName({ name, label }: { name: string; label: string }) {
-  if (label === name) return <span className="name">{name}</span>
+  if (label === name)
+    return (
+      <span className="name" title={name}>
+        {name}
+      </span>
+    )
   return (
     <>
-      <span className="name" aria-hidden="true">
+      <span className="name" title={name} aria-hidden="true">
         {name}
       </span>
       <span className="visually-hidden">{label}</span>

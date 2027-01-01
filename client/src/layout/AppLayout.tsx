@@ -537,7 +537,9 @@ function Page({
         {menuButton}
         <h1>
           <Icon name={icon} />
-          {title}
+          <span className="header-name" title={title}>
+            {title}
+          </span>
         </h1>
         {/* The tools stay together at the right, as in a channel (ADR 0197). */}
         <span className="topic" />

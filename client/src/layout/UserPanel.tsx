@@ -35,6 +35,7 @@ export function UserPanel({ user }: { user: User }) {
   const { playing } = useGames()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const text = liveStatusText(profile.status_text, profile.status_expires_at)
+  const second = text ?? (user.username ? `@${user.username}` : '')
   // A thin strip in the person's own colours, the ones their picture uses (ADR 0093).
   const figure = figureFor(user.id, profile.look)
   const colours = { '--you-a': figure.fg, '--you-b': figure.accent } as CSSProperties
@@ -53,12 +54,12 @@ export function UserPanel({ user }: { user: User }) {
           status={dotOf(profile.status)}
         />
         <span className="who">
-          <strong>{user.display_name}</strong>
+          <strong title={user.display_name}>{user.display_name}</strong>
           {/* What others see first (ADR 0117): the game, while it is shown. */}
           {playing ? (
             <GameLine game={{ name: playing, since: '' }} short />
           ) : (
-            <span>{text ?? (user.username ? `@${user.username}` : '')}</span>
+            <span title={second || undefined}>{second}</span>
           )}
         </span>
         {/* After the visible text, so the name starts with what is seen (WCAG 2.5.3). */}
