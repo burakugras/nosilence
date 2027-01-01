@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
   couldNotConnect: 'Keine Verbindung. Prüfe deine Verbindung und versuche es erneut.',
-  serverError: 'Serverfehler {{status}}.',
+  serverError:
+    'Auf dem Server ist etwas schiefgelaufen ({{status}}). Versuche es gleich noch einmal.',
   googleSignInFailedPlease: 'Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.',
   pleaseCheckTheForm: 'Bitte überprüfe das Formular.',
   googleCancelled: 'Die Anmeldung mit Google wurde abgebrochen.',

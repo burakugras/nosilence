@@ -7,7 +7,6 @@ export default {
   saving: 'Kaydediliyor…',
   saveUsername: 'Kullanıcı adını kaydet',
   conversationNotFound: 'Sohbet bulunamadı',
-  backHome: 'Ana sayfaya dön',
   searchYourConversations: 'Sohbetlerinde ara',
   youCannotSendMessagesIn: 'Bu sohbete mesaj gönderemezsin.',
   notificationsFor: '{{name}} için bildirimler',

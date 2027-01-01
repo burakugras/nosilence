@@ -7,7 +7,6 @@ export default {
   saving: 'Сохранение…',
   saveUsername: 'Сохранить имя пользователя',
   conversationNotFound: 'Беседа не найдена',
-  backHome: 'На главную',
   searchYourConversations: 'Поиск по беседам',
   youCannotSendMessagesIn: 'Вы не можете отправлять сообщения в эту беседу.',
   notificationsFor: 'Уведомления: {{name}}',

@@ -11,7 +11,14 @@ const AGAIN_MS = [3000, 8000, 20_000]
  * not "there is none": it says so, tries again by itself and when the
  * connection is back, and offers a button.
  */
-export function LoadFailed({ again }: { again: () => void }) {
+export function LoadFailed({
+  again,
+  className,
+}: {
+  again: () => void
+  /** As an `EmptyState`'s: "compact" for a list in settings, "small" in a panel. */
+  className?: string
+}) {
   const { t } = useTranslation()
   const latest = useRef(again)
   useEffect(() => {
@@ -38,8 +45,8 @@ export function LoadFailed({ again }: { again: () => void }) {
     }
   }, [])
   return (
-    <div className="broken-part" role="status">
-      <EmptyState>
+    <div className={className ? 'broken-part within' : 'broken-part'} role="status">
+      <EmptyState className={className}>
         <p>
           <strong>{t('ui.couldNotLoad')}</strong>
         </p>

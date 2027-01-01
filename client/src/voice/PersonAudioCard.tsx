@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { VerifyRow } from '../keys/VerifyViews'
 import { Avatar } from '../ui/Avatar'
 import { DEFAULT_AUDIO, MAX_VOLUME, setPersonAudio, usePeopleAudio } from './peopleAudio'
+import { Slider } from '../ui/Slider'
 
 type Person = { id: string; display_name: string; avatar?: number | null }
 
@@ -26,8 +27,7 @@ export function PersonAudioCard({ person }: { person: Person }) {
           {t('voice.userVolume')}
           <output>{percent}%</output>
         </span>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={MAX_VOLUME * 100}
           step={5}

@@ -156,7 +156,7 @@ export function ConversationPage({
       <div className="empty">
         <EmptyState>
           <h2>{t('social.conversationNotFound')}</h2>
-          <Link to="/">{t('social.backHome')}</Link>
+          <Link to="/">{t('layout.backHome')}</Link>
         </EmptyState>
       </div>
     )

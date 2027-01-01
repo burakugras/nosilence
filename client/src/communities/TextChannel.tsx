@@ -676,6 +676,7 @@ export function TextChannel({
               setThreadsAnchor(null)
               threads.onOpen(m)
             }}
+            onAgain={threadList.reload}
           />
         </Popover>
       )}
@@ -694,6 +695,7 @@ export function TextChannel({
               void jumps.jumpTo(id)
             }}
             onUnpin={(m) => rowActions.togglePin({ ...m, pinned: true })}
+            onAgain={pins.changed}
           />
         </Popover>
       )}

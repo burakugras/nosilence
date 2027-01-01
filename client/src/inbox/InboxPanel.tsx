@@ -3,7 +3,7 @@ import { useToday } from '../data/today'
 import { mentionable, mentionNamer } from '../communities/mentionNames'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { useCallback, useEffect, useState } from 'react'
 import { useKeptState } from '../data/useKeptState'
 import { ApiError } from '../api/http'
@@ -95,6 +95,7 @@ export function InboxPanel({
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
+  const [tries, setTries] = useState(0)
 
   // Items opened on the device, with mentions named.
   const show = useCallback(
@@ -153,7 +154,7 @@ export function InboxPanel({
     return () => {
       live = false
     }
-  }, [page, version, setItems])
+  }, [page, version, tries, setItems])
 
   async function more() {
     if (!next) return
@@ -227,8 +228,16 @@ export function InboxPanel({
           {t('inbox.groupChats')}
         </label>
       </div>
-      {error && <p className="search-note">{error}</p>}
-      {!items && !error && <Skeleton kind="messages" rows={4} />}
+      {items && error && <p className="search-note">{error}</p>}
+      {!items && (
+        <Awaited
+          failed={!!error}
+          again={() => setTries((n) => n + 1)}
+          kind="messages"
+          rows={4}
+          className="small"
+        />
+      )}
       {comingUp.length > 0 && (
         <section className="inbox-upcoming" aria-labelledby="inbox-upcoming-title">
           <h3 id="inbox-upcoming-title" className="section-title">

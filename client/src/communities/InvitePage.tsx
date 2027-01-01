@@ -58,7 +58,7 @@ export function InvitePage({ token }: { token: string | null }) {
     return (
       <EmptyState>
         <p role="alert">{t('communities.thisInviteIsInvalidHas')}</p>
-        <Link to="/">{t('communities.backToYourCommunities')}</Link>
+        <Link to="/">{t('layout.backHome')}</Link>
       </EmptyState>
     )
   }

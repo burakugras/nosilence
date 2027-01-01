@@ -47,7 +47,7 @@ export { moves } from './stickerContext'
 
 // ---- The store: each community's stickers, opened, shared by every screen ----
 
-type Entry = { list: Sticker[]; max: number; loaded: boolean }
+type Entry = { list: Sticker[]; max: number; loaded: boolean; failed?: boolean }
 const EMPTY: Entry = { list: [], max: 30, loaded: false }
 const entries = new Map<string, Entry>()
 const loading = new Map<string, number>()
@@ -77,7 +77,14 @@ export function reloadStickers(communityId: string): Promise<void> {
       loaded: true,
     })
     notify()
-  })().catch(() => undefined)
+  })().catch(() => {
+    if (loading.get(communityId) !== run) return
+    // To be asked for again; what was here before stays (ADR 0210).
+    loading.delete(communityId)
+    const before = entries.get(communityId) ?? EMPTY
+    if (!before.loaded) entries.set(communityId, { ...before, failed: true })
+    notify()
+  })
 }
 
 const subscribe = (l: () => void) => {
@@ -91,7 +98,7 @@ export function useStickers(communityId: string | undefined): Entry {
     communityId ? (entries.get(communityId) ?? EMPTY) : EMPTY,
   )
   useEffect(() => {
-    if (communityId && !entries.has(communityId) && !loading.has(communityId))
+    if (communityId && !entries.get(communityId)?.loaded && !loading.has(communityId))
       void reloadStickers(communityId)
   }, [communityId])
   return entry

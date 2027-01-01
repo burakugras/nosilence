@@ -21,7 +21,7 @@ import { formatDate, formatMonth } from '../ui/dates'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 import { useListKeys } from '../ui/listKeys'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { setMediaOpen, type MediaPlace } from './mediaStore'
 
 type Tab = 'media' | 'files'
@@ -104,13 +104,22 @@ export function MediaPanel({ place }: { place: MediaPlace }) {
           <p className="search-note muted">{t(`media.none_${tab}`)}</p>
         </EmptyState>
       )}
-      {!messages && !failed && <Skeleton kind="messages" rows={4} label={t('media.loading')} />}
-      {failed && (
+      {!messages && (
+        <Awaited
+          failed={failed}
+          again={() => void more()}
+          kind="messages"
+          rows={4}
+          label={t('media.loading')}
+          className="small"
+        />
+      )}
+      {messages && failed && (
         <p className="search-note" role="alert">
           {t('media.couldNotLoad')}
         </p>
       )}
-      {(hasMore || failed) && (
+      {messages && (hasMore || failed) && (
         <More
           // Each tab looks on its own.
           key={tab}
@@ -157,10 +166,12 @@ function useFiles({ id, files, generation, subscribe }: MediaPlace) {
   async function load(from: number | undefined) {
     const mine = ++run.current
     setLoading(true)
-    setFailed(false)
+    // Nothing shown yet: that it did not come stays until it does.
+    if (messages) setFailed(false)
     try {
       const page = await files(id, from)
       if (mine !== run.current) return
+      setFailed(false)
       add(page.messages, from === undefined)
       setBefore(page.messages.at(-1)?.seq)
       setHasMore(page.has_more)

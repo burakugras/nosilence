@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { askWebNotificationPermission, isDesktop, webNotificationPermission } from '../platform'
 import { updateNotificationSettings, useNotificationSettings } from './notifications'
 import { ToggleRow } from '../ui/ToggleRow'
+import { Slider } from '../ui/Slider'
 
 /**
  * Settings → Notifications, on the desktop and on the web (ADR 0014, 0018).
@@ -80,9 +81,8 @@ function SoundSettings() {
           label rule would stack them). */}
       <div className="volume-row">
         <label htmlFor="sound-volume">{t('notifications.volume')}</label>
-        <input
+        <Slider
           id="sound-volume"
-          type="range"
           min={0}
           max={1}
           step={0.05}
@@ -116,9 +116,8 @@ function SoundSettings() {
       {s.effects && (
         <div className="volume-row">
           <label htmlFor="effects-volume">{t('notifications.effectsVolume')}</label>
-          <input
+          <Slider
             id="effects-volume"
-            type="range"
             min={0}
             max={1}
             step={0.05}

@@ -430,7 +430,7 @@ export function AppLayout({
       <Page title={t('layout.notFound')} icon="home" menuButton={menuButton}>
         <EmptyState>
           <p>{t('layout.nothingLivesAtThisAddress')}</p>
-          <Link to="/">{t('layout.goToCatchUp')}</Link>
+          <Link to="/">{t('layout.backHome')}</Link>
         </EmptyState>
       </Page>
     ) : path === '/friends' ? (

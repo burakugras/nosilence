@@ -18,6 +18,14 @@
   overflow: auto;
 }
 
+/* In a panel or a list its own frame and room are enough. */
+.broken-part.within {
+  display: block;
+  flex: none;
+  align-self: start;
+  padding: 0;
+}
+
 .broken-part .row-buttons {
   flex-wrap: wrap;
   justify-content: center;
@@ -71,6 +79,12 @@
 
 .empty-state p {
   margin: 0;
+}
+
+/* The way on, clear of the words above it. */
+.empty-state-text > a {
+  display: inline-block;
+  margin-top: var(--space-3);
 }
 
 /* An empty list in settings (ADR 0095): the small mark and its words in a

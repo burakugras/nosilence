@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { EmptyState } from '../ui/EmptyState'
+import { LoadFailed } from '../ui/LoadFailed'
 import { Skeleton } from '../ui/Skeleton'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
@@ -14,7 +15,8 @@ import type { Hit, SearchSource } from './sources'
 import { highlight, searchTerms } from './terms'
 import { plainText } from '../communities/format'
 
-type Result = { run: number; hits: Hit[]; hasMore: boolean } | { run: number; error: string }
+type Result =
+  { run: number; hits: Hit[]; hasMore: boolean } | { run: number; error: string; unheard: boolean }
 
 /**
  * Search results (ADR 0025), in the members column's place: newest first,
@@ -36,6 +38,7 @@ export function SearchPanel({
   const { t } = useTranslation()
   const [result, setResult] = useState<Result>()
   const [loadingMore, setLoadingMore] = useState(false)
+  const [tries, setTries] = useState(0)
   // The result last opened, marked while these results show (ADR 0116).
   const [opened, setOpened] = useState<{ run: number; id: string }>()
   const terms = searchTerms(query)
@@ -44,11 +47,11 @@ export function SearchPanel({
     let active = true
     source(query)
       .then((page) => active && setResult({ run, ...page }))
-      .catch((e) => active && setResult({ run, error: message(e) }))
+      .catch((e) => active && setResult({ run, ...problem(e) }))
     return () => {
       active = false
     }
-  }, [source, query, run])
+  }, [source, query, run, tries])
 
   const current = result?.run === run ? result : undefined
   const hits = current && 'hits' in current ? current.hits : undefined
@@ -64,7 +67,7 @@ export function SearchPanel({
           : r,
       )
     } catch (e) {
-      setResult({ run, error: message(e) })
+      setResult({ run, ...problem(e) })
     } finally {
       setLoadingMore(false)
     }
@@ -97,7 +100,13 @@ export function SearchPanel({
           <Skeleton kind="cards" rows={4} className="search-skeleton" />
         </div>
       )}
-      {current && 'error' in current && <p className="search-note">{current.error}</p>}
+      {current &&
+        'error' in current &&
+        (current.unheard ? (
+          <LoadFailed again={() => setTries((n) => n + 1)} className="small" />
+        ) : (
+          <p className="search-note">{current.error}</p>
+        ))}
       {hits?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">
@@ -165,3 +174,9 @@ const count = (n: number, more: boolean) =>
 // A refused query (422) names a field ("invalid q"), not words for people.
 const message = (e: unknown) =>
   e instanceof ApiError && e.status !== 422 ? e.message : t('search.couldNotSearch')
+
+/** What to say; nothing heard from the server is tried again, a refusal is not. */
+const problem = (e: unknown) => ({
+  error: message(e),
+  unheard: e instanceof ApiError && (e.status === 0 || e.status >= 500),
+})

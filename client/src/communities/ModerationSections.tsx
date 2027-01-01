@@ -2,7 +2,7 @@
 import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { Icon, type IconName } from '../ui/Icon'
 import { paceLabel } from '../automod/slowMode'
 import { useCallback, useEffect, useState } from 'react'
@@ -25,12 +25,16 @@ export function BansSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
   const [bans, setBans] = useKeptState<Ban[]>(`bans:${communityId}`)
   const [notice, setNotice] = useState<{ text: string; kind: 'error' | 'info' }>()
+  const [failed, setFailed] = useState(false)
 
   const load = useCallback(() => {
     listBans(communityId)
-      .then(setBans)
-      .catch(() => setNotice({ text: t('communities.couldNotLoadTheBans'), kind: 'error' }))
-  }, [communityId, t, setBans])
+      .then((list) => {
+        setBans(list)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [communityId, setBans])
   useEffect(load, [load])
 
   async function lift(b: Ban) {
@@ -57,8 +61,11 @@ export function BansSection({ communityId }: { communityId: string }) {
       {/* Only when there is something to say: an empty slot here stood between
           the text and the list (ADR 0091). */}
       <FormMessage reserve={false} text={notice?.text} kind={notice?.kind} />
+      {bans && failed && (
+        <FormMessage reserve={false} text={t('communities.couldNotLoadTheBans')} />
+      )}
       {bans === undefined ? (
-        <Skeleton kind="people" rows={3} />
+        <Awaited failed={failed} again={load} kind="people" rows={3} className="compact" />
       ) : bans.length === 0 ? (
         <EmptyState className="compact">
           <p>{t('communities.nobodyIsBanned')}</p>
@@ -159,20 +166,24 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
   const [log, setLog] = useKeptState<{ entries: LogEntry[]; kept_days: number }>(
     `moderation-log:${communityId}`,
   )
-  const [error, setError] = useState<string>()
+  const [failed, setFailed] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     moderationLog(communityId)
-      .then(setLog)
-      .catch(() => setError(t('communities.couldNotLoadTheLog')))
-  }, [communityId, t, setLog])
+      .then((all) => {
+        setLog(all)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [communityId, setLog])
+  useEffect(load, [load])
 
   return (
     <>
       <p className="muted">{t('communities.logIntro', { count: log?.kept_days ?? 90 })}</p>
-      <FormMessage reserve={false} text={error} />
+      {log && failed && <FormMessage reserve={false} text={t('communities.couldNotLoadTheLog')} />}
       {log === undefined ? (
-        !error && <Skeleton kind="lines" rows={4} />
+        <Awaited failed={failed} again={load} kind="lines" rows={4} className="compact" />
       ) : log.entries.length === 0 ? (
         <EmptyState className="compact">
           <p>{t('communities.nothingYet')}</p>

@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { deviceLabel } from './deviceLabel'
 import { toast } from '../ui/toasts'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Awaited } from '../ui/Awaited'
 import { encode } from 'uqr'
 import {
   beginTwoFactorSetup,
@@ -145,15 +146,20 @@ type Step =
 function TwoFactor() {
   const { t } = useTranslation()
   const [status, setStatus] = useKeptState<TwoFactorStatus>('two-step')
+  const [failed, setFailed] = useState(false)
   const [step, setStep] = useState<Step>({ kind: 'idle' })
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     twoFactorStatus()
-      .then(setStatus)
-      .catch((e) => setError(message(e, t('accounts.couldNotLoadTwoStep'))))
-  }, [t, setStatus])
+      .then((s) => {
+        setStatus(s)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [setStatus])
+  useEffect(load, [load])
   // A request to turn it off started or went, here or on another device (ADR 0062).
   useUserEvents((event, payload) => {
     if (event === 'two_factor_recovery')
@@ -197,6 +203,10 @@ function TwoFactor() {
         )}
       </h3>
       <p className="muted">{t('accounts.signingInAsksForA')}</p>
+      {!status && (
+        <Awaited failed={failed} again={load} kind="lines" rows={1} className="compact" />
+      )}
+      {status && failed && <FormMessage reserve={false} text={t('accounts.couldNotLoadTwoStep')} />}
       {status?.recovery_at && (
         <div
           className="banner danger-banner inline"
@@ -478,14 +488,18 @@ function ConfirmWithCode({
 function Devices() {
   const { t } = useTranslation()
   const [sessions, setSessions] = useKeptState<Session[]>('devices')
+  const [failed, setFailed] = useState(false)
   const [error, setError] = useState<string>()
 
   const load = useCallback(() => {
     listSessions()
       // This device first, then the most recently used.
-      .then((list) => setSessions([...list].sort((a, b) => Number(b.current) - Number(a.current))))
-      .catch((e) => setError(message(e, t('accounts.couldNotLoadYourDevices'))))
-  }, [t, setSessions])
+      .then((list) => {
+        setSessions([...list].sort((a, b) => Number(b.current) - Number(a.current)))
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [setSessions])
   useEffect(load, [load])
 
   async function act(run: () => Promise<unknown>) {
@@ -504,6 +518,12 @@ function Devices() {
     <div className="security-block" aria-label={t('accounts.signedInDevices')} role="group">
       <h3>{t('accounts.signedInDevices')}</h3>
       <p className="muted">{t('accounts.whereYourAccountIsSigned')}</p>
+      {!sessions && (
+        <Awaited failed={failed} again={load} kind="people" rows={2} className="compact" />
+      )}
+      {sessions && failed && (
+        <FormMessage reserve={false} text={t('accounts.couldNotLoadYourDevices')} />
+      )}
       {sessions && (
         <ul className="session-list">
           {sessions.map((s) => (

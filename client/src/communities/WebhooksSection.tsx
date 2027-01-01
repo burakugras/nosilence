@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Awaited } from '../ui/Awaited'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/http'
 import {
@@ -40,6 +41,7 @@ export function WebhooksSection() {
   const [copied, setCopied] = useState(false)
   const [renaming, setRenaming] = useState<string>()
   const [message, setMessage] = useState<string>()
+  const [notLoaded, setNotLoaded] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const pictureFor = useRef<string>(undefined)
 
@@ -53,12 +55,16 @@ export function WebhooksSection() {
     if (!shownId) return
     let live = true
     listWebhooks(shownId)
-      .then((list) => live && setHooks(list))
-      .catch(() => live && setMessage(t('webhooks.couldNotLoad')))
+      .then((list) => {
+        if (!live) return
+        setHooks(list)
+        setNotLoaded(false)
+      })
+      .catch(() => live && setNotLoaded(true))
     return () => {
       live = false
     }
-  }, [shownId, version, t])
+  }, [shownId, version])
 
   const failed = (e: unknown) =>
     setMessage(e instanceof ApiError ? (e.field('name') ?? e.message) : t('webhooks.couldNotSave'))
@@ -198,6 +204,10 @@ export function WebhooksSection() {
         }}
       />
 
+      {channel && !hooks && (
+        <Awaited failed={notLoaded} again={load} kind="people" rows={2} className="compact" />
+      )}
+      {hooks && notLoaded && <FormMessage reserve={false} text={t('webhooks.couldNotLoad')} />}
       {hooks && hooks.length === 0 && (
         <EmptyState className="compact">
           <p>{t('webhooks.none')}</p>

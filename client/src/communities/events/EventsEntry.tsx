@@ -15,7 +15,7 @@ import { useCommunityEvents } from './eventsStore'
 export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) {
   const { t } = useTranslation()
   const { community, channels, members, live, currentUserId, canModerate } = useCommunity()
-  const { events, reload } = useCommunityEvents(community.id, live)
+  const { events, missing, reload } = useCommunityEvents(community.id, live)
   const [open, setOpen] = useState(false)
   const now = events.filter((e) => e.status === 'live')
 
@@ -71,6 +71,7 @@ export function EventsEntry({ onJoin }: { onJoin: (channel: Channel) => void }) 
         <EventsDialog
           communityId={community.id}
           events={events}
+          missing={missing}
           channels={channels}
           members={members}
           currentUserId={currentUserId}

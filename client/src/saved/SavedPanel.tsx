@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { EmptyState } from '../ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { asMessage } from '../api/conversations'
@@ -59,6 +59,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [loadingMore, setLoadingMore] = useState(false)
+  const [tries, setTries] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -74,7 +75,7 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
     return () => {
       live = false
     }
-  }, [version, currentUserId, setItems])
+  }, [version, tries, currentUserId, setItems])
 
   async function more() {
     if (!next) return
@@ -110,8 +111,16 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
           <Icon name="close" />
         </button>
       </header>
-      {error && <p className="search-note">{error}</p>}
-      {!items && !error && <Skeleton kind="messages" rows={4} />}
+      {items && error && <p className="search-note">{error}</p>}
+      {!items && (
+        <Awaited
+          failed={!!error}
+          again={() => setTries((n) => n + 1)}
+          kind="messages"
+          rows={4}
+          className="small"
+        />
+      )}
       {items?.length === 0 && (
         <EmptyState className="small">
           <p className="search-note">

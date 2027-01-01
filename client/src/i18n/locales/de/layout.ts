@@ -22,7 +22,6 @@ export default {
   invite: 'Einladung',
   notFound: 'Nicht gefunden',
   nothingLivesAtThisAddress: 'Unter dieser Adresse gibt es nichts.',
-  goToCatchUp: 'Zu den Neuigkeiten',
   friends: 'Freunde',
   searchYourConversations: 'Deine Unterhaltungen durchsuchen',
   catchUp: 'Neuigkeiten',

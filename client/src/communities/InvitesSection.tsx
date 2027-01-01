@@ -2,6 +2,8 @@
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Awaited } from '../ui/Awaited'
+import { EmptyState } from '../ui/EmptyState'
 import { createInvite, listInvites, revokeInvite, type Invite } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -17,8 +19,8 @@ const uses = (n: number, max: number | null) =>
 
 export function InvitesSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const [kept, setInvites] = useKeptState<Invite[]>(`invites:${communityId}`)
-  const invites = kept ?? []
+  const [invites, setInvites] = useKeptState<Invite[]>(`invites:${communityId}`)
+  const [failed, setFailed] = useState(false)
   const [hours, setHours] = useState(168)
   const [maxUses, setMaxUses] = useState<number | null>(5)
   const [link, setLink] = useState<string>()
@@ -27,9 +29,12 @@ export function InvitesSection({ communityId }: { communityId: string }) {
 
   const load = useCallback(() => {
     listInvites(communityId)
-      .then(setInvites)
-      .catch(() => setMessage(t('communities.couldNotLoadInvites')))
-  }, [communityId, t, setInvites])
+      .then((list) => {
+        setInvites(list)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [communityId, setInvites])
 
   useEffect(load, [load])
 
@@ -108,7 +113,18 @@ export function InvitesSection({ communityId }: { communityId: string }) {
         </div>
       )}
 
-      {invites.length > 0 && (
+      {invites && failed && (
+        <FormMessage reserve={false} text={t('communities.couldNotLoadInvites')} />
+      )}
+      {!invites && (
+        <Awaited failed={failed} again={load} kind="lines" rows={2} className="compact" />
+      )}
+      {invites?.length === 0 && (
+        <EmptyState className="compact">
+          <p>{t('communities.noActiveInvites')}</p>
+        </EmptyState>
+      )}
+      {invites && invites.length > 0 && (
         <>
           <p className="muted invite-note">{t('communities.invitesShownOnce')}</p>
           <ul className="plain-list" aria-label={t('communities.activeInvites')}>

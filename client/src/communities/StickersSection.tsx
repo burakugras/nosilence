@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
-import { Skeleton } from '../ui/Skeleton'
+import { Awaited } from '../ui/Awaited'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
@@ -13,6 +13,7 @@ import {
   removeSticker,
   renameSticker,
   stickerName,
+  reloadStickers,
   useStickers,
   type Sticker,
 } from './stickers'
@@ -29,7 +30,7 @@ const failed = (e: unknown, fallback: string) =>
  */
 export function StickersSection({ communityId }: { communityId: string }) {
   const { t } = useTranslation()
-  const { list, max, loaded } = useStickers(communityId)
+  const { list, max, loaded, failed: notLoaded } = useStickers(communityId)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState('')
   const [message, setMessage] = useState<string>()
@@ -102,7 +103,13 @@ export function StickersSection({ communityId }: { communityId: string }) {
       )}
       {full && <FormMessage text={t('communities.aCommunityCanHaveAt2', { max })} />}
       {!loaded ? (
-        <Skeleton kind="lines" rows={3} />
+        <Awaited
+          failed={!!notLoaded}
+          again={() => void reloadStickers(communityId)}
+          kind="lines"
+          rows={3}
+          className="compact"
+        />
       ) : list.length === 0 ? (
         // An empty list says where added ones go (ADR 0095).
         <EmptyState className="compact">

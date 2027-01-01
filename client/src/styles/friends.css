@@ -401,6 +401,20 @@
   }
 }
 
+/* Beside the friend shown there is less room: a whole username fits only with
+   the two under each other (ADR 0210). */
+@container main (max-width: 1240px) {
+  .with-side .friend-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .with-side .friends-share {
+    padding: var(--space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
 .friend-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));

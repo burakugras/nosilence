@@ -21,7 +21,6 @@ export default {
   invite: 'Invite',
   notFound: 'Not found',
   nothingLivesAtThisAddress: 'Nothing lives at this address.',
-  goToCatchUp: 'Go to Catch up',
   friends: 'Friends',
   searchYourConversations: 'Search your conversations',
   catchUp: 'Catch up',

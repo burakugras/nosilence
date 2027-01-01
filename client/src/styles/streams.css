@@ -166,7 +166,6 @@ button.live-pill:hover {
 
 .stream-sound input[type='range'] {
   width: 96px;
-  accent-color: var(--accent);
 }
 
 .stream-video {

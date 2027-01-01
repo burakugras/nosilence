@@ -21,7 +21,6 @@ export default {
   invite: 'Приглашение',
   notFound: 'Не найдено',
   nothingLivesAtThisAddress: 'По этому адресу ничего нет.',
-  goToCatchUp: 'Что нового',
   friends: 'Друзья',
   searchYourConversations: 'Поиск по беседам',
   catchUp: 'Новое',
