@@ -88,7 +88,7 @@ export function EmojiSection({ communityId }: { communityId: string }) {
             />
           </label>
           <p id="emoji-name-hint" className="muted emoji-hint">
-            {t('communities.typedAsHint', { name: name || 'name' })}
+            {t('communities.typedAsHint', { name: name || t('communities.exampleEmojiName') })}
           </p>
           <button type="submit" disabled={busy}>
             {busy ? t('communities.adding') : t('communities.addEmoji')}

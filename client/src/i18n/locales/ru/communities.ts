@@ -595,7 +595,7 @@ export default {
   sendingInvite: 'Отправка…',
   friendInvited: 'Отправлено',
   friendJoined: 'Уже здесь',
-  noFriendsToInvite: 'Пока некого пригласить. Поделитесь ссылкой.',
+  noFriendsToInvite: 'Пока некого пригласить.',
   allFriendsAreHere: 'Все ваши друзья уже здесь.',
   inviteSentTo: 'Приглашение отправлено: {{name}}.',
   couldNotSendTheInvite: 'Не удалось отправить приглашение.',
@@ -719,6 +719,7 @@ export default {
   color_sage: 'Шалфей',
   color_peach: 'Персик',
   offeredOwnershipOpen: 'Вам предлагают владение <go>{{name}}</go>. Откройте, чтобы ответить.',
+  exampleEmojiName: 'name',
   typedAsHint: 'В сообщениях пишется как :{{name}}:. Буквы a-z, цифры и подчёркивание.',
   messageKeysHint:
     'Стрелки вверх и вниз переходят между сообщениями. R — ответить, E — изменить своё, Enter открывает инструменты сообщения, Escape возвращает к полю ввода.',

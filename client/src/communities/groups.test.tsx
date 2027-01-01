@@ -41,6 +41,8 @@ describe('group posts (ADR 0118)', () => {
     const later = groupWhen(lfg({ starts_at: iso(NOW + 3_600_000) }), NOW)
     expect(later).toMatch(/today|tomorrow/)
     expect(groupWhen(lfg(), NOW)).toBe('On now · closes in 1 h 50 min')
+    // Whole hours without "0 min" (ADR 0209).
+    expect(groupWhen(lfg({ ends_at: iso(NOW + 120 * 60_000) }), NOW)).toBe('On now · closes in 2 h')
     expect(groupWhen(lfg({ ends_at: iso(NOW + 5 * 60_000) }), NOW)).toBe('On now · closes in 5 min')
     expect(groupWhen(lfg({ ended_at: iso(NOW - 1000) }), NOW)).toBe('Closed')
   })

@@ -44,6 +44,7 @@ export default {
   blocked: 'Engellenen',
   message: 'Mesaj',
   friends: 'Arkadaşlar',
+  youAreFriends: 'Arkadaşsınız',
   noFriendsYetAddSomeone: 'Henüz arkadaşın yok. Birini kullanıcı adıyla ekle.',
   noneOfYourFriendsIs: 'Şu an arkadaşlarından kimse çevrimiçi değil.',
   requestsToYou: 'Sana gelen istekler',

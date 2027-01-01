@@ -27,9 +27,9 @@ export default {
         'kalın eğik italik altı çizili üstü çizili kod spoiler sürpriz alıntı liste madde yazı biçim markdown',
     },
     replies: {
-      title: 'Yanıtlar ve alt konular',
-      text: 'Bir mesajın üstüne gel: Yanıtla ona cevap verir, Alt konu altında ayrı bir sohbet açar.',
-      words: 'yanıt cevap alt konu thread sohbet',
+      title: 'Yanıtlar ve başlıklar',
+      text: 'Bir mesajın üstüne gel: Yanıtla ona cevap verir, Başlık aç altında ayrı bir sohbet açar.',
+      words: 'yanıt cevap başlık alt konu thread sohbet',
     },
     polls: {
       title: 'Anketler',

@@ -51,7 +51,7 @@ export function PersonCardHead({
   // actions, where it read like one more button (ADR 0087).
   const tie =
     friendship === 'friend'
-      ? t('social.friends')
+      ? t('social.youAreFriends')
       : friendship === 'sent'
         ? t('social.friendRequestSent')
         : null

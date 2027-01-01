@@ -4,7 +4,6 @@ export default {
   startsToday: 'Başlangıç: bugün {{time}}',
   startsTomorrow: 'Başlangıç: yarın {{time}}',
   startsOn: 'Başlangıç: {{day}} {{time}}',
-  hoursMinutes: '{{h}} sa {{m}} dk',
   onNow: 'Şimdi · {{left}} sonra kapanır',
   writeTheGame: 'Oyunu yaz.',
   pickATime: 'Bir saat seç.',

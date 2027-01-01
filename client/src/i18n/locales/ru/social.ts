@@ -45,6 +45,7 @@ export default {
   blocked: 'Заблокированы',
   message: 'Написать',
   friends: 'Друзья',
+  youAreFriends: 'В друзьях',
   noFriendsYetAddSomeone: 'Друзей пока нет. Добавьте кого-нибудь по имени пользователя.',
   noneOfYourFriendsIs: 'Сейчас никого из друзей нет в сети.',
   requestsToYou: 'Запросы к вам',

@@ -549,7 +549,7 @@ export default {
   sendingInvite: 'Inviting…',
   friendInvited: 'Invited',
   friendJoined: 'Joined',
-  noFriendsToInvite: 'No friends to invite yet. Share the link instead.',
+  noFriendsToInvite: 'No friends to invite yet.',
   allFriendsAreHere: 'All your friends are already here.',
   inviteSentTo: 'Invite sent to {{name}}.',
   couldNotSendTheInvite: 'Could not send the invite.',
@@ -657,6 +657,7 @@ export default {
   color_sage: 'Sage',
   color_peach: 'Peach',
   offeredOwnershipOpen: 'You are offered ownership of <go>{{name}}</go>. Open it to answer.',
+  exampleEmojiName: 'name',
   typedAsHint: 'Typed as :{{name}}: in messages. Letters a-z, digits and underscores.',
   messageKeysHint:
     "Up and down arrows move between messages. R replies, E edits your own, Enter opens a message's tools, Escape goes back to the message box.",

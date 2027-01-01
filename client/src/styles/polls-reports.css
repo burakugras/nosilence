@@ -349,7 +349,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-1-5);
+  gap: var(--space-1) 18px;
   margin: var(--space-2) 0 0;
   font-size: var(--text-s);
+  /* The dot before whatever begins a line is cut off (ADR 0209). */
+  clip-path: inset(-6px -6px -6px -5px);
+}
+
+.poll-footer > * {
+  position: relative;
+}
+
+.poll-footer > *::before {
+  content: '·' / '';
+  position: absolute;
+  left: -18px;
+  width: 18px;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: center;
 }

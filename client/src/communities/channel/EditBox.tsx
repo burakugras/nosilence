@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/http'
 import type { Message } from '../../api/messages'
 import { notAllowed } from '../../automod/match'
@@ -32,6 +32,12 @@ export function EditBox({
   const [text, setText] = useState(() => leftEdits.get(message.id) ?? toTyped(message.text))
   const [error, setError] = useState<string>()
   const box = useRef<HTMLDivElement>(null)
+
+  // The whole box and its hint stay in sight, when it opens on the last message
+  // and as it grows (ADR 0209).
+  useLayoutEffect(() => {
+    box.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [text, error])
 
   const leave = useRef<(keep: boolean) => void>(() => {})
   useEffect(() => {

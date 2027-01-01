@@ -2,7 +2,10 @@
 export default {
   anEncryptedMessageItsKey: 'Зашифрованное сообщение: его ключ ещё не дошёл до этого устройства.',
   sentASticker: 'Отправил(а) стикер',
-  sentAFile: 'Отправил(а) файл',
+  sentFiles_one: 'Отправил(а) {{count}} файл',
+  sentFiles_few: 'Отправил(а) {{count}} файла',
+  sentFiles_many: 'Отправил(а) {{count}} файлов',
+  sentFiles_other: 'Отправил(а) {{count}} файла',
   deletedUser: 'Удалённый пользователь',
   couldNotMarkItRead: 'Не удалось отметить прочитанным.',
   markedAllRead: 'Всё отмечено прочитанным',

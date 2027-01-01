@@ -167,7 +167,6 @@ export default {
   underAMinute: 'unter einer Minute',
   minutes_one: '{{count}} Minute',
   minutes_other: '{{count}} Minuten',
-  hoursMinutes: '{{hours}} Std. {{minutes}} Min.',
   startCall: 'Anruf starten',
   joinCall: 'Dem Anruf beitreten',
   joinCallLeaves: 'Dem Anruf beitreten (verlässt {{name}})',

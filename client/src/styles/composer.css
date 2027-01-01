@@ -49,8 +49,9 @@
   color: var(--text);
 }
 
-/* In a community's channels, its own colour: the frame around the composer
-   while typing, and the mark before the channel's name (ADR 0093). On the
+/* In a community's channels, its own colour: the mark before the channel's
+   name (ADR 0093). The composer's frame has the accent like every field: a
+   pink community's looked like a mistake (ADR 0209). On the
    light theme the pastel colours are taken darker and stronger, same hue,
    to stay readable (4.5:1 or more on white); without relative colours, a mix
    with the text colour does it. */
@@ -82,10 +83,6 @@
   margin-bottom: var(--space-3);
 }
 
-.channel-split .composer:focus-within {
-  border-color: var(--community-ink);
-}
-
 .channel-split .main-header h1 > .icon:first-child {
   color: var(--community-ink);
 }
@@ -102,6 +99,10 @@
 
 /* An edited message's field grows with its text (ADR 0099): no grip in its
    corner. Without field-sizing it keeps its two rows and scrolls. */
+.edit-box {
+  scroll-margin-bottom: var(--space-2);
+}
+
 .edit-box textarea {
   width: 100%;
   min-height: 3.2em;

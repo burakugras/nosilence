@@ -36,14 +36,14 @@ export default {
   community: 'Topluluk',
   group: 'Grup',
   inGroupChat: '{{name}} · Grup sohbeti',
-  directMessage: 'Direkt mesaj',
+  directMessage: 'Özel mesaj',
   files_one: '{{count}} dosya',
   files_other: '{{count}} dosya',
   emptyHint:
     'Topluluklarında biri senden bahsettiğinde ya da sana yanıt verdiğinde burada görünür.',
   emptyHintGroups:
     'Topluluklarında ya da grup sohbetlerinde biri senden bahsettiğinde veya sana yanıt verdiğinde burada görünür.',
-  emptyHintCalls: 'Direkt mesajda ya da grup sohbetinde bir aramayı kaçırdığında burada görünür.',
+  emptyHintCalls: 'Özel mesajda ya da grup sohbetinde bir aramayı kaçırdığında burada görünür.',
   emptyHintGroupPosts: 'Açtığın gruba biri katılınca burada görünür.',
   emptyHintReminders: 'Bir mesaja kurduğun hatırlatmanın vakti gelince burada görünür.',
 }

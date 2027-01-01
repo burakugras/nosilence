@@ -161,7 +161,6 @@ export default {
   underAMinute: 'bir dakikadan kısa',
   minutes_one: '{{count}} dakika',
   minutes_other: '{{count}} dakika',
-  hoursMinutes: '{{hours}} sa {{minutes}} dk',
   startCall: 'Arama başlat',
   joinCall: 'Aramaya katıl',
   joinCallLeaves: 'Aramaya katıl ({{name}} kapanır)',

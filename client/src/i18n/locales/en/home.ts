@@ -2,7 +2,8 @@
 export default {
   anEncryptedMessageItsKey: 'An encrypted message: its key has not reached this device yet.',
   sentASticker: 'Sent a sticker',
-  sentAFile: 'Sent a file',
+  sentFiles_one: 'Sent a file',
+  sentFiles_other: 'Sent {{count}} files',
   deletedUser: 'Deleted user',
   couldNotMarkItRead: 'Could not mark it read.',
   markedAllRead: 'Marked all read',

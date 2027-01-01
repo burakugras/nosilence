@@ -45,6 +45,7 @@ export default {
   blocked: 'Blockiert',
   message: 'Nachricht',
   friends: 'Freunde',
+  youAreFriends: 'Befreundet',
   noFriendsYetAddSomeone: 'Noch keine Freunde. Füge jemanden per Benutzername hinzu.',
   noneOfYourFriendsIs: 'Gerade ist keiner deiner Freunde online.',
   requestsToYou: 'Anfragen an dich',
