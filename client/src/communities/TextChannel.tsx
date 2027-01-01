@@ -414,7 +414,7 @@ export function TextChannel({
       edit: (id) => {
         const m = messages?.find((x) => x.id === id)
         const mine = !!m && !m.deleted && m.author?.id === currentUserId && !m.poll && !m.sticker
-        if (mine && (m.edits_left ?? 1) > 0) rowActions.startEdit(id)
+        if (mine && !closed && (m.edits_left ?? 1) > 0) rowActions.startEdit(id)
       },
       toComposer: () => {
         const box = composer.current
@@ -616,6 +616,7 @@ export function TextChannel({
                       usernames={usernames}
                       wordFilter={wordFilter}
                       canPin={canPin}
+                      canEdit={!closed}
                       canDeleteAny={canDeleteAny}
                       canSeeHistory={
                         !!api.history && (m.author?.id === currentUserId || canDeleteAny)

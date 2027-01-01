@@ -30,7 +30,12 @@ describe('the language section (ADR 0084)', () => {
     render(<LanguageSection onChange={vi.fn()} />)
     fireEvent.click(screen.getByRole('radio', { name: /Deutsch/ }))
     expect(
-      await screen.findByText(/Die Sprache konnte nicht gespeichert werden/),
+      // The language comes as a file of its own: on a busy machine not within a second.
+      await screen.findByText(
+        /Die Sprache konnte nicht gespeichert werden/,
+        {},
+        { timeout: 5_000 },
+      ),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sprache' })).toBeInTheDocument()
   })

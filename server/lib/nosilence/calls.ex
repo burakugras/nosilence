@@ -72,6 +72,10 @@ defmodule Nosilence.Calls do
   def update(conversation_id, user_id, pid, meta),
     do: GenServer.cast(__MODULE__, {:update, conversation_id, user_id, pid, meta})
 
+  @doc "People came into the group: they see its call, and may join it (ADR 0212)."
+  def members_added(conversation_id, user_ids),
+    do: GenServer.cast(__MODULE__, {:members_added, conversation_id, user_ids})
+
   @doc "The user left the group: out of its call, and no longer rung."
   def member_removed(conversation_id, user_id),
     do:
@@ -109,7 +113,9 @@ defmodule Nosilence.Calls do
         {:reply, {:started, state(call)}, Map.put(calls, id, call)}
 
       call ->
-        call = stop_ringing(call, user_id)
+        # Who is in the conversation now, not when the call began: someone may
+        # have come since, or unblocked the other (ADR 0212).
+        call = stop_ringing(%{call | member_ids: targets.member_ids}, user_id)
         tell(call)
         {:reply, {:joined, state(call)}, Map.put(calls, id, call)}
     end
@@ -188,6 +194,18 @@ defmodule Nosilence.Calls do
     end
   end
 
+  def handle_cast({:members_added, id, user_ids}, calls) do
+    case calls[id] do
+      nil ->
+        {:noreply, calls}
+
+      call ->
+        call = %{call | member_ids: Enum.uniq(call.member_ids ++ user_ids)}
+        tell(call)
+        {:noreply, Map.put(calls, id, call)}
+    end
+  end
+
   def handle_cast({:member_removed, id, user_id}, calls) do
     case calls[id] do
       nil ->
@@ -260,7 +278,8 @@ defmodule Nosilence.Calls do
         tell(call)
         Map.put(calls, call.id, call)
 
-      call.ring_timer != nil and not MapSet.member?(call.joined, call.started_by) ->
+      call.ring_timer != nil and call.started_by in call.member_ids and
+          not MapSet.member?(call.joined, call.started_by) ->
         tell(call)
         Map.put(calls, call.id, call)
 

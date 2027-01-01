@@ -64,27 +64,53 @@ defmodule Nosilence.AccountsTest do
     end
   end
 
-  describe "confirm_user/1" do
-    test "confirms with the emailed token, once" do
+  describe "confirm_user/2" do
+    test "confirms with the emailed token and the password, once" do
       user = user_fixture()
       token = token_from_email(user.email)
 
-      assert {:ok, confirmed} = Accounts.confirm_user(token)
+      assert {:ok, %{id: id}} = Accounts.confirmation(token)
+      assert id == user.id
+      assert {:ok, confirmed} = Accounts.confirm_user(token, valid_password())
       assert confirmed.confirmed_at
-      assert {:error, :invalid_token} = Accounts.confirm_user(token)
+      assert {:error, :invalid_token} = Accounts.confirm_user(token, valid_password())
+      assert {:error, :invalid_token} = Accounts.confirmation(token)
+    end
+
+    # The click of whoever owns the address is not enough (ADR 0212): an
+    # account made by someone else would be theirs, and its maker in it.
+    test "an account someone else made with the address stays closed to them" do
+      user = user_fixture(%{"password" => "what its maker chose"})
+      token = token_from_email(user.email)
+
+      for guess <- ["not that one at all", "", nil, 5, %{}],
+          do: assert({:error, :wrong_password} = Accounts.confirm_user(token, guess))
+
+      assert {:error, :unconfirmed} = Accounts.authenticate(user.email, "what its maker chose")
+
+      identity = %{sub: "google-of-the-owner", email: user.email, name: "Owner"}
+      assert {:ok, _} = Accounts.sign_in_with_google(identity)
+      assert {:error, _} = Accounts.authenticate(user.email, "what its maker chose")
+      # Theirs now: the link asks for nothing any more.
+      assert {:error, :invalid_token} = Accounts.confirmation(token)
+      assert {:error, :invalid_token} = Accounts.confirm_user(token, "what its maker chose")
     end
 
     test "rejects garbage and session tokens" do
       user = confirmed_user_fixture()
-      assert {:error, :invalid_token} = Accounts.confirm_user("not-a-token")
-      assert {:error, :invalid_token} = Accounts.confirm_user(Accounts.create_session(user))
+      assert {:error, :invalid_token} = Accounts.confirm_user("not-a-token", valid_password())
+
+      assert {:error, :invalid_token} =
+               Accounts.confirm_user(Accounts.create_session(user), valid_password())
+
+      assert {:error, :invalid_token} = Accounts.confirm_user(nil, nil)
     end
 
     test "rejects expired tokens" do
       user = user_fixture()
       token = token_from_email(user.email)
       expire_tokens(user, days: 8)
-      assert {:error, :invalid_token} = Accounts.confirm_user(token)
+      assert {:error, :invalid_token} = Accounts.confirm_user(token, valid_password())
     end
   end
 

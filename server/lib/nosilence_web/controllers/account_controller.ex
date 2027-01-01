@@ -8,7 +8,7 @@ defmodule NosilenceWeb.AccountController do
   import NosilenceWeb.RateLimited, only: [per_ip: 2]
 
   # Links from emails, tried per IP address (ADR 0149).
-  plug :per_ip, :token_ip when action in [:confirm, :reset_password]
+  plug :per_ip, :token_ip when action in [:confirm, :check_confirmation, :reset_password]
 
   # Every action here may send an email: limit them per IP address.
   plug :limit_by_ip when action in [:register, :resend_confirmation, :request_password_reset]
@@ -40,14 +40,31 @@ defmodule NosilenceWeb.AccountController do
     end
   end
 
-  def confirm(conn, %{"token" => token}) when is_binary(token) do
-    case Accounts.confirm_user(token) do
-      {:ok, _user} -> json(conn, %{status: "confirmed"})
+  @doc """
+  What the page of a confirmation link asks for the password with (ADR 0212):
+  the address the link was sent to, and the salt to derive the login key.
+  """
+  def check_confirmation(conn, params) do
+    case Accounts.confirmation(params["token"]) do
+      {:ok, user} -> json(conn, %{email: user.email, key_salt: Base.encode64(user.key_salt)})
       {:error, :invalid_token} -> invalid_link(conn)
     end
   end
 
-  def confirm(conn, _params), do: invalid_link(conn)
+  def confirm(conn, params) do
+    case Accounts.confirm_user(params["token"], params["password"]) do
+      {:ok, _user} ->
+        json(conn, %{status: "confirmed"})
+
+      {:error, :wrong_password} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{errors: %{password: [gettext("This is not the password chosen at sign-up.")]}})
+
+      {:error, :invalid_token} ->
+        invalid_link(conn)
+    end
+  end
 
   # Same answer whether or not the email exists.
   def resend_confirmation(conn, %{"email" => email}) when is_binary(email) do

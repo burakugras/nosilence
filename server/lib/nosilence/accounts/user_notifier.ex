@@ -24,7 +24,8 @@ defmodule Nosilence.Accounts.UserNotifier do
 
           %{url}
 
-          The link works once and expires in 7 days. If you did not sign up, ignore this email.
+          The page asks for the password you chose when signing up. The link works once and expires in 7 days.
+          If you did not sign up, ignore this email: the account stays closed.
           """,
           name: user.display_name,
           url: url

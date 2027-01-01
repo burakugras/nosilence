@@ -13,7 +13,7 @@ export default {
   notificationsAndPinning: 'Bildirimler ve sabitleme',
   somethingWentWrongPleaseTry: 'Bir şeyler ters gitti. Lütfen tekrar dene.',
   groupMembers: 'Grup üyeleri',
-  creator: 'kurucu',
+  groupOwner: 'sahip',
   remove: 'Çıkar',
   renameGroup: 'Grubu yeniden adlandır',
   groupName: 'Grup adı',

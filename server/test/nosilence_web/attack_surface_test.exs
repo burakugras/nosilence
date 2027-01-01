@@ -29,6 +29,7 @@ defmodule NosilenceWeb.AttackSurfaceTest do
 
     for {name, path, body} <- [
           {"email confirmation", "/api/accounts/confirm", %{token: "nope"}},
+          {"confirmation check", "/api/accounts/confirm/check", %{token: "nope"}},
           {"password reset", "/api/accounts/password-reset/confirm",
            %{token: "nope", password: "x"}},
           {"two-factor recovery confirmation", "/api/two-factor-recovery/confirm",

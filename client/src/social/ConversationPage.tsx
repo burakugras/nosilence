@@ -328,7 +328,7 @@ function GroupDetails({
                 {m.username && <span className="muted">@{m.username}</span>}
               </span>
               {m.id === conversation.owner_id && (
-                <span className="badge">{t('social.creator')}</span>
+                <span className="badge">{t('social.groupOwner')}</span>
               )}
               {isOwner && m.id !== currentUserId && (
                 <button

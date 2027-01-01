@@ -69,6 +69,7 @@ export function MessageTools({
   isHidden,
   currentUserId,
   canPin,
+  canEdit,
   canDeleteAny,
   canSave,
   canForward,
@@ -171,7 +172,8 @@ export function MessageTools({
           <Icon name="forward" />
         </button>
       )}
-      {m.author?.id === currentUserId &&
+      {canEdit &&
+        m.author?.id === currentUserId &&
         !editing &&
         !m.poll &&
         !m.sticker &&

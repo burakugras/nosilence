@@ -43,6 +43,11 @@ export default {
   cancel: 'Отмена',
   confirmYourEmail: 'Подтвердите почту',
   confirming: 'Подтверждение…',
+  confirmWithPassword:
+    'Для <strong>{{email}}</strong> создан аккаунт. Чтобы закончить, введите пароль, выбранный при регистрации.',
+  confirmAndSignIn: 'Подтвердить и войти',
+  confirm: 'Подтвердить',
+  notYouCloseThis: 'Если вы не создавали этот аккаунт, просто закройте эту страницу.',
   yourEmailIsConfirmed: 'Почта подтверждена.',
   signIn: 'Войти',
   askForANewLink: 'Запросить новую ссылку',

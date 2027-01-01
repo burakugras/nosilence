@@ -43,6 +43,11 @@ export default {
   cancel: 'İptal',
   confirmYourEmail: 'E-postanı doğrula',
   confirming: 'Doğrulanıyor…',
+  confirmWithPassword:
+    '<strong>{{email}}</strong> için bir hesap açıldı. Bitirmek için kaydolurken seçtiğin parolayı gir.',
+  confirmAndSignIn: 'Doğrula ve giriş yap',
+  confirm: 'Doğrula',
+  notYouCloseThis: 'Bu hesabı sen açmadıysan bu sayfayı kapatman yeterli.',
   yourEmailIsConfirmed: 'E-postan doğrulandı.',
   signIn: 'Giriş yap',
   askForANewLink: 'Yeni bağlantı iste',

@@ -112,42 +112,37 @@ msgstr "Не удалось отправить запрос в друзья эт
 msgid "General"
 msgstr "Общий"
 
-#: lib/nosilence/accounts/user_notifier.ex:146
+#: lib/nosilence/accounts/user_notifier.ex:147
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nA request to turn off two-step verification on your account was confirmed.\nIt can be completed after %{time} UTC, by signing in\nwith your password. Every device will then be signed out.\n\nIf it was not you, cancel it now and change your password:\n\n%{url}\n\nSigning in with a code from your authenticator app also cancels it.\n"
 msgstr "Здравствуйте, %{name}!\n\nЗапрос на отключение двухэтапной проверки в вашем аккаунте подтверждён.\nЕго можно завершить после %{time} UTC, войдя\nс паролем. Затем все устройства будут отключены от аккаунта.\n\nЕсли это были не вы, отмените запрос сейчас и смените пароль:\n\n%{url}\n\nВход с кодом из приложения-аутентификатора тоже отменяет запрос.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:19
-#, elixir-autogen, elixir-format
-msgid "Hi %{name},\n\nConfirm your email address to finish creating your account:\n\n%{url}\n\nThe link works once and expires in 7 days. If you did not sign up, ignore this email.\n"
-msgstr "Здравствуйте, %{name}!\n\nПодтвердите адрес электронной почты, чтобы завершить создание аккаунта:\n\n%{url}\n\nСсылка работает один раз и действует 7 дней. Если вы не регистрировались, просто проигнорируйте это письмо.\n"
-
-#: lib/nosilence/accounts/user_notifier.ex:66
+#: lib/nosilence/accounts/user_notifier.ex:67
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nSet a new password with this link:\n\n%{url}\n\nThe link works once and expires in 1 hour. Resetting signs you out on all devices.\nIf you did not ask for this, ignore this email; your password stays the same.\n"
 msgstr "Здравствуйте, %{name}!\n\nЗадайте новый пароль по этой ссылке:\n\n%{url}\n\nСсылка работает один раз и действует 1 час. Сброс пароля завершит сеансы на всех устройствах.\nЕсли вы этого не запрашивали, проигнорируйте письмо: пароль останется прежним.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:118
+#: lib/nosilence/accounts/user_notifier.ex:119
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nSomeone signed in with your password (or your Google account) and asked to\nturn off two-step verification, because the authenticator app and the\nrecovery codes were lost.\n\nIf it was you, start the request with this link:\n\n%{url}\n\nIt then takes %{hours} hours, so that you can stop it if it was not you.\nThe link works once and expires in 1 hour. If you did not ask, change your password.\n"
 msgstr "Здравствуйте, %{name}!\n\nКто-то вошёл с вашим паролем (или через ваш аккаунт Google) и попросил\nотключить двухэтапную проверку, потому что приложение-аутентификатор и\nкоды восстановления утеряны.\n\nЕсли это были вы, начните запрос по этой ссылке:\n\n%{url}\n\nЗатем пройдёт %{hours} ч., чтобы вы могли остановить запрос, если это были не вы.\nСсылка работает один раз и действует 1 час. Если вы ничего не запрашивали, смените пароль.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:173
+#: lib/nosilence/accounts/user_notifier.ex:174
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nThe request to turn off two-step verification on your account was cancelled.\nNothing changed.\n"
 msgstr "Здравствуйте, %{name}!\n\nЗапрос на отключение двухэтапной проверки в вашем аккаунте отменён.\nНичего не изменилось.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:191
+#: lib/nosilence/accounts/user_notifier.ex:192
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nTwo-step verification on your account was turned off after the waiting\ntime, and every other device was signed out. Turn it on again in\nSettings > Security with a new authenticator app.\n"
 msgstr "Здравствуйте, %{name}!\n\nПосле периода ожидания двухэтапная проверка в вашем аккаунте отключена,\nа все остальные устройства отключены от аккаунта. Включите её снова в разделе\nНастройки > Безопасность с новым приложением-аутентификатором.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:91
+#: lib/nosilence/accounts/user_notifier.ex:92
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nYou have been offered ownership of the community \"%{community}\" on Nosilence.\nAccept or decline it in the app before %{deadline} UTC:\n\n%{url}\n\nIf you do not answer by then, the next person on the list is asked.\n"
 msgstr "Здравствуйте, %{name}!\n\nВам предложили стать владельцем сообщества «%{community}» в Nosilence.\nПримите или отклоните предложение в приложении до %{deadline} UTC:\n\n%{url}\n\nЕсли вы не ответите к этому времени, предложение получит следующий человек в списке.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:117
+#: lib/nosilence/accounts/user_notifier.ex:118
 #, elixir-autogen, elixir-format
 msgid "Lost your Nosilence verification codes?"
 msgstr "Потеряли коды подтверждения Nosilence?"
@@ -157,7 +152,7 @@ msgstr "Потеряли коды подтверждения Nosilence?"
 msgid "No preview for this link."
 msgstr "Для этой ссылки нет превью."
 
-#: lib/nosilence/accounts/user_notifier.ex:65
+#: lib/nosilence/accounts/user_notifier.ex:66
 #, elixir-autogen, elixir-format
 msgid "Reset your Nosilence password"
 msgstr "Сброс пароля Nosilence"
@@ -225,7 +220,7 @@ msgstr "Приглашение недействительно или истек�
 msgid "This is the last time: delete the event instead."
 msgstr "Это последний раз: лучше удалите событие."
 
-#: lib/nosilence_web/controllers/account_controller.ex:108
+#: lib/nosilence_web/controllers/account_controller.ex:125
 #: lib/nosilence_web/controllers/two_factor_recovery_controller.ex:39
 #, elixir-autogen, elixir-format
 msgid "This link is invalid or has expired."
@@ -287,17 +282,17 @@ msgstr "Двухэтапная проверка уже включена."
 msgid "Two-step verification is off."
 msgstr "Двухэтапная проверка выключена."
 
-#: lib/nosilence/accounts/user_notifier.ex:172
+#: lib/nosilence/accounts/user_notifier.ex:173
 #, elixir-autogen, elixir-format
 msgid "Two-step verification stays on"
 msgstr "Двухэтапная проверка остаётся включённой"
 
-#: lib/nosilence/accounts/user_notifier.ex:190
+#: lib/nosilence/accounts/user_notifier.ex:191
 #, elixir-autogen, elixir-format
 msgid "Two-step verification was turned off"
 msgstr "Двухэтапная проверка отключена"
 
-#: lib/nosilence/accounts/user_notifier.ex:145
+#: lib/nosilence/accounts/user_notifier.ex:146
 #, elixir-autogen, elixir-format
 msgid "Two-step verification will be turned off"
 msgstr "Двухэтапная проверка будет отключена"
@@ -335,7 +330,7 @@ msgstr "Вы заблокированы в этом сообществе."
 msgid "You are changing your profile too often."
 msgstr "Вы слишком часто меняете профиль."
 
-#: lib/nosilence/accounts/user_notifier.ex:90
+#: lib/nosilence/accounts/user_notifier.ex:91
 #, elixir-autogen, elixir-format
 msgid "You are offered ownership of %{community}"
 msgstr "Вам предложено владение сообществом %{community}"
@@ -700,7 +695,7 @@ msgstr "В сообществе может быть не больше %{count} �
 msgid "You can own up to %{count} communities. Hand over or delete one first."
 msgstr "Можно владеть не более чем %{count} сообществами. Сначала передайте или удалите одно."
 
-#: lib/nosilence/accounts/user_notifier.ex:42
+#: lib/nosilence/accounts/user_notifier.ex:43
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nSomeone tried to create a Nosilence account with this email address, but there already is one.\n\nIf it was you, sign in as usual. If you do not know the password, set a new one with this link:\n\n%{url}\n\nThe link works once and expires in 1 hour. If it was not you, ignore this email; nothing has changed.\n"
 msgstr ""
@@ -714,7 +709,7 @@ msgstr ""
 "\n"
 "Ссылка сработает один раз и действует 1 час. Если это были не вы, не обращайте внимания на это письмо: ничего не изменилось.\n"
 
-#: lib/nosilence/accounts/user_notifier.ex:41
+#: lib/nosilence/accounts/user_notifier.ex:42
 #, elixir-autogen, elixir-format
 msgid "You already have a Nosilence account"
 msgstr "У вас уже есть аккаунт Nosilence"
@@ -728,3 +723,13 @@ msgstr "Можно состоять не более чем в %{count} сооб�
 #, elixir-autogen, elixir-format
 msgid "Nobody else runs this community, so nobody could look at this report. You can block them, or leave."
 msgstr "Кроме этого человека, сообществом никто не управляет, поэтому жалобу некому рассмотреть. Вы можете заблокировать его или покинуть сообщество."
+
+#: lib/nosilence/accounts/user_notifier.ex:19
+#, elixir-autogen, elixir-format
+msgid "Hi %{name},\n\nConfirm your email address to finish creating your account:\n\n%{url}\n\nThe page asks for the password you chose when signing up. The link works once and expires in 7 days.\nIf you did not sign up, ignore this email: the account stays closed.\n"
+msgstr "Здравствуйте, %{name}!\n\nПодтвердите адрес электронной почты, чтобы завершить создание аккаунта:\n\n%{url}\n\nСтраница попросит пароль, выбранный при регистрации. Ссылка работает один раз и действует 7 дней.\nЕсли вы не регистрировались, проигнорируйте это письмо: аккаунт останется закрытым.\n"
+
+#: lib/nosilence_web/controllers/account_controller.ex:62
+#, elixir-autogen, elixir-format
+msgid "This is not the password chosen at sign-up."
+msgstr "Это не тот пароль, который был выбран при регистрации."

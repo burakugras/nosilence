@@ -103,7 +103,10 @@ async function register(key, { kept = true } = {}) {
   }
   if (!mail) throw new Error(`no email came for ${key}`);
   const token = /token=([\w-]+)/.exec(mail.text_body)[1];
-  await call("/api/accounts/confirm", { method: "POST", body: { token } });
+  await call("/api/accounts/confirm", {
+    method: "POST",
+    body: { token, password: loginKey(creds.password, key_salt) },
+  });
   const made = { ...creds, username: `e2e_${key}_${stamp}`, format: FORMAT };
   if (!kept) return made;
   state[key] = made;

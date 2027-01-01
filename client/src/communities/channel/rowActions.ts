@@ -68,6 +68,8 @@ export type RowProps = {
   /** Its actions are open as a list from the bottom (a held finger, ADR 0164). */
   sheet: boolean
   canPin: boolean
+  /** Whether the user may write here now: an edit is writing too (ADR 0212). */
+  canEdit: boolean
   canDeleteAny: boolean
   /** The author, or someone who may delete anyone's: the edit history (ADR 0122). */
   canSeeHistory: boolean

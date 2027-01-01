@@ -13,7 +13,7 @@ export default {
   notificationsAndPinning: 'Notifications and pinning',
   somethingWentWrongPleaseTry: 'Something went wrong. Please try again.',
   groupMembers: 'Group members',
-  creator: 'creator',
+  groupOwner: 'owner',
   remove: 'Remove',
   renameGroup: 'Rename group',
   groupName: 'Group name',
