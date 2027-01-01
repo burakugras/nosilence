@@ -16,6 +16,8 @@ export default {
   copy: 'Bağlantıyı kopyala',
   copied: 'Kopyalandı',
   lastUsed: 'Son gönderi {{value}}',
+  stopped:
+    'Durduruldu: bağlantısını bilen kişi topluluktan çıkarıldı. Yeniden kullanmak için yeni bağlantı oluştur.',
   neverUsed: 'Henüz gönderi yok',
   rename: '{{name}} adını değiştir',
   picture: '{{name}} resmini değiştir',

@@ -622,17 +622,7 @@ defmodule Nosilence.Messaging do
          :ok <- vote_allowed(user),
          {:ok, _} <-
            Polls.vote(:channel, message, user.id, choices, fn totals ->
-             Events.broadcast(
-               channel.community_id,
-               "poll_changed",
-               Map.merge(totals, %{
-                 message_id: message.id,
-                 channel_id: channel.id,
-                 user_id: user.id,
-                 choices: Enum.sort(Enum.uniq(choices)),
-                 ended_at: nil
-               })
-             )
+             tell_votes(channel.community_id, message, user.id, choices, totals)
            end) do
       if choices != [], do: Nosilence.Inbox.group_joined(message, user.id)
       :ok
@@ -641,6 +631,47 @@ defmodule Nosilence.Messaging do
       {:error, _, _, _} = error -> error
       _ -> {:error, :not_found}
     end
+  end
+
+  @doc """
+  Someone who left the community gives up their places in the groups still
+  open there (ADR 0205): nobody else could take them.
+  """
+  def leave_groups(community_id, user_id) do
+    Repo.all(
+      from v in Polls.ChannelVote,
+        join: m in Message,
+        on: m.id == v.message_id,
+        join: ch in assoc(m, :channel),
+        where:
+          ch.community_id == ^community_id and v.user_id == ^user_id and
+            fragment("?->>'kind' = 'lfg'", m.poll),
+        select: m
+    )
+    |> Enum.each(fn message ->
+      # Closed ones stay as they were.
+      Polls.vote(
+        :channel,
+        message,
+        user_id,
+        [],
+        &tell_votes(community_id, message, user_id, [], &1)
+      )
+    end)
+  end
+
+  defp tell_votes(community_id, message, user_id, choices, totals) do
+    Events.broadcast(
+      community_id,
+      "poll_changed",
+      Map.merge(totals, %{
+        message_id: message.id,
+        channel_id: message.channel_id,
+        user_id: user_id,
+        choices: Enum.sort(Enum.uniq(choices)),
+        ended_at: nil
+      })
+    )
   end
 
   @doc "Votes share the reactions' rate limit."
@@ -657,13 +688,11 @@ defmodule Nosilence.Messaging do
          %Message{} = message <- Repo.get(Message, id),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
          :ok <-
-           if(message.author_id == user.id or Policy.can?(membership, :delete_any_message),
+           if(message.author_id == user.id,
              do: :ok,
-             else: {:error, :forbidden}
+             else: Communities.allowed(membership, :delete_any_message)
            ),
          {:ok, poll} <- Polls.finish(message) do
-      Repo.update_all(from(m in Message, where: m.id == ^message.id), set: [poll: poll])
-
       Events.broadcast(channel.community_id, "poll_changed", %{
         message_id: message.id,
         channel_id: channel.id,
@@ -745,7 +774,7 @@ defmodule Nosilence.Messaging do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{thread_id: nil} = message <- live(id),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
-         true <- Policy.can?(membership, :pin_message) || {:error, :forbidden},
+         :ok <- Communities.allowed(membership, :pin_message),
          {:ok, message, changed?} <- set_pin(Message, :channel_id, message, pin?) do
       if changed?,
         do:
@@ -853,16 +882,17 @@ defmodule Nosilence.Messaging do
   def delete_message(%User{} = user, message_id) do
     with {:ok, id} <- Ecto.UUID.cast(message_id),
          %Message{} = message <- live(id),
-         {:ok, channel, membership} <- message_channel(user, message.channel_id, :view) do
-      if message.author_id == user.id or Policy.can?(membership, :delete_any_message) do
-        removed = remove_messages([message.id])
-        announce_removed(channel.community_id, removed)
-        :ok
-      else
-        {:error, :forbidden}
-      end
+         {:ok, channel, membership} <- message_channel(user, message.channel_id, :view),
+         :ok <-
+           if(message.author_id == user.id,
+             do: :ok,
+             else: Communities.allowed(membership, :delete_any_message)
+           ) do
+      removed = remove_messages([message.id])
+      announce_removed(channel.community_id, removed)
+      :ok
     else
-      {:error, :forbidden} -> {:error, :forbidden}
+      {:error, _} = error -> error
       _ -> {:error, :not_found}
     end
   end

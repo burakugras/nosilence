@@ -243,7 +243,7 @@ msgstr "Bu kurulumun süresi doldu. Yeniden başla."
 msgid "This time is on now: end it instead."
 msgstr "Bu tekrar şu an sürüyor: bunun yerine bitir."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:311
+#: lib/nosilence_web/controllers/fallback_controller.ex:321
 #, elixir-autogen, elixir-format
 msgid "This voice channel is full."
 msgstr "Bu ses kanalı dolu."
@@ -253,7 +253,7 @@ msgstr "Bu ses kanalı dolu."
 msgid "Too many codes tried."
 msgstr "Çok fazla kod denendi."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:305
+#: lib/nosilence_web/controllers/fallback_controller.ex:315
 #, elixir-autogen, elixir-format
 msgid "Too many friend requests. Try again later."
 msgstr "Çok fazla arkadaşlık isteği. Daha sonra yeniden dene."
@@ -312,17 +312,17 @@ msgstr "Bu cihaz için Çıkış yap'ı kullan."
 msgid "Voice channels"
 msgstr "Ses kanalları"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:314
+#: lib/nosilence_web/controllers/fallback_controller.ex:324
 #, elixir-autogen, elixir-format
 msgid "Voice is unavailable right now."
 msgstr "Ses şu anda kullanılamıyor."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:302
+#: lib/nosilence_web/controllers/fallback_controller.ex:312
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
 msgstr "Zaten arkadaşsınız."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:343
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Bu topluluktan yasaklandın."
@@ -352,7 +352,7 @@ msgstr "Çok hızlı arama yapıyorsun."
 msgid "You are sending messages too fast."
 msgstr "Çok hızlı mesaj gönderiyorsun."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:339
+#: lib/nosilence_web/controllers/fallback_controller.ex:349
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Bu toplulukta zaman aşımındasın."
@@ -382,12 +382,12 @@ msgstr "En çok %{count} mesaj kaydedebilirsin. Önce bazılarını çıkar."
 msgid "You can upload 500 MB a day. Try again tomorrow."
 msgstr "Günde 500 MB yükleyebilirsin. Yarın yeniden dene."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:308
+#: lib/nosilence_web/controllers/fallback_controller.ex:318
 #, elixir-autogen, elixir-format
 msgid "You cannot message this person."
 msgstr "Bu kişiye mesaj gönderemezsin."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:299
+#: lib/nosilence_web/controllers/fallback_controller.ex:309
 #, elixir-autogen, elixir-format
 msgid "You have already reported this."
 msgstr "Bunu zaten bildirdin."
@@ -426,6 +426,7 @@ msgid "general"
 msgstr "genel"
 
 #: lib/nosilence_web/controllers/fallback_controller.ex:269
+#: lib/nosilence_web/plugs/no_nul.ex:21
 #, elixir-autogen, elixir-format
 msgid "invalid %{field}"
 msgstr "geçersiz %{field}"
@@ -651,7 +652,7 @@ msgstr "Odak odasında sessiz ol; sohbeti Mola odasında yap."
 msgid "No cheating, and no cheats shared here."
 msgstr "Hile yapma, burada hile paylaşma."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:322
+#: lib/nosilence_web/controllers/fallback_controller.ex:332
 #, elixir-autogen, elixir-format
 msgid "Read and accept this community's rules first."
 msgstr "Önce bu topluluğun kurallarını oku ve kabul et."
@@ -671,7 +672,7 @@ msgstr "Hoş geldin! Kendini evinde hisset."
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr "Hoş geldin! İşe yarayanları #kaynaklar kanalında paylaş, aklına takılanı #sorular kanalında sor."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:331
+#: lib/nosilence_web/controllers/fallback_controller.ex:341
 #, elixir-autogen, elixir-format
 msgid "Only moderators can write in this channel."
 msgstr "Bu kanala yalnız moderatörler yazabilir."
@@ -719,3 +720,8 @@ msgstr "Zaten bir Nosilence hesabın var"
 #, elixir-autogen, elixir-format
 msgid "You can be in up to %{count} communities. Leave one first."
 msgstr "En çok %{count} toplulukta olabilirsin. Önce birinden ayrıl."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:303
+#, elixir-autogen, elixir-format
+msgid "Nobody else runs this community, so nobody could look at this report. You can block them, or leave."
+msgstr "Bu topluluğu başka yöneten yok; bu yüzden bu bildirimi inceleyecek kimse olmaz. Kişiyi engelleyebilir ya da topluluktan ayrılabilirsin."

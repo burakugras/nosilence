@@ -138,6 +138,14 @@ defmodule Nosilence.PollsTest do
       assert [%{poll: %{"ended_at" => ^at}}] = page.messages
     end
 
+    test "a vote that arrives while the poll is being ended is too late (ADR 0205)", ctx do
+      m = poll(ctx, ctx.owner, %{"options" => 2})
+      :ok = Messaging.end_poll(ctx.owner, m.id)
+      # `m` still shows it open, as the request read it.
+      assert {:error, :poll_ended} = Nosilence.Polls.vote(:channel, m, ctx.member.id, [0])
+      assert {:error, :poll_ended} = Nosilence.Polls.finish(m)
+    end
+
     test "a poll whose time is up takes no votes", ctx do
       m = poll(ctx, ctx.owner, %{"options" => 2, "duration" => 3600})
       past = DateTime.utc_now() |> DateTime.add(-1, :second) |> DateTime.to_iso8601()
@@ -155,6 +163,15 @@ defmodule Nosilence.PollsTest do
         })
 
       m
+    end
+
+    test "someone who leaves the community gives up their place (ADR 0205)", ctx do
+      m = group(ctx, 2)
+      :ok = Messaging.vote(ctx.member, m.id, [0])
+      c = ctx.text_channel.community_id
+      Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.community_topic(c))
+      :ok = Nosilence.Communities.leave_community(ctx.member, c)
+      assert_receive %Phoenix.Socket.Broadcast{event: "poll_changed", payload: %{joined: []}}
     end
 
     test "keep their size, start and an end two hours later", ctx do

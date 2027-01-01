@@ -10,6 +10,7 @@ defmodule NosilenceWeb.Router do
     plug :require_json
     plug :fetch_current_user
     plug NosilenceWeb.Plugs.Locale
+    plug NosilenceWeb.Plugs.NoNul
   end
 
   pipeline :authenticated do
@@ -32,6 +33,7 @@ defmodule NosilenceWeb.Router do
   pipeline :webhook_post do
     plug :accepts, ["json"]
     plug :require_json
+    plug NosilenceWeb.Plugs.NoNul
   end
 
   scope "/api/hooks", NosilenceWeb do

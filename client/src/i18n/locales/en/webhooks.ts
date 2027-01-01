@@ -16,6 +16,7 @@ export default {
   copy: 'Copy link',
   copied: 'Copied',
   lastUsed: 'Last post {{value}}',
+  stopped: 'Stopped: who had the link was removed. Make a new link to use it again.',
   neverUsed: 'No posts yet',
   rename: 'Rename {{name}}',
   picture: 'Change the picture of {{name}}',

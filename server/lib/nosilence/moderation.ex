@@ -20,7 +20,7 @@ defmodule Nosilence.Moderation do
   alias Nosilence.Communities.Membership
   alias Nosilence.Events
   alias Nosilence.Messaging.Message
-  alias Nosilence.Moderation.{Action, Ban}
+  alias Nosilence.Moderation.{Action, Ban, KeptTimeout}
   alias Nosilence.Repo
 
   @log_days 90
@@ -51,6 +51,7 @@ defmodule Nosilence.Moderation do
         do: Events.broadcast(cid, "messages_deleted", %{ids: Enum.map(deleted.deleted, & &1.id)})
 
       Nosilence.Messaging.announce_removed(cid, %{deleted: [], emptied: deleted.emptied})
+      Nosilence.Messaging.leave_groups(cid, target.user_id)
       # What follows goes with a new key they never get (ADR 0030).
       Nosilence.GroupKeys.rotation_needed({:community, cid})
       {:ok, %{voice_rooms: Communities.voice_room_ids(cid)}}
@@ -61,7 +62,7 @@ defmodule Nosilence.Moderation do
     Communities.in_turn(community_id, fn ->
       # Asked again: they may have left, or have become the owner, just now.
       with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :ban_member),
-           :ok <- Repo.remove(target) do
+           :ok <- Communities.take_out(target) do
         cid = target.community_id
 
         Repo.insert!(%Ban{
@@ -71,7 +72,7 @@ defmodule Nosilence.Moderation do
           reason: reason
         })
 
-        Nosilence.CommunityStats.member_left(cid)
+        Nosilence.Webhooks.stop_of(cid, target.user_id)
         deleted = delete_recent(cid, target.user_id, window)
 
         record(cid, actor, target.user_id, "ban", reason, %{
@@ -163,6 +164,40 @@ defmodule Nosilence.Moderation do
 
   def timed_out?(%Membership{timed_out_until: until}),
     do: DateTime.compare(until, DateTime.utc_now()) == :gt
+
+  @doc """
+  A timeout outlasts leaving (ADR 0205): it is put aside when someone goes,
+  however they go, and `take_timeout/2` gives it back when they come again.
+  """
+  def keep_timeout(%Membership{} = m) do
+    if timed_out?(m) do
+      Repo.insert!(
+        %KeptTimeout{community_id: m.community_id, user_id: m.user_id, until: m.timed_out_until},
+        on_conflict: {:replace, [:until]},
+        conflict_target: [:community_id, :user_id]
+      )
+    end
+
+    :ok
+  end
+
+  @doc "Until when someone who comes back is still timed out, or nil."
+  def take_timeout(community_id, user_id) do
+    {_, kept} =
+      Repo.delete_all(
+        from k in KeptTimeout,
+          where: k.community_id == ^community_id and k.user_id == ^user_id,
+          select: k.until
+      )
+
+    Enum.find(kept, &(DateTime.compare(&1, DateTime.utc_now()) == :gt))
+  end
+
+  @doc "Timeouts put aside that are over go (Nosilence.Retention)."
+  def delete_old_timeouts do
+    {count, _} = Repo.delete_all(from k in KeptTimeout, where: k.until < ^DateTime.utc_now())
+    count
+  end
 
   @doc "The log, newest first, for moderators and the owner."
   def list_log(%User{} = actor, community_id) do

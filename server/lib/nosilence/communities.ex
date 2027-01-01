@@ -386,9 +386,9 @@ defmodule Nosilence.Communities do
     removed =
       in_turn(community_id, fn ->
         with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member),
-             :ok <- Repo.remove(target) do
+             :ok <- take_out(target) do
           cid = target.community_id
-          Nosilence.CommunityStats.member_left(cid)
+          Nosilence.Webhooks.stop_of(cid, target.user_id)
           Nosilence.Moderation.record(cid, actor, target.user_id, "remove", nil, %{})
           {:ok, target}
         end
@@ -396,6 +396,7 @@ defmodule Nosilence.Communities do
 
     with {:ok, target} <- removed do
       Events.broadcast(target.community_id, "member_removed", %{user_id: target.user_id})
+      Nosilence.Messaging.leave_groups(target.community_id, target.user_id)
       # What follows goes with a new key they never get (ADR 0030).
       Nosilence.GroupKeys.rotation_needed({:community, target.community_id})
       {:ok, %{voice_rooms: voice_rooms(target.community_id)}}
@@ -452,19 +453,30 @@ defmodule Nosilence.Communities do
 
   def set_role(_owner, _community_id, _user_id, _role), do: {:error, {:invalid, "role"}}
 
+  @doc """
+  Ends a membership, by whichever way someone goes; called in `in_turn/2`.
+  A timeout that is not over is kept for when they come back.
+  """
+  def take_out(%Membership{} = membership) do
+    with :ok <- Repo.remove(membership) do
+      Nosilence.Moderation.keep_timeout(membership)
+      Nosilence.CommunityStats.member_left(membership.community_id)
+      :ok
+    end
+  end
+
   @doc "Leaves a community. The owner cannot leave; they delete the community instead."
   def leave_community(%User{} = user, community_id) do
     left =
       in_turn(community_id, fn ->
         with {:ok, membership} <- authorize(user, community_id, :leave),
-             :ok <- Repo.remove(membership) do
-          Nosilence.CommunityStats.member_left(membership.community_id)
-          {:ok, membership}
-        end
+             :ok <- take_out(membership),
+             do: {:ok, membership}
       end)
 
     with {:ok, membership} <- left do
       Events.broadcast(membership.community_id, "member_removed", %{user_id: user.id})
+      Nosilence.Messaging.leave_groups(membership.community_id, user.id)
       Nosilence.GroupKeys.rotation_needed({:community, membership.community_id})
       :ok
     end
@@ -775,7 +787,8 @@ defmodule Nosilence.Communities do
       Repo.insert!(%Membership{
         community_id: invite.community_id,
         user_id: user.id,
-        role: "member"
+        role: "member",
+        timed_out_until: Nosilence.Moderation.take_timeout(invite.community_id, user.id)
       })
 
       Nosilence.CommunityStats.member_joined(invite.community_id, invite.id)
@@ -905,29 +918,34 @@ defmodule Nosilence.Communities do
   whose role does not allow it. Other contexts use this instead of reading
   memberships themselves.
   """
-  @timed_out_cannot [:send_message, :join_voice]
+  # A timeout leaves reading only (ADR 0034), a moderator as well (ADR 0205).
+  @timed_out_can [:view, :leave, :view_moderation_log, :review_reports]
 
   def authorize(%User{id: user_id}, community_id, action) do
     with {:ok, community_id} <- Ecto.UUID.cast(community_id),
          %Membership{} = membership <-
            Repo.get_by(Membership, community_id: community_id, user_id: user_id) do
-      cond do
-        not Policy.can?(membership, action) ->
-          {:error, :forbidden}
-
-        # A timeout leaves reading only (ADR 0034).
-        action in @timed_out_cannot and Nosilence.Moderation.timed_out?(membership) ->
-          {:error, {:timed_out, membership.timed_out_until}}
-
-        # The welcome screen's rules first (ADR 0125); reading is open.
-        action == :send_message and rules_pending?(membership) ->
-          {:error, :rules_not_accepted}
-
-        true ->
-          {:ok, membership}
-      end
+      with :ok <- allowed(membership, action), do: {:ok, membership}
     else
       _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "The same for a membership at hand: `:ok` or an error."
+  def allowed(%Membership{} = membership, action) do
+    cond do
+      not Policy.can?(membership, action) ->
+        {:error, :forbidden}
+
+      action not in @timed_out_can and Nosilence.Moderation.timed_out?(membership) ->
+        {:error, {:timed_out, membership.timed_out_until}}
+
+      # The welcome screen's rules first (ADR 0125); reading is open.
+      action == :send_message and rules_pending?(membership) ->
+        {:error, :rules_not_accepted}
+
+      true ->
+        :ok
     end
   end
 

@@ -53,6 +53,44 @@ defmodule Nosilence.WebhooksTest do
              Enum.filter(log, &(&1.action == "webhook"))
   end
 
+  test "a link stops with whoever held it, until it is renewed (ADR 0205)", ctx do
+    {hook, secret} = hook(ctx)
+    {:ok, other, others} = Webhooks.create(ctx.owner, ctx.text_channel.id, "Feed")
+    post = fn h, s -> Webhooks.execute(h.id, s, %{"content" => "hi"}) end
+    assert {:ok, _} = post.(hook, secret)
+
+    {:ok, _} = Moderation.timeout(ctx.owner, ctx.community.id, ctx.mod.id, 600)
+    assert {:error, {:timed_out, _}} = post.(hook, secret)
+    {:ok, _} = Moderation.timeout(ctx.owner, ctx.community.id, ctx.mod.id, 0)
+    assert {:ok, _} = post.(hook, secret)
+
+    {:ok, _} = Moderation.ban(ctx.owner, ctx.community.id, ctx.mod.id)
+    assert {:error, :not_found} = post.(hook, secret)
+    assert {:ok, _} = post.(other, others)
+    {:ok, hooks} = Webhooks.list(ctx.owner, ctx.text_channel.id)
+    assert [%{stopped: true}, %{stopped: false}] = Enum.map(hooks, &Webhooks.to_payload/1)
+
+    {:ok, renewed, fresh} = Webhooks.renew(ctx.owner, hook.id)
+    assert {:ok, _} = post.(renewed, fresh)
+    assert {:error, :not_found} = post.(renewed, secret)
+  end
+
+  test "a NUL character is refused, not an error of the server (ADR 0205)", ctx do
+    {hook, secret} = hook(ctx)
+
+    for body <- [
+          %{"content" => "x", "username" => "a\0b"},
+          %{"embeds" => [%{"title" => "a\0b"}]},
+          %{"content" => "x", "a\0" => 1}
+        ],
+        do:
+          assert(
+            json_conn()
+            |> post(~p"/api/hooks/#{hook.id}/#{secret}", Jason.encode!(body))
+            |> json_response(422)
+          )
+  end
+
   test "a channel holds up to ten webhooks", ctx do
     for n <- 1..10, do: hook(ctx, "Hook #{n}")
 

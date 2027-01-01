@@ -791,8 +791,6 @@ defmodule Nosilence.Social do
            Repo.get(ConversationMessage, id),
          {:ok, c} <- member_of(user, m.conversation_id),
          {:ok, poll} <- Polls.finish(m) do
-      Repo.update_all(from(x in ConversationMessage, where: x.id == ^m.id), set: [poll: poll])
-
       tell_members(c.id, "dm_poll_changed", %{
         message_id: m.id,
         conversation_id: c.id,

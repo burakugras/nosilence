@@ -243,7 +243,7 @@ msgstr ""
 msgid "This time is on now: end it instead."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:311
+#: lib/nosilence_web/controllers/fallback_controller.ex:321
 #, elixir-autogen, elixir-format
 msgid "This voice channel is full."
 msgstr ""
@@ -253,7 +253,7 @@ msgstr ""
 msgid "Too many codes tried."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:305
+#: lib/nosilence_web/controllers/fallback_controller.ex:315
 #, elixir-autogen, elixir-format
 msgid "Too many friend requests. Try again later."
 msgstr ""
@@ -312,17 +312,17 @@ msgstr ""
 msgid "Voice channels"
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:314
+#: lib/nosilence_web/controllers/fallback_controller.ex:324
 #, elixir-autogen, elixir-format
 msgid "Voice is unavailable right now."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:302
+#: lib/nosilence_web/controllers/fallback_controller.ex:312
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:343
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr ""
@@ -352,7 +352,7 @@ msgstr ""
 msgid "You are sending messages too fast."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:339
+#: lib/nosilence_web/controllers/fallback_controller.ex:349
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr ""
@@ -382,12 +382,12 @@ msgstr ""
 msgid "You can upload 500 MB a day. Try again tomorrow."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:308
+#: lib/nosilence_web/controllers/fallback_controller.ex:318
 #, elixir-autogen, elixir-format
 msgid "You cannot message this person."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:299
+#: lib/nosilence_web/controllers/fallback_controller.ex:309
 #, elixir-autogen, elixir-format
 msgid "You have already reported this."
 msgstr ""
@@ -426,6 +426,7 @@ msgid "general"
 msgstr ""
 
 #: lib/nosilence_web/controllers/fallback_controller.ex:269
+#: lib/nosilence_web/plugs/no_nul.ex:21
 #, elixir-autogen, elixir-format
 msgid "invalid %{field}"
 msgstr ""
@@ -651,7 +652,7 @@ msgstr ""
 msgid "No cheating, and no cheats shared here."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:322
+#: lib/nosilence_web/controllers/fallback_controller.ex:332
 #, elixir-autogen, elixir-format
 msgid "Read and accept this community's rules first."
 msgstr ""
@@ -671,7 +672,7 @@ msgstr ""
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:331
+#: lib/nosilence_web/controllers/fallback_controller.ex:341
 #, elixir-autogen, elixir-format
 msgid "Only moderators can write in this channel."
 msgstr ""
@@ -709,4 +710,9 @@ msgstr ""
 #: lib/nosilence_web/controllers/fallback_controller.ex:97
 #, elixir-autogen, elixir-format
 msgid "You can be in up to %{count} communities. Leave one first."
+msgstr ""
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:303
+#, elixir-autogen, elixir-format
+msgid "Nobody else runs this community, so nobody could look at this report. You can block them, or leave."
 msgstr ""

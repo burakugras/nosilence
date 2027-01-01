@@ -43,6 +43,8 @@ defmodule NosilenceWeb.World do
     first = confirmed_user_fixture()
     username_fixture(first, "first")
     :ok = join_fixture(owner, c, first)
+    # Someone besides the owner has to be there to look at reports (ADR 0205).
+    :ok = Communities.set_role(owner, c.id, first.id, "moderator")
     second = confirmed_user_fixture()
     {:ok, root} = send_text(owner, text.id, "root")
     {:ok, group} = Social.create_group(owner, friends(owner, [first, second]), "G")

@@ -39,6 +39,7 @@ defmodule Nosilence.Retention do
       community_emoji: fn -> Nosilence.CommunityEmoji.delete_unfinished() end,
       storage_leftovers: fn -> Nosilence.Storage.delete_leftovers() end,
       community_sounds: fn -> Nosilence.CommunitySounds.delete_unfinished() end,
+      kept_timeouts: fn -> Nosilence.Moderation.delete_old_timeouts() end,
       moderation_log: fn -> Nosilence.Moderation.delete_old_log() end,
       conversations: fn -> Nosilence.Social.delete_deserted() end,
       reports: fn -> Nosilence.Reports.delete_old() end,

@@ -42,6 +42,7 @@ defmodule Nosilence.Webhooks do
       field :avatar_version, :integer
       field :token_hash, :binary, redact: true
       field :last_used_at, :utc_datetime_usec
+      field :stopped_at, :utc_datetime_usec
       timestamps(type: :utc_datetime_usec)
     end
   end
@@ -101,10 +102,34 @@ defmodule Nosilence.Webhooks do
   def renew(%User{} = user, id) do
     with {:ok, hook, channel} <- managed(user, id) do
       secret = new_secret()
-      hook = hook |> Ecto.Changeset.change(token_hash: hash(secret)) |> Repo.update!()
+      # Who renews it is who holds the link from now on.
+      hook =
+        hook
+        |> Ecto.Changeset.change(token_hash: hash(secret), created_by: user.id, stopped_at: nil)
+        |> Repo.update!()
+
       logged(user, channel, "renewed", hook.name)
       {:ok, hook, secret}
     end
+  end
+
+  @doc """
+  Stops the links `user_id` holds in a community they were removed or banned
+  from (ADR 0205): a link needs no account. The webhooks stay, marked, until
+  a moderator makes a new link.
+  """
+  def stop_of(community_id, user_id) do
+    Repo.update_all(
+      from(h in Hook,
+        join: ch in Channel,
+        on: ch.id == h.channel_id,
+        where:
+          ch.community_id == ^community_id and h.created_by == ^user_id and is_nil(h.stopped_at)
+      ),
+      set: [stopped_at: DateTime.utc_now()]
+    )
+
+    :ok
   end
 
   @doc "Deletes a webhook. Its posts stay, under the name they were posted with."
@@ -136,7 +161,8 @@ defmodule Nosilence.Webhooks do
     with {:ok, hook} <- by_secret(id, secret),
          :ok <- pace(hook),
          {:ok, post} <- post_of(hook, body),
-         %Channel{} = channel <- Repo.get(Channel, hook.channel_id) do
+         %Channel{} = channel <- Repo.get(Channel, hook.channel_id),
+         :ok <- holder_may_write(hook, channel) do
       message =
         Repo.insert!(
           %Message{
@@ -187,7 +213,8 @@ defmodule Nosilence.Webhooks do
       name: h.name,
       avatar: h.avatar_version,
       created_at: h.inserted_at,
-      last_used_at: h.last_used_at
+      last_used_at: h.last_used_at,
+      stopped: not is_nil(h.stopped_at)
     }
   end
 
@@ -263,9 +290,24 @@ defmodule Nosilence.Webhooks do
 
   ## Helpers
 
+  # A timeout also holds for the links someone made (ADR 0205).
+  defp holder_may_write(%Hook{created_by: nil}, _channel), do: :ok
+
+  defp holder_may_write(hook, channel) do
+    member =
+      Repo.get_by(Communities.Membership,
+        community_id: channel.community_id,
+        user_id: hook.created_by
+      )
+
+    if member && Moderation.timed_out?(member),
+      do: {:error, {:timed_out, member.timed_out_until}},
+      else: :ok
+  end
+
   defp by_secret(id, secret) when is_binary(secret) do
     with {:ok, id} <- Ecto.UUID.cast(id),
-         %Hook{} = hook <- Repo.get(Hook, id),
+         %Hook{stopped_at: nil} = hook <- Repo.get(Hook, id),
          true <- Plug.Crypto.secure_compare(hook.token_hash, hash(secret)) do
       {:ok, hook}
     else
