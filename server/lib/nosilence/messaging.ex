@@ -479,8 +479,14 @@ defmodule Nosilence.Messaging do
          %Message{author_id: author} = message when author == user.id <- live(id),
          :ok <- not_a_poll(message),
          {:ok, channel, membership} <- message_channel(user, message.channel_id, :send_message),
+         # New words are writing (ADR 0212): not in an announcement channel.
+         :ok <- Communities.may_write(channel, membership),
          {:ok, sealed} <- sealed(channel, content, params),
          {:ok, ids, scope} <- validate_mentions(channel, membership, user, params),
+         # Still a reply: whom it answers stays named.
+         original = message.reply_to_id && Repo.get(Message, message.reply_to_id),
+         ids =
+           notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1)),
          {1, [message]} <- count_edit(message.id, sealed, ids, scope) do
       message = Map.put(message, :author, user)
       Events.broadcast(channel.community_id, "message_updated", to_payload(message))
@@ -489,9 +495,8 @@ defmodule Nosilence.Messaging do
       %Message{} -> {:error, :forbidden}
       {0, []} -> {:error, :edit_limit}
       {:error, %Ecto.Changeset{}} = error -> error
-      {:error, :forbidden} -> {:error, :forbidden}
-      {:error, :stale_key} -> {:error, :stale_key}
-      {:error, {:invalid, _}} = error -> error
+      # Why it may not be: a timeout, the rules, an announcement channel.
+      {:error, _} = error -> error
       _ -> {:error, :not_found}
     end
   end
@@ -841,7 +846,20 @@ defmodule Nosilence.Messaging do
 
   @doc false
   # Shared with conversations: `field` names the channel or the conversation.
+  # In turn (ADR 0212): of many pins at once, only as many as there is room for.
   def set_pin(schema, field, message, pin?) do
+    place = Map.fetch!(message, field)
+    holder = if field == :channel_id, do: Communities.Channel, else: Nosilence.Social.Conversation
+
+    Repo.in_turn(holder, place, fn ->
+      case Repo.get(schema, message.id, log: false) do
+        nil -> {:error, :not_found}
+        message -> set_pin_now(schema, field, message, pin?)
+      end
+    end)
+  end
+
+  defp set_pin_now(schema, field, message, pin?) do
     cond do
       pin? == not is_nil(message.pinned_at) ->
         {:ok, message, false}

@@ -43,6 +43,11 @@ export default {
   cancel: 'Cancel',
   confirmYourEmail: 'Confirm your email',
   confirming: 'Confirming…',
+  confirmWithPassword:
+    'An account was created for <strong>{{email}}</strong>. To finish, enter the password you chose when signing up.',
+  confirmAndSignIn: 'Confirm and sign in',
+  confirm: 'Confirm',
+  notYouCloseThis: 'If you did not create this account, just close this page.',
   yourEmailIsConfirmed: 'Your email is confirmed.',
   signIn: 'Sign in',
   askForANewLink: 'Ask for a new link',

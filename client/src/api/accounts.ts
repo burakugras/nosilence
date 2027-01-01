@@ -62,8 +62,23 @@ export async function register({ password, ...data }: Registration) {
   })
 }
 
-export const confirmEmail = (token: string) =>
-  request<{ status: string }>('/api/accounts/confirm', { method: 'POST', body: { token } })
+/** Whose sign-up a confirmation link finishes, and the salt of its password (ADR 0212). */
+export type Confirmation = { email: string; key_salt: string }
+
+export const checkConfirmation = (token: string) =>
+  request<Confirmation>('/api/accounts/confirm/check', { method: 'POST', body: { token } })
+
+/**
+ * Confirms the address with the password chosen at sign-up (ADR 0212). The
+ * click alone is not enough: the account may be someone else's making.
+ */
+export async function confirmEmail(token: string, password: string, salt: string) {
+  const { login } = await passwordKeys(password, salt)
+  return request<{ status: string }>('/api/accounts/confirm', {
+    method: 'POST',
+    body: { token, password: login },
+  })
+}
 
 export const resendConfirmation = (email: string) =>
   request<{ status: string }>('/api/accounts/confirm/resend', { method: 'POST', body: { email } })

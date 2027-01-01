@@ -203,18 +203,20 @@ defmodule NosilenceWeb.Gateway.CommunityChannel do
         {:reply, :ok, socket}
 
       true ->
-        case Communities.authorize_channel(socket.assigns.user, channel_id, :send_message) do
-          {:ok, %{community_id: cid}, _} when cid == socket.assigns.community_id ->
-            broadcast_from(socket, "typing", %{
-              channel_id: channel_id,
-              user_id: socket.assigns.user.id,
-              display_name: profile.display_name
-            })
+        with {:ok, %{community_id: cid} = channel, membership}
+             when cid == socket.assigns.community_id <-
+               Communities.authorize_channel(socket.assigns.user, channel_id, :send_message),
+             # Nobody types where they cannot write (ADR 0212).
+             :ok <- Communities.may_write(channel, membership) do
+          broadcast_from(socket, "typing", %{
+            channel_id: channel_id,
+            user_id: socket.assigns.user.id,
+            display_name: profile.display_name
+          })
 
-            {:reply, :ok, assign(socket, :typing_at, Map.put(sent, channel_id, now))}
-
-          _ ->
-            {:reply, {:error, %{reason: "not_found"}}, socket}
+          {:reply, :ok, assign(socket, :typing_at, Map.put(sent, channel_id, now))}
+        else
+          _ -> {:reply, {:error, %{reason: "not_found"}}, socket}
         end
     end
   end

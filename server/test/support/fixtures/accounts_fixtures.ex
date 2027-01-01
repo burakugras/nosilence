@@ -42,7 +42,8 @@ defmodule Nosilence.AccountsFixtures do
   # Confirms through the emailed link, like a real user, which also consumes that email.
   def confirmed_user_fixture(attrs \\ %{}) do
     user = user_fixture(attrs)
-    {:ok, user} = user.email |> token_from_email() |> Accounts.confirm_user()
+    password = attrs["password"] || valid_password()
+    {:ok, user} = user.email |> token_from_email() |> Accounts.confirm_user(password)
     user
   end
 

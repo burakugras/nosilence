@@ -262,6 +262,10 @@ defmodule Nosilence.Social do
         if f = friendship(user.id, other_id), do: Repo.remove(f)
       end)
 
+      # Their call ends for the one who blocks, as if they hung up (ADR 0212).
+      if c = Repo.get_by(Conversation, direct_key: direct_key([user.id, other_id])),
+        do: Nosilence.Voice.leave_call(c.id, user.id)
+
       notify_friends([user.id, other_id])
       :ok
     else
@@ -315,8 +319,7 @@ defmodule Nosilence.Social do
     with {:ok, other_id} <- Ecto.UUID.cast(other_id),
          %User{} = other <- Repo.get(User, other_id),
          true <- other.id != user.id do
-      {low, high} = order(user.id, other.id)
-      key = "#{low}:#{high}"
+      key = direct_key([user.id, other.id])
 
       # An existing conversation opens whenever the user may still write in it
       # (they may reply to someone who wrote to them); a new one needs the
@@ -379,6 +382,8 @@ defmodule Nosilence.Social do
          {:ok, current, new} <-
            Repo.in_turn(Conversation, c.id, fn -> add_rows(user, c.id, ids) end) do
       conversation_changed(c.id, current ++ new)
+      # A call going on there is theirs to join as well.
+      Nosilence.Calls.members_added(c.id, new)
       # Members' apps give them the keys, history included (ADR 0031, Burak: A).
       for id <- new, do: Nosilence.GroupKeys.keys_needed({:conversation, c.id}, id)
       :ok
@@ -420,8 +425,9 @@ defmodule Nosilence.Social do
   end
 
   @doc """
-  Leaves a group, or (its creator) removes someone. Direct conversations
-  cannot be left: each side simply stops writing.
+  Leaves a group, or (its owner) removes someone. The owner is who made it;
+  when they leave, whoever has been in it longest (ADR 0212). Direct
+  conversations cannot be left: each side simply stops writing.
   """
   def remove_member(%User{} = user, conversation_id, member_id) do
     with {:ok, %Conversation{kind: "group"} = c} <- member_of(user, conversation_id),
@@ -430,7 +436,7 @@ defmodule Nosilence.Social do
          {:ok, before, left} <-
            Repo.in_turn(Conversation, c.id, fn -> remove_row(c, member_id) end) do
       # Out of the group: out of its call too (ADR 0110).
-      Nosilence.Calls.member_removed(c.id, member_id)
+      Nosilence.Voice.leave_call(c.id, member_id)
 
       if left != [] do
         conversation_changed(c.id, before)
@@ -457,11 +463,29 @@ defmodule Nosilence.Social do
       )
 
       left = before -- [member_id]
-      if left == [], do: Repo.remove(c)
+      if left == [], do: Repo.remove(c), else: hand_on(c.id, left)
       {:ok, before, left}
     else
       {:error, :not_found}
     end
+  end
+
+  # A group always has an owner who is in it: someone has to be able to take
+  # people out of it.
+  defp hand_on(conversation_id, left) do
+    longest =
+      from m in ConversationMember,
+        where: m.conversation_id == ^conversation_id,
+        order_by: [m.inserted_at, m.user_id],
+        limit: 1,
+        select: m.user_id
+
+    Repo.update_all(
+      from(c in Conversation,
+        where: c.id == ^conversation_id and (is_nil(c.owner_id) or c.owner_id not in ^left)
+      ),
+      set: [owner_id: Repo.one(longest)]
+    )
   end
 
   @doc "Account deletion: the user leaves every group they are in (ADR 0031)."
@@ -652,10 +676,16 @@ defmodule Nosilence.Social do
            Repo.get(ConversationMessage, id),
          :ok <- Messaging.not_a_poll(m),
          true <- is_nil(m.call) || {:error, {:invalid, "call"}},
-         {:ok, _} <- member_of(user, m.conversation_id),
+         {:ok, c} <- member_of(user, m.conversation_id),
+         # New words are writing (ADR 0212): not past a block.
+         :ok <- may_still_write(user, c),
          {:ok, sealed} <-
-           Nosilence.GroupKeys.sealed({:conversation, m.conversation_id}, content, mentions),
-         {:ok, ids} <- conversation_mentions(m.conversation_id, user.id, mentions),
+           Nosilence.GroupKeys.sealed({:conversation, c.id}, content, mentions),
+         {:ok, ids} <- conversation_mentions(c.id, user.id, mentions),
+         # Still a reply: whom it answers stays named.
+         original = m.reply_to_id && Repo.get(ConversationMessage, m.reply_to_id),
+         members = member_ids_of(c.id),
+         ids = Messaging.notify_replied(ids, original, user, &(&1 in members)),
          {1, [m]} <- count_edit(m.id, sealed, ids) do
       m = Map.put(m, :author, user)
       tell_members(m.conversation_id, "dm_updated", to_payload(m))
@@ -1168,6 +1198,12 @@ defmodule Nosilence.Social do
   end
 
   defp accept_row(f), do: f |> Ecto.Changeset.change(status: "accepted") |> Repo.update!()
+
+  # What a direct conversation is found by: its two people, in one order.
+  defp direct_key([a, b]) do
+    {low, high} = order(a, b)
+    "#{low}:#{high}"
+  end
 
   defp order(a, b) when a < b, do: {a, b}
   defp order(a, b), do: {b, a}

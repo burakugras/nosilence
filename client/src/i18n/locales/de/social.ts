@@ -13,7 +13,7 @@ export default {
   notificationsAndPinning: 'Benachrichtigungen und Anheften',
   somethingWentWrongPleaseTry: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   groupMembers: 'Gruppenmitglieder',
-  creator: 'Ersteller',
+  groupOwner: 'Eigentümer',
   remove: 'Entfernen',
   renameGroup: 'Gruppe umbenennen',
   groupName: 'Gruppenname',

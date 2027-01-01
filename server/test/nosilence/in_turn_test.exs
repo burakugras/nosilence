@@ -13,7 +13,7 @@ defmodule Nosilence.InTurnTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Nosilence.{Accounts, AccountSecurity, Communities, Moderation, Repo, Social}
-  alias Nosilence.ScheduledMessages
+  alias Nosilence.{Messaging, MessagingFixtures, ScheduledMessages}
   alias Nosilence.Communities.{Channel, Community, Membership, OwnershipTransfer, Succession}
   alias Nosilence.Social.Conversation
 
@@ -90,6 +90,21 @@ defmodule Nosilence.InTurnTest do
   end
 
   defp other(u, a, b), do: if(u.id == a.id, do: b.id, else: a.id)
+
+  test "of many pins at once, only as many as there is room for (ADR 0212)", %{a: a} do
+    {channel, ids} =
+      real(fn ->
+        channel = community_fixture(a, "Club").text_channel
+
+        {channel,
+         for(n <- 1..9, do: elem(MessagingFixtures.send_text(a, channel.id, "#{n}"), 1).id)}
+      end)
+
+    results = together(for id <- ids, do: fn -> Messaging.pin(a, id, true) end)
+    assert Enum.count(results, &(&1 == :ok)) == Messaging.max_pins()
+    {:ok, pinned} = real(fn -> Messaging.list_pinned(a, channel.id) end)
+    assert length(pinned) == Messaging.max_pins()
+  end
 
   test "kicking, leaving and banning at once is one of them", %{a: a, b: b} do
     club = club(a, [b])

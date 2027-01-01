@@ -13,7 +13,7 @@ export default {
   notificationsAndPinning: 'Уведомления и закрепление',
   somethingWentWrongPleaseTry: 'Что-то пошло не так. Попробуйте ещё раз.',
   groupMembers: 'Участники группы',
-  creator: 'создатель',
+  groupOwner: 'владелец',
   remove: 'Убрать',
   renameGroup: 'Переименовать группу',
   groupName: 'Название группы',

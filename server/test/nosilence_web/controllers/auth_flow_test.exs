@@ -35,8 +35,21 @@ defmodule NosilenceWeb.AuthFlowTest do
     assert json_response(blocked, 403)["error"] =~ "confirm"
 
     token = token_from_email("flow@example.com")
-    confirmed = build_conn() |> json_conn() |> post(~p"/api/accounts/confirm", %{token: token})
-    assert json_response(confirmed, 200)
+    asked = fn path, body -> build_conn() |> json_conn() |> post(path, body) end
+
+    # The page of the link: whose account it is, and then its password (ADR 0212).
+    assert %{"email" => "flow@example.com", "key_salt" => salt} =
+             json_response(asked.(~p"/api/accounts/confirm/check", %{token: token}), 200)
+
+    assert salt == key_salt()
+    wrong = %{token: token, password: "not the one chosen"}
+    refused = json_response(asked.(~p"/api/accounts/confirm", wrong), 422)
+    assert %{"errors" => %{"password" => [_]}} = refused
+
+    assert json_response(asked.(~p"/api/accounts/confirm", %{token: token}), 422)
+    right = %{token: token, password: valid_password()}
+    assert json_response(asked.(~p"/api/accounts/confirm", right), 200)
+    assert json_response(asked.(~p"/api/accounts/confirm/check", %{token: token}), 422)
 
     signed_in =
       build_conn()

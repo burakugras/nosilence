@@ -43,6 +43,11 @@ export default {
   cancel: 'Abbrechen',
   confirmYourEmail: 'Bestätige deine E-Mail',
   confirming: 'Wird bestätigt…',
+  confirmWithPassword:
+    'Für <strong>{{email}}</strong> wurde ein Konto erstellt. Gib zum Abschluss das Passwort ein, das du bei der Registrierung gewählt hast.',
+  confirmAndSignIn: 'Bestätigen und anmelden',
+  confirm: 'Bestätigen',
+  notYouCloseThis: 'Wenn du dieses Konto nicht erstellt hast, schließe einfach diese Seite.',
   yourEmailIsConfirmed: 'Deine E-Mail ist bestätigt.',
   signIn: 'Anmelden',
   askForANewLink: 'Neuen Link anfordern',

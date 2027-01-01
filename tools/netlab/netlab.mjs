@@ -250,7 +250,10 @@ async function account(name) {
     if (reg.status !== 201) throw new Error(`could not create ${name}: ${JSON.stringify(reg.json)}`)
     const box = await (await fetch(`${API}/dev/mailbox/json`)).json()
     const mail = box.data.find((m) => m.to.includes(creds.email))
-    await api('/api/accounts/confirm', { method: 'POST', body: { token: /token=([\w-]+)/.exec(mail.text_body)[1] } })
+    await api('/api/accounts/confirm', {
+      method: 'POST',
+      body: { token: /token=([\w-]+)/.exec(mail.text_body)[1], password: loginKey(creds.password, key_salt) },
+    })
     state[name] = creds
     saveState()
   }

@@ -80,10 +80,32 @@ defmodule Nosilence.Accounts do
     end)
   end
 
-  @doc "Confirms the email behind a confirmation token. Tokens work once."
-  def confirm_user(token) when is_binary(token) do
+  @doc """
+  The unconfirmed account behind a confirmation link, for the page that asks
+  for its password: `{:ok, user}` or `{:error, :invalid_token}`.
+  """
+  def confirmation(token) when is_binary(token) do
     with {:ok, query} <- UserToken.verify_query(token, "confirm"),
-         %User{} = user <- Repo.one(query),
+         # Confirmed meanwhile, by a new password or Google: nothing to ask.
+         %User{confirmed_at: nil} = user <- Repo.one(query) do
+      {:ok, user}
+    else
+      _ -> {:error, :invalid_token}
+    end
+  end
+
+  def confirmation(_), do: {:error, :invalid_token}
+
+  @doc """
+  Confirms the email behind a confirmation token, which works once, with the
+  password chosen at sign-up (ADR 0212): the link shows that the address is
+  theirs, the password that the account is. Without it, whoever signed up with
+  someone else's address would be let in by that person's click.
+  `{:error, :wrong_password}` leaves the link as it is.
+  """
+  def confirm_user(token, password) do
+    with {:ok, user} <- confirmation(token),
+         true <- User.valid_password?(user, password) || {:error, :wrong_password},
          {:ok, %{user: user}} <-
            Multi.new()
            |> Multi.update(:user, User.confirm_changeset(user))
@@ -91,6 +113,7 @@ defmodule Nosilence.Accounts do
            |> Repo.transaction() do
       {:ok, user}
     else
+      {:error, :wrong_password} -> {:error, :wrong_password}
       _ -> {:error, :invalid_token}
     end
   end

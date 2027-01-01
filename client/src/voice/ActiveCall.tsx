@@ -18,7 +18,7 @@ import { conversationsNow } from '../social/conversationsStore'
 import type { OnlineMember } from '../gateway/types'
 import { play } from '../sounds/sounds'
 import { reportCallPeople, useScreenShare } from './screenShare'
-import { useControls } from './callState'
+import { useCallState, useControls } from './callState'
 import { watchAway } from './away'
 import { streamSounds, type StreamPresence } from './streamSounds'
 import { noteCalled, takeCallOver } from './ready'
@@ -158,6 +158,14 @@ function ConversationCallHolder({ call }: { call: ConversationCall }) {
   const { sharing, watching } = useScreenShare()
   const { muted, deafened, away } = useControls()
   useEffect(() => watchAway(call.join.identity), [call.join.identity])
+
+  // Out of the group, or a block between the two (ADR 0212): the call is left
+  // at once, as a channel's is, whichever of the two servers says it first.
+  const { status } = useCallState()
+  const removed = status?.state === 'ended' && status.reason === 'removed'
+  useEffect(() => {
+    if (removed) endCall()
+  }, [removed])
 
   // The people in the call, shaped as a channel's, for the stream and its sounds.
   const before = useRef<StreamPresence[]>(undefined)

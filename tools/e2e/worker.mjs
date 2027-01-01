@@ -103,9 +103,19 @@ async function run(s) {
 /**
  * Each scenario starts from the same page, however the last one ended (one
  * that failed did not put its window's size back): out of any call, online,
- * nothing intercepted.
+ * nothing intercepted, nothing still being sent. The app holds on to its page
+ * while a message is on its way (ADR 0206): left then, the next scenario's
+ * first page would not open.
  */
 async function tidy(page) {
+  await page
+    .waitForFunction(
+      () =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      null,
+      { timeout: 5_000 },
+    )
+    .catch(() => {});
   await page.context().setOffline(false);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.context().unrouteAll({ behavior: "ignoreErrors" });

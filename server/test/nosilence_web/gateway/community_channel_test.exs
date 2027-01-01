@@ -257,6 +257,20 @@ defmodule NosilenceWeb.Gateway.CommunityChannelTest do
     end
   end
 
+  test "nobody types in an announcement channel they cannot write in (ADR 0212)", ctx do
+    ch = ctx.text_channel.id
+    {:ok, _} = Nosilence.Communities.set_announcement(ctx.owner, ch, true)
+    socket = join_community(ctx.member, ctx.community)
+    _ = :sys.get_state(socket.channel_pid)
+    assert_reply push(socket, "typing", %{"channel_id" => ch}), :error
+    refute_broadcast "typing", %{}
+
+    socket = join_community(ctx.owner, ctx.community)
+    _ = :sys.get_state(socket.channel_pid)
+    assert_reply push(socket, "typing", %{"channel_id" => ch}), :ok
+    assert_broadcast "typing", %{channel_id: ^ch}
+  end
+
   describe "microphone and sound off (ADR 0082)" do
     test "show in the presence while in voice, and reset with the call", ctx do
       socket = join_community(ctx.member, ctx.community)

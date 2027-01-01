@@ -289,3 +289,18 @@ describe('reactions and mentions in the chat (ADR 0017)', () => {
     expect(new Set(numbers()).size).toBe(4)
   })
 })
+
+describe('where the user cannot write (ADR 0212)', () => {
+  const mine = () => message({ author: { id: 'a', display_name: 'Ayşe' } })
+
+  it('their own messages have no edit button, and deleting stays', async () => {
+    setup([mine()], undefined, 'Only the owner and moderators write here.')
+    expect(await screen.findByRole('button', { name: 'Delete message' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull()
+  })
+
+  it('where they can, they edit', async () => {
+    setup([mine()])
+    expect(await screen.findByRole('button', { name: 'Edit message' })).toBeInTheDocument()
+  })
+})

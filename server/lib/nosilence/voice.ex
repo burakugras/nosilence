@@ -78,6 +78,20 @@ defmodule Nosilence.Voice do
   end
 
   @doc """
+  Takes the user out of the call going on in a conversation, if one is: off its
+  gateway topic, no longer rung, and out of its room.
+  """
+  def leave_call(conversation_id, user_id) do
+    going_on? = Nosilence.Calls.beginning(conversation_id) != nil
+    Nosilence.Calls.member_removed(conversation_id, user_id)
+
+    if going_on?,
+      do: Nosilence.Repo.after_commit(fn -> remove_from_rooms([conversation_id], user_id) end)
+
+    :ok
+  end
+
+  @doc """
   Removes a user from the given voice rooms (after they lose access).
   Best effort: their token would also expire, so a LiveKit outage only logs.
   """

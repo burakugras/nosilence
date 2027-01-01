@@ -281,6 +281,64 @@ defmodule NosilenceWeb.Gateway.CallTest do
     assert_receive {:DOWN, ^ref, _, _, _}
   end
 
+  test "someone added while the call goes on sees it and may join (ADR 0212)", ctx do
+    new = confirmed_user_fixture(%{"display_name" => "New"})
+    {:ok, :requested} = Social.request_friend(ctx.owner, {:id, new.id})
+    :ok = Social.accept_friend(new, ctx.owner.id)
+    id = ctx.group.id
+    call(ctx.owner, id)
+    {:ok, _, _} = join_call(ctx.owner, id)
+
+    listen(new)
+    :ok = Social.add_members(ctx.owner, id, [new.id])
+    topic = Events.user_topic(new.id)
+
+    assert_receive %Broadcast{topic: ^topic, event: "call_state", payload: %{active: true}}
+    assert %{"started" => false} = json_response(call(new, id), 200)
+    assert {:ok, _, _} = join_call(new, id)
+  end
+
+  test "a block takes whoever blocks out of the call, and the other one cannot come after them",
+       ctx do
+    {:ok, %{id: id}} = Social.open_direct(ctx.owner, ctx.member.id)
+    call(ctx.owner, id)
+    {:ok, _, owner_socket} = join_call(ctx.owner, id)
+    call(ctx.member, id)
+    {:ok, _, member_socket} = join_call(ctx.member, id)
+    Process.unlink(owner_socket.channel_pid)
+    ref = Process.monitor(owner_socket.channel_pid)
+
+    :ok = Social.block(ctx.owner, ctx.member.id)
+    assert_receive {:DOWN, ^ref, _, _, _}
+    # Out of the room as well, not only out of its messages.
+    owner_id = ctx.owner.id
+    assert_receive {:livekit, "RemoveParticipant", %{"room" => ^id, "identity" => ^owner_id}, _}
+    assert Nosilence.Calls.for_user(owner_id) == []
+    # The other one sees them gone, as when someone hangs up.
+    member_id = ctx.member.id
+    assert [%{people: [%{id: ^member_id}]}] = Nosilence.Calls.for_user(member_id)
+
+    for user <- [ctx.owner, ctx.member], do: assert({:error, _} = join_call(user, id))
+    leave_and_wait(member_socket)
+    assert Nosilence.Calls.for_user(member_id) == []
+  end
+
+  test "a block while it rings: it rings no longer, whoever called", ctx do
+    {:ok, %{id: id}} = Social.open_direct(ctx.owner, ctx.member.id)
+    call(ctx.owner, id)
+    listen(ctx.member)
+    :ok = Social.block(ctx.member, ctx.owner.id)
+    assert_receive %Broadcast{event: "call_ring_end", payload: %{conversation_id: ^id}}
+
+    # The caller blocks before their own device was in.
+    {:ok, %{id: id}} = Social.open_direct(ctx.owner, ctx.other.id)
+    call(ctx.owner, id)
+    listen(ctx.other)
+    :ok = Social.block(ctx.owner, ctx.other.id)
+    assert_receive %Broadcast{event: "call_ring_end", payload: %{conversation_id: ^id}}
+    assert Nosilence.Calls.for_user(ctx.other.id) == []
+  end
+
   test "a block stops a direct call", ctx do
     {:ok, direct} = Social.open_direct(ctx.owner, ctx.member.id)
     assert %{"started" => true} = json_response(call(ctx.owner, direct.id), 200)

@@ -58,6 +58,7 @@ defmodule NosilenceWeb.Router do
 
     post "/accounts", AccountController, :register
     post "/accounts/confirm", AccountController, :confirm
+    post "/accounts/confirm/check", AccountController, :check_confirmation
     post "/accounts/confirm/resend", AccountController, :resend_confirmation
     post "/accounts/password-reset", AccountController, :request_password_reset
     post "/accounts/password-reset/confirm", AccountController, :reset_password

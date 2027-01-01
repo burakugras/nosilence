@@ -11,8 +11,8 @@ import { reportCall, resetControlsForTests } from './callState'
 
 // The real room needs LiveKit; this stand-in only reports "connected".
 vi.mock('./VoiceRoom', () => ({
-  VoiceRoom: ({ onConnected }: { onConnected: () => void }) => {
-    queueMicrotask(onConnected)
+  VoiceRoom: ({ onConnected }: { onConnected?: () => void }) => {
+    if (onConnected) queueMicrotask(onConnected)
     return null
   },
 }))
@@ -167,6 +167,22 @@ describe('the ongoing call', () => {
     act(() => reportCall({ status: { state: 'ended', reason: 'failed' } }))
     expect(screen.getByText(/could not be encrypted/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Leave call' }))
+    expect(screen.queryByRole('region', { name: 'Voice call' })).toBeNull()
+  })
+
+  it("a conversation's call is left at once when the user is out of it (ADR 0212)", () => {
+    renderCall()
+    act(() =>
+      startCall({
+        kind: 'conversation',
+        conversationId: 'd1',
+        name: 'Cem',
+        join: call.join,
+        startedAt: 0,
+      }),
+    )
+    expect(screen.getByRole('region', { name: 'Voice call' })).toBeInTheDocument()
+    act(() => reportCall({ status: { state: 'ended', reason: 'removed' } }))
     expect(screen.queryByRole('region', { name: 'Voice call' })).toBeNull()
   })
 

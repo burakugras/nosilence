@@ -240,7 +240,18 @@ export default function App({ loadUser = currentUser }: Props) {
   if (path === '/confirm')
     return (
       <AuthLayout>
-        <ConfirmPage token={params.get('token')} />
+        <ConfirmPage
+          token={params.get('token')}
+          // Someone is signed in here already: their app stays as it is.
+          onSignedIn={
+            user
+              ? undefined
+              : (signedInUser) => {
+                  setUser(signedInUser)
+                  navigate('/', { replace: true })
+                }
+          }
+        />
       </AuthLayout>
     )
   if (path === '/reset-password')

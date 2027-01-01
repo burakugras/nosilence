@@ -61,13 +61,13 @@ defmodule NosilenceWeb.Gateway.VoiceChannel do
   def join("call:" <> conversation_id, %{"key_package" => key_package}, socket) do
     user = socket.assigns.user
 
-    with {:ok, id} <- Ecto.UUID.cast(conversation_id),
-         true <- Nosilence.Social.member?(user, id),
+    # Those who may call there (ADR 0212): members, and no block between the two.
+    with {:ok, %{id: id}} <- Nosilence.Social.call_targets(user, conversation_id),
          {:ok, key_package} <- decode(key_package, @max_key_package),
          :ok <- NosilenceWeb.Gateway.Socket.follow_session(socket),
          :ok <- Nosilence.Calls.connect(id, user.id, self()),
          # Asked again now that a removal is heard (ADR 0189).
-         true <- Nosilence.Social.member?(user, id),
+         {:ok, _} <- Nosilence.Social.call_targets(user, id),
          {action, group_id} when is_binary(group_id) <-
            Group.join(id, user.id, self(), key_package),
          group when is_reference(group) <- Group.monitor(id),
