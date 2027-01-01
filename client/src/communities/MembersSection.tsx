@@ -169,7 +169,7 @@ export function MembersSection({
                     {statusLabel(online.has(m.user_id) ? 'online' : 'offline')}
                   </span>
                   <span className="member-who">
-                    <strong>{m.display_name}</strong>
+                    <strong title={m.display_name}>{m.display_name}</strong>
                     {isTimedOut(m) && m.timed_out_until ? (
                       <span className="timed-out-until">
                         {t('communities.timedOutUntil', {
@@ -177,7 +177,11 @@ export function MembersSection({
                         })}
                       </span>
                     ) : (
-                      m.username && <span className="muted">@{m.username}</span>
+                      m.username && (
+                        <span className="muted" title={`@${m.username}`}>
+                          @{m.username}
+                        </span>
+                      )
                     )}
                   </span>
                 </span>

@@ -349,7 +349,7 @@ export default {
   escapeCancelsARecordingStops: 'Escape отменяет. Запись сама остановится через 3 минуты.',
   enterToSendShiftEnter: 'Enter — отправить, Shift+Enter — новая строка',
   slowModeYouCanSend: 'Медленный режим: снова отправить можно через {{value}}',
-  slowModeOneMessageEvery: 'Медленный режим: одно сообщение раз в {{value}}',
+  slowModeOneMessageEvery: 'Медленный режим: между сообщениями {{value}}',
   gifs: 'GIF',
   reactedWith: '{{text}}: реакция {{name}}',
   stickerRemoved: 'Стикер удалён',

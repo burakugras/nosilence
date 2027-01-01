@@ -18,6 +18,13 @@ describe('no English left in code (ADR 0089)', () => {
     expect(found).toEqual([])
   })
 
+  it('no plural made by adding an s (ADR 0211)', () => {
+    const found = files.flatMap(([f, text]) =>
+      [...text.matchAll(/\$\{[^}]+\} \$\{[^}]+\}s\b/g)].map((m) => `${f}: ${m[0]}`),
+    )
+    expect(found).toEqual([])
+  })
+
   it('no English words after a value in a template string', () => {
     const words = '(interested|members?|votes?|messages?|people|unread|more|ago)'
     const pattern = new RegExp(`\\$\\{[^}]+\\} ${words}\\b`, 'g')

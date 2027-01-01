@@ -87,7 +87,9 @@ export function MembersColumn() {
         >
           <Avatar id={m.user_id} name={m.display_name} avatar={m.avatar} status={status} />
           <span className="name-and-status">
-            <span className="name">{m.display_name}</span>
+            <span className="name" title={m.display_name}>
+              {m.display_name}
+            </span>
             {/* Playing says more than the status text, and only while it lasts. */}
             {isOnline && p?.game ? (
               <GameLine game={p.game} />
@@ -95,13 +97,21 @@ export function MembersColumn() {
               text && <span className="status-text">{text}</span>
             )}
           </span>
-          {m.role !== 'member' && <span className="badge">{roleLabel(m.role)}</span>}
-          {canModerate && isTimedOut(m) && (
-            <span className="timed-out" title={t('communities.timedOut')}>
-              <Icon name="clock" />
-              <span className="visually-hidden">{t('communities.timedOut')}</span>
-            </span>
-          )}
+          {/* Small marks, so the room is the name's (ADR 0211). */}
+          <span className="member-marks">
+            {canModerate && isTimedOut(m) && (
+              <span className="timed-out" title={t('communities.timedOut')}>
+                <Icon name="clock" />
+                <span className="visually-hidden">{t('communities.timedOut')}</span>
+              </span>
+            )}
+            {m.role !== 'member' && (
+              <span className="member-role" title={roleLabel(m.role)}>
+                <Icon name={m.role === 'owner' ? 'crown' : 'shield'} />
+                <span className="visually-hidden">{roleLabel(m.role)}</span>
+              </span>
+            )}
+          </span>
           {/* Last, so the name starts with the visible text (WCAG 2.5.3, ADR 0059). */}
           <span className="visually-hidden">, {statusLabel(status)}</span>
         </button>

@@ -114,7 +114,7 @@ export default {
   groupPeople_many: 'Группа: {{count}} человек',
   groupPeople_other: 'Группа: {{count}} человека',
   searchYourFriends: 'Поиск среди друзей',
-  wantsToBeYourFriend: 'Хочет с вами дружить',
+  wantsToBeYourFriend: 'Хочет дружить',
   rightNow: 'Сейчас',
   lastMessage: 'Последнее сообщение',
   sharedCommunities: 'Общие сообщества',

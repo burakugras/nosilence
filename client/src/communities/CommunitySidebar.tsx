@@ -377,7 +377,7 @@ export function CommunitySidebar({
           aria-expanded={!!menuAnchor}
           onClick={(e) => setMenuAnchor(menuAnchor ? null : e.currentTarget)}
         >
-          <span>{community.name}</span>
+          <span title={community.name}>{community.name}</span>
           {waitingReports > 0 && (
             <span
               className="report-badge"

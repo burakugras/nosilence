@@ -124,9 +124,10 @@
   gap: var(--space-1);
 }
 
-/* Too narrow for three columns (a small window): the name and role on one
-   line, the tools under them (ADR 0154). */
-@container settings (max-width: 600px) {
+/* Too narrow for three columns (a small window, or large text: an em here is
+   the page's own text size): the name and role on one line, the tools under
+   them (ADR 0154, 0211). */
+@container settings (max-width: 44em) {
   .member-grid {
     grid-template-columns: minmax(0, 1fr) auto;
   }
