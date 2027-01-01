@@ -372,6 +372,12 @@ button.voice-person:focus-visible {
   position: relative;
 }
 
+/* Smaller buttons leave the name room for a first and a last one (ADR 0209). */
+.user-panel > .icon-button {
+  width: 28px;
+  margin-left: -2px;
+}
+
 /* The person's own colours, in a thin strip along the panel's foot (ADR 0093). */
 .user-panel::after {
   content: '';

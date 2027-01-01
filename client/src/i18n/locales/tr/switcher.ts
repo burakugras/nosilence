@@ -4,7 +4,7 @@ export default {
   whereTo: 'Nereye?',
   whereToAChannelA: 'Nereye? Bir kanal, topluluk ya da kişi',
   unreadAndRecent: 'Okunmamış ve son',
-  recent: 'Son',
+  recent: 'Son açılanlar',
   places: 'Yerler',
   unread: '{{mentions}} okunmamış',
   unread2: 'Okunmamış',

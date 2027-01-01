@@ -111,7 +111,7 @@ export default {
   voice: 'Ses',
   talkingInNow: 'Şu an {{name}} odasında konuşuluyor',
   youAreHere: 'Buradasın',
-  textChannels: 'Yazı kanalları',
+  textChannels: 'Metin kanalları',
   joinFromTheLobby: 'Lobiden {{name}} odasına katıl',
   unread: '{{count}} okunmamış',
   text: 'Metin',
@@ -551,7 +551,7 @@ export default {
   sendingInvite: 'Gönderiliyor…',
   friendInvited: 'Davet edildi',
   friendJoined: 'Katıldı',
-  noFriendsToInvite: 'Henüz davet edecek arkadaşın yok. Bunun yerine bağlantıyı paylaş.',
+  noFriendsToInvite: 'Henüz davet edecek arkadaşın yok.',
   allFriendsAreHere: 'Bütün arkadaşların zaten burada.',
   inviteSentTo: 'Davet gönderildi: {{name}}.',
   couldNotSendTheInvite: 'Davet gönderilemedi.',
@@ -660,6 +660,7 @@ export default {
   color_peach: 'Şeftali',
   offeredOwnershipOpen:
     '<go>{{name}}</go> topluluğunun sahipliği sana teklif edildi. Cevap vermek için aç.',
+  exampleEmojiName: 'ad',
   typedAsHint: 'Mesajlarda :{{name}}: diye yazılır. a-z harfleri, rakamlar ve alt çizgi.',
   messageKeysHint:
     'Yukarı ve aşağı oklar mesajlar arasında gezinir. R yanıtlar, E kendi mesajını düzenler, Enter mesajın araçlarını açar, Escape yazma kutusuna döner.',

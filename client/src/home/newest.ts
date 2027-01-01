@@ -2,7 +2,7 @@
 import { serverDate } from '../data/clock'
 import { mentionable } from '../communities/mentionNames'
 import { namesForMentions } from '../communities/mentions'
-import { t } from '../i18n'
+import { currentLanguage, t } from '../i18n'
 import { channelApi, conversationMessages } from '../keys/sealedMessages'
 import { formatDay, formatTime } from '../ui/dates'
 import { callLineText } from '../voice/callDuration'
@@ -13,10 +13,19 @@ export type Preview = {
   id: string
   who: string
   text: string
+  /** The app's own words for it ("Sent a file"), not the writer's. */
+  told?: boolean
   /** When it was sent. */
   at: string
   call?: 'answered' | 'missed' | 'declined'
 }
+
+/** A place's newest message, none yet, or not to be had now. */
+export type Newest = Preview | null | 'failed'
+
+/** The words after the sender's name: what the app says itself goes on in a small letter. */
+export const afterName = (p: Preview) =>
+  p.told ? p.text.charAt(0).toLocaleLowerCase(currentLanguage()) + p.text.slice(1) : p.text
 
 /** The time today, else the day. */
 export const sent = (at: string) =>
@@ -41,13 +50,20 @@ export async function newest(source: Source, currentUserId: string): Promise<Pre
       at: m.inserted_at,
       call: m.call.declined ? 'declined' : m.call.missed ? 'missed' : 'answered',
     }
-  const text = m.locked
-    ? t('home.anEncryptedMessageItsKey')
-    : m.text.trim() ||
-      (m.sticker ? t('home.sentASticker') : m.attachments?.length ? t('home.sentAFile') : '…')
+  const files = m.attachments?.length ?? 0
+  const told =
+    m.locked || m.text.trim()
+      ? undefined
+      : m.sticker
+        ? t('home.sentASticker')
+        : files > 0
+          ? t('home.sentFiles', { count: files })
+          : undefined
+  const text = m.locked ? t('home.anEncryptedMessageItsKey') : told || m.text.trim() || '…'
   return {
     id: m.id,
     at: m.inserted_at,
+    ...(told ? { told: true } : {}),
     who: m.webhook?.name ?? m.author?.display_name ?? t('home.deletedUser'),
     text: (m.mentions?.length ? namesForMentions(text, await mentionable(source)) : text).slice(
       0,

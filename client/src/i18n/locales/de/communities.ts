@@ -557,7 +557,7 @@ export default {
   sendingInvite: 'Wird gesendet…',
   friendInvited: 'Eingeladen',
   friendJoined: 'Beigetreten',
-  noFriendsToInvite: 'Noch keine Freunde zum Einladen. Teile stattdessen den Link.',
+  noFriendsToInvite: 'Noch keine Freunde zum Einladen.',
   allFriendsAreHere: 'Alle deine Freunde sind schon hier.',
   inviteSentTo: 'Einladung an {{name}} gesendet.',
   couldNotSendTheInvite: 'Die Einladung konnte nicht gesendet werden.',
@@ -668,6 +668,7 @@ export default {
   color_peach: 'Pfirsich',
   offeredOwnershipOpen:
     'Dir wird das Eigentum an <go>{{name}}</go> angeboten. Öffne sie, um zu antworten.',
+  exampleEmojiName: 'name',
   typedAsHint:
     'In Nachrichten als :{{name}}: geschrieben. Buchstaben a-z, Ziffern und Unterstriche.',
   messageKeysHint:

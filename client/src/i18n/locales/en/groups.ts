@@ -4,7 +4,6 @@ export default {
   startsToday: 'Starts today at {{time}}',
   startsTomorrow: 'Starts tomorrow at {{time}}',
   startsOn: 'Starts {{day}} at {{time}}',
-  hoursMinutes: '{{h}} h {{m}} min',
   onNow: 'On now · closes in {{left}}',
   writeTheGame: 'Write the game.',
   pickATime: 'Pick a time.',

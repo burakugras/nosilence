@@ -52,7 +52,7 @@ import { ComingUp } from './ComingUp'
 import { Rooms } from './Rooms'
 import { joinVoiceChannel } from './joinVoice'
 import { awayFor } from './lastSeen'
-import { apiFor, newest, sent, type Preview } from './newest'
+import { afterName, apiFor, newest, sent, type Newest } from './newest'
 
 /** Cards shown before "Show all". */
 const PREVIEWS = 6
@@ -70,7 +70,7 @@ type KeptCatchUp = {
   places: Places
   events?: UpcomingEvent[]
   friends?: Person[]
-  previews: Record<string, Preview | null>
+  previews: Record<string, Newest>
 }
 
 export function CatchUp({
@@ -92,7 +92,7 @@ export function CatchUp({
   const [events, setEvents] = useState<UpcomingEvent[] | undefined>(last?.events)
   const [friends, setFriends] = useState<Person[] | undefined>(last?.friends)
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
-  const [previews, setPreviews] = useState<Record<string, Preview | null>>(last?.previews ?? {})
+  const [previews, setPreviews] = useState<Record<string, Newest>>(last?.previews ?? {})
   useEffect(() => {
     if (places) keep<KeptCatchUp>(KEY, { places, events, friends, previews })
   }, [places, events, friends, previews])
@@ -172,7 +172,7 @@ export function CatchUp({
       if (key in previews) continue
       newest(g.source, currentUserId)
         .then((p) => active && setPreviews((had) => ({ ...had, [key]: p })))
-        .catch(() => active && setPreviews((had) => ({ ...had, [key]: null })))
+        .catch(() => active && setPreviews((had) => ({ ...had, [key]: 'failed' })))
     }
     return () => {
       active = false
@@ -383,8 +383,8 @@ function PlaceCard({
   onRead,
 }: {
   group: Group
-  /** Undefined until it is opened, null if it could not be. */
-  preview?: Preview | null
+  /** Undefined until it is opened. */
+  preview?: Newest
   /** Its newest message is asked for. */
   pending: boolean
   busy: boolean
@@ -417,7 +417,8 @@ function PlaceCard({
             <span className="skeleton-bar" />
           </p>
         )}
-        {preview && (
+        {preview === null && <p className="catch-up-preview muted">{t('stats.noMessagesYet')}</p>}
+        {preview && preview !== 'failed' && (
           <p className="catch-up-preview arrived">
             {preview.call ? (
               <>
@@ -434,14 +435,14 @@ function PlaceCard({
               <>
                 {/* In a direct conversation the card's title says who already. */}
                 {preview.who !== g.title && <strong>{preview.who} </strong>}
-                {preview.text}
+                {preview.who !== g.title ? afterName(preview) : preview.text}
               </>
             )}
           </p>
         )}
       </div>
       <div className="catch-up-foot">
-        {preview && <time dateTime={preview.at}>{sent(preview.at)}</time>}
+        {preview && preview !== 'failed' && <time dateTime={preview.at}>{sent(preview.at)}</time>}
         {onRead && (
           <button
             type="button"

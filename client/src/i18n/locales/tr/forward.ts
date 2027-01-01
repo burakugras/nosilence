@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export default {
-  directMessages: 'Direkt mesajlar',
+  directMessages: 'Özel mesajlar',
   groups: 'Gruplar',
   couldNotSendIt: 'Gönderilemedi.',
   forwardMessage: 'Mesajı ilet',
@@ -18,7 +18,7 @@ export default {
   forwarded: 'İletildi',
   from: 'Kaynak: {{from}} · {{value}}',
   aGroupConversation: 'bir grup sohbeti',
-  aDirectMessage: 'bir direkt mesaj',
+  aDirectMessage: 'bir özel mesaj',
   forwardedTo_one: 'İletildi',
   forwardedTo_other: '{{count}} yere iletildi',
   files_one: '1 dosya',

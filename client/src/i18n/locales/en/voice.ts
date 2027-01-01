@@ -161,7 +161,6 @@ export default {
   underAMinute: 'under a minute',
   minutes_one: '{{count}} minute',
   minutes_other: '{{count}} minutes',
-  hoursMinutes: '{{hours}} h {{minutes}} min',
   startCall: 'Start a call',
   joinCall: 'Join the call',
   joinCallLeaves: 'Join the call (leaves {{name}})',

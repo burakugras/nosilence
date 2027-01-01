@@ -3,7 +3,8 @@ export default {
   anEncryptedMessageItsKey:
     'Eine verschlüsselte Nachricht: Ihr Schlüssel ist noch nicht auf diesem Gerät.',
   sentASticker: 'Hat einen Sticker gesendet',
-  sentAFile: 'Hat eine Datei gesendet',
+  sentFiles_one: 'Hat eine Datei gesendet',
+  sentFiles_other: 'Hat {{count}} Dateien gesendet',
   deletedUser: 'Gelöschter Benutzer',
   couldNotMarkItRead: 'Konnte nicht als gelesen markiert werden.',
   markedAllRead: 'Alles als gelesen markiert',

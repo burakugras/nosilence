@@ -20,7 +20,7 @@ export default {
   sends: 'Gönderim: {{when}}',
   waitingKey: 'Yeni anahtarla yeniden mühürlenmeyi bekliyor: uygulaman açılınca gider.',
   problem_reply_gone: 'Yanıtladığı mesaj silindi.',
-  problem_thread_gone: 'Konusu artık yok.',
+  problem_thread_gone: 'Başlığı artık yok.',
   problem_not_allowed: 'Artık buraya yazamıyorsun.',
   problem_cannot_message: 'Artık bu kişiye mesaj gönderemiyorsun.',
   problem_failed: 'Gönderilemedi.',

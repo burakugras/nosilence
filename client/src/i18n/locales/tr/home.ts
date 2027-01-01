@@ -2,7 +2,8 @@
 export default {
   anEncryptedMessageItsKey: 'Şifreli bir mesaj: anahtarı bu cihaza henüz ulaşmadı.',
   sentASticker: 'Bir çıkartma gönderdi',
-  sentAFile: 'Bir dosya gönderdi',
+  sentFiles_one: 'Bir dosya gönderdi',
+  sentFiles_other: '{{count}} dosya gönderdi',
   deletedUser: 'Silinmiş kullanıcı',
   couldNotMarkItRead: 'Okundu olarak işaretlenemedi.',
   markedAllRead: 'Hepsi okundu olarak işaretlendi',

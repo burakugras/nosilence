@@ -4,7 +4,6 @@ export default {
   startsToday: 'Beginnt heute um {{time}}',
   startsTomorrow: 'Beginnt morgen um {{time}}',
   startsOn: 'Beginnt am {{day}} um {{time}}',
-  hoursMinutes: '{{h}} Std. {{m}} Min.',
   onNow: 'Läuft · schließt in {{left}}',
   writeTheGame: 'Gib das Spiel ein.',
   pickATime: 'Wähle eine Uhrzeit.',

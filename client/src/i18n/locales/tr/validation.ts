@@ -3,7 +3,7 @@ export default {
   enterEmail: 'E-postanı gir.',
   validEmail: 'Geçerli bir e-posta gir.',
   passwordMin: 'En az {{count}} karakter kullan.',
-  passwordLong: 'Şifre çok uzun.',
+  passwordLong: 'Parola çok uzun.',
   enterName: 'Bir ad gir.',
   nameLong: 'Ad çok uzun.',
   nameInvalid: 'Adda geçersiz karakterler var.',

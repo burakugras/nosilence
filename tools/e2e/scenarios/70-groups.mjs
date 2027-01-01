@@ -43,9 +43,7 @@ export default {
       (await onB.getByText("1/2").count()) === 1 &&
         (await onB.getByText("Bring a mic").count()) === 1 &&
         (await onB
-          .getByText(
-            /^On now · closes in 1 h 59 min|^On now · closes in 2 h 0 min/,
-          )
+          .getByText(/^On now · closes in 1 h 59 min|^On now · closes in 2 h/)
           .count()) === 1,
       "B sees the post: one of two, the note, on now for two hours",
     );

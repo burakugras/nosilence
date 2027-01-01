@@ -58,7 +58,7 @@ export default {
   voiceSounds: 'Ses kanalı sesleri',
   voiceSoundsHint: 'Katılma ve ayrılma, mikrofon, sağırlaştırma, bağlantı.',
   messageSounds: 'Mesaj sesleri',
-  messageSoundsHint: 'Doğrudan mesajlar ve bahsetmeler, Nosilence öndeyken.',
+  messageSoundsHint: 'Özel mesajlar ve bahsetmeler, Nosilence öndeyken.',
   levelName_all: 'Tüm mesajlar',
   levelName_mentions: 'Yalnız bahsetmeler',
   levelName_none: 'Hiçbir şey',

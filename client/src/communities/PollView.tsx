@@ -99,11 +99,9 @@ export function PollView({
             ? t('communities.voterCount', { count: votes.voters })
             : t('communities.voteCount', { count: votes.voters })}
         </span>
-        <span aria-hidden="true">·</span>
         <span>{timeLeft(poll, now)}</span>
         {winners.length > 0 && (
           <>
-            <span aria-hidden="true">·</span>
             <strong className="poll-result">
               {winners.length === 1
                 ? t('communities.pollWon', { choice: choices[winners[0]] })
@@ -113,7 +111,6 @@ export function PollView({
         )}
         {voted && !ended && canVote && (
           <>
-            <span aria-hidden="true">·</span>
             <button type="button" className="link-button" onClick={() => onVote([])}>
               {t('communities.removeVote')}
             </button>
@@ -121,7 +118,6 @@ export function PollView({
         )}
         {canEnd && !ended && (
           <>
-            <span aria-hidden="true">·</span>
             <button type="button" className="link-button" onClick={onEnd}>
               {t('communities.endPoll')}
             </button>

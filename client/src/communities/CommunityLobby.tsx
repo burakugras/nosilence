@@ -14,7 +14,7 @@ import { setInterest, type CommunityEvent } from '../api/events'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
 import { keep, recall } from '../data/memoryCache'
-import { newest, sent, type Preview } from '../home/newest'
+import { afterName, newest, sent, type Newest } from '../home/newest'
 import { currentLanguage } from '../i18n'
 import { DATE_LOCALES } from '../i18n/languages'
 import { Avatar } from '../ui/Avatar'
@@ -40,9 +40,6 @@ const ALL_PREVIEWS = 24
 const FACES = 5
 /** The rest are under Events in the channel list. */
 const EVENTS = 3
-
-/** A channel's newest message, none, or not to be had now. */
-type Newest = Preview | null | 'failed'
 
 const few = (count: number) => (count > 99 ? '99+' : count)
 
@@ -327,7 +324,7 @@ function ChannelCard({
         {preview === null && <p className="catch-up-preview muted">{t('stats.noMessagesYet')}</p>}
         {preview && preview !== 'failed' && (
           <p className="catch-up-preview arrived">
-            <strong>{preview.who}</strong> {preview.text}
+            <strong>{preview.who}</strong> {afterName(preview)}
           </p>
         )}
       </div>
@@ -359,7 +356,7 @@ function usePreviews(
     for (const { id, count } of channels) {
       if (asked.get(id) === count) continue
       asked.set(id, count)
-      const show = (p: Preview | null) => {
+      const show = (p: Newest) => {
         // A later question's answer is the one to show.
         if (asked.get(id) !== count) return
         setPreviews((had) => ({ ...had, [id]: p }))

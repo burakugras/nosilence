@@ -173,7 +173,6 @@ export default {
   minutes_few: '{{count}} минуты',
   minutes_many: '{{count}} минут',
   minutes_other: '{{count}} минуты',
-  hoursMinutes: '{{hours}} ч {{minutes}} мин',
   startCall: 'Начать звонок',
   joinCall: 'Присоединиться к звонку',
   joinCallLeaves: 'Присоединиться к звонку (выйти из {{name}})',

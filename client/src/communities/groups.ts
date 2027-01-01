@@ -7,6 +7,7 @@
 import { serverNow } from '../data/clock'
 import type { Poll, PollVotes } from '../api/messages'
 import { t } from '../i18n'
+import { playedFor } from '../games/playedFor'
 import { formatDay, formatTime } from '../ui/dates'
 import { pollEnded } from './polls'
 
@@ -64,10 +65,7 @@ export function groupWhen(poll: Poll, now = serverNow()): string {
   const minutes = poll.ends_at
     ? Math.max(1, Math.ceil((Date.parse(poll.ends_at) - now) / 60_000))
     : 0
-  const left =
-    minutes >= 60
-      ? t('groups.hoursMinutes', { h: Math.floor(minutes / 60), m: minutes % 60 })
-      : t('groups.minutes', { count: minutes })
+  const left = minutes >= 60 ? playedFor(minutes) : t('groups.minutes', { count: minutes })
   return t('groups.onNow', { left })
 }
 
