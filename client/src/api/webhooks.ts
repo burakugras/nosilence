@@ -13,6 +13,8 @@ export type Webhook = {
   avatar: number | null
   created_at: string
   last_used_at: string | null
+  /** Who held its link was removed: it takes nothing until the link is renewed (ADR 0205). */
+  stopped?: boolean
 }
 
 /** A new or renewed webhook, with its link: the only time the link is shown. */

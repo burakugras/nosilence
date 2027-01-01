@@ -30,6 +30,38 @@ defmodule Nosilence.ReportsTest do
         Map.merge(%{"message_id" => ctx.message.id, "category" => "harassment"}, extra)
       )
 
+  test "nobody sees or closes a report about themselves (ADR 0205)", ctx do
+    cid = ctx.community.id
+
+    about = fn who, by ->
+      Reports.create(by, cid, %{"user_id" => who.id, "category" => "spam"})
+    end
+
+    for u <- [ctx.mod, ctx.owner],
+        do: Phoenix.PubSub.subscribe(Nosilence.PubSub, Nosilence.Events.user_topic(u.id))
+
+    assert {:ok, report} = about.(ctx.mod, ctx.a)
+    assert_receive %Phoenix.Socket.Broadcast{topic: topic, event: "reports_changed"}
+    assert topic == Nosilence.Events.user_topic(ctx.owner.id)
+    refute_receive %Phoenix.Socket.Broadcast{event: "reports_changed"}, 50
+
+    assert {:ok, []} = Reports.list(ctx.mod, cid)
+    assert {:ok, 0} = Reports.open_count(ctx.mod, cid)
+    close = &Reports.resolve(&1, cid, report.id, %{"resolution" => "dismissed"})
+    assert {:error, :not_found} = close.(ctx.mod)
+    assert {:ok, 1} = Reports.open_count(ctx.owner, cid)
+    assert {:ok, 1} = close.(ctx.owner)
+    # The second of two who close it together.
+    assert {:error, :not_found} = close.(ctx.owner)
+    assert {:ok, []} = Reports.list(ctx.mod, cid, "closed")
+
+    # About the owner: the moderator sees it; without one, nobody could.
+    assert {:ok, _} = about.(ctx.owner, ctx.a)
+    assert {:ok, [%{reporter: %{display_name: "A"}}]} = Reports.list(ctx.mod, cid)
+    :ok = Communities.set_role(ctx.owner, cid, ctx.mod.id, "member")
+    assert {:error, :nobody_to_review} = about.(ctx.owner, ctx.b)
+  end
+
   test "a member reports a message: moderators see it, sealed as it was stored", ctx do
     c = ctx.community
 
@@ -206,11 +238,11 @@ defmodule Nosilence.ReportsTest do
 
     # Another community keeps its own count.
     other = community_fixture(ctx.owner, "Elsewhere")
-    :ok = join_fixture(ctx.owner, other.community, ctx.a)
+    for u <- [ctx.a, ctx.b], do: :ok = join_fixture(ctx.owner, other.community, u)
 
     assert {:ok, _} =
              Reports.create(ctx.a, other.community.id, %{
-               "user_id" => ctx.owner.id,
+               "user_id" => ctx.b.id,
                "category" => "spam"
              })
   end

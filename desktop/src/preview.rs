@@ -53,9 +53,16 @@ fn public_v6(ip: Ipv6Addr) -> bool {
         || ip.is_loopback()
         || s[0] & 0xfe00 == 0xfc00
         || s[0] & 0xffc0 == 0xfe80
+        || s[0] & 0xffc0 == 0xfec0
         || s[0] & 0xff00 == 0xff00
         || (s[0] == 0x2001 && s[1] == 0x0db8)
+        // Tunnels (Teredo, 6to4) carry an IPv4 address that may be private,
+        // as on the server (ADR 0149).
+        || (s[0] == 0x2001 && s[1] == 0)
+        || (s[0] == 0x2001 && s[1] == 2 && s[2] == 0)
+        || s[0] == 0x2002
         || (s[0] == 0x0064 && s[1] == 0xff9b)
+        || (s[0] == 0x0100 && s[1] == 0 && s[2] == 0 && s[3] == 0)
         || s[0] == 0)
 }
 
@@ -233,6 +240,10 @@ mod tests {
             "fe80::1",
             "::ffff:127.0.0.1",
             "2001:db8::1",
+            "2002:7f00:1::",
+            "2001:0:7f00:1::1",
+            "fec0::1",
+            "100::1",
         ] {
             assert!(!is_public(ip.parse().unwrap()), "{ip}");
         }

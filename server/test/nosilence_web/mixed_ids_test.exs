@@ -42,9 +42,11 @@ defmodule NosilenceWeb.MixedIdsTest do
     %{"category" => %{"id" => category}} =
       authed(owner) |> post("/api/communities/#{c.id}/categories", %{name: "Cat"}) |> made!()
 
+    {:ok, theirs} = send_text(member, text.id, "spam")
+
     %{"id" => report} =
-      authed(member)
-      |> post("/api/communities/#{c.id}/reports", %{message_id: message.id, category: "spam"})
+      authed(owner)
+      |> post("/api/communities/#{c.id}/reports", %{message_id: theirs.id, category: "spam"})
       |> made!()
 
     {:ok, all} = Nosilence.Communities.get_community(owner, c.id)

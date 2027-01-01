@@ -16,6 +16,8 @@ export default {
   copy: 'Link kopieren',
   copied: 'Kopiert',
   lastUsed: 'Letzter Beitrag {{value}}',
+  stopped:
+    'Gestoppt: Wer den Link hatte, wurde entfernt. Erstelle einen neuen Link, um ihn wieder zu nutzen.',
   neverUsed: 'Noch keine Beiträge',
   rename: '{{name}} umbenennen',
   picture: 'Bild von {{name}} ändern',

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getVoiceSettings, resetVoiceSettingsForTests, updateVoiceSettings } from './settings'
 import { VoiceSettingsPanel } from './VoiceSettingsPanel'
 
@@ -70,6 +70,21 @@ describe('VoiceSettingsPanel', () => {
     keyboard('keydown', 'Escape', 'Escape')
     expect(screen.getByRole('button', { name: 'Change keys' })).toBeInTheDocument()
     expect(getVoiceSettings().pushKeys).toEqual(['Ctrl', 'Shift'])
+  })
+
+  it('a test closed while the microphone opens does not leave it on (ADR 0206)', async () => {
+    const stop = vi.fn()
+    let opened = (_stream: unknown) => {}
+    Object.assign(navigator.mediaDevices, {
+      getUserMedia: () => new Promise((resolve) => (opened = resolve)),
+    })
+    updateVoiceSettings({ noise: 'standard' })
+    const { unmount } = render(<VoiceSettingsPanel />)
+    await screen.findByRole('option', { name: 'USB headset' })
+    fireEvent.click(screen.getByRole('button', { name: 'Test microphone' }))
+    unmount()
+    await act(async () => opened({ getAudioTracks: () => [{ stop, addEventListener: vi.fn() }] }))
+    expect(stop).toHaveBeenCalled()
   })
 
   it('chooses the noise suppression; Strong only where the browser can run it (ADR 0024)', async () => {

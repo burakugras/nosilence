@@ -224,9 +224,11 @@ export function WebhooksSection() {
                   <>
                     <strong>{h.name}</strong>
                     <span className="muted">
-                      {h.last_used_at
-                        ? t('webhooks.lastUsed', { value: agoText(h.last_used_at) })
-                        : t('webhooks.neverUsed')}
+                      {h.stopped
+                        ? t('webhooks.stopped')
+                        : h.last_used_at
+                          ? t('webhooks.lastUsed', { value: agoText(h.last_used_at) })
+                          : t('webhooks.neverUsed')}
                     </span>
                   </>
                 )}

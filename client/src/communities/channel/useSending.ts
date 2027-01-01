@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/http'
 import type { GroupDraft, Message, PollDraft } from '../../api/messages'
@@ -17,6 +17,7 @@ import { useCustomEmojiView } from '../customEmojiContext'
 import { toWire } from '../customEmojiText'
 import type { useDraft } from '../drafts'
 import { mentionsIn, type Mentionable } from '../mentions'
+import { onTheWay } from '../onTheWay'
 import type { Sticker } from '../stickers'
 import { whenAhead } from '../when'
 import { filterText } from './filterText'
@@ -42,11 +43,18 @@ const sameWritten = (a: Written, b: Written) =>
   a.voice === b.voice &&
   a.sticker === b.sticker
 
+/**
+ * What could not be sent from each place, and its number: sent again as it
+ * was, it is the same message, though the first may have arrived (ADR 0196),
+ * also after having looked elsewhere meanwhile.
+ */
+const failed = new Map<string, { what: Written; id: string }>()
+
 /** Everything that leaves the composer: messages, files, GIFs, polls, scheduled messages. */
 export function useSending({
   api,
   channelId,
-  draft: { text, setText, replyTo, setReplyTo, files, setFiles },
+  draft: { key, text, setText, replyTo, setReplyTo, files, setFiles, setVoice },
   link: linkCard,
   people,
   canMentionEveryone,
@@ -101,12 +109,17 @@ export function useSending({
       replyTo,
       card: linkCard.cardFor(text),
     }
-    sendQueue.current = sendQueue.current.then(() => sendOne(what))
+    sendQueue.current = onTheWay(sendQueue.current.then(() => sendOne(what)))
   }
 
-  // What could not be sent, and its number: sent again as it was, it is the
-  // same message, though the first may have arrived (ADR 0196).
-  const failed = useRef<{ what: Written; id: string }>(undefined)
+  // Whether the user is still here to see what went wrong.
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
 
   async function sendOne(what: {
     text: string
@@ -123,8 +136,8 @@ export function useSending({
     // The last error stays until the send succeeds: clearing it first made it
     // vanish and come back on every try, and the page jumped.
     setSending(true)
-    const again = failed.current && sameWritten(failed.current.what, what)
-    const id = again ? failed.current!.id : crypto.randomUUID()
+    const before = failed.get(key)
+    const id = before && sameWritten(before.what, what) ? before.id : crypto.randomUUID()
     try {
       // Each file: prepared, encrypted and uploaded, then sent with the message.
       const attachments: AttachmentMeta[] = []
@@ -166,7 +179,7 @@ export function useSending({
         ...(link ? { link } : {}),
         ...(what.sticker ? { sticker: what.sticker.id } : {}),
       })
-      failed.current = undefined
+      failed.delete(key)
       // Your own message always brings you to the end.
       await showSent(sentMessage, true)
       onSent()
@@ -178,8 +191,12 @@ export function useSending({
       setMessage(undefined)
       if (slowMode > 0) pace.start(slowMode)
     } catch (e) {
-      failed.current = { what, id }
+      failed.set(key, { what, id })
       setUploading(undefined)
+      // What was said is not lost: it is back to listen to, and to send again.
+      if (what.voice) setVoice((now) => now ?? what.voice)
+      if (!here.current)
+        toast(e instanceof ApiError ? e.message : t('communities.couldNotSendTheMessage'), 'error')
       if (e instanceof ApiError && e.code === 'slow_mode' && e.retryAfter) {
         // The server's count (another device, a reload): the same calm wait,
         // which replaces any earlier problem.
@@ -245,7 +262,7 @@ export function useSending({
   function sendAlone(what: { voice: Recording } | { gif: FavoriteGif } | { sticker: Sticker }) {
     if (waiting) return
     const all = { text: '', files: [], replyTo, ...what }
-    sendQueue.current = sendQueue.current.then(() => sendOne(all))
+    sendQueue.current = onTheWay(sendQueue.current.then(() => sendOne(all)))
   }
 
   /** A card as it goes: its picture encrypted and stored; without it if that fails. */

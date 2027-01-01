@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { Brand } from './ui/Brand'
 import { forgetDrafts } from './communities/drafts'
+import { letPageGo } from './communities/onTheWay'
 import { forgetBios } from './social/bios'
 import { forgetKept } from './data/memoryCache'
 import { PatternBand } from './ui/PatternBand'
@@ -214,6 +215,7 @@ export default function App({ loadUser = currentUser }: Props) {
     forgetKeyrings()
     forgetKept()
     forgetDrafts()
+    letPageGo()
     forgetBios()
     rememberSignedIn(false)
     setUser(null)

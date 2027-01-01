@@ -135,11 +135,32 @@ export async function encrypt(plain: ArrayBuffer) {
   }
 }
 
-/** Puts encrypted bytes in the store through a signed upload link. */
-export async function putInStore(uploadUrl: string, cipher: ArrayBuffer) {
-  const put = await fetch(uploadUrl, { method: 'PUT', body: cipher })
-  if (!put.ok) throw new Error('upload failed')
-}
+/** An upload that does not move for this long has lost its connection (ADR 0206). */
+export const STALLED_MS = 30_000
+
+/**
+ * Puts encrypted bytes in the store through a signed upload link. A slow
+ * connection may take its time; one on which nothing moves any more is given
+ * up, so the message can be sent again. (`fetch` does not tell the two apart.)
+ */
+export const putInStore = (uploadUrl: string, cipher: ArrayBuffer) =>
+  new Promise<void>((resolve, reject) => {
+    const put = new XMLHttpRequest()
+    let stalled = 0
+    const moved = () => {
+      clearTimeout(stalled)
+      stalled = window.setTimeout(() => put.abort(), STALLED_MS)
+    }
+    put.upload.onprogress = moved
+    put.onloadend = () => {
+      clearTimeout(stalled)
+      if (put.status >= 200 && put.status < 300) resolve()
+      else reject(new Error('upload failed'))
+    }
+    put.open('PUT', uploadUrl)
+    put.send(cipher)
+    moved()
+  })
 
 /** Encrypts, asks for an upload link and puts the bytes in the store. */
 export const upload = async (file: File): Promise<AttachmentMeta> =>

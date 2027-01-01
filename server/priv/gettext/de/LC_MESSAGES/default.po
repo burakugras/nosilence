@@ -243,7 +243,7 @@ msgstr "Diese Einrichtung ist abgelaufen. Beginne von vorn."
 msgid "This time is on now: end it instead."
 msgstr "Dieser Termin läuft gerade: Beende ihn stattdessen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:311
+#: lib/nosilence_web/controllers/fallback_controller.ex:321
 #, elixir-autogen, elixir-format
 msgid "This voice channel is full."
 msgstr "Dieser Sprachkanal ist voll."
@@ -253,7 +253,7 @@ msgstr "Dieser Sprachkanal ist voll."
 msgid "Too many codes tried."
 msgstr "Zu viele Codes ausprobiert."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:305
+#: lib/nosilence_web/controllers/fallback_controller.ex:315
 #, elixir-autogen, elixir-format
 msgid "Too many friend requests. Try again later."
 msgstr "Zu viele Freundschaftsanfragen. Versuche es später erneut."
@@ -312,17 +312,17 @@ msgstr "Nutze „Abmelden“ für dieses Gerät."
 msgid "Voice channels"
 msgstr "Sprachkanäle"
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:314
+#: lib/nosilence_web/controllers/fallback_controller.ex:324
 #, elixir-autogen, elixir-format
 msgid "Voice is unavailable right now."
 msgstr "Sprache ist gerade nicht verfügbar."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:302
+#: lib/nosilence_web/controllers/fallback_controller.ex:312
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
 msgstr "Ihr seid bereits befreundet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:343
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Du bist aus dieser Community verbannt."
@@ -352,7 +352,7 @@ msgstr "Du suchst zu schnell."
 msgid "You are sending messages too fast."
 msgstr "Du sendest Nachrichten zu schnell."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:339
+#: lib/nosilence_web/controllers/fallback_controller.ex:349
 #, elixir-autogen, elixir-format
 msgid "You are timed out in this community."
 msgstr "Du bist in dieser Community stummgeschaltet."
@@ -382,12 +382,12 @@ msgstr "Du kannst bis zu %{count} Nachrichten speichern. Entferne zuerst einige.
 msgid "You can upload 500 MB a day. Try again tomorrow."
 msgstr "Du kannst 500 MB pro Tag hochladen. Versuche es morgen erneut."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:308
+#: lib/nosilence_web/controllers/fallback_controller.ex:318
 #, elixir-autogen, elixir-format
 msgid "You cannot message this person."
 msgstr "Du kannst dieser Person keine Nachricht senden."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:299
+#: lib/nosilence_web/controllers/fallback_controller.ex:309
 #, elixir-autogen, elixir-format
 msgid "You have already reported this."
 msgstr "Du hast das bereits gemeldet."
@@ -426,6 +426,7 @@ msgid "general"
 msgstr "allgemein"
 
 #: lib/nosilence_web/controllers/fallback_controller.ex:269
+#: lib/nosilence_web/plugs/no_nul.ex:21
 #, elixir-autogen, elixir-format
 msgid "invalid %{field}"
 msgstr "ungültiges Feld %{field}"
@@ -651,7 +652,7 @@ msgstr "Im Fokusraum ist es still; geredet wird im Pausenraum."
 msgid "No cheating, and no cheats shared here."
 msgstr "Kein Cheaten und keine Cheats teilen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:322
+#: lib/nosilence_web/controllers/fallback_controller.ex:332
 #, elixir-autogen, elixir-format
 msgid "Read and accept this community's rules first."
 msgstr "Lies und akzeptiere zuerst die Regeln dieser Community."
@@ -671,7 +672,7 @@ msgstr "Willkommen! Fühl dich wie zu Hause."
 msgid "Welcome! Share what helps in #resources and ask anything in #questions."
 msgstr "Willkommen! Teile Hilfreiches in #material und frag alles in #fragen."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:331
+#: lib/nosilence_web/controllers/fallback_controller.ex:341
 #, elixir-autogen, elixir-format
 msgid "Only moderators can write in this channel."
 msgstr "Nur Moderatoren können in diesem Kanal schreiben."
@@ -719,3 +720,8 @@ msgstr "Du hast bereits ein Nosilence-Konto"
 #, elixir-autogen, elixir-format
 msgid "You can be in up to %{count} communities. Leave one first."
 msgstr "Du kannst in höchstens %{count} Communitys sein. Verlasse zuerst eine."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:303
+#, elixir-autogen, elixir-format
+msgid "Nobody else runs this community, so nobody could look at this report. You can block them, or leave."
+msgstr "Niemand sonst leitet diese Community, also könnte sich niemand diese Meldung ansehen. Du kannst die Person blockieren oder die Community verlassen."

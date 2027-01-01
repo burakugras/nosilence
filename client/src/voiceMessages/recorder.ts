@@ -5,8 +5,8 @@
  * at most three minutes. While it records, the level is measured for the
  * meter, and kept to draw the waveform the message carries.
  */
-import { canFilterNoise, filterNoise, type NoiseFilter } from '../voice/noiseFilter'
-import { captureFor, getVoiceSettings } from '../voice/settings'
+import { openMicrophone, type OpenedMicrophone } from '../voice/openMicrophone'
+import { getVoiceSettings } from '../voice/settings'
 
 export const MAX_SECONDS = 180
 /** Bars in a waveform. */
@@ -71,18 +71,29 @@ export function clock(seconds: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** Opens the microphone and starts recording; `onLimit` is called at three minutes. */
-export async function startRecording(onLimit: () => void): Promise<Recorder> {
+/**
+ * Opens the microphone and starts recording. `onEnd` is called when it ends by
+ * itself: at three minutes, or because the microphone is gone; what was said
+ * until then is there to stop and send (ADR 0206).
+ */
+export async function startRecording(onEnd: () => void): Promise<Recorder> {
   const { microphoneId, noise } = getVoiceSettings()
-  const level = noise === 'strong' && !canFilterNoise() ? 'standard' : noise
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { ...captureFor(level), deviceId: microphoneId ? { exact: microphoneId } : undefined },
-  })
-  const microphone = stream.getAudioTracks()[0]
-  let filter: NoiseFilter | undefined
-  if (level === 'strong') filter = await filterNoise(microphone).catch(() => undefined)
-  const track = filter?.track ?? microphone
+  const microphone = await openMicrophone(microphoneId, noise)
+  try {
+    return recordFrom(microphone, onEnd)
+  } catch (e) {
+    microphone.stop()
+    throw e
+  }
+}
 
+function recordFrom(microphone: OpenedMicrophone, onEnd: () => void): Recorder {
+  const { track } = microphone
+  const type = recordingType()
+  const recorder = new MediaRecorder(new MediaStream([track]), {
+    mimeType: type,
+    audioBitsPerSecond: 32_000,
+  })
   const context = new AudioContext()
   const analyser = context.createAnalyser()
   analyser.fftSize = 1024
@@ -98,16 +109,12 @@ export async function startRecording(onLimit: () => void): Promise<Recorder> {
     levels.push(now)
   }, 50)
 
-  const type = recordingType()
-  const recorder = new MediaRecorder(new MediaStream([track]), {
-    mimeType: type,
-    audioBitsPerSecond: 32_000,
-  })
   const chunks: Blob[] = []
   recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
   const started = performance.now()
-  recorder.start(250)
-  const limit = window.setTimeout(onLimit, MAX_SECONDS * 1000)
+  recorder.onerror = onEnd
+  microphone.onEnded(onEnd)
+  const limit = window.setTimeout(onEnd, MAX_SECONDS * 1000)
 
   let closed = false
   const close = () => {
@@ -116,10 +123,16 @@ export async function startRecording(onLimit: () => void): Promise<Recorder> {
     window.clearInterval(measure)
     window.clearTimeout(limit)
     void context.close().catch(() => undefined)
-    void filter?.stop()
     microphone.stop()
   }
   const elapsed = () => Math.min(MAX_SECONDS, (performance.now() - started) / 1000)
+
+  try {
+    recorder.start(250)
+  } catch (e) {
+    close()
+    throw e
+  }
 
   return {
     level: () => Math.min(1, now * 4),

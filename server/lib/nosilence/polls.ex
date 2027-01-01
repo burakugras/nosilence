@@ -162,7 +162,7 @@ defmodule Nosilence.Polls do
       not valid_choices?(poll, choices) -> {:error, {:invalid, "choices"}}
       # The author is in their own group already.
       group?(poll) and message.author_id == user_id -> {:error, {:invalid, "choices"}}
-      true -> replace(schema(kind), message.id, user_id, Enum.uniq(choices), poll, notify)
+      true -> replace(schema(kind), message, user_id, Enum.uniq(choices), notify)
     end
   end
 
@@ -173,11 +173,12 @@ defmodule Nosilence.Polls do
 
   defp valid_choices?(_poll, _choices), do: false
 
-  defp replace(schema, message_id, user_id, choices, poll, notify) do
+  defp replace(schema, %{id: message_id, poll: poll} = message, user_id, choices, notify) do
     now = DateTime.utc_now()
 
     Repo.transaction(fn ->
-      Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["poll:" <> message_id])
+      # Ended meanwhile: what was counted stays (ADR 0205).
+      if ended?(locked(message)), do: Repo.rollback(:poll_ended)
 
       # A full group takes nobody more (the author is one of its places).
       if group?(poll) and choices != [] and
@@ -285,14 +286,28 @@ defmodule Nosilence.Polls do
     end
   end
 
-  @doc "Marks the poll ended now. `{:ok, poll}`, or an error if there is none or it ended."
-  def finish(%{poll: poll}) when is_map(poll) do
-    if ended?(poll),
-      do: {:error, :poll_ended},
-      else: {:ok, Map.put(poll, "ended_at", DateTime.utc_now() |> DateTime.to_iso8601())}
+  @doc """
+  Ends the poll now and saves it, after the votes that came before.
+  `{:ok, poll}`, or an error if there is none or it ended.
+  """
+  def finish(%schema{poll: poll} = message) when is_map(poll) do
+    Repo.transaction(fn ->
+      poll = locked(message)
+      if ended?(poll), do: Repo.rollback(:poll_ended)
+      poll = Map.put(poll, "ended_at", DateTime.utc_now() |> DateTime.to_iso8601())
+      Repo.update_all(from(m in schema, where: m.id == ^message.id), set: [poll: poll])
+      poll
+    end)
   end
 
   def finish(_message), do: {:error, {:invalid, "poll"}}
+
+  # The poll as it is now, held until the transaction ends: votes and its end
+  # take turns. A message deleted meanwhile has none.
+  defp locked(%schema{id: id}) do
+    Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["poll:" <> id])
+    Repo.one(from m in schema, where: m.id == ^id, select: m.poll) || Repo.rollback(:not_found)
+  end
 
   @max_names 20
 

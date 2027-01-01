@@ -102,7 +102,7 @@ export function Composer({
 }) {
   const { t } = useTranslation()
   const phone = usePhone()
-  const { text, setText, replyTo, setReplyTo, files, setFiles } = draft
+  const { text, setText, replyTo, setReplyTo, files, setFiles, voice, setVoice } = draft
   // The community's own emoji (ADR 0038); none in conversations.
   const customEmoji = useCustomEmojiView()
   // Stickers only where they belong: a community's channels (ADR 0065).
@@ -121,8 +121,10 @@ export function Composer({
   const [makingPoll, setMakingPoll] = useState(false)
   const [makingGroup, setMakingGroup] = useState(false)
   const canGroup = source?.kind === 'channel' || (source?.kind === 'conversation' && source.group)
-  // Recording a voice message in the composer's place (ADR 0046).
-  const [recording, setRecording] = useState(false)
+  // Recording a voice message in the composer's place (ADR 0046). One made and
+  // not sent waits here, as the words do (ADR 0206).
+  const [recordingNow, setRecording] = useState(false)
+  const recording = recordingNow || !!voice
   // The composer's GIF picker (ADR 0042), next to its button.
   const [gifsAt, setGifsAt] = useState<HTMLElement | null>(null)
   // The emoji picker of the composer, and where the caret was when it opened.
@@ -304,11 +306,18 @@ export function Composer({
           <>
             {recording ? (
               <VoiceRecorder
+                recorded={voice}
+                onRecorded={setVoice}
+                waiting={waiting}
                 onSend={(voice) => {
                   setRecording(false)
+                  setVoice(undefined)
                   sender.sendAlone({ voice })
                 }}
-                onClose={() => setRecording(false)}
+                onClose={() => {
+                  setRecording(false)
+                  setVoice(undefined)
+                }}
               />
             ) : (
               <form
@@ -424,10 +433,12 @@ export function Composer({
               </form>
             )}
             <p className="composer-hint">
-              {recording
+              {recording && !voice
                 ? t('communities.escapeCancelsARecordingStops')
-                : t('communities.enterToSendShiftEnter')}
-              {slowMode > 0 && !recording && (
+                : voice
+                  ? '\u00a0'
+                  : t('communities.enterToSendShiftEnter')}
+              {slowMode > 0 && (!recording || sender.paceLeft > 0) && (
                 <span className="slow-mode-hint" aria-live="polite">
                   <Icon name="clock" />
                   {sender.paceLeft > 0

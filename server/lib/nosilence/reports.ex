@@ -45,7 +45,8 @@ defmodule Nosilence.Reports do
          :ok <- allowed(reporter, community_id, category),
          {:ok, membership} <- Communities.authorize(reporter, community_id, :view),
          {:ok, note} <- note(params["note"]),
-         {:ok, fields} <- subject(reporter, membership.community_id, params) do
+         {:ok, fields} <- subject(reporter, membership.community_id, params),
+         :ok <- somebody_to_look(membership.community_id, fields.target_id) do
       %Report{
         community_id: membership.community_id,
         reporter_id: reporter.id,
@@ -56,7 +57,7 @@ defmodule Nosilence.Reports do
       |> Repo.insert()
       |> case do
         {:ok, report} ->
-          tell_moderators(report.community_id, true)
+          tell_moderators(report.community_id, true, report.target_id)
           {:ok, report}
 
         {:error, %Ecto.Changeset{}} ->
@@ -80,6 +81,7 @@ defmodule Nosilence.Reports do
             left_join: m in Message,
             on: m.id == r.message_id and is_nil(m.deleted_at),
             where: r.community_id == ^membership.community_id and r.status == ^status,
+            where: is_nil(r.target_id) or r.target_id != ^actor.id,
             order_by: [desc: r.inserted_at],
             limit: 200,
             select: {r, reporter, target, by, m.id, m.thread_id}
@@ -92,7 +94,7 @@ defmodule Nosilence.Reports do
   @doc "How many reports wait in the community, for its moderators."
   def open_count(%User{} = actor, community_id) do
     with {:ok, membership} <- Communities.authorize(actor, community_id, :review_reports),
-         do: {:ok, count_open(membership.community_id)}
+         do: {:ok, count_open(membership.community_id, actor.id)}
   end
 
   @doc """
@@ -102,8 +104,21 @@ defmodule Nosilence.Reports do
   moderation endpoints, with its own reason and length).
   """
   def resolve(%User{} = actor, community_id, report_id, params) do
-    with {:ok, membership} <- Communities.authorize(actor, community_id, :review_reports),
-         {:ok, report} <- get_open(membership.community_id, report_id),
+    # Two who close it together: the second finds it closed.
+    {:ok, result} =
+      Repo.settled(fn ->
+        Communities.in_turn(community_id, fn ->
+          resolve_now(actor, community_id, report_id, params)
+        end)
+      end)
+
+    result
+  end
+
+  defp resolve_now(actor, community_id, report_id, params) do
+    # Handling asks for more than looking: not while timed out (ADR 0205).
+    with {:ok, membership} <- Communities.authorize(actor, community_id, :delete_any_message),
+         {:ok, report} <- get_open(membership.community_id, report_id, actor),
          {:ok, resolution} <- resolution(params["resolution"]),
          # Found first: deleting the message clears the reports' link to it.
          ids = Repo.all(from r in same_subject(report), select: r.id),
@@ -128,7 +143,7 @@ defmodule Nosilence.Reports do
         "reports" => length(closed)
       })
 
-      tell_moderators(report.community_id, false)
+      tell_moderators(report.community_id, false, report.target_id)
       reviewed = %{community_id: report.community_id, community_name: name(report.community_id)}
 
       for reporter <- closed |> Enum.map(& &1.reporter_id) |> Enum.uniq(),
@@ -209,9 +224,18 @@ defmodule Nosilence.Reports do
 
   defp subject(_reporter, _community_id, _params), do: {:error, {:invalid, "message_id"}}
 
-  defp get_open(community_id, report_id) do
+  # Someone besides the one it is about has to be there to look at it.
+  defp somebody_to_look(community_id, target_id) do
+    if Enum.any?(reviewers(community_id), &(&1 != target_id)),
+      do: :ok,
+      else: {:error, :nobody_to_review}
+  end
+
+  # Nobody handles, or sees, a report about themselves (ADR 0205): it says who
+  # made it.
+  defp get_open(community_id, report_id, actor) do
     with {:ok, id} <- Ecto.UUID.cast(report_id),
-         %Report{} = report <-
+         %Report{target_id: about} = report when about != actor.id <-
            Repo.get_by(Report, id: id, community_id: community_id, status: "open") do
       {:ok, report}
     else
@@ -250,23 +274,32 @@ defmodule Nosilence.Reports do
   defp carry_out(_actor, _report, _resolution), do: :ok
 
   # `new`: a report just came in (the apps notify then, not when one closes).
-  defp tell_moderators(community_id, new) do
+  defp tell_moderators(community_id, new, about) do
     payload = %{
       community_id: community_id,
       community_name: name(community_id),
-      open: count_open(community_id),
       new: new
     }
 
-    for user_id <-
-          Repo.all(
-            from m in Membership,
-              where: m.community_id == ^community_id and m.role in ["owner", "moderator"],
-              select: m.user_id
-          ),
-        do: Events.to_user(user_id, "reports_changed", payload)
+    for user_id <- reviewers(community_id),
+        # A new report about them is no news for them.
+        user_id != about,
+        do:
+          Events.to_user(
+            user_id,
+            "reports_changed",
+            Map.put(payload, :open, count_open(community_id, user_id))
+          )
 
     :ok
+  end
+
+  defp reviewers(community_id) do
+    Repo.all(
+      from m in Membership,
+        where: m.community_id == ^community_id and m.role in ["owner", "moderator"],
+        select: m.user_id
+    )
   end
 
   defp name(community_id),
@@ -275,10 +308,13 @@ defmodule Nosilence.Reports do
         from c in Nosilence.Communities.Community, where: c.id == ^community_id, select: c.name
       )
 
-  defp count_open(community_id),
+  defp count_open(community_id, viewer_id),
     do:
       Repo.aggregate(
-        from(r in Report, where: r.community_id == ^community_id and r.status == "open"),
+        from(r in Report,
+          where: r.community_id == ^community_id and r.status == "open",
+          where: is_nil(r.target_id) or r.target_id != ^viewer_id
+        ),
         :count
       )
 
