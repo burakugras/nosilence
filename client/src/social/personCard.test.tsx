@@ -49,6 +49,24 @@ describe('a person’s card (ADR 0069)', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('offers a ban only where the user runs the place (ADR 0213)', () => {
+    const onBan = vi.fn()
+    const card = (ban?: () => void) => (
+      <PersonCard
+        person={elif}
+        anchor={document.body}
+        currentUserId="u1"
+        onBan={ban}
+        onClose={() => undefined}
+      />
+    )
+    const { rerender } = render(card())
+    expect(screen.queryByRole('button', { name: 'Ban…' })).toBeNull()
+    rerender(card(onBan))
+    fireEvent.click(screen.getByRole('button', { name: 'Ban…' }))
+    expect(onBan).toHaveBeenCalled()
+  })
+
   it('Add friend sends a request and says so, the card staying open', async () => {
     const { onClose } = show()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add friend' })))

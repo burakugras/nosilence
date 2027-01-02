@@ -238,10 +238,7 @@ defmodule Nosilence.Communities.Succession do
   end
 
   defp delete_community(%OwnershipTransfer{community_id: id}) do
-    rooms = Communities.voice_room_ids(id)
-    Repo.delete_all(from c in Community, where: c.id == ^id)
-    Events.broadcast(id, "community_deleted", %{})
-    Nosilence.Voice.close_rooms(rooms)
+    id |> Communities.erase() |> Nosilence.Voice.close_rooms()
   end
 
   defp offered_to(%User{id: user_id}, transfer_id) do

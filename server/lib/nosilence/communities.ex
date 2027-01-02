@@ -58,7 +58,10 @@ defmodule Nosilence.Communities do
   defp make_community(user, attrs, number) do
     template = attrs["template"] || "blank"
 
-    with :ok <- may_make(user, template) do
+    with true <- template in Templates.names() || :no_template,
+         # Said at once; asked again in turn, when it is made.
+         :ok <- room_for_community(user),
+         :ok <- hit(:community_create, user) do
       {welcome, rules} = Templates.welcome(template, user.locale)
 
       user
@@ -73,8 +76,9 @@ defmodule Nosilence.Communities do
           Events.memberships_changed(user.id)
           {:ok, community}
 
-        {:error, :community, changeset, _} ->
-          {:error, changeset}
+        # No room for it, or what is wrong with it.
+        {:error, _step, reason, _} ->
+          {:error, reason}
       end
     else
       :no_template ->
@@ -88,14 +92,12 @@ defmodule Nosilence.Communities do
     end
   end
 
-  defp may_make(user, template) do
+  defp room_for_community(user) do
     owned = from m in Membership, where: m.user_id == ^user.id and m.role == "owner"
 
-    cond do
-      template not in Templates.names() -> :no_template
-      Repo.aggregate(owned, :count) >= most(:owned) -> {:error, :too_many_communities}
-      true -> hit(:community_create, user)
-    end
+    if Repo.aggregate(owned, :count) < most(:owned),
+      do: :ok,
+      else: {:error, :too_many_communities}
   end
 
   @doc "How many a person may own or be in, or a community may have."
@@ -119,6 +121,10 @@ defmodule Nosilence.Communities do
   defp creation(user, attrs, layout, number) do
     base =
       Multi.new()
+      |> Multi.run(:room, fn _repo, _ ->
+        with :ok <- Repo.in_turn(User, user.id, fn -> room_for_community(user) end),
+             do: {:ok, :room}
+      end)
       |> Multi.insert(
         :community,
         %Community{client_id: number}
@@ -219,13 +225,21 @@ defmodule Nosilence.Communities do
   """
   def delete_community(%User{} = user, community_id) do
     with {:ok, membership} <- authorize(user, community_id, :delete_community) do
-      rooms = voice_rooms(membership.community_id)
-      Nosilence.CommunityEmoji.delete_pictures(membership.community_id)
-      Nosilence.CommunitySounds.delete_files(membership.community_id)
-      Repo.delete_all(from c in Community, where: c.id == ^membership.community_id)
-      Events.broadcast(membership.community_id, "community_deleted", %{})
-      {:ok, %{voice_rooms: rooms}}
+      {:ok, %{voice_rooms: erase(membership.community_id)}}
     end
+  end
+
+  @doc """
+  Deletes a community with its files, whoever decided it: its owner, or time
+  (`Succession`). Returns the ids of its voice channels.
+  """
+  def erase(community_id) do
+    rooms = voice_rooms(community_id)
+    Nosilence.CommunityEmoji.delete_pictures(community_id)
+    Nosilence.CommunitySounds.delete_files(community_id)
+    Repo.delete_all(from c in Community, where: c.id == ^community_id)
+    Events.broadcast(community_id, "community_deleted", %{})
+    rooms
   end
 
   @doc """
@@ -281,8 +295,8 @@ defmodule Nosilence.Communities do
             select: c.id
         )
 
-      for id <- muted,
-          id in ids,
+      for id <- ids,
+          id in muted,
           do: Nosilence.NotificationSettings.put(user, "channel", id, %{"level" => "none"})
 
       Repo.update_all(
@@ -388,7 +402,7 @@ defmodule Nosilence.Communities do
         with {:ok, target} <- act_on(actor, community_id, member_user_id, :remove_member),
              :ok <- take_out(target) do
           cid = target.community_id
-          Nosilence.Webhooks.stop_of(cid, target.user_id)
+          stop_links_of(cid, target.user_id)
           Nosilence.Moderation.record(cid, actor, target.user_id, "remove", nil, %{})
           {:ok, target}
         end
@@ -401,6 +415,24 @@ defmodule Nosilence.Communities do
       Nosilence.GroupKeys.rotation_needed({:community, target.community_id})
       {:ok, %{voice_rooms: voice_rooms(target.community_id)}}
     end
+  end
+
+  @doc """
+  The links someone holds end with a decision against them: a webhook's posts
+  (ADR 0205), and invites they could come back with, or send others
+  (ADR 0213). Called in `in_turn/2`.
+  """
+  def stop_links_of(community_id, user_id) do
+    Nosilence.Webhooks.stop_of(community_id, user_id)
+
+    Repo.update_all(
+      from(i in active_invites(),
+        where: i.community_id == ^community_id and i.created_by_id == ^user_id
+      ),
+      set: [revoked_at: DateTime.utc_now(:second)]
+    )
+
+    :ok
   end
 
   @doc """
@@ -497,6 +529,20 @@ defmodule Nosilence.Communities do
   end
 
   defp make_channel(cid, attrs, number) do
+    with {:ok, ch} = made <- in_turn(cid, fn -> make_channel_now(cid, attrs, number) end) do
+      Events.broadcast(ch.community_id, "channel_created", %{
+        id: ch.id,
+        name: ch.name,
+        kind: ch.kind,
+        capacity: ch.capacity,
+        category_id: ch.category_id
+      })
+
+      made
+    end
+  end
+
+  defp make_channel_now(cid, attrs, number) do
     with {:ok, category_id} <- channel_category(cid, attrs),
          :ok <- room_for_channel(cid) do
       last =
@@ -511,19 +557,6 @@ defmodule Nosilence.Communities do
       }
       |> Channel.changeset(Map.take(attrs, ["name", "kind", "capacity"]))
       |> Repo.insert()
-      |> tap(fn
-        {:ok, ch} ->
-          Events.broadcast(ch.community_id, "channel_created", %{
-            id: ch.id,
-            name: ch.name,
-            kind: ch.kind,
-            capacity: ch.capacity,
-            category_id: ch.category_id
-          })
-
-        _ ->
-          :ok
-      end)
     end
   end
 
@@ -607,26 +640,29 @@ defmodule Nosilence.Communities do
   def reorder_channels(%User{} = user, community_id, ids) when is_list(ids) do
     with {:ok, membership} <- authorize(user, community_id, :manage_channels) do
       cid = membership.community_id
-      current = Repo.all(from ch in Channel, where: ch.community_id == ^cid, select: ch.id)
 
-      if Enum.sort(current) == Enum.sort(ids) do
-        Repo.transaction(fn ->
-          ids
-          |> Enum.with_index(1)
-          |> Enum.each(fn {id, pos} ->
-            Repo.update_all(from(ch in Channel, where: ch.id == ^id), set: [position: pos])
-          end)
-        end)
-
+      # In turn: two orders saved at once locked the rows against each other.
+      with :ok <- in_turn(cid, fn -> order_now(cid, ids) end) do
         Events.broadcast(cid, "channels_changed", %{})
         :ok
-      else
-        {:error, {:invalid, "ids"}}
       end
     end
   end
 
   def reorder_channels(_user, _community_id, _ids), do: {:error, {:invalid, "ids"}}
+
+  defp order_now(cid, ids) do
+    current = Repo.all(from ch in Channel, where: ch.community_id == ^cid, select: ch.id)
+
+    if Enum.sort(current) == Enum.sort(ids) do
+      for {id, pos} <- Enum.with_index(ids, 1),
+          do: Repo.update_all(from(ch in Channel, where: ch.id == ^id), set: [position: pos])
+
+      :ok
+    else
+      {:error, {:invalid, "ids"}}
+    end
+  end
 
   @doc "The community a channel belongs to (for server-side events, no user check)."
   def community_of_channel(channel_id) do
@@ -671,19 +707,20 @@ defmodule Nosilence.Communities do
          {:ok, hours} <-
            int_option(opts, "expires_in_hours", @default_invite_hours, 1..@max_invite_hours),
          {:ok, max_uses} <- int_option(opts, "max_uses", nil, 1..1000),
-         :ok <- room_for_invite(community_id),
-         :ok <- hit(:invite_create, user) do
-      raw = :crypto.strong_rand_bytes(32)
-
-      invite =
-        Repo.insert!(%Invite{
-          community_id: community_id,
-          created_by_id: user.id,
-          token_hash: hash(raw),
-          expires_at: DateTime.add(DateTime.utc_now(:second), hours, :hour),
-          max_uses: max_uses
-        })
-
+         raw = :crypto.strong_rand_bytes(32),
+         invite = %Invite{
+           community_id: community_id,
+           created_by_id: user.id,
+           token_hash: hash(raw),
+           expires_at: DateTime.add(DateTime.utc_now(:second), hours, :hour),
+           max_uses: max_uses
+         },
+         {:ok, invite} <-
+           in_turn(community_id, fn ->
+             with :ok <- room_for_invite(community_id),
+                  :ok <- hit(:invite_create, user),
+                  do: {:ok, Repo.insert!(invite)}
+           end) do
       {:ok, Base.url_encode64(raw, padding: false), invite}
     end
   end

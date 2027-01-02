@@ -320,7 +320,7 @@ msgstr "Голос сейчас недоступен."
 msgid "You are already friends."
 msgstr "Вы уже друзья."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#: lib/nosilence_web/controllers/fallback_controller.ex:356
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Вы заблокированы в этом сообществе."
@@ -733,3 +733,8 @@ msgstr "Здравствуйте, %{name}!\n\nПодтвердите адрес 
 #, elixir-autogen, elixir-format
 msgid "This is not the password chosen at sign-up."
 msgstr "Это не тот пароль, который был выбран при регистрации."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#, elixir-autogen, elixir-format
+msgid "They are banned already."
+msgstr "Этот человек уже заблокирован."

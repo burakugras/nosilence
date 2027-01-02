@@ -16,7 +16,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { timeOut } from '../api/moderation'
 import { whenAhead } from './when'
 import { ModerationPopover } from './ModerationPopover'
-import { outranks } from './roles'
+import { outranks, removalText } from './roles'
 import { isTimedOut } from './timeouts'
 import { statusLabel } from '../presence/status'
 import { fold } from '../switcher/match'
@@ -108,7 +108,7 @@ export function MembersSection({
     }, t('communities.couldNotSendAFriend'))
 
   const remove = async (m: Member) => {
-    const text = t('communities.removeFromThisCommunity', { displayName: m.display_name })
+    const text = removalText(m)
     if (!(await confirmAction(text, t('ui.removeIt')))) return
     void act(() => removeMember(communityId, m.user_id), t('communities.couldNotRemoveTheMember'))
   }

@@ -88,15 +88,24 @@ defmodule Nosilence.CommunitySounds do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_sounds),
          {:ok, sound} <- get(membership.community_id, sound_id),
          {:ok, ciphertext, version} <- sealed(params),
-         :ok <- stored(sound) do
-      sound =
-        sound
-        |> Ecto.Changeset.change(ciphertext: ciphertext, key_version: version)
-        |> Repo.update!()
-
+         :ok <- stored(sound),
+         {:ok, sound} <- keep(sound, ciphertext, version) do
       Events.broadcast(sound.community_id, "sounds_changed", %{})
       {:ok, to_payload(sound)}
     end
+  end
+
+  # In turn (ADR 0213), as for emoji.
+  defp keep(%Sound{community_id: cid} = sound, ciphertext, version) do
+    Communities.in_turn(cid, fn ->
+      with {:ok, sound} <- get(cid, sound.id),
+           :ok <- if(sound.ciphertext, do: :ok, else: room_for_one(cid)) do
+        {:ok,
+         sound
+         |> Ecto.Changeset.change(ciphertext: ciphertext, key_version: version)
+         |> Repo.update!()}
+      end
+    end)
   end
 
   @doc "Deletes a sound and its file."
@@ -168,8 +177,11 @@ defmodule Nosilence.CommunitySounds do
   end
 
   defp sealed(%{"ciphertext" => c, "key_version" => v})
-       when is_binary(c) and byte_size(c) in 1..@max_ciphertext and is_integer(v) and v >= 1,
-       do: {:ok, c, v}
+       when is_binary(c) and byte_size(c) in 1..@max_ciphertext do
+    if Nosilence.GroupKeys.version?(v),
+      do: {:ok, c, v},
+      else: {:error, {:invalid, "key_version"}}
+  end
 
   defp sealed(_), do: {:error, {:invalid, "ciphertext"}}
 

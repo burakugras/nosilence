@@ -478,6 +478,9 @@ defmodule Nosilence.GroupKeys do
 
   ## Sealed messages
 
+  @doc "Whether a number can be a key version: a whole one its column holds."
+  def version?(v), do: is_integer(v) and v in 1..0x7FFFFFFF
+
   @max_ciphertext 65_536
   @max_tokens 600
   @token ~r/^[A-Za-z0-9_-]{11}$/

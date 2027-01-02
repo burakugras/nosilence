@@ -604,6 +604,7 @@ export default {
   timeOut3: '{{name}} kişisini uzaklaştır',
   theyAreRemovedAndCannot:
     'Topluluktan çıkarılır ve yasağı kaldırana kadar bir davetle yeniden katılamaz.',
+  theirLinksStop: 'Oluşturduğu davetler ve webhook bağlantıları çalışmaz olur.',
   theyCanStillReadBut: 'Süre bitene kadar okuyabilir ama yazamaz, tepki veremez ve sese katılamaz.',
   forHowLong: 'Ne kadar süre',
   deleteTheirMessages: 'Mesajlarını sil',

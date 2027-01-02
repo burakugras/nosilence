@@ -610,6 +610,7 @@ export default {
   timeOut3: '{{name}} sperren',
   theyAreRemovedAndCannot:
     'Die Person wird entfernt und kann mit einer Einladung erst wieder beitreten, wenn du den Bann aufhebst.',
+  theirLinksStop: 'Einladungen und Webhook-Links dieser Person funktionieren dann nicht mehr.',
   theyCanStillReadBut:
     'Die Person kann weiter lesen, aber bis zum Ende nicht schreiben, reagieren oder Sprachkanälen beitreten.',
   forHowLong: 'Wie lange',

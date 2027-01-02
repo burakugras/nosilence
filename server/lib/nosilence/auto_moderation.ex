@@ -19,7 +19,21 @@ defmodule Nosilence.AutoModeration do
   alias Nosilence.{Communities, Events, GroupKeys, Moderation, Repo}
   alias Nosilence.Accounts.User
   alias Nosilence.Communities.{Channel, Community, Membership}
-  alias Nosilence.Messaging.Message
+
+  defmodule Pace do
+    @moduledoc false
+    use Ecto.Schema
+
+    @primary_key false
+    @foreign_key_type :binary_id
+    schema "slow_mode_paces" do
+      field :user_id, :binary_id, primary_key: true
+      # The channel, or the thread's first message.
+      field :place, :binary_id, primary_key: true
+      field :channel_id, :binary_id
+      field :at, :utc_datetime_usec
+    end
+  end
 
   @paces [0, 5, 10, 30, 60, 300, 900, 3600]
   # A sealed list: some hundreds of words.
@@ -70,20 +84,11 @@ defmodule Nosilence.AutoModeration do
     do: :ok
 
   def check_pace(%Channel{} = channel, %Membership{user_id: user_id}, thread) do
-    since = DateTime.add(DateTime.utc_now(), -channel.slow_mode, :second)
+    place = place(channel, thread)
 
-    query =
-      from m in Message,
-        where: m.channel_id == ^channel.id and m.author_id == ^user_id and m.inserted_at > ^since,
-        select: max(m.inserted_at)
-
-    query =
-      case thread do
-        nil -> where(query, [m], is_nil(m.thread_id))
-        %{id: root} -> where(query, [m], m.thread_id == ^root)
-      end
-
-    case Repo.one(query) do
+    case Repo.one(
+           from p in Pace, where: p.user_id == ^user_id and p.place == ^place, select: p.at
+         ) do
       nil ->
         :ok
 
@@ -97,6 +102,43 @@ defmodule Nosilence.AutoModeration do
 
         if left > 0, do: {:error, :slow_mode, left}, else: :ok
     end
+  end
+
+  @doc """
+  Takes the member's turn to write, just before the message is saved: `:ok`,
+  or the same answer as `check_pace/3`. One statement looks and notes the
+  time, so of many sent at once one goes. The note stays when the message is
+  deleted: taking it back does not give the turn back (ADR 0213).
+  """
+  def take_turn(%Channel{slow_mode: seconds}, _membership, _thread) when seconds in [0, nil],
+    do: :ok
+
+  def take_turn(%Channel{}, %Membership{role: role}, _thread) when role in ~w(owner moderator),
+    do: :ok
+
+  def take_turn(%Channel{} = channel, %Membership{user_id: user_id} = membership, thread) do
+    now = DateTime.utc_now()
+    over = DateTime.add(now, -channel.slow_mode, :second)
+    row = %{user_id: user_id, place: place(channel, thread), channel_id: channel.id, at: now}
+
+    {taken, _} =
+      Repo.insert_all(Pace, [row],
+        conflict_target: [:user_id, :place],
+        on_conflict: from(p in Pace, where: p.at <= ^over, update: [set: [at: ^now]])
+      )
+
+    if taken == 1, do: :ok, else: check_pace(channel, membership, thread)
+  end
+
+  # Each thread has its own pace, beside the channel's.
+  defp place(channel, nil), do: channel.id
+  defp place(_channel, %{id: root}), do: root
+
+  @doc "Notes older than any slow mode go (Nosilence.Retention)."
+  def delete_old_paces do
+    before = DateTime.add(DateTime.utc_now(), -Enum.max(@paces), :second)
+    {count, _} = Repo.delete_all(from p in Pace, where: p.at < ^before)
+    count
   end
 
   @doc """

@@ -317,7 +317,7 @@ msgstr ""
 msgid "You are already friends."
 msgstr ""
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#: lib/nosilence_web/controllers/fallback_controller.ex:356
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr ""
@@ -720,4 +720,9 @@ msgstr ""
 #: lib/nosilence_web/controllers/account_controller.ex:62
 #, elixir-autogen, elixir-format
 msgid "This is not the password chosen at sign-up."
+msgstr ""
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#, elixir-autogen, elixir-format
+msgid "They are banned already."
 msgstr ""

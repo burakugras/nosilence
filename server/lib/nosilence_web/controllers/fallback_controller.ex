@@ -349,6 +349,9 @@ defmodule NosilenceWeb.FallbackController do
     |> json(%{error: gettext("You are timed out in this community."), timed_out_until: until})
   end
 
+  def call(conn, {:error, :already_banned}),
+    do: error(conn, :conflict, gettext("They are banned already."))
+
   def call(conn, {:error, :banned}),
     do: error(conn, :forbidden, gettext("You are banned from this community."))
 

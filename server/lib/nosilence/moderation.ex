@@ -36,33 +36,69 @@ defmodule Nosilence.Moderation do
   def log_days, do: @log_days
 
   @doc """
-  Bans a member. `params`: `reason` (optional), `delete_messages` ("1h",
+  Bans a member, or someone who was here and left (ADR 0213): leaving first
+  is no way round it. `params`: `reason` (optional), `delete_messages` ("1h",
   "24h", "7d" or none). Returns the voice rooms to remove them from.
   """
   def ban(%User{} = actor, community_id, user_id, params \\ %{}) do
-    with {:ok, _} <- Communities.act_on(actor, community_id, user_id, :ban_member),
+    with {:ok, _} <- to_ban(actor, community_id, user_id),
          {:ok, reason} <- reason(params),
          {:ok, window} <- delete_window(params["delete_messages"]),
          {:ok, target, deleted} <- ban_now(actor, community_id, user_id, reason, window) do
       cid = target.community_id
-      Events.broadcast(cid, "member_removed", %{user_id: target.user_id})
+      if target.id, do: Events.broadcast(cid, "member_removed", %{user_id: target.user_id})
 
       if deleted.deleted != [],
         do: Events.broadcast(cid, "messages_deleted", %{ids: Enum.map(deleted.deleted, & &1.id)})
 
       Nosilence.Messaging.announce_removed(cid, %{deleted: [], emptied: deleted.emptied})
-      Nosilence.Messaging.leave_groups(cid, target.user_id)
-      # What follows goes with a new key they never get (ADR 0030).
-      Nosilence.GroupKeys.rotation_needed({:community, cid})
+
+      if target.id do
+        Nosilence.Messaging.leave_groups(cid, target.user_id)
+        # What follows goes with a new key they never get (ADR 0030).
+        Nosilence.GroupKeys.rotation_needed({:community, cid})
+      end
+
       {:ok, %{voice_rooms: Communities.voice_room_ids(cid)}}
     end
+  end
+
+  # The membership the ban ends; one without an id for someone who left.
+  defp to_ban(actor, community_id, user_id) do
+    with {:error, :not_found} <- Communities.act_on(actor, community_id, user_id, :ban_member),
+         {:ok, %{community_id: cid}} <- Communities.authorize(actor, community_id, :ban_member),
+         {:ok, user_id} <- cast(user_id),
+         true <- not banned?(cid, user_id) || {:error, :already_banned},
+         true <- was_here?(cid, user_id) do
+      {:ok, %Membership{community_id: cid, user_id: user_id, role: "member"}}
+    else
+      false -> {:error, :not_found}
+      answer -> answer
+    end
+  end
+
+  # Left something here, was reported, or is in the log: nobody is banned by a
+  # guess.
+  defp was_here?(community_id, user_id) do
+    Repo.exists?(
+      from m in Message,
+        join: ch in assoc(m, :channel),
+        where: ch.community_id == ^community_id and m.author_id == ^user_id
+    ) or
+      Repo.exists?(
+        from a in Action, where: a.community_id == ^community_id and a.target_id == ^user_id
+      ) or
+      Repo.exists?(
+        from r in Nosilence.Reports.Report,
+          where: r.community_id == ^community_id and r.target_id == ^user_id
+      )
   end
 
   defp ban_now(actor, community_id, user_id, reason, window) do
     Communities.in_turn(community_id, fn ->
       # Asked again: they may have left, or have become the owner, just now.
-      with {:ok, target} <- Communities.act_on(actor, community_id, user_id, :ban_member),
-           :ok <- Communities.take_out(target) do
+      with {:ok, target} <- to_ban(actor, community_id, user_id),
+           :ok <- if(target.id, do: Communities.take_out(target), else: :ok) do
         cid = target.community_id
 
         Repo.insert!(%Ban{
@@ -72,7 +108,7 @@ defmodule Nosilence.Moderation do
           reason: reason
         })
 
-        Nosilence.Webhooks.stop_of(cid, target.user_id)
+        Communities.stop_links_of(cid, target.user_id)
         deleted = delete_recent(cid, target.user_id, window)
 
         record(cid, actor, target.user_id, "ban", reason, %{

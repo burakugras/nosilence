@@ -121,6 +121,7 @@ defmodule Nosilence.Search do
   defp tokens(map) when is_map(map) and map_size(map) <= @max_versions do
     Enum.reduce_while(map, {:ok, %{}}, fn {version, list}, {:ok, acc} ->
       with {v, ""} <- Integer.parse(to_string(version)),
+           true <- Nosilence.GroupKeys.version?(v),
            true <- is_list(list) and length(list) in 1..@max_terms,
            true <- Enum.all?(list, &(is_binary(&1) and Regex.match?(@token, &1))) do
         {:cont, {:ok, Map.put(acc, v, list)}}

@@ -317,7 +317,7 @@ msgstr "Ses şu anda kullanılamıyor."
 msgid "You are already friends."
 msgstr "Zaten arkadaşsınız."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#: lib/nosilence_web/controllers/fallback_controller.ex:356
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Bu topluluktan yasaklandın."
@@ -730,3 +730,8 @@ msgstr "Merhaba %{name},\n\nHesabını oluşturmayı bitirmek için e-posta adre
 #, elixir-autogen, elixir-format
 msgid "This is not the password chosen at sign-up."
 msgstr "Bu, kaydolurken seçilen parola değil."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#, elixir-autogen, elixir-format
+msgid "They are banned already."
+msgstr "Bu kişi zaten yasaklı."

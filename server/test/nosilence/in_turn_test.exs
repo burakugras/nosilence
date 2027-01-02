@@ -13,7 +13,7 @@ defmodule Nosilence.InTurnTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Nosilence.{Accounts, AccountSecurity, Communities, Moderation, Repo, Social}
-  alias Nosilence.{Messaging, MessagingFixtures, ScheduledMessages}
+  alias Nosilence.{Messaging, MessagingFixtures, ScheduledEvents, ScheduledMessages, Webhooks}
   alias Nosilence.Communities.{Channel, Community, Membership, OwnershipTransfer, Succession}
   alias Nosilence.Social.Conversation
 
@@ -106,7 +106,84 @@ defmodule Nosilence.InTurnTest do
     assert length(pinned) == Messaging.max_pins()
   end
 
-  test "kicking, leaving and banning at once is one of them", %{a: a, b: b} do
+  test "slow mode takes one of many sent at once (ADR 0213)", %{a: a, b: b} do
+    club = club(a, [b])
+
+    channel =
+      real(fn ->
+        channel = Repo.get_by!(Channel, community_id: club.id, kind: "text")
+        {:ok, channel} = Nosilence.AutoModeration.set_slow_mode(a, channel.id, 60)
+        MessagingFixtures.channel_key(channel.id)
+        channel
+      end)
+
+    results =
+      together(
+        for n <- 1..@again, do: fn -> MessagingFixtures.send_text(b, channel.id, "#{n}") end
+      )
+
+    assert Enum.count(results, &match?({:ok, _}, &1)) == 1
+    assert Enum.count(results, &match?({:error, :slow_mode, _}, &1)) == @again - 1
+  end
+
+  test "what a community may have at most holds for many made at once (ADR 0213)", %{a: a} do
+    club = club(a, [])
+    limits = Application.fetch_env!(:nosilence, Communities)
+    on_exit(fn -> Application.put_env(:nosilence, Communities, limits) end)
+
+    small = [max_channels: 5, max_invites: 2, max_owned: 3]
+    Application.put_env(:nosilence, Communities, Keyword.merge(limits, small))
+    later = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+    event = %{"title" => "E", "location" => "here", "starts_at" => later}
+    channel = real(fn -> Repo.get_by!(Channel, community_id: club.id, kind: "text") end)
+
+    real(fn ->
+      row = %ScheduledEvents.Event{community_id: club.id, title: "E", location: "here"}
+      at = DateTime.add(DateTime.utc_now(:second), 3600)
+      for _ <- 2..ScheduledEvents.max_open(), do: Repo.insert!(%{row | starts_at: at})
+
+      for n <- 2..Webhooks.max_per_channel(),
+          do: {:ok, _, _} = Webhooks.create(a, channel.id, "#{n}")
+    end)
+
+    many = fn fun -> together(for n <- 1..@again, do: fn -> fun.("n#{n}") end) end
+    many.(&Communities.create_channel(a, club.id, %{"name" => &1, "kind" => "text"}))
+    many.(fn _ -> Communities.create_invite(a, club.id) end)
+    many.(&Communities.create_community(a, %{"name" => &1}))
+    many.(fn _ -> ScheduledEvents.create(a, club.id, event) end)
+    many.(&Webhooks.create(a, channel.id, &1))
+
+    {:ok, events} = real(fn -> ScheduledEvents.list(a, club.id) end)
+    {:ok, invites} = real(fn -> Communities.list_invites(a, club.id) end)
+    {:ok, hooks} = real(fn -> Webhooks.list(a, channel.id) end)
+
+    assert real(fn -> count(from ch in Channel, where: ch.community_id == ^club.id) end) == 5
+    assert length(invites) == 2
+    assert length(real(fn -> Communities.owned_communities(a) end)) == 3
+    assert length(events) == ScheduledEvents.max_open()
+    assert length(hooks) == Webhooks.max_per_channel()
+  end
+
+  test "channels put in two orders at once end in one of them (ADR 0213)", %{a: a} do
+    club = club(a, [])
+
+    ids =
+      real(fn ->
+        for n <- 1..20,
+            do: {:ok, _} = Communities.create_channel(a, club.id, %{"name" => "c#{n}"})
+
+        Repo.all(from ch in Channel, where: ch.community_id == ^club.id, select: ch.id)
+      end)
+
+    orders = for _ <- 1..@again, do: Enum.shuffle(ids)
+    results = together(for o <- orders, do: fn -> Communities.reorder_channels(a, club.id, o) end)
+    assert Enum.uniq(results) == [:ok]
+
+    {:ok, %{channels: channels}} = real(fn -> Communities.get_community(a, club.id) end)
+    assert Enum.map(channels, & &1.id) in orders
+  end
+
+  test "kicking, leaving and banning at once takes them out once", %{a: a, b: b} do
     club = club(a, [b])
 
     results =
@@ -117,7 +194,13 @@ defmodule Nosilence.InTurnTest do
         fn -> Moderation.ban(a, club.id, b.id) end
       ])
 
-    assert Enum.count(results, &(&1 == {:error, :not_found})) == 3
+    # Out once; one ban, who was already out or not (ADR 0213).
+    out? = &(&1 == :ok or match?({:ok, _}, &1))
+    [removed, left | bans] = Enum.map(results, out?)
+    refute removed and left
+    assert Enum.count(bans, & &1) <= 1
+    assert removed or left or Enum.any?(bans)
+    refute real(fn -> Repo.get_by(Membership, community_id: club.id, user_id: b.id) end)
   end
 
   test "someone banned is never in, however they hurry", %{a: a, b: b} do
