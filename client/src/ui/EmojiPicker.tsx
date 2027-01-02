@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CustomEmoji } from '../communities/customEmoji'
 import { reactionOf } from '../communities/customEmojiText'
 import { useCustomEmojiView } from '../communities/customEmojiContext'
 import { CustomEmojiImage } from './CustomEmojiImage'
+import { LoadFailed } from './LoadFailed'
 import {
   emojiRank,
   loadEmoji,
@@ -84,13 +85,11 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
   // The community's tab first, when it has emoji.
   const group = chosen ?? (custom.length > 0 ? COMMUNITY : 0)
 
-  useEffect(() => {
-    let live = true
-    void loadEmoji().then((g) => live && setGroups(g))
-    return () => {
-      live = false
-    }
+  const [unheard, setUnheard] = useState(false)
+  const load = useCallback(() => {
+    loadEmoji().then(setGroups, () => setUnheard(true))
   }, [])
+  useEffect(load, [load])
 
   const shown = useMemo<Shown[]>(() => {
     if (!groups) return []
@@ -195,7 +194,9 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       )}
       {/* Loading and "none found" sit over the whole width, not in one of
           the grid's narrow cells (ADR 0119). */}
-      {!groups ? (
+      {!groups && unheard ? (
+        <LoadFailed className="small" again={load} />
+      ) : !groups ? (
         <p className="emoji-none muted" role="status">
           {t('ui.loading')}
         </p>

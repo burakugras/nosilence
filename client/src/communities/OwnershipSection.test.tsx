@@ -5,17 +5,21 @@ import type { OwnershipOffer, Transfer } from '../api/communities'
 import { OwnershipSection } from './OwnershipSection'
 
 let transfer: Transfer | null = null
+let down = false
 let availableAt: string | null = null
 let offers: OwnershipOffer[] = []
 const calls: unknown[] = []
 vi.mock('../api/communities', () => ({
-  getTransfer: () => Promise.resolve({ transfer, handover_available_at: availableAt }),
-  listOffers: () => Promise.resolve(offers),
+  getTransfer: () =>
+    down
+      ? Promise.reject(new Error('down'))
+      : Promise.resolve({ transfer, handover_available_at: availableAt }),
+  listOffers: () => (down ? Promise.reject(new Error('down')) : Promise.resolve(offers)),
   offerOwnership: (_c: string, candidates: string[]) => {
     calls.push(candidates)
     return Promise.resolve()
   },
-  cancelTransfer: () => Promise.resolve(),
+  cancelTransfer: () => (down ? Promise.reject(new Error('down')) : Promise.resolve()),
   acceptOffer: (id: string) => {
     calls.push(`accept:${id}`)
     return Promise.resolve()
@@ -41,9 +45,52 @@ const page = (myRole: 'owner' | 'member', currentUserId: string, onBecameOwner =
     />,
   )
 
+const offered: Transfer = {
+  id: 't1',
+  kind: 'voluntary',
+  status: 'offered',
+  candidates: ['u2'],
+  current: 0,
+  deadline: '2027-01-09T10:00:00Z',
+  delete_at: null,
+}
+
+describe('when the server cannot be reached (ADR 0216)', () => {
+  const view = (refreshKey: number) => (
+    <OwnershipSection
+      community={{ id: 'c1', name: 'Ekip' }}
+      myRole="owner"
+      currentUserId="u1"
+      members={members}
+      refreshKey={refreshKey}
+      onBecameOwner={() => {}}
+    />
+  )
+
+  it('an offer that could not be withdrawn says so, and is still there', async () => {
+    transfer = offered
+    down = false
+    const { rerender } = render(view(0))
+    const withdraw = await screen.findByRole('button', { name: /^Withdraw/ })
+    down = true
+    fireEvent.click(withdraw)
+    expect(await screen.findByText('Could not withdraw the offer.')).toBeInTheDocument()
+    // Asked again with no answer: what is known stays.
+    rerender(view(1))
+    await new Promise((done) => setTimeout(done))
+    expect(withdraw).toBeInTheDocument()
+
+    down = false
+    transfer = null
+    fireEvent.click(withdraw)
+    expect(await screen.findByRole('form', { name: 'Hand over community' })).toBeInTheDocument()
+  })
+})
+
 describe('OwnershipSection', () => {
   beforeEach(() => {
     transfer = null
+    down = false
     availableAt = null
     offers = []
     calls.length = 0

@@ -19,6 +19,7 @@ export default {
     busy: 'Signing in…',
     resend: 'Send the confirmation email again',
     resent: 'If the account needs it, a new link is on its way.',
+    couldNotResend: 'Could not send it again.',
     forgot: 'Forgot your password?',
     create: 'Create an account',
   },

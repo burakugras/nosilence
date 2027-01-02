@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { cancelReminder, listReminders, setReminder, type ReminderKind } from '../api/reminders'
+import { atOnce } from '../data/atOnce'
 import { onUserEvent } from '../gateway/userLive'
 
 let pending = new Map<string, string>()
@@ -53,19 +54,18 @@ export async function changeReminder(
   send = { set: setReminder, cancel: cancelReminder },
 ) {
   const key = keyOf(kind, id)
-  const before = pending
-  pending = new Map(pending)
-  if (at) pending.set(key, at.toISOString())
-  else pending.delete(key)
-  notify()
-  try {
-    if (at) await send.set(kind, id, at.toISOString())
-    else await send.cancel(kind, id)
-  } catch (e) {
-    pending = before
-    notify()
-    throw e
-  }
+  await atOnce(`reminder:${key}`, {
+    from: pending.get(key),
+    to: at?.toISOString(),
+    // Only this one: others may be set meanwhile.
+    show: (when) => {
+      pending = new Map(pending)
+      if (when) pending.set(key, when)
+      else pending.delete(key)
+      notify()
+    },
+    save: () => (at ? send.set(kind, id, at.toISOString()) : send.cancel(kind, id)),
+  })
 }
 
 /** When the user is to be reminded of a message, if they asked. */

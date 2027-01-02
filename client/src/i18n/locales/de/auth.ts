@@ -18,6 +18,7 @@ export default {
     busy: 'Anmeldung läuft…',
     resend: 'Bestätigungs-E-Mail erneut senden',
     resent: 'Falls das Konto es braucht, ist ein neuer Link unterwegs.',
+    couldNotResend: 'Es konnte nicht erneut gesendet werden.',
     forgot: 'Passwort vergessen?',
     create: 'Konto erstellen',
   },

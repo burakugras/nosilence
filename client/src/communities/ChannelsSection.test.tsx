@@ -11,7 +11,10 @@ vi.mock('../api/communities', () => ({
   deleteChannel: (id: string) => Promise.resolve(calls.push(`delete:${id}`)),
   renameCategory: (id: string, name: string) =>
     Promise.resolve(calls.push(`category:${id}:${name}`)),
-  renameChannel: (id: string, name: string) => Promise.resolve(calls.push(`channel:${id}:${name}`)),
+  renameChannel: (id: string, name: string) => {
+    calls.push(`channel:${id}:${name}`)
+    return name === 'refused' ? Promise.reject(new Error('down')) : Promise.resolve()
+  },
   setLayout: (_id: string, layout: { channels: { id: string }[] }) => {
     calls.push(`layout:${layout.channels.map((c) => c.id).join()}`)
     return new Promise<void>((done) => (answer = done))
@@ -59,8 +62,25 @@ describe('ChannelsSection (ADR 0097)', () => {
     fireEvent.change(field, { target: { value: '  game-chat ' } })
     fireEvent.submit(field)
     await vi.waitFor(() => expect(calls).toEqual(['channel:c1:game-chat']))
-    expect(screen.queryByRole('textbox', { name: 'Rename oyun-sohbet' })).toBeNull()
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Rename oyun-sohbet' })).toBeNull(),
+    )
     expect(prompt).not.toHaveBeenCalled()
+  })
+
+  it('keeps a name that could not be saved, to send again (ADR 0216)', async () => {
+    render(<ChannelsSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rename oyun-sohbet' }))
+    const field = screen.getByRole('textbox', { name: 'Rename oyun-sohbet' })
+    fireEvent.change(field, { target: { value: 'refused' } })
+    fireEvent.submit(field)
+    expect(await screen.findByText('Could not rename the channel.')).toBeInTheDocument()
+    expect(field).toHaveValue('refused')
+    fireEvent.change(field, { target: { value: 'better' } })
+    fireEvent.submit(field)
+    await vi.waitFor(() => expect(field).not.toBeInTheDocument())
+    expect(calls).toEqual(['channel:c1:refused', 'channel:c1:better'])
+    expect(screen.queryByText('Could not rename the channel.')).toBeNull()
   })
 
   it('switches a text channel to an announcement channel and back (ADR 0131)', async () => {

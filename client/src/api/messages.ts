@@ -306,11 +306,12 @@ export const listReactors = (id: string, emoji: string) =>
 export const reactToMessage = (id: string, emoji: string, add: boolean) =>
   request<void>(`/api/messages/${id}/reactions/${encodeURIComponent(emoji)}`, {
     method: add ? 'PUT' : 'DELETE',
+    once: true,
   })
 
 /** Sets the user's choices on a poll (option numbers; none takes the vote back). */
 export const votePoll = (id: string, choices: number[]) =>
-  request<void>(`/api/messages/${id}/poll`, { method: 'PUT', body: { choices } })
+  request<void>(`/api/messages/${id}/poll`, { method: 'PUT', body: { choices }, once: true })
 
 /** Ends a poll early: its author, or a moderator or the owner. */
 export const endPoll = (id: string) =>

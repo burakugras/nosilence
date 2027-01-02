@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openDirect } from '../api/conversations'
+import { ApiError } from '../api/http'
 import type { Places } from '../api/places'
 import type { Person } from '../api/social'
 import { navigate, useLocation } from '../router'
@@ -9,6 +10,7 @@ import { useConversations } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { CommunityMark } from '../ui/CommunityMark'
 import { Icon } from '../ui/Icon'
+import { toast } from '../ui/toasts'
 import { useEscape } from '../ui/useEscape'
 import { buildPlaces, rankPlaces, type Ranked } from './places'
 import { recentPlaces } from './recent'
@@ -112,8 +114,11 @@ function SwitcherPanel({ currentUserId }: { currentUserId: string }) {
     if (!place) return
     close()
     if (place.kind === 'friend' && place.person) {
-      const id = await openDirect(place.person.id).catch(() => undefined)
-      if (id) navigate(`/messages/${id}`)
+      try {
+        navigate(`/messages/${await openDirect(place.person.id)}`)
+      } catch (e) {
+        toast(e instanceof ApiError ? e.message : t('home.couldNotOpenTheConversation'), 'error')
+      }
     } else navigate(place.key)
   }
 

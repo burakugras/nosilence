@@ -29,4 +29,4 @@ export const listSavedIds = async () =>
   (await request<{ saved: { kind: SavedKind; id: string }[] }>('/api/saved/ids')).saved
 
 export const setSaved = (kind: SavedKind, id: string, saved: boolean) =>
-  request<void>('/api/saved', { method: 'PUT', body: { kind, id, saved } })
+  request<void>('/api/saved', { method: 'PUT', body: { kind, id, saved }, once: true })

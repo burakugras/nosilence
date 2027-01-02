@@ -8,6 +8,7 @@ export default {
   couldNotMarkItRead: 'Could not mark it read.',
   markedAllRead: 'Marked all read',
   couldNotJoinTheChannel: 'Could not join the channel.',
+  voiceChannelGone: 'That voice channel is gone.',
   welcomeBack: 'Welcome back, {{name}}',
   lookingAtWhatIsNew: 'Looking at what is new…',
   markAllRead: 'Mark all read',

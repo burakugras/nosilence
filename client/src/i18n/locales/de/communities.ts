@@ -500,6 +500,7 @@ export default {
   handOver: 'Übergeben',
   handOverCommunity: 'Community übergeben',
   withdrawTheOffer: 'Angebot zurückziehen',
+  couldNotWithdrawTheOffer: 'Das Angebot konnte nicht zurückgezogen werden.',
   chooseUpToThreeMembers:
     'Wähle bis zu drei Mitglieder in einer Reihenfolge. Das erste hat 72 Stunden Zeit zum Annehmen; dann wird das nächste gefragt. Du wirst Moderator, sobald jemand annimmt; nimmt niemand an, bleibst du Eigentümer.',
   firstChoice: 'Erste Wahl',

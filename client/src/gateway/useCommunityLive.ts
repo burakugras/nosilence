@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 import { accountKeys } from '../keys/accountKeys'
-import { refreshKeyring } from '../keys/groupKeys'
+import { onKeysCame, refreshKeyring } from '../keys/groupKeys'
 import { openMessage } from '../keys/sealedMessages'
 import { connectCommunity } from './phoenixGateway'
 import { keep, recall } from '../data/memoryCache'
@@ -123,7 +123,11 @@ export function useCommunityLive(communityId: string, onRemoved: () => void): Co
       removed: () => removed.current(),
     })
     connection.current = conn
+    const stop = onKeysCame((p) => {
+      if (p.kind === 'community' && p.id === communityId) setGeneration((g) => g + 1)
+    })
     return () => {
+      stop()
       conn.close()
       connection.current = undefined
     }

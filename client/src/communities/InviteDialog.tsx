@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
+import { copyText } from '../ui/copyText'
 import { Dialog } from '../ui/Modal'
 import { useCommunity } from './communityContext'
 import { InviteFriends } from './InviteFriends'
@@ -83,9 +84,7 @@ export function InviteDialog() {
           <button
             type="button"
             disabled={!link}
-            onClick={() =>
-              link && void navigator.clipboard?.writeText(link.url).then(() => setCopied(true))
-            }
+            onClick={async () => link && (await copyText(link.url)) && setCopied(true)}
           >
             {copied ? t('communities.linkCopied') : t('communities.copyLink')}
           </button>

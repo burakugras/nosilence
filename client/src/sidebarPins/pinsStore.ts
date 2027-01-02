@@ -23,6 +23,8 @@ import { onUserEvent } from '../gateway/userLive'
 type Counts = Record<string, number>
 
 let pins: SidebarPin[] = []
+/** As the server last had them: what a change it did not take goes back to (ADR 0216). */
+let held: SidebarPin[] = []
 let shown: { community: string; unread: Counts; mentions: Counts } | undefined
 let version = 0
 const listeners = new Set<() => void>()
@@ -69,6 +71,7 @@ export async function reloadPins(again = false): Promise<void> {
   }
   if (mine !== newest || writing > 0) return
   if (changes !== before && !again) return reloadPins(true)
+  held = next
   set(next)
 }
 
@@ -85,6 +88,11 @@ async function write(next: SidebarPin[], save: () => Promise<unknown>) {
     const mine = saving.then(save)
     saving = mine.catch(() => undefined)
     await mine
+    held = next
+  } catch (e) {
+    // The reload below may not come either. A later change stays on the screen.
+    if (writing === 1) set(held)
+    throw e
   } finally {
     writing--
     await reloadPins()
@@ -189,6 +197,7 @@ export function followPins(): () => void {
     // One still on its way was for who signed out.
     newest++
     shown = undefined
+    held = []
     set([])
   }
 }

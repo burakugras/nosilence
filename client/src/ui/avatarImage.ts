@@ -4,6 +4,7 @@
  * and redrawn as a 256×256 WebP here, in the app. Redrawing keeps only the
  * pixels: location, camera and other data in the file are left behind.
  */
+import { t } from '../i18n'
 
 export const AVATAR_PX = 256
 
@@ -51,15 +52,14 @@ export async function renderAvatar(
   canvas.width = AVATAR_PX
   canvas.height = AVATAR_PX
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('This browser cannot draw pictures.')
+  if (!ctx) throw new Error(t('ui.cannotDrawPictures'))
   const k = AVATAR_PX / previewFrame
   drawCrop(ctx, image, AVATAR_PX, { zoom: crop.zoom, x: crop.x * k, y: crop.y * k })
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/webp', 0.85),
   )
-  if (!blob || blob.type !== 'image/webp')
-    throw new Error('This browser cannot make WebP pictures. Try another browser.')
+  if (!blob || blob.type !== 'image/webp') throw new Error(t('ui.cannotMakeWebp'))
   const bytes = new Uint8Array(await blob.arrayBuffer())
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000)

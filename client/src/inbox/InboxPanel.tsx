@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { Awaited } from '../ui/Awaited'
 import { useCallback, useEffect, useState } from 'react'
 import { useKeptState } from '../data/useKeptState'
+import { atOnce } from '../data/atOnce'
 import { usePages } from '../data/usePages'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
@@ -19,7 +20,9 @@ import { navigate } from '../router'
 import { conversationTitle, conversationsNow } from '../social/conversationsStore'
 import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
+import { LoadFailed } from '../ui/LoadFailed'
 import { EmptyState } from '../ui/EmptyState'
+import { toast } from '../ui/toasts'
 import { setInboxOpen, useInboxVersion } from './inboxStore'
 import { listUpcomingReminders } from '../api/reminders'
 import { changeReminder, useRemindersVersion } from '../reminders/remindersStore'
@@ -125,18 +128,26 @@ export function InboxPanel({
   // Loaded again when the user's reminders change, on any device.
   const remindersVersion = useRemindersVersion()
   const [upcoming, setUpcoming] = useState<Shown[]>()
+  // Not heard is not "none to come" (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
   useEffect(() => {
     if (filter !== 'reminders') return
     let live = true
     loadUpcoming()
       .then(show)
-      .then((list) => live && setUpcoming(list))
-      .catch(() => live && setUpcoming([]))
+      .then((list) => {
+        if (!live) return
+        setUpcoming(list)
+        setUnheard(false)
+      })
+      .catch(() => live && setUnheard(true))
     return () => {
       live = false
     }
-  }, [filter, loadUpcoming, show, remindersVersion, version])
-  const comingUp = filter === 'reminders' && !unreadOnly ? (upcoming ?? []) : []
+  }, [filter, loadUpcoming, show, remindersVersion, version, tries])
+  const ahead = filter === 'reminders' && !unreadOnly
+  const comingUp = ahead ? (upcoming ?? []) : []
+  const unheardAhead = ahead && unheard
 
   const {
     next,
@@ -154,12 +165,23 @@ export function InboxPanel({
 
   // The server tells every device (`inbox_changed`); this list loads again.
   async function toggleGroupChats(on: boolean) {
-    setGroupChatsShown(on)
     try {
-      await setGroupChats(on)
+      await atOnce('inbox:group-chats', {
+        from: groupChats,
+        to: on,
+        show: setGroupChatsShown,
+        save: () => setGroupChats(on),
+      })
     } catch (e) {
-      setGroupChatsShown(!on)
       setError(e)
+    }
+  }
+
+  async function cancelReminder(s: Shown) {
+    try {
+      await cancel(s)
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : t('reminders.couldNotSetIt'), 'error')
     }
   }
 
@@ -220,6 +242,9 @@ export function InboxPanel({
           className="small"
         />
       )}
+      {items && unheardAhead && (
+        <LoadFailed className="small" again={() => setTries((n) => n + 1)} />
+      )}
       {comingUp.length > 0 && (
         <section className="inbox-upcoming" aria-labelledby="inbox-upcoming-title">
           <h3 id="inbox-upcoming-title" className="section-title">
@@ -258,7 +283,7 @@ export function InboxPanel({
                     className="icon-button inbox-cancel"
                     aria-label={t('reminders.cancel')}
                     title={t('reminders.cancel')}
-                    onClick={() => void cancel(s).catch(() => undefined)}
+                    onClick={() => void cancelReminder(s)}
                   >
                     <Icon name="close" />
                   </button>
@@ -268,7 +293,7 @@ export function InboxPanel({
           </ol>
         </section>
       )}
-      {items?.length === 0 && comingUp.length === 0 && (
+      {items?.length === 0 && comingUp.length === 0 && !unheardAhead && (
         <EmptyState className="small">
           <p className="search-note">
             {unreadOnly ? t('inbox.allCaughtUp') : t('inbox.nothingHereYet')}

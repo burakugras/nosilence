@@ -9,6 +9,7 @@ export default {
   couldNotMarkItRead: 'Konnte nicht als gelesen markiert werden.',
   markedAllRead: 'Alles als gelesen markiert',
   couldNotJoinTheChannel: 'Dem Kanal konnte nicht beigetreten werden.',
+  voiceChannelGone: 'Diesen Sprachkanal gibt es nicht mehr.',
   welcomeBack: 'Willkommen zurück, {{name}}',
   lookingAtWhatIsNew: 'Neuigkeiten werden gesucht…',
   markAllRead: 'Alles als gelesen markieren',

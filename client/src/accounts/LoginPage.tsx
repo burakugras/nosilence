@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { resendConfirmation, signIn, type User } from '../api/accounts'
+import { ApiError } from '../api/http'
 import { afterPasswordSignIn } from '../keys/accountKeys'
 import { Field, FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
@@ -21,7 +22,7 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { busy, errors, message, status, run } = useSubmit()
-  const [resent, setResent] = useState(false)
+  const [resent, setResent] = useState<'sent' | { problem: string }>()
   const { t } = useTranslation()
 
   function submit(event: FormEvent) {
@@ -42,6 +43,15 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
         onSignedIn(result.user)
       },
     )
+  }
+
+  async function resend() {
+    try {
+      await resendConfirmation(email.trim())
+      setResent('sent')
+    } catch (e) {
+      setResent({ problem: e instanceof ApiError ? e.message : t('auth.signIn.couldNotResend') })
+    }
   }
 
   return (
@@ -70,19 +80,15 @@ export function LoginPage({ onSignedIn, googleError = null }: Props) {
           {busy ? t('auth.signIn.busy') : t('auth.signIn.submit')}
         </button>
         <FormMessage text={message} />
-        {status === 403 && !resent && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => void resendConfirmation(email.trim()).then(() => setResent(true))}
-          >
+        {status === 403 && resent !== 'sent' && (
+          <button type="button" className="link-button" onClick={() => void resend()}>
             {t('auth.signIn.resend')}
           </button>
         )}
         <FormMessage
           reserve={false}
-          kind="info"
-          text={resent ? t('auth.signIn.resent') : undefined}
+          kind={resent === 'sent' ? 'info' : 'error'}
+          text={resent === 'sent' ? t('auth.signIn.resent') : resent?.problem}
         />
       </form>
       <p>

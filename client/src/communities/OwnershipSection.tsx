@@ -14,7 +14,7 @@ import {
   type Transfer,
   type TransferState,
 } from '../api/communities'
-import { ApiError } from '../api/http'
+import { ApiError, isRefusal } from '../api/http'
 import { FormMessage } from '../components/Field'
 import { choosable } from './roles'
 import { formatDateTime } from '../ui/dates'
@@ -49,16 +49,18 @@ export function OwnershipSection(props: Props) {
   const handover = part !== 'notices'
   const [state, setState] = useKeptState<TransferState>(`transfer:${community.id}`)
   const transfer = state?.transfer
-  const [offer, setOffer] = useState<OwnershipOffer>()
+  const [known, setOffer] = useState<OwnershipOffer>()
+  const offer = known?.community.id === community.id ? known : undefined
   const [message, setMessage] = useState<string>()
 
   const load = useCallback(() => {
     getTransfer(community.id)
       .then(setState)
-      .catch(() => setState(undefined))
+      // Not having heard is not "no transfer": what is known stays (ADR 0185).
+      .catch((e) => isRefusal(e) && setState(undefined))
     listOffers()
       .then((offers) => setOffer(offers.find((o) => o.community.id === community.id)))
-      .catch(() => setOffer(undefined))
+      .catch((e) => isRefusal(e) && setOffer(undefined))
   }, [community.id, setState])
 
   useEffect(load, [load, refreshKey])
@@ -166,6 +168,16 @@ function HandOver({
     }
   }
 
+  async function withdraw() {
+    setMessage(undefined)
+    try {
+      await cancelTransfer(community.id)
+      onChanged()
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotWithdrawTheOffer'))
+    }
+  }
+
   if (transfer) {
     const asked = transfer.candidates[transfer.current]
     return (
@@ -183,13 +195,10 @@ function HandOver({
             components={{ strong: <strong /> }}
           />
         </p>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => void cancelTransfer(community.id).then(onChanged)}
-        >
+        <button type="button" className="link-button" onClick={() => void withdraw()}>
           {t('communities.withdrawTheOffer')}
         </button>
+        <FormMessage text={message} reserve={false} />
       </section>
     )
   }

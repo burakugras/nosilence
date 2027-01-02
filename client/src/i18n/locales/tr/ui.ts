@@ -42,4 +42,7 @@ export default {
     'Görüşme bir sorun yüzünden kapandı. Yeniden katıl; sorun sürerse uygulamayı yeniden yükle.',
   couldNotLoad: 'Yüklenemedi',
   couldNotLoadHint: 'Kendiliğinden yeniden denenecek. Sürerse bağlantını kontrol et.',
+  couldNotCopy: 'Kopyalanamadı. Metni seçip kendin kopyala.',
+  cannotDrawPictures: 'Bu tarayıcı resim çizemiyor.',
+  cannotMakeWebp: 'Bu tarayıcı WebP resmi oluşturamıyor. Başka bir tarayıcı dene.',
 }

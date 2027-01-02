@@ -66,13 +66,16 @@ export function ChannelsSection() {
   // then refuses.
   const [inTurn] = useState(turns)
 
-  async function run(action: () => Promise<unknown>, failure: string) {
+  /** True once it is done; else the message says why not. */
+  async function run(action: () => Promise<unknown>, failure: string): Promise<boolean> {
     try {
       await inTurn(action)
       setMessage(undefined)
+      return true
     } catch (e) {
       setDraft(undefined)
       setMessage(e instanceof ApiError ? e.message : failure)
+      return false
     }
   }
 
@@ -139,10 +142,12 @@ export function ChannelsSection() {
 
   // --- Categories and channels. ---
 
+  /** Another row may be open by the time this one is saved. */
+  const doneRenaming = (id: string) => setRenaming((now) => (now === id ? undefined : now))
+
   function saveChannelName(channel: Channel, name: string) {
-    setRenaming(undefined)
-    if (!name || name === channel.name) return
-    void run(() => renameChannel(channel.id, name), t('communities.couldNotRenameTheChannel'))
+    if (!name || name === channel.name) return true
+    return run(() => renameChannel(channel.id, name), t('communities.couldNotRenameTheChannel'))
   }
 
   async function removeChannel(channel: Channel) {
@@ -153,9 +158,8 @@ export function ChannelsSection() {
   }
 
   function saveCategoryName(id: string, current: string, name: string) {
-    setRenaming(undefined)
-    if (!name || name === current) return
-    void run(() => renameCategory(id, name), t('communities.couldNotRenameTheCategory'))
+    if (!name || name === current) return true
+    return run(() => renameCategory(id, name), t('communities.couldNotRenameTheCategory'))
   }
 
   async function removeCategory(id: string, name: string) {
@@ -222,7 +226,7 @@ export function ChannelsSection() {
                       initial={cat.name}
                       maxLength={32}
                       onSave={(name) => saveCategoryName(cat.id, cat.name, name)}
-                      onCancel={() => setRenaming(undefined)}
+                      onDone={() => doneRenaming(cat.id)}
                     />
                   ) : (
                     <strong>{cat.name}</strong>
@@ -287,7 +291,7 @@ export function ChannelsSection() {
                         initial={c.name}
                         maxLength={64}
                         onSave={(name) => saveChannelName(c, name)}
-                        onCancel={() => setRenaming(undefined)}
+                        onDone={() => doneRenaming(c.id)}
                       />
                     ) : (
                       c.name
@@ -412,32 +416,39 @@ export function ChannelsSection() {
 
 /**
  * A name edited in place (ADR 0097), not in the browser's prompt: Enter or
- * the check saves, Escape or the cross puts the name back.
+ * the check saves, Escape or the cross puts the name back. It stays open until
+ * the name is saved: one that is not is still there to send again (ADR 0216).
  */
 export function NameEditor({
   label,
   initial,
   maxLength,
   onSave,
-  onCancel,
+  onDone,
 }: {
   label: string
   initial: string
   maxLength: number
-  onSave: (name: string) => void
-  onCancel: () => void
+  /** False when it could not be saved; the one who saves says why. */
+  onSave: (name: string) => boolean | Promise<boolean>
+  /** Saved, or left as it was. */
+  onDone: () => void
 }) {
   const { t } = useTranslation()
   const [name, setName] = useState(initial)
+  const saving = useRef(false)
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (saving.current) return
+    saving.current = true
+    const saved = await onSave(name.trim())
+    saving.current = false
+    if (saved) onDone()
+  }
+
   return (
-    <form
-      className="name-editor"
-      aria-label={label}
-      onSubmit={(e) => {
-        e.preventDefault()
-        onSave(name.trim())
-      }}
-    >
+    <form className="name-editor" aria-label={label} onSubmit={(e) => void save(e)}>
       <input
         aria-label={label}
         maxLength={maxLength}
@@ -450,7 +461,7 @@ export function NameEditor({
           // Only the edit ends, not the settings dialog around it.
           e.stopPropagation()
           e.nativeEvent.stopImmediatePropagation()
-          onCancel()
+          onDone()
         }}
       />
       <button
@@ -466,7 +477,7 @@ export function NameEditor({
         className="icon-button row-tool"
         aria-label={t('communities.cancel')}
         title={t('communities.cancel')}
-        onClick={onCancel}
+        onClick={onDone}
       >
         <Icon name="close" />
       </button>

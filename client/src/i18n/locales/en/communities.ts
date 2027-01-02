@@ -494,6 +494,7 @@ export default {
   handOver: 'Hand over',
   handOverCommunity: 'Hand over community',
   withdrawTheOffer: 'Withdraw the offer',
+  couldNotWithdrawTheOffer: 'Could not withdraw the offer.',
   chooseUpToThreeMembers:
     'Choose up to three members, in order. The first has 72 hours to accept; then the next is asked. You become a moderator when someone accepts; if nobody does, you stay the owner.',
   firstChoice: 'First choice',

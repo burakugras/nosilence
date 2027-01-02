@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   completeGoogleSignup,
   pendingGoogleSignup,
   type PendingGoogleSignup,
   type User,
 } from '../api/accounts'
+import { isRefusal } from '../api/http'
 import { Field, FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
+import { LoadFailed } from '../ui/LoadFailed'
 import { collect, displayNameError } from '../validation'
 import { useSubmit } from './useSubmit'
 
@@ -17,12 +19,17 @@ export function CompleteSignupPage({ onSignedIn }: { onSignedIn: (user: User) =>
   const { t } = useTranslation()
   const [pending, setPending] = useState<PendingGoogleSignup | null>()
 
-  useEffect(() => {
+  // Expired only when the server says so (ADR 0185).
+  const [unheard, setUnheard] = useState(false)
+
+  const load = useCallback(() => {
     pendingGoogleSignup()
       .then(setPending)
-      .catch(() => setPending(null))
+      .catch((e: unknown) => (isRefusal(e) ? setPending(null) : setUnheard(true)))
   }, [])
+  useEffect(load, [load])
 
+  if (pending === undefined && unheard) return <LoadFailed again={load} />
   if (pending === undefined) return <p role="status">{t('accounts.loading')}</p>
   if (pending === null) {
     return (

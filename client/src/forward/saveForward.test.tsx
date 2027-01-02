@@ -92,6 +92,19 @@ describe('saved messages', () => {
     expect(isSaved('channel', 'm2')).toBe(false)
   })
 
+  it('one that is refused does not take back another saved meanwhile (ADR 0216)', async () => {
+    let refuse = () => {}
+    api.setSaved.mockImplementationOnce(
+      () => new Promise((_, no) => (refuse = () => no(new ApiError('Too many', 422)))),
+    )
+    const first = toggleSaved('channel', 'm3', true)
+    await toggleSaved('channel', 'm4', true)
+    refuse()
+    await expect(first).rejects.toThrow('Too many')
+    expect(isSaved('channel', 'm3')).toBe(false)
+    expect(isSaved('channel', 'm4')).toBe(true)
+  })
+
   it('the panel lists them with their place, opens one, and lets one go', async () => {
     api.listSaved.mockResolvedValue({
       saved: [

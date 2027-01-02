@@ -7,6 +7,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { useState, type FormEvent } from 'react'
 import { putWordFilter, setSlowMode, type Channel } from '../api/communities'
 import { ApiError } from '../api/http'
+import { atOnce } from '../data/atOnce'
 import { useCommunity } from '../communities/communityContext'
 import { FormMessage } from '../components/Field'
 import { refreshKeyring } from '../keys/groupKeys'
@@ -55,12 +56,15 @@ function SlowModeRow({ channel }: { channel: Channel }) {
   const value = pending ?? current
 
   async function change(seconds: number) {
-    setPending(seconds)
     setError(undefined)
     try {
-      await setSlowMode(channel.id, seconds)
+      await atOnce(`slow-mode:${channel.id}`, {
+        from: value,
+        to: seconds,
+        show: setPending,
+        save: () => setSlowMode(channel.id, seconds),
+      })
     } catch (e) {
-      setPending(undefined)
       setError(e instanceof ApiError ? e.message : t('automod.couldNotChangeIt'))
     }
   }

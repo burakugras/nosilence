@@ -5,6 +5,7 @@ import type { InboxItem } from '../api/inbox'
 import type { Message } from '../api/messages'
 import { emitUserEventForTests } from '../gateway/userLive'
 import { InboxButton } from './InboxButton'
+import { Toaster } from '../ui/Toaster'
 import { InboxPanel } from './InboxPanel'
 import { resetInboxForTests, setInboxApiForTests, setInboxOpen } from './inboxStore'
 
@@ -320,5 +321,35 @@ describe('reminders still to come (ADR 0152)', () => {
     expect(cancel).toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.objectContaining({ id: 'u1' }) }),
     )
+  })
+
+  it('one that could not be cancelled says so (ADR 0216)', async () => {
+    render(<Toaster />)
+    show(
+      [],
+      vi.fn(() => Promise.reject(new Error('down'))),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reminder' }))
+    expect(await screen.findByText('Could not save the reminder.')).toBeInTheDocument()
+  })
+
+  it('not having heard of those to come is not "nothing here" (ADR 0216)', async () => {
+    let answer = () => Promise.reject<InboxItem[]>(new Error('down'))
+    act(() => setInboxOpen(true))
+    render(
+      <InboxPanel
+        currentUserId="me"
+        load={async () => ({ items: [], next: null, group_chats: true })}
+        open={async (i) => i.message as never}
+        loadUpcoming={() => answer()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reminders' }))
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.queryByText(/Nothing here yet/)).toBeNull()
+    answer = async () => upcoming
+    fireEvent.click(again)
+    expect(await screen.findByText('pay the server')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 })

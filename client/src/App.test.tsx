@@ -53,7 +53,10 @@ describe('App', () => {
 
   it('a device without the keys opens them first, asking nothing (ADR 0032)', async () => {
     render(<App loadUser={() => Promise.resolve({ ...user, id: 'g1', key_salt: null })} />)
-    expect(await screen.findByText(/Opening your messages|could not be opened/)).toBeInTheDocument()
+    // The encryption module, which the tests have no server for, is asked for three times.
+    expect(
+      await screen.findByText(/Opening your messages|could not be opened/, {}, { timeout: 4_500 }),
+    ).toBeInTheDocument()
     expect(screen.queryByLabelText(/password/i)).toBeNull()
     expect(screen.queryByRole('link', { name: 'Ekip' })).toBeNull()
   })

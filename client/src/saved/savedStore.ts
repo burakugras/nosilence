@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { listSavedIds, setSaved, type SavedKind } from '../api/saved'
+import { atOnce } from '../data/atOnce'
 import { onUserEvent } from '../gateway/userLive'
 
 let saved = new Set<string>()
@@ -45,20 +46,19 @@ export function followSaved(): () => void {
 /** Saves or lets go of a message; shown at once, put back if the server refuses. */
 export async function toggleSaved(kind: SavedKind, id: string, save: boolean, send = setSaved) {
   const key = keyOf(kind, id)
-  const before = saved
-  saved = new Set(saved)
-  if (save) saved.add(key)
-  else saved.delete(key)
-  version++
-  notify()
-  try {
-    await send(kind, id, save)
-  } catch (e) {
-    saved = before
-    version++
-    notify()
-    throw e
-  }
+  await atOnce(`saved:${key}`, {
+    from: saved.has(key),
+    to: save,
+    // Only this one: others may be saved meanwhile.
+    show: (on) => {
+      saved = new Set(saved)
+      if (on) saved.add(key)
+      else saved.delete(key)
+      version++
+      notify()
+    },
+    save: () => send(kind, id, save),
+  })
 }
 
 export const isSaved = (kind: SavedKind, id: string) => saved.has(keyOf(kind, id))

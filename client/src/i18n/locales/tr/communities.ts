@@ -495,6 +495,7 @@ export default {
   handOver: 'Devret',
   handOverCommunity: 'Topluluğu devret',
   withdrawTheOffer: 'Teklifi geri çek',
+  couldNotWithdrawTheOffer: 'Teklif geri çekilemedi.',
   chooseUpToThreeMembers:
     'Sırayla en fazla üç üye seç. İlkinin kabul etmek için 72 saati var; sonra sıradakine sorulur. Biri kabul edince moderatör olursun; kimse kabul etmezse sahip olarak kalırsın.',
   firstChoice: 'Birinci seçim',

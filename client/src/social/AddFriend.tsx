@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Field } from '../components/Field'
+import { copyText } from '../ui/copyText'
 import { toast } from '../ui/toasts'
 
 /**
@@ -67,12 +68,11 @@ function ShareUsername({ username }: { username: string }) {
         type="button"
         className="secondary"
         title={t('social.friendsAddYouWithThis')}
-        onClick={() =>
-          void navigator.clipboard?.writeText(`@${username}`).then(() => {
-            setCopied(true)
-            toast(t('social.usernameCopied'))
-          })
-        }
+        onClick={async () => {
+          if (!(await copyText(`@${username}`))) return
+          setCopied(true)
+          toast(t('social.usernameCopied'))
+        }}
       >
         {copied ? t('social.copied') : t('social.copy')}
       </button>
