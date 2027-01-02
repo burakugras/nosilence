@@ -17,7 +17,7 @@ defmodule Nosilence.Search do
   import Ecto.Query
 
   alias Nosilence.Accounts.User
-  alias Nosilence.{Communities, Messaging, Repo, Social}
+  alias Nosilence.{Communities, Messaging, PageMark, Repo, Social}
   alias Nosilence.Messaging.Message
   alias Nosilence.Social.ConversationMessage
 
@@ -86,12 +86,12 @@ defmodule Nosilence.Search do
 
   @doc """
   Messages in the community's text channels (ADR 0030): `{:ok, %{messages:
-  [...], has_more: boolean}}`, each with its channel preloaded. Messages are
+  [...], has_more: boolean, next: mark | nil}}`, each with its channel preloaded. Messages are
   encrypted, so the words never reach the server: the app sends `tokens`,
   for each key version the keyed fingerprints of the query's words (one per
   word, all required), which match the messages' blind index. `q` carries
-  only the filters (`from:@`, `in:#`). `before` is the id of the last
-  message of the previous page.
+  only the filters (`from:@`, `in:#`). `before` is the `next` of the page
+  before.
   """
   def in_community(%User{} = user, community_id, q, tokens, before \\ nil) do
     with {:ok, _membership} <- Communities.authorize(user, community_id, :view),
@@ -225,18 +225,26 @@ defmodule Nosilence.Search do
 
   # Finds the page's ids with a schemaless query, then loads the messages.
   defp page(query, schema, search, user, cursor, preloads) do
-    ids =
+    rows =
       query
       |> author(search.from)
       |> not_blocked(Social.blocked_ids(user.id))
       |> before(cursor)
       |> order_by([m], desc: m.inserted_at, desc: m.id)
       |> limit(^(@page + 1))
-      |> select([m], type(m.id, Ecto.UUID))
+      |> select([m], {type(m.id, Ecto.UUID), type(m.inserted_at, :utc_datetime_usec)})
       # `log: false`: the query log would print the searched words.
       |> Repo.all(log: false)
 
-    shown = Enum.take(ids, @page)
+    has_more = length(rows) > @page
+    rows = Enum.take(rows, @page)
+    shown = Enum.map(rows, &elem(&1, 0))
+
+    next =
+      if has_more do
+        {id, at} = List.last(rows)
+        PageMark.new(at, id)
+      end
 
     found =
       Map.new(
@@ -249,7 +257,7 @@ defmodule Nosilence.Search do
       |> Enum.flat_map(&List.wrap(found[&1]))
       |> Messaging.with_reply_previews(schema)
 
-    %{messages: messages, has_more: length(ids) > @page}
+    %{messages: messages, has_more: has_more, next: next}
   end
 
   defp author(query, nil), do: query
@@ -298,16 +306,26 @@ defmodule Nosilence.Search do
     where(
       query,
       [m],
-      m.inserted_at < ^at or (m.inserted_at == ^at and m.id < type(^id, Ecto.UUID))
+      m.inserted_at < type(^at, :utc_datetime_usec) or
+        (m.inserted_at == type(^at, :utc_datetime_usec) and m.id < type(^id, Ecto.UUID))
     )
   end
 
   defp cursor(_table, nil), do: {:ok, nil}
 
   defp cursor(table, before) do
-    with {:ok, id} <- Ecto.UUID.cast(before),
+    with :error <- PageMark.read(before), do: cursor_at(table, before)
+  end
+
+  # Apps from before ADR 0214 name the last message they showed.
+  defp cursor_at(table, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
          at when not is_nil(at) <-
-           Repo.one(from(m in table, where: m.id == type(^id, Ecto.UUID), select: m.inserted_at)) do
+           Repo.one(
+             from m in table,
+               where: m.id == type(^id, Ecto.UUID),
+               select: type(m.inserted_at, :utc_datetime_usec)
+           ) do
       {:ok, {at, id}}
     else
       _ -> {:error, {:invalid, "before"}}

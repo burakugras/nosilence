@@ -23,10 +23,30 @@ export type Hit = {
   href: string
 }
 
-export type HitPage = { hits: Hit[]; hasMore: boolean }
+export type HitPage = { hits: Hit[]; next: string | null }
 
-/** One page of results, newest first; `before` is the last hit's id. */
+/** One page of results, newest first; `before` is the `next` of the page before. */
 export type SearchSource = (query: string, before?: string) => Promise<HitPage>
+
+const NOTHING: HitPage = { hits: [], next: null }
+
+/** Pages asked for in a row while none of their messages has the words. */
+const MOST_IN_A_ROW = 5
+
+/**
+ * The next page with something in it. The server finds by fingerprints, which
+ * long words share: a page may hold nothing once it is opened here, with what
+ * was searched for on the one after (ADR 0214).
+ */
+async function withHits(
+  page: (before?: string) => Promise<HitPage>,
+  before?: string,
+): Promise<HitPage> {
+  let found = await page(before)
+  for (let i = 1; i < MOST_IN_A_ROW && found.hits.length === 0 && found.next; i++)
+    found = await page(found.next)
+  return found
+}
 
 /**
  * A community's channels are end-to-end encrypted (ADR 0030): the words go
@@ -43,26 +63,30 @@ export const communitySource =
     const tokens = terms.length > 0 ? await searchTokens(place, terms) : {}
     // No key to fingerprint the words with (nothing sealed here yet): nothing
     // can match, so there is nothing to ask the server (ADR 0098).
-    if (terms.length > 0 && Object.keys(tokens).length === 0) return { hits: [], hasMore: false }
-    const page = await searchCommunity(communityId, filters, tokens, before)
-    const opened = await Promise.all(page.results.map((m) => openMessage(place, m)))
+    if (terms.length > 0 && Object.keys(tokens).length === 0) return NOTHING
     const name = mentionNamer(people)
-    const found = opened
-      .map((m, i) => ({ m, channel: page.results[i].channel }))
-      .filter(({ m }) => !m.locked && matches(m.text, terms))
-    const texts = await Promise.all(found.map(({ m }) => name({ communityId }, m.text, m.mentions)))
-    return {
-      hits: found.map(({ m, channel }, i) => ({
-        id: m.id,
-        text: texts[i],
-        author: m.author,
-        inserted_at: m.inserted_at,
-        place: channelPlace(channel.name, channel.kind),
-        href:
-          `/c/${communityId}/${channel.id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
-      })),
-      hasMore: page.has_more,
-    }
+    return withHits(async (from) => {
+      const page = await searchCommunity(communityId, filters, tokens, from)
+      const opened = await Promise.all(page.results.map((m) => openMessage(place, m)))
+      const found = opened
+        .map((m, i) => ({ m, channel: page.results[i].channel }))
+        .filter(({ m }) => !m.locked && matches(m.text, terms))
+      const texts = await Promise.all(
+        found.map(({ m }) => name({ communityId }, m.text, m.mentions)),
+      )
+      return {
+        hits: found.map(({ m, channel }, i) => ({
+          id: m.id,
+          text: texts[i],
+          author: m.author,
+          inserted_at: m.inserted_at,
+          place: channelPlace(channel.name, channel.kind),
+          href:
+            `/c/${communityId}/${channel.id}?m=${m.id}` + (m.thread_id ? `&t=${m.thread_id}` : ''),
+        })),
+        next: page.next ?? null,
+      }
+    }, before)
   }
 
 const FILTERS = /(^|\s)(from|in):\s*[@#]?[\p{L}\p{N}_.-]+/gu
@@ -97,27 +121,29 @@ export const conversationsSource =
           if (Object.keys(byVersion).length > 0) tokens[id] = byVersion
         }),
       )
-    if (terms.length > 0 && Object.keys(tokens).length === 0) return { hits: [], hasMore: false }
-    const page = await searchConversations(filters, tokens, before)
-    const opened = await Promise.all(
-      page.results.map((m) =>
-        openMessage({ kind: 'conversation', id: m.conversation_id }, asMessage(m)),
-      ),
-    )
+    if (terms.length > 0 && Object.keys(tokens).length === 0) return NOTHING
     const named = mentionNamer(people)
-    const found = opened.filter((m) => !m.locked && matches(m.text, terms))
-    const texts = await Promise.all(
-      found.map((m) => named({ conversationId: m.channel_id }, m.text, m.mentions)),
-    )
-    return {
-      hits: found.map((m, i) => ({
-        id: m.id,
-        text: texts[i],
-        author: m.author,
-        inserted_at: m.inserted_at,
-        place: name(m.channel_id),
-        href: `/messages/${m.channel_id}?m=${m.id}`,
-      })),
-      hasMore: page.has_more,
-    }
+    return withHits(async (from) => {
+      const page = await searchConversations(filters, tokens, from)
+      const opened = await Promise.all(
+        page.results.map((m) =>
+          openMessage({ kind: 'conversation', id: m.conversation_id }, asMessage(m)),
+        ),
+      )
+      const found = opened.filter((m) => !m.locked && matches(m.text, terms))
+      const texts = await Promise.all(
+        found.map((m) => named({ conversationId: m.channel_id }, m.text, m.mentions)),
+      )
+      return {
+        hits: found.map((m, i) => ({
+          id: m.id,
+          text: texts[i],
+          author: m.author,
+          inserted_at: m.inserted_at,
+          place: name(m.channel_id),
+          href: `/messages/${m.channel_id}?m=${m.id}`,
+        })),
+        next: page.next ?? null,
+      }
+    }, before)
   }

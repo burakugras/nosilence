@@ -59,6 +59,42 @@ export function withoutNewest(current: History): History | null {
   return { ...current, messages: current.messages.slice(0, MAX_LOADED), hasNewer: true }
 }
 
+/**
+ * The part of the history from `first` to `last` (their `seq`) as the server
+ * has it now, or undefined when it is too long to ask for.
+ */
+export async function reread(
+  page: (after: string) => Promise<MessagePage>,
+  first: number,
+  last: number,
+): Promise<Message[] | undefined> {
+  const found: Message[] = []
+  let after = first - 1
+  for (let i = 0; i < 10; i++) {
+    const p = await page(String(after))
+    const on = p.messages.filter((m) => m.seq > after)
+    found.push(...on.filter((m) => m.seq <= last))
+    if (!p.has_newer || on.length === 0 || on[on.length - 1].seq >= last) return found
+    after = on[on.length - 1].seq
+  }
+}
+
+/**
+ * The messages from `first` to `last` as just read again: changed ones change,
+ * and those deleted while nobody told us go (ADR 0214).
+ */
+export function withReread(current: History, found: Message[], first: number, last: number) {
+  const now = new Map(found.map((m) => [m.id, m]))
+  return {
+    ...current,
+    messages: current.messages.flatMap((m) => {
+      if (m.seq < first || m.seq > last) return [m]
+      const fresh = now.get(m.id)
+      return fresh ? [withReactions(fresh, m)] : []
+    }),
+  }
+}
+
 const byTime = (a: Message, b: Message) =>
   (a.seq ?? 0) - (b.seq ?? 0) ||
   a.inserted_at.localeCompare(b.inserted_at) ||

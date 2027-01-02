@@ -9,7 +9,8 @@ import { request } from './http'
 import type { Message } from './messages'
 
 export type CommunityHit = Message & { channel: { id: string; name: string; kind?: ChannelKind } }
-export type SearchPage<T> = { results: T[]; has_more: boolean }
+/** `next`: where the next page starts (`before`), null on the last one. */
+export type SearchPage<T> = { results: T[]; has_more: boolean; next?: string | null }
 
 /**
  * Messages in a community's text channels, newest first; `before` pages back.

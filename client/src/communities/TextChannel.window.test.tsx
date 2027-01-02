@@ -21,13 +21,14 @@ const range = (from: number, to: number) =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => msg(from + i))
 
 vi.mock('../api/messages', () => ({
-  listMessages: (_c: string, cursor?: string | { after?: string }) => {
-    if (typeof cursor === 'string') {
-      const before = seqOf(cursor)
+  // By a message's place (`seq`), which leads on though it is gone (ADR 0214).
+  listMessages: (_c: string, cursor?: { before?: string; after?: string }) => {
+    if (cursor?.before) {
+      const before = Number(cursor.before)
       return Promise.resolve({ messages: range(before - 50, before - 1), has_more: before > 51 })
     }
     if (cursor?.after) {
-      const after = seqOf(cursor.after)
+      const after = Number(cursor.after)
       const last = Math.min(TOTAL, after + 50)
       return Promise.resolve({
         messages: range(after + 1, last),

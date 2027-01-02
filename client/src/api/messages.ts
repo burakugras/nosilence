@@ -185,6 +185,8 @@ export type MessagePage = {
 /**
  * Which page of history: the latest (nothing), the one `before` a message,
  * the one `after` it, or the one `around` it (half a page on each side).
+ * `before` and `after` take its `seq`, which leads on even when the message is
+ * gone (ADR 0214); `around` its id.
  */
 export type PageCursor = { before?: string; after?: string; around?: string }
 

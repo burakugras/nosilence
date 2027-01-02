@@ -12,7 +12,7 @@ defmodule Nosilence.Saved do
   alias Nosilence.Accounts.User
   alias Nosilence.Communities
   alias Nosilence.Communities.{Community, Membership, Policy}
-  alias Nosilence.{Events, Messaging, Repo, Social}
+  alias Nosilence.{Events, Messaging, PageMark, Repo, Social}
   alias Nosilence.Messaging.Message
   alias Nosilence.Social.{ConversationMember, ConversationMessage}
 
@@ -135,8 +135,8 @@ defmodule Nosilence.Saved do
   end
 
   @doc """
-  A page of the user's saved messages, newest saved first, after the entry
-  `before` (an entry id) if given: `%{saved: [...], next: entry id | nil}`.
+  A page of the user's saved messages, newest saved first, from `before` on
+  (the `next` of the page before) if given: `%{saved: [...], next: mark | nil}`.
   Each has its message (sealed, as the place's pages send it) and where it
   is: a channel (with its community, for the key and the names) or a
   conversation. Messages the user cannot read now are left out.
@@ -148,23 +148,25 @@ defmodule Nosilence.Saved do
         order_by: [desc: e.inserted_at, desc: e.id],
         limit: ^(@page + 1)
 
-    with {:ok, query} <- after_entry(query, user_id, before) do
+    with {:ok, query} <- after_entry(query, before) do
       rows = Repo.all(query)
       page = Enum.take(rows, @page)
-      next = if length(rows) > @page, do: List.last(page).id
+      last = List.last(page)
+      next = if length(rows) > @page, do: PageMark.new(last.inserted_at, last.id)
 
       {:ok, %{saved: shown(user, page), next: next}}
     end
   end
 
-  defp after_entry(query, _user_id, nil), do: {:ok, query}
+  defp after_entry(query, nil), do: {:ok, query}
 
-  defp after_entry(query, user_id, before) do
-    with {:ok, id} <- cast(before),
-         %Entry{inserted_at: at} <- Repo.get_by(Entry, id: id, user_id: user_id) do
-      {:ok, where(query, [e], e.inserted_at < ^at or (e.inserted_at == ^at and e.id < ^id))}
-    else
-      _ -> {:error, {:invalid, "before"}}
+  defp after_entry(query, before) do
+    case PageMark.read(before) do
+      {:ok, {at, id}} ->
+        {:ok, where(query, [e], e.inserted_at < ^at or (e.inserted_at == ^at and e.id < ^id))}
+
+      :error ->
+        {:error, {:invalid, "before"}}
     end
   end
 

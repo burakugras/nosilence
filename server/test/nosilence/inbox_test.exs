@@ -25,6 +25,8 @@ defmodule Nosilence.InboxTest do
     page
   end
 
+  defp mark(m), do: Nosilence.PageMark.new(m.inserted_at, m.id)
+
   test "mentions, replies and everyone, newest first; nothing else", ctx do
     ch = ctx.text_channel.id
     {:ok, mine} = send_text(ctx.member, ch, "my question")
@@ -59,7 +61,7 @@ defmodule Nosilence.InboxTest do
     # Older than an item: the next page.
     [_, second | _] = all.items
 
-    assert texts(page(ctx.member, %{"before" => second.message.id})) == [
+    assert texts(page(ctx.member, %{"before" => mark(second.message)})) == [
              {"mention", "hey member"}
            ]
   end
@@ -151,7 +153,7 @@ defmodule Nosilence.InboxTest do
       assert all.group_chats
       assert texts(page(ctx.member, %{"kind" => "replies"})) == [{"reply", "an answer"}]
 
-      assert texts(page(ctx.member, %{"before" => hey.id})) == [{"mention", "in club"}]
+      assert texts(page(ctx.member, %{"before" => mark(hey)})) == [{"mention", "in club"}]
       assert Inbox.new_count(ctx.member) == 3
 
       # Read in the group: read in the inbox too.

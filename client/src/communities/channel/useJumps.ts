@@ -30,7 +30,7 @@ export function useJumps({
   setMessage: (problem: string) => void
 }) {
   const { t } = useTranslation()
-  const { history, setHistory, historyNowRef, setNewerArrived } = loaded
+  const { history, setHistory, historyNowRef, stillThere, setNewerArrived } = loaded
   const messages = history?.messages
   const { listRef, anchorRef, holdPlace, nothingNew } = place
 
@@ -70,7 +70,11 @@ export function useJumps({
     anchorRef.current = null
     nothingNew()
     setNewerArrived(false)
-    setHistory({ messages: page.messages, hasMore: page.has_more, hasNewer: !!page.has_newer })
+    setHistory({
+      messages: stillThere(page).messages,
+      hasMore: page.has_more,
+      hasNewer: !!page.has_newer,
+    })
   }
 
   const nextFrame = () =>
@@ -118,9 +122,11 @@ export function useJumps({
   async function loadNewer() {
     if (!messages?.length) return
     try {
-      const page = await api.list(channelId, { after: messages[messages.length - 1].id })
-      holdPlace(messages[messages.length - 1].id)
-      setHistory((h) => withNewer(h, page))
+      const last = messages[messages.length - 1]
+      // By its place, not its id: it may have been deleted meanwhile (ADR 0214).
+      const page = await api.list(channelId, { after: String(last.seq) })
+      holdPlace(last.id)
+      setHistory((h) => withNewer(h, stillThere(page)))
       if (!page.has_newer) setNewerArrived(false)
     } catch {
       setMessage(t('communities.couldNotLoadNewerMessages'))
@@ -130,9 +136,9 @@ export function useJumps({
   async function loadOlder() {
     if (!messages?.length) return
     try {
-      const page = await api.list(channelId, messages[0].id)
+      const page = await api.list(channelId, { before: String(messages[0].seq) })
       holdPlace(messages[0].id)
-      setHistory((h) => withOlder(h, page))
+      setHistory((h) => withOlder(h, stillThere(page)))
     } catch {
       setMessage(t('communities.couldNotLoadOlderMessages'))
     }
