@@ -18,6 +18,7 @@ import { FormMessage } from '../components/Field'
 import { Avatar } from '../ui/Avatar'
 import { AVATAR_PX, renderAvatar } from '../ui/avatarImage'
 import { confirmAction } from '../ui/confirm'
+import { copyText } from '../ui/copyText'
 import { Icon } from '../ui/Icon'
 import { NameEditor, RowTool } from './ChannelsSection'
 import { useCommunity } from './communityContext'
@@ -90,13 +91,15 @@ export function WebhooksSection() {
     }
   }
 
-  async function act(run: () => Promise<unknown>) {
+  async function act(run: () => Promise<unknown>): Promise<boolean> {
     setMessage(undefined)
     try {
       await run()
       load()
+      return true
     } catch (e) {
       failed(e)
+      return false
     }
   }
 
@@ -185,9 +188,7 @@ export function WebhooksSection() {
             <button
               type="button"
               className="secondary"
-              onClick={() =>
-                void navigator.clipboard?.writeText(link.url).then(() => setCopied(true))
-              }
+              onClick={async () => (await copyText(link.url)) && setCopied(true)}
             >
               {copied ? t('webhooks.copied') : t('webhooks.copy')}
             </button>
@@ -226,11 +227,10 @@ export function WebhooksSection() {
                     label={t('webhooks.rename', { name: h.name })}
                     initial={h.name}
                     maxLength={MAX_NAME}
-                    onSave={(next) => {
-                      setRenaming(undefined)
-                      if (next && next !== h.name) void act(() => renameWebhook(h.id, next))
-                    }}
-                    onCancel={() => setRenaming(undefined)}
+                    onSave={(next) =>
+                      !next || next === h.name || act(() => renameWebhook(h.id, next))
+                    }
+                    onDone={() => setRenaming((now) => (now === h.id ? undefined : now))}
                   />
                 ) : (
                   <>

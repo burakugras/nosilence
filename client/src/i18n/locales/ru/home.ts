@@ -10,6 +10,7 @@ export default {
   couldNotMarkItRead: 'Не удалось отметить прочитанным.',
   markedAllRead: 'Всё отмечено прочитанным',
   couldNotJoinTheChannel: 'Не удалось подключиться к каналу.',
+  voiceChannelGone: 'Этого голосового канала больше нет.',
   welcomeBack: 'С возвращением, {{name}}',
   lookingAtWhatIsNew: 'Смотрим, что нового…',
   markAllRead: 'Отметить всё прочитанным',

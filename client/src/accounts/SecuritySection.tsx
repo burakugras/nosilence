@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useTranslation } from 'react-i18next'
 import { deviceLabel } from './deviceLabel'
+import { copyText } from '../ui/copyText'
 import { toast } from '../ui/toasts'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Awaited } from '../ui/Awaited'
@@ -400,15 +401,11 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         <button
           type="button"
           className="secondary"
-          onClick={() =>
-            void navigator.clipboard?.writeText(text).then(
-              () => {
-                setCopied(true)
-                toast(t('accounts.recoveryCodesCopied'))
-              },
-              () => {},
-            )
-          }
+          onClick={async () => {
+            if (!(await copyText(text))) return
+            setCopied(true)
+            toast(t('accounts.recoveryCodesCopied'))
+          }}
         >
           {copied ? t('accounts.copied') : t('accounts.copy')}
         </button>

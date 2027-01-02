@@ -90,6 +90,19 @@ describe('the reminders kept (ADR 0120)', () => {
     )
     expect(reminderAt('channel', 'm1')).toBe(at.toISOString())
   })
+
+  it('one that is refused does not take back another set meanwhile (ADR 0216)', async () => {
+    const at = new Date(Date.now() + 3_600_000)
+    let refuse = () => {}
+    const slow = () => new Promise<void>((_, no) => (refuse = () => no(new Error('no'))))
+    const cancel = vi.fn(async () => undefined)
+    const first = changeReminder('channel', 'm2', at, { set: slow, cancel })
+    await changeReminder('channel', 'm3', at, { set: async () => undefined, cancel })
+    refuse()
+    await expect(first).rejects.toThrow('no')
+    expect(reminderAt('channel', 'm2')).toBeUndefined()
+    expect(reminderAt('channel', 'm3')).toBe(at.toISOString())
+  })
 })
 
 describe('a due reminder (ADR 0120)', () => {

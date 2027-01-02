@@ -12,6 +12,7 @@ import { ColorSetting } from './ColorSetting'
 import { PictureSetting } from './PictureSetting'
 import { ToggleRow } from '../ui/ToggleRow'
 import { ApiError } from '../api/http'
+import { atOnce } from '../data/atOnce'
 import { FormMessage } from '../components/Field'
 import { navigate } from '../router'
 import { closeDialog, openCommunitySettings } from '../settings/settingsDialog'
@@ -277,12 +278,15 @@ function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
   const value = pending ?? on
 
   async function change(next: boolean) {
-    setPending(next)
     setError(undefined)
     try {
-      await setSoundEffects(id, next)
+      await atOnce(`sound-effects:${id}`, {
+        from: value,
+        to: next,
+        show: setPending,
+        save: () => setSoundEffects(id, next),
+      })
     } catch {
-      setPending(undefined)
       setError(t('communities.couldNotChangeItTry'))
     }
   }

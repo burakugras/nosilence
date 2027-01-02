@@ -43,4 +43,7 @@ export default {
   couldNotLoad: 'Das konnte nicht geladen werden',
   couldNotLoadHint:
     'Es wird von selbst erneut versucht. Prüfe deine Verbindung, wenn es so bleibt.',
+  couldNotCopy: 'Kopieren nicht möglich. Markiere den Text und kopiere ihn selbst.',
+  cannotDrawPictures: 'Dieser Browser kann keine Bilder zeichnen.',
+  cannotMakeWebp: 'Dieser Browser kann keine WebP-Bilder erstellen. Versuche einen anderen.',
 }

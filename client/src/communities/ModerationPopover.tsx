@@ -46,6 +46,7 @@ export function ModerationPopover({
   async function submit(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
+    setError(undefined)
     try {
       const why = reason.trim() || undefined
       if (kind === 'ban') {

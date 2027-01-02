@@ -2,11 +2,13 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/http'
-import type { Message, PollVotes } from '../../api/messages'
+import type { Message } from '../../api/messages'
 import type { SavedKind } from '../../api/saved'
+import { atOnce } from '../../data/atOnce'
 import { toggleSaved } from '../../saved/savedStore'
 import type { CardPerson } from '../../social/PersonCard'
 import { confirmAction } from '../../ui/confirm'
+import { copyText } from '../../ui/copyText'
 import { toast } from '../../ui/toasts'
 import { useCustomEmojiView } from '../customEmojiContext'
 import { toTyped, toWire } from '../customEmojiText'
@@ -85,15 +87,26 @@ export function useRowActions({
   /** The user's choices on a poll: shown at once, undone if the server refuses. */
   async function vote(m: Message, choices: number[]) {
     if (!m.poll) return
-    const before = m.poll_votes ?? noVotes(m.poll)
-    const set = (votes: PollVotes) =>
-      update((ms) => ms.map((x) => (x.id === m.id ? { ...x, poll_votes: votes } : x)))
-    // At once, so a second click builds on the first.
-    set(withMyChoice(before, choices, currentUserId))
     try {
-      await api.vote(m.id, choices)
+      // At once, so a second click builds on the first. Only the user's own
+      // choice: others may vote meanwhile.
+      await atOnce(`vote:${m.id}`, {
+        from: m.poll_votes?.mine ?? [],
+        to: choices,
+        show: (mine) =>
+          update((ms) =>
+            ms.map((x) =>
+              x.id === m.id && x.poll
+                ? {
+                    ...x,
+                    poll_votes: withMyChoice(x.poll_votes ?? noVotes(x.poll), mine, currentUserId),
+                  }
+                : x,
+            ),
+          ),
+        save: () => api.vote(m.id, choices),
+      })
     } catch (e) {
-      set(before)
       setMessage(e instanceof ApiError ? e.message : t('communities.couldNotVote'))
     }
   }
@@ -114,7 +127,7 @@ export function useRowActions({
   /** Puts or takes back the user's reaction; shown at once, undone if the server refuses. */
   async function toggleReaction(m: Message, emoji: string) {
     const mine = m.reactions?.find((r) => r.emoji === emoji)?.me ?? false
-    const change = (added: boolean) =>
+    const show = (added: boolean) =>
       update((ms) =>
         ms.map((x) =>
           x.id === m.id
@@ -122,13 +135,16 @@ export function useRowActions({
             : x,
         ),
       )
-    change(!mine)
     // Added: it leads the quick reactions next time (ADR 0119).
     if (!mine) rememberReaction(emoji)
     try {
-      await api.react(m.id, emoji, !mine)
+      await atOnce(`react:${m.id}:${emoji}`, {
+        from: mine,
+        to: !mine,
+        show,
+        save: () => api.react(m.id, emoji, !mine),
+      })
     } catch (e) {
-      change(mine)
       setMessage(e instanceof ApiError ? e.message : t('communities.couldNotSaveTheReaction'))
     }
   }
@@ -175,11 +191,9 @@ export function useRowActions({
         list.current?.querySelector<HTMLElement>(`li[data-message-id="${id}"]`)?.focus()
       })
     },
-    copy: (m) =>
-      void navigator.clipboard?.writeText(toTyped(m.text)).then(
-        () => toast(t('phone.copied')),
-        () => undefined,
-      ),
+    copy: async (m) => {
+      if (await copyText(toTyped(m.text))) toast(t('phone.copied'))
+    },
     vote: (m, choices) => void vote(m, choices),
     finishPoll: (m) => void finishPoll(m),
     pollVoters: (id, option) => api.pollVoters(id, option),

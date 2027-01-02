@@ -181,6 +181,16 @@ describe('the pinned list', () => {
     await act(async () => fireEvent.click(off()))
     expect(names()).toEqual(['b'])
   })
+
+  it('brings it back with no connection at all too (ADR 0216)', async () => {
+    await shown([channel('a'), channel('b')])
+    api.removeSidebarPin.mockRejectedValueOnce(new Error('offline'))
+    api.listSidebarPins.mockRejectedValueOnce(new Error('offline'))
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Take a off the top of the sidebar' })),
+    )
+    expect(names()).toEqual(['a', 'b'])
+  })
 })
 
 it("the bell's menu pins a channel and takes it off; a community's has no pinning", async () => {

@@ -27,7 +27,7 @@ import {
   type ConversationSummary,
 } from '../api/conversations'
 import { ApiError } from '../api/http'
-import { refreshKeyring } from '../keys/groupKeys'
+import { onKeysCame, refreshKeyring } from '../keys/groupKeys'
 import { conversationMessages, openMessage } from '../keys/sealedMessages'
 import { listFriends, type Person } from '../api/social'
 import type { ShownPerson } from '../communities/messageHistory'
@@ -138,6 +138,15 @@ export function ConversationPage({
         () => undefined,
       )
   })
+
+  // Keys that could not be had at first open what was locked (ADR 0216).
+  useEffect(
+    () =>
+      onKeysCame((p) => {
+        if (p.kind === 'conversation' && p.id === id) setGeneration((g) => g + 1)
+      }),
+    [id],
+  )
 
   const subscribe = useCallback((handler: (event: LiveEvent) => void) => {
     handlers.current.add(handler)
@@ -383,7 +392,10 @@ function GroupDetails({
               className="secondary"
               disabled={!pick}
               onClick={() =>
-                void act(() => addMembers(conversation.id, [pick])).then(() => setPick(''))
+                void act(async () => {
+                  await addMembers(conversation.id, [pick])
+                  setPick('')
+                })
               }
             >
               {t('social.add')}

@@ -21,7 +21,7 @@ import {
   type Place,
 } from '../api/groupKeys'
 import { escrowKey } from '../api/keys'
-import { ApiError } from '../api/http'
+import { ApiError, isRefusal } from '../api/http'
 import { loadWasm } from '../e2ee/wasm'
 import { accountKeys } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
@@ -174,6 +174,49 @@ async function sharePending(ring: Keyring, state: KeyState) {
 
 const rings = new Map<string, Promise<Keyring>>()
 
+/**
+ * Places whose keys were asked for and did not come: the server could not be
+ * reached, or the encryption module. Their messages are shown as waiting for a
+ * key which nobody would bring, so they are asked for again until they are
+ * here (ADR 0216).
+ */
+const unheard = new Map<
+  string,
+  { place: Place; tries: number; timer: ReturnType<typeof setTimeout> }
+>()
+/** By itself after this long, then every last one of these (ms). */
+const AGAIN_MS = [3000, 8000, 20_000]
+const cameLate = new Set<(place: Place) => void>()
+
+/** Keys that could not be had before are here: what they open can be shown. */
+export function onKeysCame(tell: (place: Place) => void): () => void {
+  cameLate.add(tell)
+  return () => {
+    cameLate.delete(tell)
+  }
+}
+
+function heard(place: Place) {
+  const waiting = unheard.get(placeKey(place))
+  if (!waiting) return
+  clearTimeout(waiting.timer)
+  unheard.delete(placeKey(place))
+  cameLate.forEach((tell) => tell(place))
+}
+
+function notHeard(place: Place) {
+  const key = placeKey(place)
+  const before = unheard.get(key)
+  clearTimeout(before?.timer)
+  const tries = before?.tries ?? 0
+  const timer = setTimeout(
+    () => void keyring(place).catch(() => undefined),
+    // Not every place, nor every app, at the same moment.
+    AGAIN_MS[Math.min(tries, AGAIN_MS.length - 1)] * (0.8 + Math.random() * 0.4),
+  )
+  unheard.set(key, { place, tries: tries + 1, timer })
+}
+
 async function load(place: Place) {
   const state = await keyState(place)
   const ring = await open(state, place)
@@ -190,7 +233,17 @@ export function keyring(place: Place): Promise<Keyring> {
   if (!ring) {
     ring = load(place)
     rings.set(key, ring)
-    ring.catch(() => rings.delete(key))
+    const mine = ring
+    mine.then(
+      // One that is no longer the latest says nothing.
+      () => rings.get(key) === mine && heard(place),
+      (e) => {
+        if (rings.get(key) !== mine) return
+        rings.delete(key)
+        // Not a member any more: there is nothing to wait for.
+        if (!isRefusal(e)) notHeard(place)
+      },
+    )
   }
   return ring
 }
@@ -246,4 +299,6 @@ async function rotate(ring: Keyring): Promise<Keyring> {
 /** Tests and signing out: forget every place's keys. */
 export function forgetKeyrings() {
   rings.clear()
+  unheard.forEach(({ timer }) => clearTimeout(timer))
+  unheard.clear()
 }

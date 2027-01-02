@@ -41,4 +41,7 @@ export default {
   callFailed: 'The call ended because of a problem. Join again, or reload the app if it stays.',
   couldNotLoad: 'This could not be loaded',
   couldNotLoadHint: 'It is tried again by itself. Check your connection if it stays.',
+  couldNotCopy: 'Could not copy. Select the text and copy it yourself.',
+  cannotDrawPictures: 'This browser cannot draw pictures.',
+  cannotMakeWebp: 'This browser cannot make WebP pictures. Try another browser.',
 }

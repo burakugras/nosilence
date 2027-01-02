@@ -16,10 +16,10 @@ export const listUpcomingReminders = async () =>
 
 /** Sets (or moves) the user's reminder on a message, for `at` (ISO 8601). */
 export const setReminder = (kind: ReminderKind, id: string, at: string) =>
-  request<void>('/api/reminders', { method: 'PUT', body: { kind, id, at } })
+  request<void>('/api/reminders', { method: 'PUT', body: { kind, id, at }, once: true })
 
 export const cancelReminder = (kind: ReminderKind, id: string) =>
-  request<void>('/api/reminders', { method: 'DELETE', body: { kind, id } })
+  request<void>('/api/reminders', { method: 'DELETE', body: { kind, id }, once: true })
 
 /** What `reminder_due` says (ADR 0120): the message, and where it is. */
 export type ReminderDue =

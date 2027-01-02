@@ -82,7 +82,7 @@ export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
   react: (messageId, emoji, add) =>
     request<void>(
       `/api/conversation-messages/${messageId}/reactions/${encodeURIComponent(emoji)}`,
-      { method: add ? 'PUT' : 'DELETE' },
+      { method: add ? 'PUT' : 'DELETE', once: true },
     ),
   remove: (messageId) =>
     request<void>(`/api/conversation-messages/${messageId}`, { method: 'DELETE' }),
@@ -90,6 +90,7 @@ export const conversationApi: Omit<MessageApi, 'send' | 'edit'> = {
     request<void>(`/api/conversation-messages/${messageId}/poll`, {
       method: 'PUT',
       body: { choices },
+      once: true,
     }),
   endPoll: (messageId) =>
     request<void>(`/api/conversation-messages/${messageId}/poll/end`, { method: 'POST' }),

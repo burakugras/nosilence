@@ -2,7 +2,7 @@
 // @vitest-environment node
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Envelope, KeyState, Place } from '../api/groupKeys'
 import { ApiError } from '../api/http'
 import {
@@ -16,7 +16,7 @@ import {
 import { checkKeys, resetAccountKeysForTests } from './accountKeys'
 import { fromBase64, toBase64 } from './base64'
 import { openMessage, openNoticeText, openText, sealMessage, searchTokens } from './sealedMessages'
-import { forgetKeyrings, refreshKeyring } from './groupKeys'
+import { forgetKeyrings, keyring, onKeysCame, refreshKeyring } from './groupKeys'
 import { memoryStore, type KeyStore } from './keyStore'
 
 /**
@@ -27,6 +27,8 @@ import { memoryStore, type KeyStore } from './keyStore'
 const server = {
   version: null as number | null,
   rotation: false,
+  /** Set: asking for keys fails with this. */
+  down: undefined as ApiError | undefined,
   members: {} as Record<string, string>,
   envelopes: new Map<string, Envelope & { user_id: string }>(),
   escrows: new Map<number, string>(),
@@ -68,6 +70,7 @@ const stored = (version: number, userId: string) => server.envelopes.get(`${vers
 
 vi.mock('../api/groupKeys', () => ({
   keyState: async (place: Place): Promise<KeyState> => {
+    if (server.down) throw server.down
     grant(place)
     const mine = [...server.envelopes.values()].filter((e) => e.user_id === server.me)
     const have = mine.map((e) => e.version)
@@ -374,5 +377,55 @@ describe('conversation messages (ADR 0031)', () => {
     expect(await openText(D, 'conversation-2', sealed)).toBeNull()
     // …and the envelopes made for it open nothing in a community of the same id.
     expect(await openText({ kind: 'community', id: D.id }, D.id, sealed)).toBeNull()
+  })
+})
+
+describe('keys that could not be had (ADR 0216)', () => {
+  const place = { kind: 'community' as const, id: 'late' }
+  afterEach(() => {
+    vi.useRealTimers()
+    server.down = undefined
+    forgetKeyrings()
+  })
+
+  it('are asked for again until they are here, and then it is told', async () => {
+    await person('ada')
+    await as('ada')
+    const came = vi.fn()
+    const stop = onKeysCame(came)
+    vi.useFakeTimers()
+    server.down = new ApiError('no connection', 0)
+    await expect(keyring(place)).rejects.toThrow('no connection')
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(came).not.toHaveBeenCalled()
+    server.down = undefined
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(came).toHaveBeenCalledExactlyOnceWith(place)
+    // Here now: nothing is asked any more, nor told.
+    await vi.advanceTimersByTimeAsync(60_000)
+    await refreshKeyring(place)
+    expect(came).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('are not asked for again where they are refused, nor after signing out', async () => {
+    await person('ada')
+    await as('ada')
+    const came = vi.fn()
+    const stop = onKeysCame(came)
+    vi.useFakeTimers()
+    for (const [status, leave] of [
+      [403, false],
+      [0, true],
+    ] as const) {
+      server.down = new ApiError('no', status)
+      await expect(keyring(place)).rejects.toThrow('no')
+      if (leave) forgetKeyrings()
+      server.down = undefined
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(came).not.toHaveBeenCalled()
+      forgetKeyrings()
+    }
+    stop()
   })
 })

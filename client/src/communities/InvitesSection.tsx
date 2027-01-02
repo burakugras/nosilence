@@ -7,6 +7,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { createInvite, listInvites, revokeInvite, type Invite } from '../api/communities'
 import { ApiError } from '../api/http'
 import { FormMessage } from '../components/Field'
+import { copyText } from '../ui/copyText'
 import { formatDateTime } from '../ui/dates'
 import { LIFETIMES, USES } from './inviteChoices'
 import { useKeptState } from '../data/useKeptState'
@@ -58,7 +59,12 @@ export function InvitesSection({ communityId }: { communityId: string }) {
   }
 
   async function revoke(id: string) {
-    await revokeInvite(id).catch(() => setMessage(t('communities.couldNotRevokeTheInvite')))
+    setMessage(undefined)
+    try {
+      await revokeInvite(id)
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : t('communities.couldNotRevokeTheInvite'))
+    }
     load()
   }
 
@@ -107,7 +113,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
             <button
               type="button"
               className="secondary"
-              onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+              onClick={async () => (await copyText(link)) && setCopied(true)}
             >
               {copied ? t('communities.linkCopied') : t('communities.copyLink')}
             </button>

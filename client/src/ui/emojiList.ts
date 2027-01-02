@@ -5,14 +5,21 @@
  * [five skin tone variants]]` for one that takes a tone (ADR 0038).
  */
 import { useEffect, useState } from 'react'
+import { loadCode } from '../loadCode'
 
 export type EmojiEntry = [string, string] | [string, string, string[]]
 export type EmojiGroup = { name: string; emoji: EmojiEntry[] }
 
 // The list (~67 KB) loads the first time a picker or a suggestion needs it.
 let groupsPromise: Promise<EmojiGroup[]> | undefined
-export const loadEmoji = () =>
-  (groupsPromise ??= import('./emojiData.json').then((m) => m.default.groups as EmojiGroup[]))
+export function loadEmoji(): Promise<EmojiGroup[]> {
+  groupsPromise ??= loadCode(() => import('./emojiData.json')).then(
+    (m) => m.default.groups as EmojiGroup[],
+  )
+  // Not kept: the next to need them asks anew (ADR 0216).
+  groupsPromise.catch(() => (groupsPromise = undefined))
+  return groupsPromise
+}
 
 /** The groups once loaded; loading starts when `wanted` first becomes true. */
 export function useEmojiGroups(wanted: boolean) {
@@ -20,7 +27,11 @@ export function useEmojiGroups(wanted: boolean) {
   useEffect(() => {
     if (!wanted || groups) return
     let live = true
-    void loadEmoji().then((g) => live && setGroups(g))
+    loadEmoji().then(
+      (g) => live && setGroups(g),
+      // No suggestions; the next one typed asks again.
+      () => undefined,
+    )
     return () => {
       live = false
     }

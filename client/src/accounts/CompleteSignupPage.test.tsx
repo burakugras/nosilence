@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../api/http'
 import { CompleteSignupPage } from './CompleteSignupPage'
 
 const complete = vi.fn()
@@ -41,8 +42,19 @@ describe('CompleteSignupPage', () => {
   })
 
   it('explains when the pending sign-up has expired', async () => {
-    pending = () => Promise.reject(new Error('404'))
+    pending = () => Promise.reject(new ApiError('no pending Google sign-up', 404))
     render(<CompleteSignupPage onSignedIn={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(/expired/)
+  })
+
+  it('does not call it expired when the server could not be asked (ADR 0216)', async () => {
+    pending = () => Promise.reject(new ApiError('no connection', 0))
+    render(<CompleteSignupPage onSignedIn={vi.fn()} />)
+    fireEvent.click(
+      await ((pending = () => Promise.resolve({ email: 'g@example.com', name: 'G User' })),
+      screen.findByRole('button', { name: 'Try again' })),
+    )
+    expect(await screen.findByDisplayValue('G User')).toBeInTheDocument()
+    expect(screen.queryByText(/expired/)).toBeNull()
   })
 })

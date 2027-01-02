@@ -18,6 +18,7 @@ export default {
     busy: 'Giriş yapılıyor…',
     resend: 'Doğrulama e-postasını yeniden gönder',
     resent: 'Hesabın gerektiriyorsa yeni bir bağlantı yolda.',
+    couldNotResend: 'Yeniden gönderilemedi.',
     forgot: 'Parolanı mı unuttun?',
     create: 'Hesap oluştur',
   },

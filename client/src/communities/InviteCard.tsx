@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState, type ReactNode } from 'react'
 import { previewInvite, type InvitePreview } from '../api/communities'
+import { isRefusal } from '../api/http'
 import { CommunityMark } from '../ui/CommunityMark'
 import { takeInvite } from './pendingInvite'
 
@@ -42,8 +43,9 @@ export function SignedOutInvite({ token }: { token: string }) {
     let live = true
     previewInvite(token)
       .then((c) => live && setCommunity(c))
-      .catch(() => {
-        if (!live) return
+      .catch((e: unknown) => {
+        // Not heard: it is kept, and used after signing in.
+        if (!live || !isRefusal(e)) return
         setCommunity(null)
         takeInvite()
       })

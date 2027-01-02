@@ -8,6 +8,7 @@ export default {
   couldNotMarkItRead: 'Okundu olarak işaretlenemedi.',
   markedAllRead: 'Hepsi okundu olarak işaretlendi',
   couldNotJoinTheChannel: 'Kanala katılınamadı.',
+  voiceChannelGone: 'O ses kanalı artık yok.',
   welcomeBack: 'Tekrar hoş geldin, {{name}}',
   lookingAtWhatIsNew: 'Yeniliklere bakılıyor…',
   markAllRead: 'Hepsini okundu işaretle',
