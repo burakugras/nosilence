@@ -2,6 +2,7 @@
 import { useToday } from '../data/today'
 import {
   Fragment,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -254,6 +255,18 @@ export function TextChannel({
     setMessage,
   })
   const pins = usePins(api, channel.id, generation, backOnline)
+  // How one thread stands, as the server counts it (ADR 0215).
+  const rereadThread = useCallback(
+    (id: string) =>
+      void api.list(channel.id, { around: id }).then(
+        (page) => {
+          const now = page.messages.find((m) => m.id === id)
+          if (now) update((ms) => ms.map((m) => (m.id === id ? { ...m, thread: now.thread } : m)))
+        },
+        () => undefined,
+      ),
+    [api, channel.id, update],
+  )
   useLiveMessages({
     subscribe,
     channelId: channel.id,
@@ -263,6 +276,7 @@ export function TextChannel({
     place,
     openThreadRef: threadList.openNowRef,
     threadsChanged: threadList.changed,
+    rereadThread,
     pinsChanged: pins.changed,
   })
   useReadPosition({ api, channelId: channel.id, messages, place, onUnreadChange })

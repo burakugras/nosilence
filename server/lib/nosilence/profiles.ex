@@ -56,6 +56,7 @@ defmodule Nosilence.Profiles do
         end)
 
       announce(user)
+      tell_who_shows(user)
       {:ok, user}
     end
   end
@@ -78,6 +79,7 @@ defmodule Nosilence.Profiles do
     Repo.delete_all(from a in Avatar, where: a.user_id == ^user.id)
     user = user |> change(avatar_version: nil) |> Repo.update!()
     announce(user)
+    tell_who_shows(user)
     {:ok, user}
   end
 
@@ -131,7 +133,8 @@ defmodule Nosilence.Profiles do
   A new display name (ADR 0106). Others see it at once: the user's connections
   update their presence, and each of the user's communities is told the member
   changed, so its members list loads again. Messages carry the author's
-  current name when they are loaded.
+  current name when they are loaded; those already on a screen change with
+  `person_changed` (ADR 0215).
   """
   def set_display_name(%User{} = user, name) when is_binary(name) do
     changeset = User.display_name_changeset(user, %{display_name: name})
@@ -139,6 +142,7 @@ defmodule Nosilence.Profiles do
     with :ok <- profile_allowed(user),
          {:ok, user} <- changeset |> Repo.update() |> Accounts.tell_apps() do
       announce(user)
+      tell_who_shows(user)
 
       for {community_id, role} <-
             Repo.all(
@@ -324,6 +328,19 @@ defmodule Nosilence.Profiles do
     fields = presence_fields(user)
     Phoenix.PubSub.broadcast(Nosilence.PubSub, topic(user.id), {:profile_changed, fields})
     Events.to_user(user.id, "profile_changed", own_fields(user))
+  end
+
+  # Everyone whose app may show the user's name or picture now: their friends,
+  # who they have a conversation with, their communities and their own apps.
+  # Each of them could ask for both already.
+  defp tell_who_shows(user) do
+    shown = %{user_id: user.id, display_name: user.display_name, avatar: user.avatar_version}
+
+    for id <- Social.acquaintances(user.id),
+        do: Events.to_user(id, "person_changed", shown)
+
+    for id <- Repo.all(from m in Membership, where: m.user_id == ^user.id, select: m.community_id),
+        do: Events.broadcast(id, "person_changed", shown)
   end
 
   # Only the user's own apps get what they wrote about themselves unasked.

@@ -3,16 +3,23 @@ import { Trans } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { listOffers, type OwnershipOffer } from '../api/communities'
 import { Link } from '../components/Link'
+import { useUserEvents } from '../gateway/userLive'
 
 /** Home: communities someone offered the user to own (ADR 0012); answered on the community. */
 export function OwnershipOffers() {
   const [offers, setOffers] = useState<OwnershipOffer[]>([])
 
-  useEffect(() => {
+  const load = () => {
     listOffers()
       .then(setOffers)
-      .catch(() => setOffers([]))
-  }, [])
+      // Not heard: what is shown stays until there is an answer (ADR 0185).
+      .catch(() => undefined)
+  }
+  useEffect(load, [])
+  // Offered, withdrawn or answered while Home is open (ADR 0215).
+  useUserEvents((event) => {
+    if (event === 'offers_changed' || event === 'joined') load()
+  })
 
   return (
     <>

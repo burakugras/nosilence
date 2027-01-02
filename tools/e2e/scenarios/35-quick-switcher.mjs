@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The quick switcher (ADR 0051): Ctrl+K opens it anywhere; letters in order
-// find a channel ("qzrm" → quiz-room-…); with nothing typed it offers the
+// find a channel ("quzrom" → quiz-room-…); with nothing typed it offers the
 // places visited last; "@" keeps people and opens a direct conversation. A
 // field on Home and an icon in a community's header open it too.
 import { APP, call } from "../lib/api.mjs";
@@ -37,7 +37,8 @@ export default {
         await input.evaluate((el) => el === document.activeElement),
         "the field takes the focus",
       );
-      await input.fill("qzrm");
+      // Few letters could be in the tag of another community.
+      await input.fill("quzrom");
       const first = panel.getByRole("option").first();
       await first.filter({ hasText: name }).waitFor({ timeout: 10_000 });
       t.expect(

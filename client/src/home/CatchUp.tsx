@@ -12,7 +12,9 @@ import { useLanguage } from '../i18n'
  * was in last. On the side, as on Friends, the next events and who is around.
  */
 import { toast } from '../ui/toasts'
+import type { Gone } from '../data/goneMessages'
 import { keep, recall } from '../data/memoryCache'
+import { soon } from '../data/soon'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { listConversations, openDirect, type ConversationSummary } from '../api/conversations'
 import { inReadersLanguage } from '../communities/channelName'
@@ -63,6 +65,29 @@ const KEY = 'catch-up'
 
 /** Friends around, beside what is new; the rest are on the Friends page. */
 const AROUND = 6
+
+/** What else changes what is shown here; the newest messages have words of their own. */
+const CHANGES = [
+  // Read on another device: its card goes (ADR 0195).
+  'channel_read',
+  'event_started',
+  'events_changed',
+  // Names, and places that come and go (ADR 0215).
+  'places_changed',
+  'community_renamed',
+  'community_restyled',
+  'community_left',
+  'friends_changed',
+]
+
+/** What changes the newest message of one place. */
+const PLACED = ['notify', 'message_changed', 'dm_created', 'dm_updated']
+
+/** All cards, in a list of some. */
+const EVERY = '*'
+
+/** The card of a preview's key: `channel:<id>:<count>`. */
+const placeKey = (key: string) => key.slice(0, key.lastIndexOf(':'))
 
 const few = (count: number) => (count > 99 ? '99+' : count)
 
@@ -121,16 +146,52 @@ export function CatchUp({
       .catch(() => {})
   }
   useEffect(() => reload(), [])
-  // Something new arrived: count it again (a little later, once).
-  const soon = useRef<number>(undefined)
-  useUserEvents((event) => {
-    // Read on another device: its card goes (ADR 0195).
-    const counts = ['notify', 'dm_created', 'channel_read', 'event_started', 'events_changed']
-    if (!counts.includes(event)) return
-    window.clearTimeout(soon.current)
-    soon.current = window.setTimeout(reload, 800)
+  // The cards whose newest message may be another now (ADR 0215), and how
+  // often that was; `EVERY` stands for all of them.
+  const touched = useRef(new Set<string>())
+  const [asks, setAsks] = useState<Record<string, number>>({})
+  // Something here changed: ask for it again (a little later, once).
+  const [again] = useState(() =>
+    soon(
+      () => {
+        reload()
+        const now = [...touched.current]
+        touched.current.clear()
+        if (now.length > 0)
+          setAsks((was) => ({
+            ...was,
+            ...Object.fromEntries(now.map((k) => [k, (was[k] ?? 0) + 1])),
+          }))
+      },
+      800,
+      4000,
+    ),
+  )
+  useUserEvents((event, payload) => {
+    const about = payload as Partial<
+      Gone & { channel_id: string; conversation_id: string; community_id: string }
+    >
+    if (event === 'messages_gone' || event === 'dm_deleted') {
+      // Its words go at once.
+      const gone = new Set(about.ids ?? [(payload as { id: string }).id])
+      const left = (p: Newest) => !p || p === 'failed' || !gone.has(p.id)
+      for (const [key, p] of Object.entries(previews))
+        if (!left(p)) touched.current.add(placeKey(key))
+      setPreviews((had) => Object.fromEntries(Object.entries(had).filter(([, p]) => left(p))))
+      if (about.author_id) touched.current.add(EVERY)
+    } else if (PLACED.includes(event)) {
+      const key = about.conversation_id
+        ? `conversation:${about.conversation_id}`
+        : `channel:${about.channel_id}`
+      touched.current.add(key)
+      // Marked read here, and something new since: it is back.
+      if (event === 'notify' || event === 'dm_created')
+        setDismissed((d) => (d.has(key) ? new Set([...d].filter((k) => k !== key)) : d))
+    } else if (event === 'person_changed' || event === 'joined') touched.current.add(EVERY)
+    else if (!CHANGES.includes(event)) return
+    again.call()
   })
-  useEffect(() => () => window.clearTimeout(soon.current), [])
+  useEffect(() => again.cancel, [again])
 
   // The rows' words and the starting names are written here: again when the
   // language changes (ADR 0157).
@@ -165,21 +226,29 @@ export function CatchUp({
   const previewKey = (g: Group) => `${g.key}:${g.count}`
   const opened = shown.slice(0, all ? ALL_PREVIEWS : PREVIEWS)
   const wanted = opened.map(previewKey).join(' ')
+  // Which time of asking each one shown is from.
+  const answered = useRef(new Map<string, number>())
   useEffect(() => {
     let active = true
     for (const g of opened) {
       const key = previewKey(g)
-      if (key in previews) continue
+      const turn = (asks[g.key] ?? 0) + (asks[EVERY] ?? 0)
+      if (key in previews && (answered.current.get(key) ?? 0) === turn) continue
       newest(g.source, currentUserId)
-        .then((p) => active && setPreviews((had) => ({ ...had, [key]: p })))
-        .catch(() => active && setPreviews((had) => ({ ...had, [key]: 'failed' })))
+        .then((p) => {
+          if (!active) return
+          answered.current.set(key, turn)
+          setPreviews((had) => ({ ...had, [key]: p }))
+        })
+        // What was there stays until there is an answer.
+        .catch(() => active && setPreviews((had) => ({ [key]: 'failed', ...had })))
     }
     return () => {
       active = false
     }
-    // Only when the places change, not on every preview.
+    // Only when the places or their messages change, not on every preview.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted])
+  }, [wanted, asks])
 
   /** Marks a card's place read; false if that failed (the error is shown). */
   async function markRead(g: Group): Promise<boolean> {

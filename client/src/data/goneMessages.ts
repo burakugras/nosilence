@@ -8,6 +8,7 @@
 import type { Message } from '../api/messages'
 import { forgetFiles } from '../attachments/files'
 import type { KeptMessages } from '../communities/keptMessages'
+import { withoutGone } from '../communities/messageHistory'
 import { onUserEvent } from '../gateway/userLive'
 import { changeKept, forgetKeptKey, keptKeys, recall } from './memoryCache'
 
@@ -35,7 +36,7 @@ export function forgetMessages({ ids = [], author_id }: Gone) {
       forgetFiles(files.map((f) => f.id))
       changeKept<KeptMessages>(key, (k) => ({
         ...k,
-        messages: k.messages.filter((m) => !isGone(m)),
+        messages: withoutGone(k.messages, isGone),
       }))
     } else if (names(recall(key), (o) => isGone(o as unknown as Message))) forgetKeptKey(key)
   }

@@ -30,6 +30,7 @@ import { ApiError } from '../api/http'
 import { refreshKeyring } from '../keys/groupKeys'
 import { conversationMessages, openMessage } from '../keys/sealedMessages'
 import { listFriends, type Person } from '../api/social'
+import type { ShownPerson } from '../communities/messageHistory'
 import { TextChannel } from '../communities/TextChannel'
 import { CallButton, ConversationCallScene } from './ConversationCallScene'
 import { FormMessage } from '../components/Field'
@@ -85,6 +86,14 @@ export function ConversationPage({
   // The user's topic, as the chat view's live events.
   useUserEvents((event, payload) => {
     if (event === 'joined') return setGeneration((g) => g + 1)
+    if (event === 'person_changed') {
+      const person = payload as ShownPerson
+      return handlers.current.forEach((h) => h({ type: 'person_changed', ...person }))
+    }
+    if (event === 'account_deleted') {
+      const gone = payload as { user_id: string; messages_deleted: boolean }
+      return handlers.current.forEach((h) => h({ type: 'account_deleted', ...gone }))
+    }
     const m = payload as ConversationMessage & { id: string }
     if (m?.conversation_id !== id) return
     // Keys given to this user (ADR 0031) open locked messages: the view

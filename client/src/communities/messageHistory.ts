@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { noVotes } from './polls'
-import type { Message, MessagePage } from '../api/messages'
+import type { Message, MessagePage, ReplyPreview } from '../api/messages'
+import { isVoice } from '../attachments/files'
 
 /**
  * The messages shown, oldest first. `hasMore`: older ones remain;
@@ -110,10 +111,81 @@ export function merge(current: Message[], incoming: Message[]): Message[] {
   return [...byId.values()].sort(byTime)
 }
 
-/** `next` with the reactions and poll votes of `previous` when it carries none (live events). */
+/** `m` as a reply shows it. */
+const quoteOf = (m: Message): ReplyPreview =>
+  m.deleted
+    ? { id: m.id, deleted: true }
+    : {
+        id: m.id,
+        author: m.author,
+        text: m.text,
+        ...(m.attachments?.some(isVoice) ? { voice: true } : {}),
+        ...(m.sticker ? { sticker: true } : {}),
+      }
+
+/** One message changed: it, and the replies that quote it (ADR 0215). */
+export const withChanged = (messages: Message[], changed: Message): Message[] =>
+  messages.map((m) =>
+    m.id === changed.id
+      ? withReactions(changed, m)
+      : m.reply_to?.id === changed.id
+        ? { ...m, reply_to: quoteOf(changed) }
+        : m,
+  )
+
+/** Messages deleted: they go, and so do their words in the replies to them (ADR 0215). */
+export const withoutGone = (
+  messages: Message[],
+  isGone: (m: Pick<Message, 'id' | 'author'>) => boolean,
+): Message[] =>
+  messages.flatMap((m) => {
+    if (isGone(m)) return []
+    const quoted = m.reply_to
+    return quoted && !quoted.deleted && isGone({ id: quoted.id, author: quoted.author ?? null })
+      ? [{ ...m, reply_to: { id: quoted.id, deleted: true } }]
+      : [m]
+  })
+
+/** Someone's account went, but what they wrote stays. */
+export const withoutAuthor = (messages: Message[], userId: string): Message[] =>
+  messages.map((m) => {
+    const mine = m.author?.id === userId
+    const quoted = m.reply_to?.author?.id === userId
+    if (!mine && !quoted) return m
+    return {
+      ...m,
+      ...(mine ? { author: null } : {}),
+      ...(quoted ? { reply_to: { ...m.reply_to!, author: null } } : {}),
+    }
+  })
+
+/** What others are shown of a person, when it changes. */
+export type ShownPerson = { user_id: string; display_name: string; avatar: number | null }
+
+/** Someone's new name or picture, on what they wrote and where it is quoted (ADR 0215). */
+export function withPerson(messages: Message[], p: ShownPerson): Message[] {
+  const author = { id: p.user_id, display_name: p.display_name, avatar: p.avatar }
+  return messages.map((m) => {
+    const mine = m.author?.id === p.user_id
+    const quoted = m.reply_to?.author?.id === p.user_id
+    if (!mine && !quoted) return m
+    return {
+      ...m,
+      ...(mine ? { author: { ...m.author, ...author } } : {}),
+      ...(quoted ? { reply_to: { ...m.reply_to!, author } } : {}),
+    }
+  })
+}
+
+/**
+ * `next` with what live events leave out: the reactions, the poll votes and
+ * how its thread stands (ADR 0215) stay those of `previous`.
+ */
 export const withReactions = (next: Message, previous?: Message): Message => ({
   ...next,
-  reactions: next.reactions ?? previous?.reactions ?? [],
+  // An emptied message (its thread stays) has none left.
+  reactions: next.deleted ? [] : (next.reactions ?? previous?.reactions ?? []),
+  ...(!next.reactions && previous?.thread ? { thread: next.thread ?? previous.thread } : {}),
   // A new poll (in a live event) has no votes yet.
   ...(next.poll
     ? { poll_votes: next.poll_votes ?? previous?.poll_votes ?? noVotes(next.poll) }

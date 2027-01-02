@@ -308,10 +308,31 @@ defmodule NosilenceWeb.Gateway.UserChannel do
       ),
       do: gone(socket, %{author_id: id})
 
+  # Edited, pinned, or emptied because its thread stays: an emptied one is as
+  # gone as a deleted one (ADR 0215).
+  def handle_info(%Broadcast{event: "message_updated", payload: message}, socket) do
+    if message[:deleted] do
+      gone(socket, %{ids: [message.id]})
+    else
+      push(socket, "message_changed", %{id: message.id, channel_id: message.channel_id})
+      {:noreply, socket}
+    end
+  end
+
   # Renamed or deleted channels: look the names up again.
   def handle_info(%Broadcast{event: event}, socket)
-      when event in ["channels_changed", "channel_created"],
-      do: {:noreply, assign(socket, :names, %{})}
+      when event in ["channels_changed", "channel_created"] do
+    # Home names channels of every community (ADR 0215).
+    push(socket, "places_changed", %{})
+    {:noreply, assign(socket, :names, %{})}
+  end
+
+  # Someone may have been offered a community, or not any more: whoever it is
+  # about asks (ADR 0215).
+  def handle_info(%Broadcast{event: "ownership_changed"}, socket) do
+    push(socket, "offers_changed", %{})
+    {:noreply, socket}
+  end
 
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}
 

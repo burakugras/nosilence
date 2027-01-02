@@ -19,6 +19,10 @@ export default {
     await P.goto(APP + t.channelUrl(c));
     await P.getByRole("textbox", { name: /^Message / }).waitFor();
     await P.goto(APP + "/");
+    // What earlier scenarios left unread is shown instead of where one was.
+    await P.locator(".catch-up-card").first().waitFor();
+    const all = P.getByRole("button", { name: "Mark all read" });
+    if (await all.isVisible()) await all.click();
     await P.locator(".catch-up-card", { hasText: "In sight" })
       .getByText("No messages yet.")
       .waitFor();

@@ -114,7 +114,7 @@ export function CommunitySettingsDialog({ section }: { section: string }) {
             currentUserId={view.currentUserId}
             myRole={view.myRole}
             online={view.online}
-            refreshKey={view.members.length}
+            refreshKey={view.membersKey}
           />
         </>
       )}
@@ -304,6 +304,13 @@ function SoundEffectsSetting({ id, on }: { id: string; on: boolean }) {
 function RenameCommunity({ id, name }: { id: string; name: string }) {
   const { t } = useTranslation()
   const [value, setValue] = useState(name)
+  // Renamed on another device: a name not touched here follows, or Save would
+  // bring the old one back (ADR 0215).
+  const [seen, setSeen] = useState(name)
+  if (seen !== name) {
+    setSeen(name)
+    if (value === seen) setValue(name)
+  }
   const [message, setMessage] = useState<string>()
   const [saving, setSaving] = useState(false)
   const next = value.trim()

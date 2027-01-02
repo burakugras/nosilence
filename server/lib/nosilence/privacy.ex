@@ -38,6 +38,7 @@ defmodule Nosilence.Privacy do
 
       member_of = Communities.member_community_ids(user)
       rooms = Communities.voice_rooms_of(user)
+      knew = Nosilence.Social.acquaintances(user.id) -- [user.id]
 
       result =
         Repo.settled(fn ->
@@ -88,6 +89,7 @@ defmodule Nosilence.Privacy do
       case result do
         {:ok, closed_rooms} ->
           after_deletion(user, attrs, member_of, handed, rooms, closed_rooms)
+          tell_acquaintances(user, attrs["delete_messages"] == true, knew)
 
         # Invalid candidates: nothing was deleted.
         {:error, :hand_over} ->
@@ -113,6 +115,24 @@ defmodule Nosilence.Privacy do
     for %{id: id} <- handed, do: Events.broadcast(id, "member_removed", %{user_id: user.id})
     Voice.remove_from_rooms(rooms -- closed_rooms, user.id)
     NosilenceWeb.Gateway.Socket.disconnect_user(user.id)
+    :ok
+  end
+
+  # Friends and whoever they wrote with: the friend goes from their lists, and
+  # messages deleted with the account go from their screens too (ADR 0215).
+  defp tell_acquaintances(user, messages_deleted, knew) do
+    for id <- knew do
+      if messages_deleted, do: Events.to_user(id, "messages_gone", %{author_id: user.id})
+
+      Events.to_user(id, "account_deleted", %{
+        user_id: user.id,
+        messages_deleted: messages_deleted
+      })
+
+      Events.to_user(id, "friends_changed", %{})
+      Events.to_user(id, "conversation_changed", %{})
+    end
+
     :ok
   end
 

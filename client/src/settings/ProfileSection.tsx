@@ -60,6 +60,12 @@ export function ProfileSection({ user, onChange }: { user: User; onChange: (user
 function DisplayNameForm({ user, onChange }: { user: User; onChange: (user: User) => void }) {
   const { t } = useTranslation()
   const [name, setName] = useState(user.display_name)
+  // Changed on another device: a name not touched here follows (ADR 0215).
+  const [seen, setSeen] = useState(user.display_name)
+  if (seen !== user.display_name) {
+    setSeen(user.display_name)
+    if (name === seen) setName(user.display_name)
+  }
   const [saved, setSaved] = useState(false)
   const { busy, errors, message, run } = useSubmit()
   const unchanged = name.trim() === user.display_name

@@ -58,8 +58,21 @@ export function useThreadList(
   useEffect(() => {
     unreadHere.current = threadsUnread
   })
-  useUserEvents((event) => {
+  useUserEvents((event, payload) => {
     if (event === 'thread_read' && unreadHere.current > 0) setThreadsVersion((v) => v + 1)
+    // Followed, or not any more, on another device (ADR 0215): as the server
+    // has it, a thread followed from now on starts read.
+    if (event === 'thread_followed') {
+      const { thread_id, following } = payload as { thread_id: string; following: boolean }
+      update((ms) =>
+        ms.map((m) =>
+          m.id === thread_id && m.thread && m.thread.following !== following
+            ? { ...m, thread: { ...m.thread, following, unread: 0 } }
+            : m,
+        ),
+      )
+      setThreadsVersion((v) => v + 1)
+    }
   })
   // A thread opened here is being read: its replies are not unread.
   useEffect(() => {

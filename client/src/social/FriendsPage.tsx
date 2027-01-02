@@ -122,7 +122,7 @@ export function FriendsPage({
   }, [setList])
   useEffect(load, [load])
   useUserEvents((event) => {
-    if (event === 'friends_changed' || event === 'joined') load()
+    if (event === 'friends_changed' || event === 'person_changed' || event === 'joined') load()
   })
 
   /** Runs an action; its result (a line to show, or nothing) replaces the last one. */

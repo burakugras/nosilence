@@ -257,7 +257,18 @@ defmodule Nosilence.ScheduledMessages do
   defp problem(_reason), do: "failed"
 
   @doc "A scheduled message as its author's app sees it."
-  def to_payload(%Entry{} = s, community_id \\ nil) do
+  def to_payload(%Entry{channel_id: nil} = s), do: to_payload(s, nil)
+
+  # Without its community the app would not know which key seals it, and could
+  # not edit it (ADR 0215).
+  def to_payload(%Entry{} = s),
+    do:
+      to_payload(
+        s,
+        Repo.one(from c in Channel, where: c.id == ^s.channel_id, select: c.community_id)
+      )
+
+  def to_payload(%Entry{} = s, community_id) do
     %{
       id: s.id,
       channel_id: s.channel_id,

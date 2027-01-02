@@ -10,6 +10,7 @@ import { FormMessage } from '../components/Field'
 import { formatDateTime } from '../ui/dates'
 import { LIFETIMES, USES } from './inviteChoices'
 import { useKeptState } from '../data/useKeptState'
+import { useModerationChanges } from './moderationChanges'
 
 /** Owner only: time-limited, use-limited invite links. */
 /** "Used 1 of 5 times", or "Used once, no limit": "1 use" read as a
@@ -37,6 +38,7 @@ export function InvitesSection({ communityId }: { communityId: string }) {
   }, [communityId, setInvites])
 
   useEffect(load, [load])
+  useModerationChanges(communityId, load)
 
   async function create(event: FormEvent) {
     event.preventDefault()

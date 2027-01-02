@@ -124,6 +124,20 @@ describe('the pinned list', () => {
     expect(row()).toContain(', 1 unread')
   })
 
+  it('a channel renamed, or a counted message deleted, shows at once (ADR 0215)', async () => {
+    server = [channel('general', { unread: 1 })]
+    await act(async () => void stops.push(followPins()))
+    render(<PinnedPlaces path="/" currentUserId="me" />)
+    expect(screen.getByRole('link', { name: /general/ })).toHaveTextContent('1')
+    server = [channel('general', { name: 'news' })]
+    act(() => emitUserEventForTests('messages_gone', { ids: ['x'] }))
+    const link = await screen.findByRole('link', { name: /news/ })
+    expect(link).not.toHaveTextContent('1')
+    server = [channel('general', { name: 'plans' })]
+    act(() => emitUserEventForTests('places_changed', {}))
+    expect(await screen.findByRole('link', { name: /plans/ })).toBeInTheDocument()
+  })
+
   it('a message its counts have already adds nothing (ADR 0175)', async () => {
     await shown([channel('general2', { unread: 2, unread_to: 7 })])
     notify({ seq: 7 })

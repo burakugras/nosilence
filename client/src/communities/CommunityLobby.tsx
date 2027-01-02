@@ -13,7 +13,9 @@ import type { Channel } from '../api/communities'
 import { setInterest, type CommunityEvent } from '../api/events'
 import { FormMessage } from '../components/Field'
 import { Link } from '../components/Link'
+import type { Gone } from '../data/goneMessages'
 import { keep, recall } from '../data/memoryCache'
+import { useUserEvents } from '../gateway/userLive'
 import { afterName, newest, sent, type Newest } from '../home/newest'
 import { currentLanguage } from '../i18n'
 import { DATE_LOCALES } from '../i18n/languages'
@@ -350,15 +352,32 @@ function usePreviews(
   type Previews = Record<string, Newest>
   const key = lobbyPreviewsKey(communityId)
   const [previews, setPreviews] = useState<Previews>(() => recall<Previews>(key) ?? {})
-  const [asked] = useState(() => new Map<string, number>())
+  const [asked] = useState(() => new Map<string, { count: number }>())
   const wanted = channels.map((c) => `${c.id}:${c.count}`).join(' ')
+  // Changed without a new message (ADR 0215): edited, deleted, or whoever
+  // wrote it has another name.
+  const [again, setAgain] = useState(0)
+  useUserEvents((event, payload) => {
+    if (event === 'message_changed') asked.delete((payload as { channel_id: string }).channel_id)
+    else if (event === 'person_changed') asked.clear()
+    else if (event === 'messages_gone') {
+      const { ids, author_id } = payload as Gone
+      const gone = new Set(ids)
+      const isGone = (p: Newest) => !!p && p !== 'failed' && gone.has(p.id)
+      for (const [id, p] of Object.entries(previews)) if (author_id || isGone(p)) asked.delete(id)
+      // Its words go at once.
+      setPreviews((had) => Object.fromEntries(Object.entries(had).filter(([, p]) => !isGone(p))))
+    } else return
+    setAgain((n) => n + 1)
+  })
   useEffect(() => {
     for (const { id, count } of channels) {
-      if (asked.get(id) === count) continue
-      asked.set(id, count)
+      if (asked.get(id)?.count === count) continue
+      const turn = { count }
+      asked.set(id, turn)
       const show = (p: Newest) => {
         // A later question's answer is the one to show.
-        if (asked.get(id) !== count) return
+        if (asked.get(id) !== turn) return
         setPreviews((had) => ({ ...had, [id]: p }))
       }
       newest({ kind: 'channel', communityId, channelId: id }, currentUserId).then(show, () =>
@@ -368,7 +387,7 @@ function usePreviews(
     }
     // Only when a channel or its count changes, not on every presence.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted])
+  }, [wanted, again])
   useEffect(() => keep(key, previews), [key, previews])
   return previews
 }

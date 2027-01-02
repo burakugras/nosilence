@@ -53,6 +53,8 @@ export type LiveEvent =
   | { type: 'events_changed' }
   | { type: 'community_updated'; community_id: string; name: string }
   | { type: 'member_updated'; user_id: string; role: string; timed_out_until?: string | null }
+  /** Someone has a new name or picture (ADR 0215). */
+  | { type: 'person_changed'; user_id: string; display_name: string; avatar: number | null }
   | { type: 'ownership_changed' }
   | { type: 'message_updated'; message: Message }
   | {

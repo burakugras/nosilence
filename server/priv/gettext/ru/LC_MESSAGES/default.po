@@ -395,7 +395,7 @@ msgstr "Вы уже пожаловались на это."
 msgid "Your 2 GB of files is full. Delete some to share more."
 msgstr "Ваши 2 ГБ для файлов заполнены. Удалите что-нибудь, чтобы делиться дальше."
 
-#: lib/nosilence/privacy.ex:125
+#: lib/nosilence/privacy.ex:145
 #, elixir-autogen, elixir-format
 msgid "Your Nosilence data. Voice is end-to-end encrypted and never stored, so there is none here."
 msgstr "Ваши данные Nosilence. Голос зашифрован сквозным шифрованием и никогда не хранится, поэтому его здесь нет."

@@ -227,6 +227,20 @@ export function CommunityProvider({
     [mentions, openChannelId],
   )
 
+  // Counts from the server again, once for several reasons close together.
+  const countTimer = useRef<number>(undefined)
+  const countAgain = useCallback(() => {
+    window.clearTimeout(countTimer.current)
+    countTimer.current = window.setTimeout(reload, 300)
+  }, [reload])
+  // Whether anything is unread in a channel that is not open.
+  const waiting = useRef(false)
+  useEffect(() => {
+    waiting.current = [unread, mentions].some((n) =>
+      Object.entries(n).some(([id, count]) => id !== openChannelId && count > 0),
+    )
+  })
+
   useEffect(
     () =>
       subscribe((event) => {
@@ -253,6 +267,16 @@ export function CommunityProvider({
           if (adds.unread) setUnread(plusOne)
           if (adds.mention) setMentions(plusOne)
         }
+        // One of those counted may be gone (ADR 0215): the server's counts again.
+        if (
+          (event.type === 'message_deleted' ||
+            event.type === 'messages_deleted' ||
+            event.type === 'account_deleted' ||
+            (event.type === 'message_updated' && event.message.deleted)) &&
+          waiting.current
+        )
+          countAgain()
+        if (event.type === 'person_changed') setMembersKey((k) => k + 1)
         if (event.type === 'member_joined' || event.type === 'member_removed')
           setMembersKey((k) => k + 1)
         if (event.type === 'member_updated') {
@@ -285,21 +309,19 @@ export function CommunityProvider({
               : d,
           )
       }),
-    [subscribe, openChannelId, currentUserId, reload, communityId, counts],
+    [subscribe, openChannelId, currentUserId, reload, communityId, counts, countAgain],
   )
 
   // Read on another device (ADR 0195): the server's counts again. Read here,
   // the channel counts none already.
-  const readTimer = useRef<number>(undefined)
   useUserEvents((event, payload) => {
     if (event !== 'channel_read') return
     const { community_id, channel_id } = payload as ChannelRead
     if (community_id !== communityId || channel_id === openChannelId) return
     if (!unread[channel_id] && !mentions[channel_id]) return
-    window.clearTimeout(readTimer.current)
-    readTimer.current = window.setTimeout(reload, 300)
+    countAgain()
   })
-  useEffect(() => () => window.clearTimeout(readTimer.current), [communityId])
+  useEffect(() => () => window.clearTimeout(countTimer.current), [communityId])
 
   // The rail shows this community's totals.
   const total = Object.values(unread).reduce((sum, n) => sum + n, 0)
@@ -391,6 +413,7 @@ export function CommunityProvider({
       reload,
       shown,
       ownershipKey,
+      membersKey,
     }
   }, [
     data,
@@ -409,6 +432,7 @@ export function CommunityProvider({
     reload,
     shown,
     ownershipKey,
+    membersKey,
   ])
 
   if (data === undefined) return <>{unheard ? failed(reload) : loading}</>

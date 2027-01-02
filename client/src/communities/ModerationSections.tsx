@@ -12,6 +12,7 @@ import { FormMessage } from '../components/Field'
 import { when, whenAhead } from './when'
 import { confirmAction } from '../ui/confirm'
 import { useKeptState } from '../data/useKeptState'
+import { useModerationChanges } from './moderationChanges'
 
 const who = (p: { display_name: string | null; username: string | null }) =>
   p.display_name
@@ -36,6 +37,7 @@ export function BansSection({ communityId }: { communityId: string }) {
       .catch(() => setFailed(true))
   }, [communityId, setBans])
   useEffect(load, [load])
+  useModerationChanges(communityId, load)
 
   async function lift(b: Ban) {
     const text = t('communities.unbanTheyCanJoinAgain', { displayName: b.user.display_name })
@@ -177,6 +179,7 @@ export function ModerationLogSection({ communityId }: { communityId: string }) {
       .catch(() => setFailed(true))
   }, [communityId, setLog])
   useEffect(load, [load])
+  useModerationChanges(communityId, load)
 
   return (
     <>

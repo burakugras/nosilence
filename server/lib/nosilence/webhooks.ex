@@ -81,20 +81,25 @@ defmodule Nosilence.Webhooks do
 
   @doc "Renames a webhook."
   def rename(%User{} = user, id, name) do
-    with {:ok, hook, _channel} <- managed(user, id),
+    with {:ok, hook, channel} <- managed(user, id),
          {:ok, name} <- name_ok(name) do
-      {:ok, hook |> Ecto.Changeset.change(name: name) |> Repo.update!()}
+      hook = hook |> Ecto.Changeset.change(name: name) |> Repo.update!()
+      Moderation.changed(channel.community_id)
+      {:ok, hook}
     end
   end
 
   @doc "Sets (or, with nil, removes) a webhook's picture: WebP, as a profile's."
   def set_avatar(%User{} = user, id, image) do
-    with {:ok, hook, _channel} <- managed(user, id),
+    with {:ok, hook, channel} <- managed(user, id),
          :ok <- if(is_nil(image), do: :ok, else: Profiles.check_avatar(image)) do
       version = if image, do: Profiles.next_picture_version(hook.avatar_version), else: nil
 
-      {:ok,
-       hook |> Ecto.Changeset.change(avatar: image, avatar_version: version) |> Repo.update!()}
+      hook =
+        hook |> Ecto.Changeset.change(avatar: image, avatar_version: version) |> Repo.update!()
+
+      Moderation.changed(channel.community_id)
+      {:ok, hook}
     end
   end
 
