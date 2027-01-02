@@ -99,15 +99,25 @@ defmodule Nosilence.CommunityEmoji do
     with {:ok, membership} <- Communities.authorize(user, community_id, :manage_emoji),
          {:ok, emoji} <- get(membership.community_id, emoji_id, kind),
          {:ok, ciphertext, version} <- sealed(params),
-         :ok <- stored(emoji) do
-      emoji =
-        emoji
-        |> Ecto.Changeset.change(ciphertext: ciphertext, key_version: version)
-        |> Repo.update!()
-
+         :ok <- stored(emoji),
+         {:ok, emoji} <- keep(emoji, ciphertext, version) do
       Events.broadcast(emoji.community_id, changed(kind), %{})
       {:ok, to_payload(emoji)}
     end
+  end
+
+  # In turn (ADR 0213): however many were begun, only as many are finished as
+  # there is room for.
+  defp keep(%Emoji{community_id: cid, kind: kind} = emoji, ciphertext, version) do
+    Communities.in_turn(cid, fn ->
+      with {:ok, emoji} <- get(cid, emoji.id, kind),
+           :ok <- if(emoji.ciphertext, do: :ok, else: room_for_one(cid, kind)) do
+        {:ok,
+         emoji
+         |> Ecto.Changeset.change(ciphertext: ciphertext, key_version: version)
+         |> Repo.update!()}
+      end
+    end)
   end
 
   @doc """
@@ -222,8 +232,11 @@ defmodule Nosilence.CommunityEmoji do
   end
 
   defp sealed(%{"ciphertext" => c, "key_version" => v})
-       when is_binary(c) and byte_size(c) in 1..@max_ciphertext and is_integer(v) and v >= 1,
-       do: {:ok, c, v}
+       when is_binary(c) and byte_size(c) in 1..@max_ciphertext do
+    if Nosilence.GroupKeys.version?(v),
+      do: {:ok, c, v},
+      else: {:error, {:invalid, "key_version"}}
+  end
 
   defp sealed(_), do: {:error, {:invalid, "ciphertext"}}
 

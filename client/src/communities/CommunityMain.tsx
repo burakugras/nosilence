@@ -20,6 +20,7 @@ import { ChannelStart } from './ChannelStart'
 import { VoiceRoomScene } from './VoiceRoomScene'
 import { MemberCard } from './MembersColumn'
 import { PersonCard, type CardPerson } from '../social/PersonCard'
+import { ModerationPopover } from './ModerationPopover'
 import { useTimeoutNote } from './timeouts'
 import { SavedButton } from '../saved/SavedButton'
 import { InboxButton } from '../inbox/InboxButton'
@@ -293,14 +294,27 @@ function CardFor({
   onClose: () => void
 }) {
   const view = useCommunity()
+  const [banning, setBanning] = useState(false)
   const member = view.members.find((m) => m.user_id === person.id)
-  return member ? (
-    <MemberCard member={member} anchor={anchor} side="below" onClose={onClose} />
-  ) : (
+  if (member) return <MemberCard member={member} anchor={anchor} side="below" onClose={onClose} />
+  if (banning)
+    return (
+      <ModerationPopover
+        kind="ban"
+        communityId={view.community.id}
+        member={{ user_id: person.id, display_name: person.display_name }}
+        anchor={anchor}
+        side="below"
+        onClose={onClose}
+      />
+    )
+  return (
     <PersonCard
       person={person}
       anchor={anchor}
       currentUserId={view.currentUserId}
+      // Leaving first is no way round a ban (ADR 0213).
+      onBan={view.canModerate && view.membersReady ? () => setBanning(true) : undefined}
       onClose={onClose}
     />
   )

@@ -63,17 +63,17 @@ defmodule Nosilence.Webhooks do
   def create(%User{} = user, channel_id, name) do
     with {:ok, channel, _} <- Communities.authorize_channel(user, channel_id, :manage_webhooks),
          {:ok, name} <- name_ok(name),
-         :ok <- room(channel) do
-      secret = new_secret()
-
-      hook =
-        Repo.insert!(%Hook{
-          channel_id: channel.id,
-          created_by: user.id,
-          name: name,
-          token_hash: hash(secret)
-        })
-
+         secret = new_secret(),
+         hook = %Hook{
+           channel_id: channel.id,
+           created_by: user.id,
+           name: name,
+           token_hash: hash(secret)
+         },
+         {:ok, hook} <-
+           Repo.in_turn(Channel, channel.id, fn ->
+             with :ok <- room(channel), do: {:ok, Repo.insert!(hook)}
+           end) do
       logged(user, channel, "created", name)
       {:ok, hook, secret}
     end

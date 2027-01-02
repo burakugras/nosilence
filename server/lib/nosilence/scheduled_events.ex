@@ -211,14 +211,18 @@ defmodule Nosilence.ScheduledEvents do
   end
 
   defp make(user, community_id, number, params) do
-    with :ok <- below_limit(community_id) do
-      now = now()
-      event = %Event{community_id: community_id, creator_id: user.id, client_id: number}
+    now = now()
+    event = %Event{community_id: community_id, creator_id: user.id, client_id: number}
 
-      with {:ok, event} <- event |> changeset(params, now) |> Repo.insert() do
-        changed(event.community_id)
-        {:ok, view(Repo.preload(event, :creator), [], now)}
-      end
+    made =
+      Communities.in_turn(community_id, fn ->
+        with :ok <- below_limit(community_id),
+             do: event |> changeset(params, now) |> Repo.insert()
+      end)
+
+    with {:ok, event} <- made do
+      changed(event.community_id)
+      {:ok, view(Repo.preload(event, :creator), [], now)}
     end
   end
 

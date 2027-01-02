@@ -50,7 +50,7 @@ type Opened = { text: string; files: number } | false
  */
 export function ReportsSection({ list = listReports, resolve = resolveReport }) {
   const { t } = useTranslation()
-  const { community, channels, members, myRole } = useCommunity()
+  const { community, channels, members, membersReady, myRole } = useCommunity()
   const [status, setStatus] = useState<'open' | 'closed'>('open')
   const [reports, setReports] = useKeptState<Report[]>(`reports:${community.id}:${status}`)
   const [opened, setOpened] = useState<Record<string, Opened>>({})
@@ -160,6 +160,8 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
             const channel = m?.channel_id && channels.find((c) => c.id === m.channel_id)
             const content = opened[r.id]
             const canAct = target && outranks(myRole, target.role)
+            // Who left first can still be banned (ADR 0213).
+            const canBan = canAct || (membersReady && r.target && !target)
             return (
               <li key={g.key} className="report-card">
                 <div className="report-subject">
@@ -268,7 +270,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
                         {t('reports.timeOut')}
                       </button>
                     )}
-                    {canAct && (
+                    {canBan && (
                       <button
                         type="button"
                         className="quiet-danger"
@@ -289,7 +291,10 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
       )}
       {moderating &&
         (() => {
-          const member = members.find((x) => x.user_id === moderating.group.first.target?.id)
+          const target = moderating.group.first.target
+          const member =
+            members.find((x) => x.user_id === target?.id) ??
+            (target && { user_id: target.id, display_name: target.display_name })
           return (
             member && (
               <ModerationPopover

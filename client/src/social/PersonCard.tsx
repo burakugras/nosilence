@@ -134,11 +134,14 @@ export function PersonCard({
   person,
   anchor,
   currentUserId,
+  onBan,
   onClose,
 }: {
   person: CardPerson
   anchor: HTMLElement
   currentUserId: string
+  /** In a community the user runs: who wrote here and left can be banned (ADR 0213). */
+  onBan?: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -181,6 +184,11 @@ export function PersonCard({
             </button>
             <FriendAction person={person} act={act} />
             <hr />
+            {onBan && (
+              <button type="button" className="danger-item" onClick={onBan}>
+                <Icon name="ban" /> {t('communities.ban')}
+              </button>
+            )}
             <button
               type="button"
               className="danger-item"

@@ -22,9 +22,10 @@ defmodule Nosilence.AutoModerationTest do
     Map.merge(fixture, %{owner: owner, mod: mod, a: a, b: b})
   end
 
-  # Moves a member's messages back in time.
+  # Moves a member's messages back in time, and when they last wrote.
   defp age(user, seconds) do
     at = DateTime.add(DateTime.utc_now(), -seconds, :second)
+    Repo.update_all(from(p in AutoModeration.Pace, where: p.user_id == ^user.id), set: [at: at])
     Repo.update_all(from(m in Message, where: m.author_id == ^user.id), set: [inserted_at: at])
   end
 

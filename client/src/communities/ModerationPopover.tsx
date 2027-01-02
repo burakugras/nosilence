@@ -21,13 +21,16 @@ export function ModerationPopover({
   communityId,
   member,
   anchor,
+  side = 'left',
   onClose,
   onDone,
 }: {
   kind: 'timeout' | 'ban'
   communityId: string
-  member: Member
+  /** A member, or someone who left (ADR 0213). */
+  member: Pick<Member, 'user_id' | 'display_name'> & Partial<Member>
   anchor: HTMLElement
+  side?: 'left' | 'below'
   onClose: () => void
   /** After it worked, with a line to show. */
   onDone?: (text: string) => void
@@ -67,7 +70,7 @@ export function ModerationPopover({
   return (
     <Popover
       anchor={anchor}
-      side="left"
+      side={side}
       label={kind === 'ban' ? t('communities.ban3', { name }) : t('communities.timeOut3', { name })}
       className="moderation-menu"
       onClose={onClose}
@@ -83,6 +86,8 @@ export function ModerationPopover({
           {kind === 'ban'
             ? t('communities.theyAreRemovedAndCannot')
             : t('communities.theyCanStillReadBut')}
+          {/* Only moderators make such links (ADR 0213). */}
+          {kind === 'ban' && member.role === 'moderator' && ` ${t('communities.theirLinksStop')}`}
         </p>
         {kind === 'timeout' ? (
           <label>

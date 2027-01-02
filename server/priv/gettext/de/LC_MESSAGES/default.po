@@ -317,7 +317,7 @@ msgstr "Sprache ist gerade nicht verfügbar."
 msgid "You are already friends."
 msgstr "Ihr seid bereits befreundet."
 
-#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#: lib/nosilence_web/controllers/fallback_controller.ex:356
 #, elixir-autogen, elixir-format
 msgid "You are banned from this community."
 msgstr "Du bist aus dieser Community verbannt."
@@ -730,3 +730,8 @@ msgstr "Hallo %{name},\n\nbestätige deine E-Mail-Adresse, um dein Konto fertig 
 #, elixir-autogen, elixir-format
 msgid "This is not the password chosen at sign-up."
 msgstr "Das ist nicht das bei der Registrierung gewählte Passwort."
+
+#: lib/nosilence_web/controllers/fallback_controller.ex:353
+#, elixir-autogen, elixir-format
+msgid "They are banned already."
+msgstr "Diese Person ist bereits gebannt."

@@ -42,7 +42,10 @@ defmodule Nosilence.Communities.Categories do
          do: {:ok, category}
   end
 
-  defp make(cid, name, number) do
+  defp make(cid, name, number),
+    do: cid |> Communities.in_turn(fn -> make_now(cid, name, number) end) |> tap(&changed/1)
+
+  defp make_now(cid, name, number) do
     {count, last} =
       Repo.one(
         from c in Category,
@@ -56,7 +59,6 @@ defmodule Nosilence.Communities.Categories do
       %Category{community_id: cid, position: (last || 0) + 1, client_id: number}
       |> Category.changeset(%{"name" => name})
       |> Repo.insert()
-      |> tap(&changed/1)
     end
   end
 

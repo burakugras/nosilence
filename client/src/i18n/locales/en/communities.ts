@@ -602,6 +602,7 @@ export default {
   timeOut3: 'Time out {{name}}',
   theyAreRemovedAndCannot:
     'They are removed and cannot join again with an invite until you unban them.',
+  theirLinksStop: 'The invites and webhook links they made stop working.',
   theyCanStillReadBut: 'They can still read, but cannot write, react or join voice until it ends.',
   forHowLong: 'For how long',
   deleteTheirMessages: 'Delete their messages',

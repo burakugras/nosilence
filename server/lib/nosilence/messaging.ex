@@ -222,7 +222,9 @@ defmodule Nosilence.Messaging do
          {:ok, original} <- reply_target(Message, :channel_id, channel.id, params),
          :ok <- same_thread(original, root),
          {:ok, poll} <- Polls.prepare(params),
-         :ok <- message_allowed(user) do
+         :ok <- message_allowed(user),
+         # Last: only a message that goes uses the turn up.
+         :ok <- Nosilence.AutoModeration.take_turn(channel, membership, root) do
       ids = notify_replied(ids, original, user, &member_of_community?(channel.community_id, &1))
 
       row =

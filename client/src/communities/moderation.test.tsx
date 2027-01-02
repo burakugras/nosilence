@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Member } from '../api/communities'
 import { BansSection, ModerationLogSection } from './ModerationSections'
 import { ModerationPopover } from './ModerationPopover'
+import { removalText } from './roles'
 import { isTimedOut, useTimeoutNote } from './timeouts'
 
 const calls: unknown[][] = []
@@ -90,6 +91,24 @@ describe('moderation (ADR 0034)', () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(calls).toEqual([['ban', 'c1', 'u3', { reason: 'spam', delete_messages: '24h' }]])
     expect(onDone).toHaveBeenCalledWith('Cem is banned.')
+  })
+
+  it('says that a moderator’s links stop with a ban (ADR 0213)', () => {
+    const show = (member: Member) => (
+      <ModerationPopover
+        kind="ban"
+        communityId="c1"
+        member={member}
+        anchor={document.body}
+        onClose={() => undefined}
+      />
+    )
+    const { rerender } = render(show(cem))
+    expect(screen.queryByText(/links they made/)).toBeNull()
+    rerender(show({ ...cem, role: 'moderator' }))
+    expect(screen.getByText(/links they made/)).toBeVisible()
+    expect(removalText(cem)).toBe('Remove Cem from this community?')
+    expect(removalText({ ...cem, role: 'moderator' })).toMatch(/links they made stop working\.$/)
   })
 
   it('a timeout offers the lengths, ten minutes first', async () => {

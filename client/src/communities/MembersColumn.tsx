@@ -27,7 +27,7 @@ import { isTimedOut } from './timeouts'
 import { whenAhead } from './when'
 import { timeOut } from '../api/moderation'
 import { shownName } from './channelName'
-import { outranks } from './roles'
+import { outranks, removalText } from './roles'
 import { confirmAction } from '../ui/confirm'
 import { GameLine } from '../games/GameViews'
 
@@ -251,6 +251,7 @@ export function MemberCard({
         communityId={community.id}
         member={member}
         anchor={anchor}
+        side={side}
         onClose={onClose}
       />
     )
@@ -356,9 +357,7 @@ export function MemberCard({
                 type="button"
                 className="danger-item"
                 onClick={async () => {
-                  const text = t('communities.removeFromThisCommunity', {
-                    displayName: member.display_name,
-                  })
+                  const text = removalText(member)
                   if (await confirmAction(text, t('ui.removeIt')))
                     void act(() => removeMember(community.id, member.user_id))
                 }}
