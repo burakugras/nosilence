@@ -16,7 +16,8 @@ import { highlight, searchTerms } from './terms'
 import { plainText } from '../communities/format'
 
 type Result =
-  { run: number; hits: Hit[]; hasMore: boolean } | { run: number; error: string; unheard: boolean }
+  | { run: number; hits: Hit[]; next: string | null }
+  | { run: number; error: string; unheard: boolean }
 
 /**
  * Search results (ADR 0025), in the members column's place: newest first,
@@ -57,13 +58,13 @@ export function SearchPanel({
   const hits = current && 'hits' in current ? current.hits : undefined
 
   async function more() {
-    if (!hits?.length) return
+    if (!current || !('hits' in current) || !current.next) return
     setLoadingMore(true)
     try {
-      const page = await source(query, hits[hits.length - 1].id)
+      const page = await source(query, current.next)
       setResult((r) =>
         r && 'hits' in r && r.run === run
-          ? { run, hits: [...r.hits, ...page.hits], hasMore: page.hasMore }
+          ? { run, hits: [...r.hits, ...page.hits], next: page.next }
           : r,
       )
     } catch (e) {
@@ -81,7 +82,7 @@ export function SearchPanel({
             ? t('search.searching')
             : 'error' in current
               ? t('search.searchFailed')
-              : count(current.hits.length, current.hasMore)}
+              : count(current.hits.length, !!current.next && current.hits.length > 0)}
         </h2>
         <button
           type="button"
@@ -107,7 +108,7 @@ export function SearchPanel({
         ) : (
           <p className="search-note">{current.error}</p>
         ))}
-      {hits?.length === 0 && (
+      {current && 'hits' in current && !current.hits.length && !current.next && (
         <EmptyState className="small">
           <p className="search-note">
             {t('search.noMessagesFoundFor', { query })}
@@ -154,7 +155,7 @@ export function SearchPanel({
           })}
         </ol>
       )}
-      {current && 'hits' in current && current.hasMore && (
+      {current && 'hits' in current && current.next && (
         <button
           type="button"
           className="secondary search-more"

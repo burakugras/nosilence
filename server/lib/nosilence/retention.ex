@@ -5,7 +5,8 @@ defmodule Nosilence.Retention do
   (ADR 0009): expired sessions and email or sign-in codes, invites that ended
   more than `stale_invite_days` ago, traffic records past their retention
   period, and moderation log lines and closed reports older than 90 days (ADR 0034, 0053), and
-  when people last wrote in a slow channel (ADR 0213). Each step is idempotent, so running it twice or late is harmless.
+  when people last wrote in a slow channel (ADR 0213), and reminders the inbox no
+  longer shows (ADR 0214). Each step is idempotent, so running it twice or late is harmless.
   """
   use GenServer
   require Logger
@@ -41,6 +42,7 @@ defmodule Nosilence.Retention do
       storage_leftovers: fn -> Nosilence.Storage.delete_leftovers() end,
       community_sounds: fn -> Nosilence.CommunitySounds.delete_unfinished() end,
       slow_mode_paces: fn -> Nosilence.AutoModeration.delete_old_paces() end,
+      reminders: fn -> Nosilence.Reminders.delete_old() end,
       kept_timeouts: fn -> Nosilence.Moderation.delete_old_timeouts() end,
       moderation_log: fn -> Nosilence.Moderation.delete_old_log() end,
       conversations: fn -> Nosilence.Social.delete_deserted() end,

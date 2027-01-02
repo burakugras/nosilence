@@ -109,8 +109,9 @@ defmodule Nosilence.RemindersTest do
     assert unread.items == []
 
     # A page can start after a reminder.
-    assert {:ok, _} =
-             Inbox.list(ctx.member, %{"before" => Repo.one(from r in Entry, select: r.id)})
+    r = Repo.one(Entry)
+    mark = Nosilence.PageMark.new(r.fired_at, r.id)
+    assert {:ok, _} = Inbox.list(ctx.member, %{"before" => mark})
   end
 
   test "a direct conversation's message, for its members; gone with the message", ctx do

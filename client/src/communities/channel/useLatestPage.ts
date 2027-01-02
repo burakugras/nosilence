@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef } from 'react'
-import type { Message } from '../../api/messages'
+import type { Message, MessagePage } from '../../api/messages'
+import { forgetFiles } from '../../attachments/files'
 import { keep, recall } from '../../data/memoryCache'
 import { t } from '../../i18n'
 import { KEPT_MESSAGES, type KeptMessages } from '../keptMessages'
-import { merge, reconcile } from '../messageHistory'
+import { merge, reconcile, reread, withReread } from '../messageHistory'
 import type { MessageApi } from './messageApi'
 import type { LoadedHistory } from './useHistory'
 import type { ReadersPlace } from './useReadersPlace'
@@ -39,7 +40,7 @@ export function useLatestPage({
   setThreadsUnread: (count: number) => void
   setMessage: (problem: string) => void
 }) {
-  const { kept, history, setHistory, arrivedDuringLoadRef } = loaded
+  const { kept, history, setHistory, historyNowRef, arrivedDuringLoadRef, stillThere } = loaded
   const { openingRef, savedSeqRef, setUnseenIds, setFirstUnseenId } = place
   const fromKept = useRef(kept !== undefined)
 
@@ -50,8 +51,10 @@ export function useLatestPage({
     arrivedDuringLoadRef.current = arrived
     api
       .list(channelId)
-      .then((page) => {
+      .then((answer) => {
         if (!active) return
+        const page = stillThere(answer)
+        void readAgain(page)
         if (arrivedDuringLoadRef.current === arrived) arrivedDuringLoadRef.current = null
         const inPage = new Set(page.messages.map((m) => m.id))
         const missing = [...arrived.values()].filter((m) => !inPage.has(m.id))
@@ -82,6 +85,26 @@ export function useLatestPage({
       })
       // The module's t: a language change must not load the channel again.
       .catch(() => active && setMessage(t('communities.couldNotLoadMessages')))
+    // What is shown from before this page (or all of it, when an older part
+    // is): asked for again too, or what was deleted while we were away would
+    // stay on the screen (ADR 0214).
+    async function readAgain(page: MessagePage) {
+      const before = historyNowRef.current
+      const upTo = before?.hasNewer ? Infinity : (page.messages[0]?.seq ?? 0)
+      const span = before?.messages.filter((m) => m.seq < upTo) ?? []
+      if (span.length === 0) return
+      const [first, last] = [span[0].seq, span[span.length - 1].seq]
+      const found = await reread((after) => api.list(channelId, { after }), first, last).catch(
+        () => undefined,
+      )
+      if (!active || !found) return
+      const there = new Set(found.map((m) => m.id))
+      forgetFiles(
+        span.filter((m) => !there.has(m.id)).flatMap((m) => m.attachments?.map((f) => f.id) ?? []),
+      )
+      const now = stillThere({ messages: found }).messages
+      setHistory((h) => h && withReread(h, now, first, last))
+    }
     return () => {
       active = false
     }
@@ -94,7 +117,9 @@ export function useLatestPage({
     currentUserId,
     thread,
     setHistory,
+    historyNowRef,
     arrivedDuringLoadRef,
+    stillThere,
     openingRef,
     savedSeqRef,
     setUnseenIds,

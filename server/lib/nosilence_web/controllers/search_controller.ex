@@ -25,7 +25,8 @@ defmodule NosilenceWeb.SearchController do
               kind: m.channel.kind
             })
           end),
-        has_more: page.has_more
+        has_more: page.has_more,
+        next: page.next
       })
     end
   end
@@ -40,7 +41,8 @@ defmodule NosilenceWeb.SearchController do
            ) do
       json(conn, %{
         results: Enum.map(page.messages, &Social.to_payload/1),
-        has_more: page.has_more
+        has_more: page.has_more,
+        next: page.next
       })
     end
   end

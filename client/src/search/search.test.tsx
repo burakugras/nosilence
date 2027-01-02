@@ -41,8 +41,8 @@ describe('the results panel', () => {
     const source = vi.fn<SearchSource>((_q, before) =>
       Promise.resolve(
         before
-          ? { hits: [hit('m1', 'eski toplantı')], hasMore: false }
-          : { hits: [hit('m3', 'Toplantı saat 9'), hit('m2', 'yarın toplantıya')], hasMore: true },
+          ? { hits: [hit('m1', 'eski toplantı')], next: null }
+          : { hits: [hit('m3', 'Toplantı saat 9'), hit('m2', 'yarın toplantıya')], next: 'mark' },
       ),
     )
     render(<SearchPanel source={source} query="toplanti" run={1} tip="tip" />)
@@ -51,20 +51,20 @@ describe('the results panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     expect(await screen.findByText('3 results')).toBeInTheDocument()
-    expect(source).toHaveBeenLastCalledWith('toplanti', 'm2')
+    expect(source).toHaveBeenLastCalledWith('toplanti', 'mark')
 
     fireEvent.click(screen.getByRole('button', { name: /saat 9/ }))
     expect(window.location.pathname + window.location.search).toBe('/c/c1/t1?m=m3')
   })
 
   it('shows the shape of the results while searching, then marks the one opened (ADR 0116)', async () => {
-    let answer: (page: { hits: Hit[]; hasMore: boolean }) => void = () => {}
+    let answer: (page: { hits: Hit[]; next: string | null }) => void = () => {}
     const source = vi.fn<SearchSource>(() => new Promise((resolve) => (answer = resolve)))
     const { container } = render(<SearchPanel source={source} query="toplanti" run={1} tip="tip" />)
     expect(screen.getByRole('status')).toHaveTextContent('Searching…')
     expect(container.querySelector('.search-skeleton')).not.toBeNull()
 
-    answer({ hits: [hit('m3', 'Toplantı saat 9'), hit('m2', 'yarın toplantıya')], hasMore: false })
+    answer({ hits: [hit('m3', 'Toplantı saat 9'), hit('m2', 'yarın toplantıya')], next: null })
     expect(await screen.findByText('2 results')).toBeInTheDocument()
     expect(container.querySelector('.search-skeleton')).toBeNull()
     const second = screen.getByRole('button', { name: /yarın/ })
@@ -75,10 +75,22 @@ describe('the results panel', () => {
     expect(screen.getByRole('button', { name: /saat 9/ })).not.toHaveAttribute('aria-current')
   })
 
+  it('with nothing yet but more to look through, it can be asked on (ADR 0214)', async () => {
+    const source = vi.fn<SearchSource>((_q, before) =>
+      Promise.resolve(
+        before ? { hits: [hit('m1', 'toplantı')], next: null } : { hits: [], next: 'mark' },
+      ),
+    )
+    render(<SearchPanel source={source} query="toplanti" run={1} tip="tip" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText('1 result')).toBeInTheDocument()
+    expect(screen.queryByText(/No messages found/)).toBeNull()
+  })
+
   it('says when nothing is found, and what to try', async () => {
     render(
       <SearchPanel
-        source={() => Promise.resolve({ hits: [], hasMore: false })}
+        source={() => Promise.resolve({ hits: [], next: null })}
         query="xyz"
         run={1}
         tip="Try from:@username."

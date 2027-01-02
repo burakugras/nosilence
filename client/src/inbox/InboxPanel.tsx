@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { Awaited } from '../ui/Awaited'
 import { useCallback, useEffect, useState } from 'react'
 import { useKeptState } from '../data/useKeptState'
+import { usePages } from '../data/usePages'
 import { ApiError } from '../api/http'
 import { asMessage } from '../api/conversations'
 import { listInbox, setInboxGroupChats, type InboxFilter, type InboxItem } from '../api/inbox'
@@ -92,9 +93,6 @@ export function InboxPanel({
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [groupChats, setGroupChatsShown] = useState<boolean>()
   const [items, setItems] = useKeptState<Shown[]>(`inbox:${currentUserId}:${filter}:${unreadOnly}`)
-  const [next, setNext] = useState<string | null>(null)
-  const [error, setError] = useState<string>()
-  const [loadingMore, setLoadingMore] = useState(false)
   const [tries, setTries] = useState(0)
 
   // Items opened on the device, with mentions named.
@@ -140,35 +138,19 @@ export function InboxPanel({
   }, [filter, loadUpcoming, show, remindersVersion, version])
   const comingUp = filter === 'reminders' && !unreadOnly ? (upcoming ?? []) : []
 
-  useEffect(() => {
-    let live = true
-    page()
-      .then((p) => {
-        if (!live) return
-        setItems(p.items)
-        setNext(p.next)
-        setGroupChatsShown(p.groupChats)
-        setError(undefined)
-      })
-      .catch((e) => live && setError(message(e)))
-    return () => {
-      live = false
-    }
-  }, [page, version, tries, setItems])
-
-  async function more() {
-    if (!next) return
-    setLoadingMore(true)
-    try {
-      const p = await page(next)
-      setItems((all) => [...(all ?? []), ...p.items])
-      setNext(p.next)
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      setLoadingMore(false)
-    }
-  }
+  const {
+    next,
+    error: problem,
+    setError,
+    loadingMore,
+    more,
+  } = usePages({
+    page,
+    version: `${version} ${tries}`,
+    show: (list: Shown[], more) => setItems((all) => (more ? [...(all ?? []), ...list] : list)),
+    heard: (p) => setGroupChatsShown(p.groupChats),
+  })
+  const error = problem ? message(problem) : undefined
 
   // The server tells every device (`inbox_changed`); this list loads again.
   async function toggleGroupChats(on: boolean) {
@@ -177,7 +159,7 @@ export function InboxPanel({
       await setGroupChats(on)
     } catch (e) {
       setGroupChatsShown(!on)
-      setError(message(e))
+      setError(e)
     }
   }
 

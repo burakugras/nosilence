@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { Message } from '../../api/messages'
+import type { Message, MessagePage } from '../../api/messages'
 import { recall } from '../../data/memoryCache'
 import type { KeptMessages } from '../keptMessages'
 import type { History } from '../messageHistory'
@@ -24,6 +24,20 @@ export function useHistory(keptKey: string, fresh: boolean) {
   // Live messages that arrived while the latest page was on its way: the page
   // may have been read before they were stored, so they are added to it.
   const arrivedDuringLoadRef = useRef<Map<string, Message> | null>(null)
+  // Deleted while open here: a page on its way then may still have them.
+  const goneRef = useRef(new Set<string>())
+  const [stillThere] = useState(
+    () =>
+      <P extends Pick<MessagePage, 'messages'>>(page: P): P =>
+        goneRef.current.size === 0
+          ? page
+          : {
+              ...page,
+              messages: page.messages.filter(
+                (m) => !goneRef.current.has(m.id) && !goneRef.current.has(m.author?.id ?? ''),
+              ),
+            },
+  )
   // Something new arrived while an older part of the history was shown.
   const [newerArrived, setNewerArrived] = useState(false)
   const [update] = useState(
@@ -36,6 +50,8 @@ export function useHistory(keptKey: string, fresh: boolean) {
     setHistory,
     historyNowRef,
     arrivedDuringLoadRef,
+    goneRef,
+    stillThere,
     newerArrived,
     setNewerArrived,
     update,

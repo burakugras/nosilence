@@ -101,8 +101,9 @@ defmodule Nosilence.Messaging do
   @doc """
   A page of the messages of a channel or conversation (`schema`, with `field`
   = `value`), oldest first, with whether there are older (`has_more`) and newer
-  (`has_newer`) ones. By `opts`: the latest; `"before"` a message id, the ones
-  before it; `"after"`, the ones after it; `"around"`, the message itself with
+  (`has_newer`) ones. By `opts`: the latest; `"before"` a message's id or its
+  `seq`, the ones before it; `"after"`, the ones after it (by `seq`, also when
+  that message is gone, ADR 0214); `"around"`, the message itself with
   half a page on each side (opening an old message, a search result or a pin).
   `{:error, {:invalid, key}}` for an unknown message.
   """
@@ -115,7 +116,7 @@ defmodule Nosilence.Messaging do
         {:ok, older(base, size)}
 
       [{key, id}] ->
-        with {:ok, seq} <- seq_of(base, id) |> invalid(key) do
+        with {:ok, seq} <- place_of(base, key, id) |> invalid(key) do
           case key do
             "before" -> {:ok, older(where(base, [m], m.seq < ^seq), size)}
             "after" -> {:ok, newer(where(base, [m], m.seq > ^seq), size)}
@@ -156,6 +157,17 @@ defmodule Nosilence.Messaging do
       has_newer: rest.has_newer
     }
   end
+
+  @max_seq 0x7FFFFFFFFFFFFFFF
+
+  defp place_of(base, key, value) when key in ["before", "after"] and is_binary(value) do
+    case Integer.parse(value) do
+      {seq, ""} when seq in 0..@max_seq -> {:ok, seq}
+      _ -> seq_of(base, value)
+    end
+  end
+
+  defp place_of(base, _key, id), do: seq_of(base, id)
 
   defp seq_of(base, id) do
     with {:ok, id} <- Ecto.UUID.cast(id),
@@ -337,6 +349,51 @@ defmodule Nosilence.Messaging do
         })
   end
 
+  @doc """
+  Someone who joins a community starts caught up with it (ADR 0214): what was
+  written before is there to read, and is not news. Never moves a position
+  back, for someone who returns.
+  """
+  def caught_up(user_id, community_id) do
+    newest =
+      from m in Message,
+        where: m.channel_id == parent_as(:channel).id and is_nil(m.thread_id),
+        order_by: [desc: m.seq],
+        limit: 1,
+        select: %{id: m.id, seq: m.seq}
+
+    positions =
+      from ch in Nosilence.Communities.Channel,
+        as: :channel,
+        inner_lateral_join: m in subquery(newest),
+        on: true,
+        where: ch.community_id == ^community_id,
+        select: %{
+          user_id: type(^user_id, :binary_id),
+          channel_id: ch.id,
+          last_read_message_id: m.id,
+          last_read_seq: m.seq,
+          updated_at: type(^DateTime.utc_now(), :utc_datetime_usec)
+        }
+
+    Repo.insert_all(ReadState, positions,
+      conflict_target: [:user_id, :channel_id],
+      on_conflict:
+        from(r in ReadState,
+          where: r.last_read_seq < fragment("EXCLUDED.last_read_seq"),
+          update: [
+            set: [
+              last_read_message_id: fragment("EXCLUDED.last_read_message_id"),
+              last_read_seq: fragment("EXCLUDED.last_read_seq"),
+              updated_at: fragment("EXCLUDED.updated_at")
+            ]
+          ]
+        )
+    )
+
+    :ok
+  end
+
   defp read_state(user, channel_id) do
     Repo.one(
       from r in ReadState,
@@ -360,6 +417,7 @@ defmodule Nosilence.Messaging do
   of a message live knows from it whether the count has it already (ADR 0175).
   """
   def unread_counted(%User{id: user_id}, channel_ids) do
+    # An emptied message (its thread remains) has nothing to read.
     counted_each(
       channel_ids,
       from(m in Message,
@@ -367,7 +425,7 @@ defmodule Nosilence.Messaging do
         on: r.channel_id == m.channel_id and r.user_id == ^user_id,
         where:
           m.channel_id == parent_as(:each).id and is_nil(m.thread_id) and
-            (is_nil(m.author_id) or m.author_id != ^user_id) and
+            is_nil(m.deleted_at) and (is_nil(m.author_id) or m.author_id != ^user_id) and
             (is_nil(r.last_read_seq) or m.seq > r.last_read_seq),
         select: %{id: m.id, seq: m.seq},
         limit: @unread_cap

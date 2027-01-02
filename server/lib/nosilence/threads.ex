@@ -74,7 +74,8 @@ defmodule Nosilence.Threads do
 
   @doc """
   Follows (`true`) or stops following a thread. Following from now on: the
-  replies written before do not count as unread.
+  replies written before do not count as unread, those written while the user
+  did not follow it included.
   """
   def set_following(user_id, root, following?) do
     now = DateTime.utc_now()
@@ -84,7 +85,24 @@ defmodule Nosilence.Threads do
       Follow,
       [row(user_id, root.id, following?, latest, now)],
       conflict_target: [:user_id, :thread_id],
-      on_conflict: [set: [following: following?, updated_at: now]]
+      on_conflict:
+        from(f in Follow,
+          update: [
+            set: [
+              following: ^following?,
+              updated_at: ^now,
+              last_read_seq:
+                fragment(
+                  "CASE WHEN ? AND NOT ? THEN GREATEST(?, ?) ELSE ? END",
+                  ^following?,
+                  f.following,
+                  f.last_read_seq,
+                  type(^latest, :integer),
+                  f.last_read_seq
+                )
+            ]
+          ]
+        )
     )
 
     :ok

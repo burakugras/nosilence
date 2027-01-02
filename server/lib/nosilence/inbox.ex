@@ -26,7 +26,7 @@ defmodule Nosilence.Inbox do
   alias Nosilence.Messaging.{Message, ReadState}
   alias Nosilence.NotificationSettings.Setting
   alias Nosilence.Social.{Block, Conversation, ConversationMember, ConversationMessage}
-  alias Nosilence.{Events, Messaging, Reminders, Repo, Social, Threads}
+  alias Nosilence.{Events, Messaging, PageMark, Reminders, Repo, Social, Threads}
 
   @days 30
   @page 25
@@ -37,8 +37,8 @@ defmodule Nosilence.Inbox do
 
   @doc """
   A page of the inbox: `params` may have `kind` (`all`, `mentions`,
-  `replies` or `calls`), `unread` (`"true"` for unread only) and `before` (a message id,
-  for the next page). `{:ok, %{items: [...], next: id | nil, group_chats: bool}}`.
+  `replies` or `calls`), `unread` (`"true"` for unread only) and `before` (the `next` of
+  the page before). `{:ok, %{items: [...], next: mark | nil, group_chats: bool}}`.
   """
   def list(%User{id: user_id} = user, params \\ %{}) do
     kind = params["kind"] || "all"
@@ -285,9 +285,10 @@ defmodule Nosilence.Inbox do
 
     everyone =
       dynamic(
-        [m, follow: f],
-        not is_nil(m.mention_scope) and m.channel_id not in ^silenced and
-          (is_nil(m.thread_id) or f.following == true)
+        [m, follow: f, mine: mine],
+        # It called those who were here (ADR 0214).
+        not is_nil(m.mention_scope) and m.inserted_at >= mine.inserted_at and
+          m.channel_id not in ^silenced and (is_nil(m.thread_id) or f.following == true)
       )
 
     from m in Message,
@@ -295,6 +296,7 @@ defmodule Nosilence.Inbox do
       as: :channel,
       on: ch.id == m.channel_id,
       join: mem in Membership,
+      as: :mine,
       on: mem.community_id == ch.community_id and mem.user_id == ^user_id,
       left_join: o in Message,
       as: :original,
@@ -339,7 +341,8 @@ defmodule Nosilence.Inbox do
 
   # The calls the user was not in, in any of their conversations, newest
   # first. Lines from before ADR 0112 have no `joined_ids`: missed ones only.
-  # A call the user declined is not missed (ADR 0130).
+  # A call the user declined is not missed (ADR 0130), nor one from before they
+  # were in the group (ADR 0214).
   defp call_items(%User{id: user_id}) do
     blocked = Social.blocked_ids(user_id)
 
@@ -351,7 +354,8 @@ defmodule Nosilence.Inbox do
       on: cm.conversation_id == c.id and cm.user_id == ^user_id,
       where:
         m.encryption == "call" and not is_nil(m.author_id) and m.author_id != ^user_id and
-          m.author_id not in ^blocked and m.inserted_at >= ^since(),
+          m.author_id not in ^blocked and m.inserted_at >= ^since() and
+          m.inserted_at >= cm.inserted_at,
       where:
         not fragment(
           "coalesce((?->'joined_ids') @> to_jsonb(?::text), not (?->>'missed')::boolean)",
@@ -378,7 +382,7 @@ defmodule Nosilence.Inbox do
       on: ch.id == m.channel_id,
       join: mem in Membership,
       on: mem.community_id == ch.community_id and mem.user_id == ^user_id,
-      join: j in subquery(last_joins(Nosilence.Polls.ChannelVote)),
+      join: j in subquery(last_joins(Nosilence.Polls.ChannelVote, user_id)),
       as: :joins,
       on: j.message_id == m.id,
       where:
@@ -395,7 +399,7 @@ defmodule Nosilence.Inbox do
       on: c.id == m.conversation_id and c.kind == "group",
       join: cm in ConversationMember,
       on: cm.conversation_id == c.id and cm.user_id == ^user_id,
-      join: j in subquery(last_joins(Nosilence.Polls.ConversationVote)),
+      join: j in subquery(last_joins(Nosilence.Polls.ConversationVote, user_id)),
       as: :joins,
       on: j.message_id == m.id,
       where:
@@ -406,9 +410,11 @@ defmodule Nosilence.Inbox do
       select: {m, c, j.last}
   end
 
-  defp last_joins(schema),
+  # Not by people the user blocked: nobody is told of those (ADR 0214).
+  defp last_joins(schema, user_id),
     do:
       from(v in schema,
+        where: v.user_id not in ^Social.blocked_ids(user_id),
         group_by: v.message_id,
         select: %{message_id: v.message_id, last: max(v.inserted_at)}
       )
@@ -455,20 +461,11 @@ defmodule Nosilence.Inbox do
   defp unread_groups(query),
     do: where(query, [m, member: cm], m.seq > coalesce(cm.last_read_seq, 0))
 
-  # The next page starts below this message, from either kind.
+  # The next page starts below this place, from either kind.
   defp cursor(nil), do: {:ok, nil}
 
-  defp cursor(id) do
-    with {:ok, id} <- Ecto.UUID.cast(id),
-         at when not is_nil(at) <-
-           Repo.one(from m in Message, where: m.id == ^id, select: m.inserted_at) ||
-             Repo.one(from m in ConversationMessage, where: m.id == ^id, select: m.inserted_at) ||
-             Repo.one(from r in Reminders.Entry, where: r.id == ^id, select: r.fired_at) do
-      {:ok, {at, id}}
-    else
-      _ -> {:error, {:invalid, "before"}}
-    end
-  end
+  defp cursor(mark),
+    do: with(:error <- PageMark.read(mark), do: {:error, {:invalid, "before"}})
 
   defp before(query, nil), do: query
 
@@ -487,9 +484,12 @@ defmodule Nosilence.Inbox do
   end
 
   defp cursor_of({place, {_, _, r}}) when place in [:reminder_channel, :reminder_conversation],
-    do: r.id
+    do: PageMark.new(r.fired_at, r.id)
 
-  defp cursor_of(row), do: message_of(row).id
+  defp cursor_of(row) do
+    m = message_of(row)
+    PageMark.new(m.inserted_at, m.id)
+  end
 
   @doc """
   The user's reminders not yet due (ADR 0120, 0152), as inbox items with
@@ -635,7 +635,9 @@ defmodule Nosilence.Inbox do
         )
       )
 
-    names = Map.put(names_of(community_ids), :seen, seen) |> Map.put(:joins, joins)
+    names =
+      names_of(community_ids)
+      |> Map.merge(%{seen: seen, joins: joins, blocked: Social.blocked_ids(user_id)})
 
     previews =
       [
@@ -760,7 +762,11 @@ defmodule Nosilence.Inbox do
     %{
       kind: "group",
       unread: is_nil(names.seen) or DateTime.compare(last, names.seen) == :gt,
-      group: %{joined: Enum.take(people, 3), count: length(people) + 1, size: m.poll["size"]}
+      group: %{
+        joined: people |> Enum.reject(&(&1.id in names.blocked)) |> Enum.take(3),
+        count: length(people) + 1,
+        size: m.poll["size"]
+      }
     }
   end
 

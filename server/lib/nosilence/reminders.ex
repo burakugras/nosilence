@@ -119,6 +119,16 @@ defmodule Nosilence.Reminders do
     count
   end
 
+  # As long as the inbox goes back (ADR 0049).
+  @keep_fired_days 30
+
+  @doc "Reminders that fired longer ago than the inbox shows go (Nosilence.Retention)."
+  def delete_old do
+    before = DateTime.add(DateTime.utc_now(), -@keep_fired_days, :day)
+    {count, _} = Repo.delete_all(from r in Entry, where: r.fired_at < ^before)
+    count
+  end
+
   # Someone who left, or was removed, since: the news would name the place as it
   # is called now (ADR 0193).
   defp still_readable?(%Entry{user_id: user_id} = r) do

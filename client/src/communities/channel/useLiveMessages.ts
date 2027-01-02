@@ -34,7 +34,7 @@ export function useLiveMessages({
   threadsChanged: () => void
   pinsChanged: () => void
 }) {
-  const { update, historyNowRef, arrivedDuringLoadRef, setNewerArrived } = loaded
+  const { update, historyNowRef, arrivedDuringLoadRef, goneRef, setNewerArrived } = loaded
   const { liveIdsRef, incomingRef } = place
   useEffect(() => {
     // The files of deleted messages go with them (ADR 0193).
@@ -115,6 +115,7 @@ export function useLiveMessages({
         if (thread && event.thread_id === thread)
           update((ms) => ms.map((m) => (m.id === thread ? withoutThreadReply(m) : m)))
         arrivedDuringLoadRef.current?.delete(event.id)
+        goneRef.current.add(event.id)
         dropFiles((m) => m.id === event.id)
         update((ms) => ms.filter((m) => m.id !== event.id))
         pinsChanged()
@@ -122,13 +123,17 @@ export function useLiveMessages({
       if (event.type === 'messages_deleted') {
         const gone = new Set(event.ids)
         gone.forEach((id) => arrivedDuringLoadRef.current?.delete(id))
+        gone.forEach((id) => goneRef.current.add(id))
         dropFiles((m) => gone.has(m.id))
         update((ms) => ms.filter((m) => !gone.has(m.id)))
         pinsChanged()
       }
       // A deleted account: its messages go, or stay as from "Deleted user".
       if (event.type === 'account_deleted') {
-        if (event.messages_deleted) dropFiles((m) => m.author?.id === event.user_id)
+        if (event.messages_deleted) {
+          goneRef.current.add(event.user_id)
+          dropFiles((m) => m.author?.id === event.user_id)
+        }
         update((ms) =>
           event.messages_deleted
             ? ms.filter((m) => m.author?.id !== event.user_id)
@@ -144,6 +149,7 @@ export function useLiveMessages({
     update,
     historyNowRef,
     arrivedDuringLoadRef,
+    goneRef,
     setNewerArrived,
     liveIdsRef,
     incomingRef,

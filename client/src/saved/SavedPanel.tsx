@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { t } from '../i18n'
 import { Awaited } from '../ui/Awaited'
 import { EmptyState } from '../ui/EmptyState'
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { asMessage } from '../api/conversations'
 import { ApiError } from '../api/http'
 import type { Message } from '../api/messages'
@@ -18,6 +18,7 @@ import { Avatar } from '../ui/Avatar'
 import { Icon } from '../ui/Icon'
 import { setSavedOpen, toggleSaved, useSavedVersion } from './savedStore'
 import { useKeptState } from '../data/useKeptState'
+import { usePages } from '../data/usePages'
 
 type Shown = { entry: string; kind: SavedKind; message: Message; place: string; href: string }
 
@@ -56,45 +57,30 @@ export function SavedPanel({ currentUserId }: { currentUserId: string }) {
   const { t } = useTranslation()
   const version = useSavedVersion()
   const [items, setItems] = useKeptState<Shown[]>(`saved:${currentUserId}`)
-  const [next, setNext] = useState<string | null>(null)
-  const [error, setError] = useState<string>()
-  const [loadingMore, setLoadingMore] = useState(false)
   const [tries, setTries] = useState(0)
-
-  useEffect(() => {
-    let live = true
-    listSaved()
-      .then(async (page) => {
-        const opened = await Promise.all(page.saved.map((e) => shown(e, currentUserId)))
-        if (!live) return
-        setItems(opened)
-        setNext(page.next)
-        setError(undefined)
-      })
-      .catch((e) => live && setError(message(e)))
-    return () => {
-      live = false
-    }
-  }, [version, tries, currentUserId, setItems])
-
-  async function more() {
-    if (!next) return
-    setLoadingMore(true)
-    try {
-      const page = await listSaved(next)
-      const opened = await Promise.all(page.saved.map((e) => shown(e, currentUserId)))
-      setItems((all) => [...(all ?? []), ...opened])
-      setNext(page.next)
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      setLoadingMore(false)
-    }
-  }
+  const page = useCallback(
+    async (before?: string) => {
+      const p = await listSaved(before)
+      return { items: await Promise.all(p.saved.map((e) => shown(e, currentUserId))), next: p.next }
+    },
+    [currentUserId],
+  )
+  const {
+    next,
+    error: problem,
+    setError,
+    loadingMore,
+    more,
+  } = usePages({
+    page,
+    version: `${version} ${tries}`,
+    show: (list: Shown[], more) => setItems((all) => (more ? [...(all ?? []), ...list] : list)),
+  })
+  const error = problem ? message(problem) : undefined
 
   async function unsave(s: Shown) {
     setItems((all) => all?.filter((x) => x.entry !== s.entry))
-    await toggleSaved(s.kind, s.message.id, false).catch((e) => setError(message(e)))
+    await toggleSaved(s.kind, s.message.id, false).catch(setError)
   }
 
   return (

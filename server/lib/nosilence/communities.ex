@@ -829,6 +829,7 @@ defmodule Nosilence.Communities do
       })
 
       Nosilence.CommunityStats.member_joined(invite.community_id, invite.id)
+      Nosilence.Messaging.caught_up(user.id, invite.community_id)
       :ok
     else
       {:error, :invalid_invite}
