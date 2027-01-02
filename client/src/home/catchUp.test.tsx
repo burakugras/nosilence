@@ -126,6 +126,8 @@ vi.mock('../api/events', () => ({ listUpcomingEvents: () => Promise.resolve([]) 
 vi.mock('../api/social', () => ({
   listFriends: () => Promise.resolve({ friends: [], incoming: [], outgoing: [], blocked: [] }),
 }))
+/** What a test makes the newest of a channel, other than the usual. */
+const newestIn = vi.hoisted(() => ({}) as Record<string, Record<string, unknown>>)
 vi.mock('../keys/sealedMessages', () => {
   const list = (id: string) =>
     Promise.resolve({
@@ -136,6 +138,7 @@ vi.mock('../keys/sealedMessages', () => {
           mentions: id === 't2' ? ['u1'] : undefined,
           author: { id: 'u3', display_name: 'Mert' },
           inserted_at: '2026-12-10T10:00:00Z',
+          ...newestIn[id],
         },
       ],
       has_more: false,
@@ -242,6 +245,40 @@ describe('the Catch up page', () => {
     )
     expect(screen.queryByRole('list', { name: 'What is new' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull()
+  })
+
+  it('a card marked read is back when something new comes (ADR 0215)', async () => {
+    const { CatchUp } = await import('./CatchUp')
+    render(<CatchUp currentUserId="u1" name="Burak" />)
+    const read = await screen.findByRole('button', { name: 'Mark # general read' })
+    await act(async () => fireEvent.click(read))
+    expect(screen.queryByRole('button', { name: 'Mark # general read' })).toBeNull()
+    // Edited there: nothing new to read.
+    act(() => emitUserEventForTests('message_changed', { id: 'x', channel_id: 't1' }))
+    expect(screen.queryByRole('button', { name: 'Mark # general read' })).toBeNull()
+    act(() => emitUserEventForTests('notify', { community_id: 'c1', channel_id: 't1' }))
+    expect(screen.getByRole('button', { name: 'Mark # general read' })).toBeInTheDocument()
+  })
+
+  it('deleted words go at once, edited and renamed ones are asked for again (ADR 0215)', async () => {
+    const { CatchUp } = await import('./CatchUp')
+    const was = { ...newestIn.t1 }
+    render(<CatchUp currentUserId="u1" name="Burak" />)
+    try {
+      await screen.findByText('see you tonight')
+      newestIn.t1 = { ...was, text: 'see you tomorrow' }
+      act(() => emitUserEventForTests('message_changed', { id: 't1-last', channel_id: 't1' }))
+      expect(await screen.findByText('see you tomorrow', {}, { timeout: 3000 })).toBeVisible()
+      newestIn.t1 = { ...newestIn.t1, id: 't1-before', text: 'the one before' }
+      act(() => emitUserEventForTests('messages_gone', { ids: ['t1-last'] }))
+      expect(screen.queryByText('see you tomorrow')).toBeNull()
+      expect(await screen.findByText('the one before', {}, { timeout: 3000 })).toBeVisible()
+      newestIn.t1 = { ...newestIn.t1, author: { id: 'u3', display_name: 'Mert K' } }
+      act(() => emitUserEventForTests('person_changed', { user_id: 'u3' }))
+      expect(await screen.findByText('Mert K', {}, { timeout: 3000 })).toBeVisible()
+    } finally {
+      newestIn.t1 = was
+    }
   })
 
   it('shows friends talking in voice, with Join', async () => {

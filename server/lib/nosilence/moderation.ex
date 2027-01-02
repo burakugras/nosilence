@@ -284,6 +284,20 @@ defmodule Nosilence.Moderation do
       reason: reason,
       details: details
     })
+
+    changed(community_id)
+  end
+
+  @doc """
+  What moderators see in the community's settings changed (the log, bans,
+  invites, webhooks): their apps load what they show again (ADR 0215). Only
+  they are told, and only that something changed.
+  """
+  def changed(community_id) do
+    for user_id <- Communities.moderators(community_id),
+        do: Events.to_user(user_id, "moderation_changed", %{community_id: community_id})
+
+    :ok
   end
 
   @doc "Log lines older than 90 days go (Nosilence.Retention)."

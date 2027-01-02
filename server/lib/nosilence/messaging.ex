@@ -812,6 +812,13 @@ defmodule Nosilence.Messaging do
     with {:ok, channel, _} <- message_channel(user, channel_id, :view),
          {:ok, root} <- thread_root(channel.id, root_id, nil) do
       Threads.set_following(user.id, root, follow?)
+
+      # The user's other apps show it as followed, or not (ADR 0215).
+      Events.to_user(user.id, "thread_followed", %{
+        channel_id: channel.id,
+        thread_id: root.id,
+        following: follow?
+      })
     else
       {:error, {:invalid, _}} -> {:error, :not_found}
       error -> error

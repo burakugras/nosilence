@@ -44,6 +44,8 @@ export type CommunityView = {
   shown: number
   /** Changes when the transfer of ownership changed (OwnershipSection reloads). */
   ownershipKey: number
+  /** Changes when something about a member changed (MembersSection reloads). */
+  membersKey: number
 }
 
 export const CommunityContext = createContext<CommunityView | null>(null)

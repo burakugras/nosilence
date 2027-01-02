@@ -72,6 +72,9 @@ defmodule Nosilence.ScheduledMessagesTest do
              ScheduledMessages.list(ctx.member)
 
     assert id == entry.id and community_id == ctx.community.id and reply_to == original.id
+
+    # The answer to who scheduled or changed it says the same (ADR 0215).
+    assert ScheduledMessages.to_payload(entry) == listed
     assert Base.decode64!(listed.ciphertext) == "count me in"
     assert ScheduledMessages.list(ctx.owner) == []
 

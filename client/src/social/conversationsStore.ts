@@ -7,10 +7,10 @@ import { t } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import { listConversations, type ConversationSummary } from '../api/conversations'
 import { forgetKeptOf } from '../data/memoryCache'
+import { soon } from '../data/soon'
 import { onUserEvent } from '../gateway/userLive'
 
 let list: ConversationSummary[] | undefined
-let timer: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<() => void>()
 
 function set(next: ConversationSummary[] | undefined) {
@@ -37,11 +37,22 @@ export async function refreshConversations(load = listConversations) {
   }
 }
 
+const again = soon(() => void refreshConversations(), 300, 2000)
+
 /** Several events in a row (a burst of messages) cause one reload. */
-export function refreshSoon() {
-  if (timer) clearTimeout(timer)
-  timer = setTimeout(() => void refreshConversations(), 300)
-}
+export const refreshSoon = again.call
+
+// What the list shows changed. A block, here or on another device, closes a
+// conversation; a deleted message counts no more; names change (ADR 0215).
+const CHANGES = [
+  'dm_created',
+  'dm_deleted',
+  'messages_gone',
+  'conversation_changed',
+  'friends_changed',
+  'person_changed',
+  'joined',
+]
 
 /** While signed in: keep the list current. Returns a stop function. */
 export function followConversations(): () => void {
@@ -52,12 +63,11 @@ export function followConversations(): () => void {
       const { conversation_id } = payload as { conversation_id: string }
       if (list?.some((c) => c.id === conversation_id && c.unread > 0)) refreshSoon()
     }
-    if (event === 'dm_created' || event === 'conversation_changed' || event === 'joined')
-      refreshSoon()
+    if (CHANGES.includes(event)) refreshSoon()
   })
   return () => {
     stop()
-    if (timer) clearTimeout(timer)
+    again.cancel()
     // One still on its way belongs to who was signed in.
     shown = asked + 1
     asked = shown

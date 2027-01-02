@@ -4,7 +4,7 @@ import type { Message } from '../../api/messages'
 import { forgetFiles } from '../../attachments/files'
 import type { CommunityLive } from '../../gateway/useCommunityLive'
 import { noteTyping, stopTyping } from '../../typing/typingStore'
-import { merge, withReactions } from '../messageHistory'
+import { merge, withChanged, withoutAuthor, withoutGone, withPerson } from '../messageHistory'
 import { applyPollEvent } from '../polls'
 import { applyReaction } from '../reactions'
 import { withoutThreadReply, withThreadReply } from '../threads'
@@ -21,6 +21,7 @@ export function useLiveMessages({
   place,
   openThreadRef,
   threadsChanged,
+  rereadThread,
   pinsChanged,
 }: {
   subscribe: CommunityLive['subscribe']
@@ -32,6 +33,8 @@ export function useLiveMessages({
   /** The thread open beside the channel now. */
   openThreadRef: { current: string | undefined }
   threadsChanged: () => void
+  /** Asks for the state of one thread again. */
+  rereadThread: (root: string) => void
   pinsChanged: () => void
 }) {
   const { update, historyNowRef, arrivedDuringLoadRef, goneRef, setNewerArrived } = loaded
@@ -83,12 +86,15 @@ export function useLiveMessages({
         event.message.channel_id === channelId &&
         !thread &&
         !event.message.thread_id
-      )
+      ) {
         pinsChanged()
+        // The list of threads names them by their first message (ADR 0215).
+        const shown = historyNowRef.current?.messages.find((m) => m.id === event.message.id)
+        if (shown?.thread) threadsChanged()
+      }
       if (event.type === 'message_updated' && event.message.channel_id === channelId)
-        update((ms) =>
-          ms.map((m) => (m.id === event.message.id ? withReactions(event.message, m) : m)),
-        )
+        update((ms) => withChanged(ms, event.message))
+      if (event.type === 'person_changed') update((ms) => withPerson(ms, event))
       if (event.type === 'reaction_changed' && event.channel_id === channelId)
         update((ms) =>
           ms.map((m) =>
@@ -109,6 +115,9 @@ export function useLiveMessages({
       if (event.type === 'message_deleted' && event.channel_id === channelId) {
         // A thread's reply went: one fewer in its count (ADR 0040).
         if (!thread && event.thread_id) {
+          // Whether the one that went was unread, only the server knows.
+          const root = historyNowRef.current?.messages.find((m) => m.id === event.thread_id)
+          if (root?.thread?.unread && root.thread.replies > 1) rereadThread(event.thread_id)
           update((ms) => ms.map((m) => (m.id === event.thread_id ? withoutThreadReply(m) : m)))
           return threadsChanged()
         }
@@ -117,7 +126,7 @@ export function useLiveMessages({
         arrivedDuringLoadRef.current?.delete(event.id)
         goneRef.current.add(event.id)
         dropFiles((m) => m.id === event.id)
-        update((ms) => ms.filter((m) => m.id !== event.id))
+        update((ms) => withoutGone(ms, (m) => m.id === event.id))
         pinsChanged()
       }
       if (event.type === 'messages_deleted') {
@@ -125,7 +134,7 @@ export function useLiveMessages({
         gone.forEach((id) => arrivedDuringLoadRef.current?.delete(id))
         gone.forEach((id) => goneRef.current.add(id))
         dropFiles((m) => gone.has(m.id))
-        update((ms) => ms.filter((m) => !gone.has(m.id)))
+        update((ms) => withoutGone(ms, (m) => gone.has(m.id)))
         pinsChanged()
       }
       // A deleted account: its messages go, or stay as from "Deleted user".
@@ -136,8 +145,8 @@ export function useLiveMessages({
         }
         update((ms) =>
           event.messages_deleted
-            ? ms.filter((m) => m.author?.id !== event.user_id)
-            : ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
+            ? withoutGone(ms, (m) => m.author?.id === event.user_id)
+            : withoutAuthor(ms, event.user_id),
         )
       }
     })
@@ -155,6 +164,7 @@ export function useLiveMessages({
     incomingRef,
     openThreadRef,
     threadsChanged,
+    rereadThread,
     pinsChanged,
   ])
 }

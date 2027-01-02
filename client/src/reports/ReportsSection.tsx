@@ -8,6 +8,7 @@ import { ApiError } from '../api/http'
 import { listReports, resolveReport, type Report, type Resolution } from '../api/reports'
 import { FormMessage } from '../components/Field'
 import { useCommunity } from '../communities/communityContext'
+import { useModerationChanges } from '../communities/moderationChanges'
 import { ModerationPopover } from '../communities/ModerationPopover'
 import { outranks } from '../communities/roles'
 import { openSealed } from '../keys/sealedMessages'
@@ -73,6 +74,7 @@ export function ReportsSection({ list = listReports, resolve = resolveReport }) 
       .catch(() => setFailed(status))
   }, [community.id, status, list, setReports])
   useEffect(load, [load])
+  useModerationChanges(community.id, load)
 
   // Each reported message, opened with the community's key.
   useEffect(() => {

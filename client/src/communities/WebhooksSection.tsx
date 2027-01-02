@@ -21,6 +21,7 @@ import { confirmAction } from '../ui/confirm'
 import { Icon } from '../ui/Icon'
 import { NameEditor, RowTool } from './ChannelsSection'
 import { useCommunity } from './communityContext'
+import { useModerationChanges } from './moderationChanges'
 import { agoText } from './threads'
 
 const MAX_NAME = 80
@@ -31,7 +32,7 @@ const MAX_NAME = 80
  */
 export function WebhooksSection() {
   const { t } = useTranslation()
-  const { channels } = useCommunity()
+  const { community, channels } = useCommunity()
   const text = channels.filter((c) => c.kind === 'text')
   const [channelId, setChannelId] = useState(text[0]?.id)
   const channel = text.find((c) => c.id === channelId) ?? text[0]
@@ -50,6 +51,7 @@ export function WebhooksSection() {
   // Each change asks for the list again.
   const [version, setVersion] = useState(0)
   const load = () => setVersion((v) => v + 1)
+  useModerationChanges(community.id, load)
 
   useEffect(() => {
     if (!shownId) return

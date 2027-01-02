@@ -226,7 +226,7 @@ defmodule Nosilence.Reports do
 
   # Someone besides the one it is about has to be there to look at it.
   defp somebody_to_look(community_id, target_id) do
-    if Enum.any?(reviewers(community_id), &(&1 != target_id)),
+    if Enum.any?(Communities.moderators(community_id), &(&1 != target_id)),
       do: :ok,
       else: {:error, :nobody_to_review}
   end
@@ -281,7 +281,7 @@ defmodule Nosilence.Reports do
       new: new
     }
 
-    for user_id <- reviewers(community_id),
+    for user_id <- Communities.moderators(community_id),
         # A new report about them is no news for them.
         user_id != about,
         do:
@@ -292,14 +292,6 @@ defmodule Nosilence.Reports do
           )
 
     :ok
-  end
-
-  defp reviewers(community_id) do
-    Repo.all(
-      from m in Membership,
-        where: m.community_id == ^community_id and m.role in ["owner", "moderator"],
-        select: m.user_id
-    )
   end
 
   defp name(community_id),

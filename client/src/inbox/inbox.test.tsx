@@ -69,10 +69,18 @@ describe('the inbox badge (ADR 0049)', () => {
     expect(screen.getByRole('button', { name: 'Inbox' })).toHaveAttribute('aria-pressed', 'true')
     expect(seen).toHaveBeenCalledTimes(1)
 
+    // One deleted counts no more (ADR 0215).
+    fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+    act(() => emitUserEventForTests('inbox_new', { message_id: 'q' }))
+    expect(screen.getByRole('button', { name: 'Inbox, 1 new' })).toBeInTheDocument()
+    await act(async () => emitUserEventForTests('messages_gone', { ids: ['q'] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inbox' }))
+    seen.mockClear()
+
     // While it is open, a new item is seen at once.
     act(() => emitUserEventForTests('inbox_new', { message_id: 'z' }))
     expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument()
-    expect(seen).toHaveBeenCalledTimes(2)
+    expect(seen).toHaveBeenCalledTimes(1)
   })
 })
 

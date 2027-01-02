@@ -182,6 +182,26 @@ describe('scheduled messages (ADR 0121)', () => {
     expect(list).toHaveTextContent('Waiting to be sealed with the new key')
   })
 
+  it('one just scheduled can be edited before the list is loaded again (ADR 0215)', async () => {
+    const server = fakeServer([])
+    // A server from before this did not say which community it goes to.
+    const unsaid = { community_id: null }
+    server.create.mockResolvedValueOnce(wire({ ...unsaid, ciphertext: btoa('at nine') }))
+    const edited = wire({ ...unsaid, ciphertext: btoa('at ten') })
+    server.update.mockResolvedValueOnce({ ...edited, held: null })
+    render(<Here where="ch" />)
+    const at = { place: { kind: 'community' as const, id: 'co' }, where: 'ch' }
+    await act(() => scheduleMessage(at, 'at nine', {}, new Date(inHour())))
+    fireEvent.click(screen.getByRole('button', { name: '1 scheduled message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const box = screen.getByLabelText('Edit scheduled message')
+    fireEvent.change(box, { target: { value: 'at ten' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByLabelText('Edit scheduled message')).toBeNull())
+    expect(server.update).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('at ten')).toBeInTheDocument()
+  })
+
   it('edits, sends now and deletes', async () => {
     const server = fakeServer([wire(), wire({ id: 's2', ciphertext: btoa('second') })])
     await act(() => reloadScheduled())

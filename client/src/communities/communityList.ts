@@ -101,6 +101,10 @@ function readElsewhere({ community_id }: ChannelRead, load: typeof listCommuniti
   if (community_id === onScreen) return
   const c = list?.find((c) => c.id === community_id)
   if (!c?.unread && !c?.mentions) return
+  refreshInAMoment(load)
+}
+
+function refreshInAMoment(load: typeof listCommunities) {
   clearTimeout(readTimer)
   readTimer = setTimeout(() => void refreshCommunities(load), 300)
 }
@@ -111,6 +115,11 @@ export function followCommunities(load = listCommunities): () => void {
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined') return void refreshCommunities(load)
     if (event === 'channel_read') return readElsewhere(payload as ChannelRead, load)
+    // One of those counted may be gone (ADR 0215); the community on screen sees to its own.
+    if (event === 'messages_gone') {
+      if (list?.some((c) => c.id !== onScreen && (c.unread || c.mentions))) refreshInAMoment(load)
+      return
+    }
     if (event === 'community_left')
       return dropCommunity((payload as { community_id: string }).community_id)
     if (event === 'community_renamed' || event === 'community_restyled' || event === 'notify')
@@ -137,7 +146,11 @@ export function followCommunities(load = listCommunities): () => void {
         c.id === notice.community_id
           ? {
               ...c,
-              unread: Math.min(100, (c.unread ?? 0) + (isNewer(notice.seq, c.unread_to) ? 1 : 0)),
+              // A thread's replies are not the channel's unread (ADR 0040).
+              unread: Math.min(
+                100,
+                (c.unread ?? 0) + (!notice.thread_id && isNewer(notice.seq, c.unread_to) ? 1 : 0),
+              ),
               mentions: Math.min(
                 100,
                 (c.mentions ?? 0) +

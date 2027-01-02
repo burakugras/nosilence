@@ -31,6 +31,21 @@ describe('the display name (ADR 0106)', () => {
     ).toBeInTheDocument()
   })
 
+  it('a name changed on another device shows, unless one is being written (ADR 0215)', () => {
+    const view = (name: string) => (
+      <ProfileSection user={{ ...user, display_name: name }} onChange={() => {}} />
+    )
+    const { rerender } = render(view('Burak'))
+    const field = screen.getByLabelText('The name others see')
+    rerender(view('From the phone'))
+    expect(field).toHaveValue('From the phone')
+    // Or Save would bring the old one back.
+    expect(screen.getByRole('button', { name: 'Save name' })).toBeDisabled()
+    fireEvent.change(field, { target: { value: 'Mine' } })
+    rerender(view('From the tablet'))
+    expect(field).toHaveValue('Mine')
+  })
+
   it('an empty name is said under the field, which takes the focus; nothing is sent', async () => {
     api.saveDisplayName.mockClear()
     render(<ProfileSection user={user} onChange={() => {}} />)

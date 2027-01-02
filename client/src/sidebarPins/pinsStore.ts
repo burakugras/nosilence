@@ -154,11 +154,23 @@ function onNotice(notice: MessageNotice) {
   )
 }
 
+const CHANGES = ['places_changed', 'community_renamed', 'community_left', 'person_changed']
+let timer: ReturnType<typeof setTimeout> | undefined
+const unreadOf = (p: SidebarPin) => (p.type === 'channel' ? p.unread + p.mentions : 0)
+
 /** While signed in: load now and whenever the list changes. Returns a stop function. */
 export function followPins(): () => void {
   void reloadPins()
   const stop = onUserEvent((event, payload) => {
     if (event === 'joined' || event === 'sidebar_pins_changed') void reloadPins()
+    // Names, places gone, and messages that count no more (ADR 0215).
+    if (
+      (pins.length > 0 && CHANGES.includes(event)) ||
+      (event === 'messages_gone' && counted().some((p) => unreadOf(p) > 0))
+    ) {
+      clearTimeout(timer)
+      timer = setTimeout(() => void reloadPins(), 300)
+    }
     // Read on another device (ADR 0195).
     if (event === 'channel_read') {
       const { channel_id } = payload as ChannelRead
@@ -173,6 +185,7 @@ export function followPins(): () => void {
   })
   return () => {
     stop()
+    clearTimeout(timer)
     // One still on its way was for who signed out.
     newest++
     shown = undefined

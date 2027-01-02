@@ -6,9 +6,13 @@ import {
   MAX_LOADED,
   merge,
   reconcile,
+  withChanged,
   withNewer,
   withOlder,
+  withoutAuthor,
+  withoutGone,
   withoutOldest,
+  withPerson,
 } from './messageHistory'
 
 const m = (n: number): Message => ({
@@ -93,5 +97,62 @@ describe('message history', () => {
       expect(seqs(next.messages)).toEqual([LIVE_SLACK + 2, MAX_LOADED + LIVE_SLACK + 1, MAX_LOADED])
       expect(next.hasMore).toBe(true)
     })
+  })
+})
+
+describe('what a message is quoted as, and by whom (ADR 0215)', () => {
+  const deniz = { id: 'u2', display_name: 'Deniz', avatar: null }
+  const said: Message = {
+    ...m(1),
+    author: deniz,
+    reactions: [{ emoji: '👍', count: 1, me: false }],
+    thread: { replies: 2, last_at: m(3).inserted_at, following: true, unread: 1 },
+  }
+  const answer: Message = {
+    ...m(2),
+    author: { id: 'u3', display_name: 'Ece' },
+    reply_to: { id: said.id, author: deniz, text: 'm1' },
+  }
+
+  it('an edit changes the quotes of it, and keeps the reactions and the thread', () => {
+    // As live events come: neither reactions nor the thread.
+    const edited = { ...said, text: 'better', reactions: undefined, thread: null }
+    const [first, second] = withChanged([said, answer], edited)
+    expect(second.reply_to).toMatchObject({ id: said.id, text: 'better' })
+    expect(first).toMatchObject({ text: 'better', thread: said.thread, reactions: said.reactions })
+  })
+
+  it('a page read from the server says when the thread is gone', () => {
+    const [read] = merge([said], [{ ...said, reactions: [], thread: null }])
+    expect(read.thread).toBeNull()
+  })
+
+  it('an emptied message has no reactions, and no quote keeps its words', () => {
+    const emptied = { ...said, text: '', deleted: true, reactions: undefined }
+    const [first, second] = withChanged([said, answer], emptied)
+    expect(first.reactions).toEqual([])
+    expect(second.reply_to).toEqual({ id: said.id, deleted: true })
+  })
+
+  it('deleted words go from the replies to them as well', () => {
+    const left = withoutGone([said, answer], (x) => x.id === said.id)
+    expect(left).toHaveLength(1)
+    expect(left[0].reply_to).toEqual({ id: said.id, deleted: true })
+    // By author: an account deleted with its messages.
+    expect(withoutGone([said, answer], (x) => x.author?.id === 'u2')).toEqual(left)
+  })
+
+  it('a deleted account whose messages stay is named in no quote', () => {
+    const [first, second] = withoutAuthor([said, answer], 'u2')
+    expect(first.author).toBeNull()
+    expect(second.reply_to).toMatchObject({ author: null, text: 'm1' })
+  })
+
+  it('a new name is on what they wrote and where it is quoted', () => {
+    const now = { user_id: 'u2', display_name: 'Deniz K', avatar: 4 }
+    const [first, second] = withPerson([said, answer], now)
+    expect(first.author).toMatchObject({ id: 'u2', display_name: 'Deniz K', avatar: 4 })
+    expect(second.reply_to?.author).toMatchObject({ display_name: 'Deniz K' })
+    expect(second.author).toBe(answer.author)
   })
 })

@@ -65,6 +65,29 @@ describe('the rail list', () => {
     leftCommunity('c2')
   })
 
+  it('counts again when something was deleted, and no reply of a thread (ADR 0215)', async () => {
+    const { load, pending } = loads()
+    stop = followCommunities(load)
+    const { result } = renderHook(() => useCommunityList())
+    const one = (unread: number): CommunitySummary[] => [
+      { id: 'c1', name: 'A', role: 'member', unread },
+    ]
+    await act(async () => pending[0](one(0)))
+    // Nothing counted: nothing to ask.
+    act(() => emitUserEventForTests('messages_gone', { ids: ['x'] }))
+    const notice = { community_id: 'c1', channel_id: 't1', mentioned: false }
+    act(() => emitUserEventForTests('notify', { ...notice, seq: 8, thread_id: 'root' }))
+    expect(result.current?.[0].unread).toBe(0)
+    act(() => emitUserEventForTests('notify', { ...notice, seq: 9 }))
+    expect(result.current?.[0].unread).toBe(1)
+    await new Promise((r) => setTimeout(r, 400))
+    expect(pending).toHaveLength(1)
+    act(() => emitUserEventForTests('messages_gone', { ids: ['y'] }))
+    await waitFor(() => expect(pending).toHaveLength(2))
+    await act(async () => pending[1](one(0)))
+    expect(result.current?.[0].unread).toBe(0)
+  })
+
   it('does not let a list fetched before a rename undo it', async () => {
     const { load, pending } = loads()
     stop = followCommunities(load)

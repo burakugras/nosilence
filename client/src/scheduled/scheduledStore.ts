@@ -180,17 +180,19 @@ export async function scheduleMessage(
       server.create({ ...sealed, ...extras, ...where, send_at, client_id }),
     ),
   )
-  changeHere([...items.filter((i) => i.id !== s.id), { ...s, text }])
+  const community_id = at.place.kind === 'community' ? at.place.id : null
+  changeHere([...items.filter((i) => i.id !== s.id), { ...s, community_id, text }])
 }
 
-/** Puts a changed scheduled message in place of the old. */
+/** Puts a changed scheduled message in place of the old; where it goes does not change. */
 const replace = (s: ScheduledWire, text: string | null) =>
-  changeHere(items.map((i) => (i.id === s.id ? { ...s, text } : i)))
+  changeHere(items.map((i) => (i.id === s.id ? { ...s, community_id: i.community_id, text } : i)))
 
 /** A new text for a scheduled message, with its mentions. */
 export async function editScheduled(s: Scheduled, text: string, extras: ScheduledExtras) {
   const at = placeOf(s)
-  if (!at) return
+  // Said, not dropped: the words just typed stay in the box (ADR 0215).
+  if (!at) throw new Error('no place to seal it for')
   const { reply_to: _reply, ...mentions } = extras
   const changed = await withSealed(at, text, (sealed) =>
     server.update(s.id, {

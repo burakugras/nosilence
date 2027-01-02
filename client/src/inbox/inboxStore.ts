@@ -48,6 +48,8 @@ export function applyInboxEvent(event: string) {
     }
     void refresh()
   }
+  // Something deleted may be one it counts (ADR 0215).
+  if (event === 'messages_gone' && count > 0) void refresh()
   // Group chats turned on or off: counted again, the list loads again.
   if (event === 'inbox_changed') {
     version++

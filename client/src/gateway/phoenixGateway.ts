@@ -215,6 +215,7 @@ export const connectCommunity: ConnectCommunity = (communityId, listener) => {
     ch.on('events_changed', () => listener.event({ type: 'events_changed' }))
     ch.on('community_updated', (p) => listener.event({ type: 'community_updated', ...p }))
     ch.on('member_updated', (p) => listener.event({ type: 'member_updated', ...p }))
+    ch.on('person_changed', (p) => listener.event({ type: 'person_changed', ...p }))
     ch.on('ownership_changed', () => listener.event({ type: 'ownership_changed' }))
     ch.on('message_updated', (message) => listener.event({ type: 'message_updated', message }))
     ch.on('reaction_changed', (p) => listener.event({ type: 'reaction_changed', ...p }))
@@ -299,6 +300,7 @@ const USER_EVENTS = [
   // own settings changed.
   'channel_read',
   'thread_read',
+  'thread_followed',
   'conversation_read',
   'account_changed',
   // Places pinned to the sidebar (ADR 0161), here or elsewhere.
@@ -312,6 +314,13 @@ const USER_EVENTS = [
   'event_started',
   'events_changed',
   'friend_requested',
+  // What is shown of others and of places, on whichever page (ADR 0215): a
+  // person's name or picture, channels of any community, offers of ownership,
+  // and, for moderators, what a community's settings list.
+  'person_changed',
+  'places_changed',
+  'offers_changed',
+  'moderation_changed',
   'conversation_changed',
   'dm_created',
   'dm_updated',
@@ -339,6 +348,9 @@ const USER_EVENTS = [
   'community_left',
   // Messages deleted in any of the user's communities (ADR 0193).
   'messages_gone',
+  // One edited there; someone the user knew deleted their account (ADR 0215).
+  'message_changed',
+  'account_deleted',
   'community_restyled',
   // Reports to moderators (ADR 0053): how many wait; a report was reviewed.
   'reports_changed',

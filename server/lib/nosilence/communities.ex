@@ -721,6 +721,7 @@ defmodule Nosilence.Communities do
                   :ok <- hit(:invite_create, user),
                   do: {:ok, Repo.insert!(invite)}
            end) do
+      Nosilence.Moderation.changed(community_id)
       {:ok, Base.url_encode64(raw, padding: false), invite}
     end
   end
@@ -728,6 +729,15 @@ defmodule Nosilence.Communities do
   defp room_for_invite(community_id) do
     active = from i in active_invites(), where: i.community_id == ^community_id
     if Repo.aggregate(active, :count) < most(:invites), do: :ok, else: {:error, :too_many_invites}
+  end
+
+  @doc "The ids of a community's owner and moderators."
+  def moderators(community_id) do
+    Repo.all(
+      from m in Membership,
+        where: m.community_id == ^community_id and m.role in ["owner", "moderator"],
+        select: m.user_id
+    )
   end
 
   @doc "Active invites of a community (not expired, revoked or used up), for its owner."
@@ -747,7 +757,7 @@ defmodule Nosilence.Communities do
          %Invite{} = invite <- Repo.get(Invite, invite_id),
          {:ok, _} <- authorize(user, invite.community_id, :manage_invites) do
       invite |> Ecto.Changeset.change(revoked_at: DateTime.utc_now(:second)) |> Repo.update!()
-      :ok
+      Nosilence.Moderation.changed(invite.community_id)
     else
       _ -> {:error, :not_found}
     end
@@ -843,6 +853,8 @@ defmodule Nosilence.Communities do
     })
 
     Events.memberships_changed(user.id)
+    # One more use of the invite.
+    Nosilence.Moderation.changed(invite.community_id)
     joined_community(invite.community_id)
   end
 

@@ -293,6 +293,21 @@ defmodule Nosilence.Social do
     )
   end
 
+  @doc "The user, their friends and everyone they have a conversation with: whose apps may show them."
+  def acquaintances(user_id) do
+    talking =
+      Repo.all(
+        from mine in ConversationMember,
+          join: other in ConversationMember,
+          on: other.conversation_id == mine.conversation_id,
+          where: mine.user_id == ^user_id,
+          distinct: true,
+          select: other.user_id
+      )
+
+    Enum.uniq([user_id | friend_ids(user_id) ++ talking])
+  end
+
   @doc "Ids of the people `user_id` blocked."
   def blocked_ids(user_id),
     do: Repo.all(from b in Block, where: b.blocker_id == ^user_id, select: b.blocked_id)

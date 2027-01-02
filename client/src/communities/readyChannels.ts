@@ -14,7 +14,7 @@ import { changeKept, forgetKeptKey, keep, keptOf, recall, stillKept } from '../d
 import { forgetMessages } from '../data/goneMessages'
 import { channelApi } from '../keys/sealedMessages'
 import { KEPT_MESSAGES, messagesKey, type KeptMessages } from './keptMessages'
-import { merge, withReactions } from './messageHistory'
+import { merge, withChanged, withoutAuthor, withPerson } from './messageHistory'
 
 /** At most this many channels are made ready by themselves, one after another. */
 export const READY_CHANNELS = 6
@@ -137,9 +137,7 @@ export function noteInKept(communityId: string, event: LiveEvent, open: string |
     case 'message_updated': {
       const { message } = event
       touched(message.channel_id)
-      return changeAll(communityId, (ms) =>
-        ms.map((m) => (m.id === message.id ? withReactions(message, m) : m)),
-      )
+      return changeAll(communityId, (ms) => withChanged(ms, message))
     }
     case 'message_deleted':
       touched(event.channel_id)
@@ -150,9 +148,10 @@ export function noteInKept(communityId: string, event: LiveEvent, open: string |
     case 'account_deleted':
       touched()
       if (event.messages_deleted) return forgetMessages({ author_id: event.user_id })
-      return changeAll(communityId, (ms) =>
-        ms.map((m) => (m.author?.id === event.user_id ? { ...m, author: null } : m)),
-      )
+      return changeAll(communityId, (ms) => withoutAuthor(ms, event.user_id))
+    case 'person_changed':
+      touched()
+      return changeAll(communityId, (ms) => withPerson(ms, event))
   }
 }
 

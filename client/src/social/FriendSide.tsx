@@ -4,6 +4,7 @@
  * last message with them and the communities shared. Beside the friends where
  * there is room, else in a popover over their card.
  */
+import { useUserEvents } from '../gateway/userLive'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Person } from '../api/social'
@@ -190,6 +191,12 @@ function LastMessage({ person, currentUserId }: { person: Person; currentUserId:
   const id = talk?.last_message_at ? talk.id : undefined
   const key = `${id}:${talk?.last_message_at}`
   const [last, setLast] = useState<{ key: string; preview: Preview | null }>()
+  // Edited since (ADR 0215); one written or deleted changes the key.
+  const [edits, setEdits] = useState(0)
+  useUserEvents((event, payload) => {
+    if (event === 'dm_updated' && (payload as { conversation_id: string }).conversation_id === id)
+      setEdits((n) => n + 1)
+  })
   useEffect(() => {
     if (!id) return
     let active = true
@@ -200,7 +207,7 @@ function LastMessage({ person, currentUserId }: { person: Person; currentUserId:
     return () => {
       active = false
     }
-  }, [id, key, currentUserId])
+  }, [id, key, edits, currentUserId])
   const known = last?.key === key ? last.preview : undefined
   if (!id || known === null) return null
   return (
